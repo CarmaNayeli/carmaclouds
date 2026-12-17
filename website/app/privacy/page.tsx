@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 // Last substantive update. Bump when the practices described here change.
-const LAST_UPDATED = '15 June 2026'
+const LAST_UPDATED = '17 December 2026'
 const CONTACT_EMAIL = 'caitlyn.c.nayeli@gmail.com'
 
 export default function PrivacyPolicy() {
@@ -27,7 +27,7 @@ export default function PrivacyPolicy() {
               CarmaClouds is a free, open-source (MIT) hobby project that syncs your
               Dungeons &amp; Dragons character data from{' '}
               <a className="text-[#16a75a] hover:text-[#1ec96e]" href="https://dicecloud.com" target="_blank" rel="noopener noreferrer">DiceCloud</a>{' '}
-              to virtual tabletops (Roll20, Owlbear Rodeo, Foundry VTT and Coyotes &amp; Candles).
+              and D&amp;D Beyond to virtual tabletops (Roll20, Owlbear Rodeo and Foundry VTT).
               This policy explains what data it handles, why, and the choices you have.
               It is written to meet the EU General Data Protection Regulation (GDPR).
             </p>
@@ -57,8 +57,8 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-2xl font-semibold text-white mb-3">The browser extension</h2>
             <p className="mb-3">
-              The extension only does anything when you log in to DiceCloud and choose to sync a
-              character. When you do, it processes and stores the following so your characters can
+              The extension only syncs a character when you choose to, either from DiceCloud or from a
+              public D&amp;D Beyond character. When you do, it processes and stores the following so your characters can
               appear on your virtual tabletop:
             </p>
             <ul className="list-disc pl-6 space-y-2">
@@ -82,11 +82,21 @@ export default function PrivacyPolicy() {
                 into (e.g. the Owlbear Rodeo panel), you can create an optional account with an email
                 and password so both sides share one identity.
               </li>
+              <li>
+                <strong>Token images</strong> — if you add your character&rsquo;s token to an Owlbear
+                Rodeo scene, a copy of its picture may be uploaded to our storage at a public web
+                address so everyone in the room can see it.
+              </li>
             </ul>
             <p className="mt-3">
               The extension does <strong>not</strong> collect browsing history, and it only runs on
-              DiceCloud, Roll20, Owlbear Rodeo and Coyotes &amp; Candles pages (the sites it
-              integrates with).
+              DiceCloud, D&amp;D Beyond, Roll20 and Owlbear Rodeo pages (the sites it integrates with).
+            </p>
+            <p className="mt-3">
+              Versions before 2.8.5 also ran on Coyotes &amp; Candles pages. That integration has been
+              retired, and updating the extension removes its access to that site. If you imported a
+              character into Coyotes &amp; Candles with an older version, that site can still read the
+              cloud copy of the character until you delete it.
             </p>
           </section>
 
@@ -112,12 +122,12 @@ export default function PrivacyPolicy() {
                 <strong>Vercel</strong> — hosts this website and the extension downloads.
               </li>
               <li>
-                <strong>DiceCloud</strong> — the source of your character data, which you already
-                use directly.
+                <strong>DiceCloud and D&amp;D Beyond</strong> — the sources of your character data,
+                which you already use directly.
               </li>
               <li>
-                <strong>The virtual tabletop you choose</strong> (Roll20, Owlbear Rodeo, Foundry VTT,
-                Coyotes &amp; Candles) — receives the character data you push to it.
+                <strong>The virtual tabletop you choose</strong> (Roll20, Owlbear Rodeo or
+                Foundry VTT) — receives the character data you push to it.
               </li>
             </ul>
             <p className="mt-3">
