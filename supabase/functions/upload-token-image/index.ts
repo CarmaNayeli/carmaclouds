@@ -1,98 +1,52 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+// Store a signed-in user's token image and return its public URL.
+//
+// Uses the service role for the storage write only, after the caller is verified.
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders, getCaller, json, serverError, unauthorized } from '../_shared/auth.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+const MAX_BYTES = 5 * 1024 * 1024
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
-serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
+export async function handler(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   try {
-    // Parse multipart form data
-    const formData = await req.formData()
-    const file = formData.get('file') as File
-    const characterId = formData.get('characterId') as string
+    const caller = await getCaller(req)
+    if (!caller) return unauthorized()
 
-    if (!file) {
-      return new Response(
-        JSON.stringify({ error: 'No file provided' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
+    // Reject on the declared size before buffering the body (allow form overhead).
+    if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES + 64 * 1024) {
+      return json({ error: 'Image is too large (5 MB maximum)' }, 413)
     }
 
-    // Create Supabase client with service role for storage access
-    const supabaseClient = createClient(
+    const form = await req.formData().catch(() => null)
+    const file = form?.get('file')
+    if (!(file instanceof File)) return json({ error: 'No file provided' }, 400)
+    if (file.size > MAX_BYTES) return json({ error: 'Image is too large (5 MB maximum)' }, 413)
+
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (!PNG_SIGNATURE.every((b, i) => bytes[i] === b)) return json({ error: 'Only PNG images are supported' }, 400)
+
+    const characterId = form?.get('characterId')
+    const safeId = typeof characterId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(characterId) ? characterId : 'token'
+    const path = `tokens/${safeId}-${crypto.randomUUID()}.png`
+
+    const storage = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-      {
-        auth: {
-          persistSession: false,
-        },
-      }
-    )
+      { auth: { persistSession: false } },
+    ).storage.from('clouds-assets')
+    const { error } = await storage.upload(path, bytes, {
+      contentType: 'image/png', upsert: false, cacheControl: '3600',
+    })
+    if (error) return serverError('upload token image', error)
 
-    // Generate unique filename
-    const filename = `${characterId || 'unknown'}-${Date.now()}.png`
-    const filePath = `tokens/${filename}`
-
-    // Convert file to array buffer
-    const arrayBuffer = await file.arrayBuffer()
-    const uint8Array = new Uint8Array(arrayBuffer)
-
-    // Upload to Supabase Storage with cache headers
-    const { data, error } = await supabaseClient.storage
-      .from('clouds-assets')
-      .upload(filePath, uint8Array, {
-        contentType: 'image/png',
-        upsert: false,
-        cacheControl: '3600' // Cache for 1 hour
-      })
-
-    if (error) {
-      console.error('Upload error:', error)
-      return new Response(
-        JSON.stringify({ error: `Upload failed: ${error.message}` }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
-    }
-
-    // Get public URL
-    const { data: urlData } = supabaseClient.storage
-      .from('clouds-assets')
-      .getPublicUrl(filePath)
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        url: urlData.publicUrl,
-        path: filePath
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      }
-    )
-
+    return json({ success: true, url: storage.getPublicUrl(path).data.publicUrl, path })
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    console.error('Function error:', errorMessage)
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      }
-    )
+    return serverError('upload-token-image', error)
   }
-})
+}
+
+Deno.serve(handler)

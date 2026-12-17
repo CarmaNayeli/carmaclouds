@@ -1,8 +1,8 @@
 # CoyoteCloud (archived)
 
 CoyoteCloud was the Coyotes & Candles tab of the CarmaClouds extension. It was archived in
-December 2026, after 2.8.4, because Coyotes & Candles now imports 5e characters directly from
-DiceCloud without an extension.
+December 2026, after 2.8.4. Coyotes & Candles itself is still active: its VTT now imports 5e
+characters directly from DiceCloud, so it no longer needs the extension.
 
 This code is kept for reference. It is not built or shipped.
 

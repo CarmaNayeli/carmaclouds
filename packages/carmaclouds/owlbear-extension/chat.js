@@ -13,14 +13,6 @@ let isOwlbearReady = false;
 let currentPlayerId = null;
 let lastLoadedMessageId = null;
 
-// Supabase configuration
-const SUPABASE_URL = 'https://luiesmfjdcmpywavvfqm.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1aWVzbWZqZGNtcHl3YXZ2ZnFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODYxNDksImV4cCI6MjA4NTQ2MjE0OX0.oqjHFf2HhCLcanh0HVryoQH7iSV7E9dHHZJdYehxZ0U';
-const SUPABASE_HEADERS = {
-  'apikey': SUPABASE_ANON_KEY,
-  'Content-Type': 'application/json'
-};
-
 // ============== Theme Synchronization ==============
 
 /**
@@ -335,24 +327,6 @@ async function checkForActiveCharacter() {
       }
     }
 
-    // Fallback: query Supabase
-    const playerId = await OBR.player.getId();
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/characters?owlbear_player_id=${encodeURIComponent(playerId)}&fields=essential`,
-      { headers: SUPABASE_HEADERS }
-    );
-
-    if (!response.ok) {
-      console.error('Failed to get character:', response.statusText);
-      return;
-    }
-
-    const data = await response.json();
-
-    if (data.success && data.character) {
-      currentCharacter = data.character;
-      characterNameEl.textContent = currentCharacter.name || 'Unknown Character';
-    }
   } catch (error) {
     console.error('Error checking for active character:', error);
   }
@@ -473,51 +447,46 @@ function scrollChatToBottom() {
  */
 function displayChatMessage(text, type = 'system', author = null, timestamp = null, details = null, themeColor = null) {
   const messageDiv = document.createElement('div');
-  messageDiv.className = `chat-message ${type}`;
+  messageDiv.className = `chat-message ${/^[a-z]+$/.test(type) ? type : 'system'}`;
 
   const now = timestamp ? new Date(timestamp) : new Date();
   const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
-  // Build message HTML
-  let messageHTML = '';
+  // Messages come from room metadata, which every player in the room can write.
+  // Build them as text nodes only: never put any of these values through innerHTML.
+  const el = (tag, cls, content) => {
+    const node = document.createElement(tag);
+    node.className = cls;
+    node.textContent = content;
+    return node;
+  };
 
   if (author) {
-    // Use theme color for author name if provided, otherwise use default
-    const authorStyle = themeColor ? `style="color: ${themeColor}"` : '';
-    messageHTML = `
-      <div class="chat-message-header">
-        <span class="chat-message-author" ${authorStyle}>${author}</span>
-        <span class="chat-message-time">${timeStr}</span>
-      </div>
-      <div class="chat-message-text">${text}</div>
-    `;
-  } else {
-    messageHTML = `<div class="chat-message-text">${text}</div>`;
+    const header = document.createElement('div');
+    header.className = 'chat-message-header';
+    const authorEl = el('span', 'chat-message-author', String(author));
+    if (typeof themeColor === 'string' && /^#[0-9a-f]{6}$/i.test(themeColor)) authorEl.style.color = themeColor;
+    header.append(authorEl, el('span', 'chat-message-time', timeStr));
+    messageDiv.append(header);
   }
+  messageDiv.append(el('div', 'chat-message-text', String(text ?? '')));
 
   // Add expandable details if present
   if (details) {
-    const detailsHTML = typeof details === 'string' ? details : JSON.stringify(details, null, 2);
-    messageHTML += `
-      <div class="chat-message-details" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-muted);">
-        ${detailsHTML}
-      </div>
-    `;
+    const detailsEl = el('div', 'chat-message-details', typeof details === 'string' ? details : JSON.stringify(details, null, 2));
+    detailsEl.style.cssText = 'display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-muted);';
+    messageDiv.append(detailsEl);
 
     // Make message clickable to toggle details
     messageDiv.style.cursor = 'pointer';
     messageDiv.title = 'Click to expand details';
-    messageDiv.onclick = function() {
-      const detailsEl = this.querySelector('.chat-message-details');
-      if (detailsEl) {
-        const isHidden = detailsEl.style.display === 'none';
-        detailsEl.style.display = isHidden ? 'block' : 'none';
-        this.title = isHidden ? 'Click to collapse' : 'Click to expand details';
-      }
+    messageDiv.onclick = () => {
+      const isHidden = detailsEl.style.display === 'none';
+      detailsEl.style.display = isHidden ? 'block' : 'none';
+      messageDiv.title = isHidden ? 'Click to collapse' : 'Click to expand details';
     };
   }
 
-  messageDiv.innerHTML = messageHTML;
   chatMessages.appendChild(messageDiv);
 
   // Limit chat history to last 100 messages
@@ -826,7 +795,7 @@ async function sendChatMessage() {
 
     const local = rollDiceFormula(resolved);
     if (!local) {
-      displayChatMessage(`❌ Invalid dice formula: <em>${rawFormula}</em>`, 'system');
+      displayChatMessage(`❌ Invalid dice formula: ${rawFormula}`, 'system');
       return;
     }
 

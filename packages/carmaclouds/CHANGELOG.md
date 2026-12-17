@@ -4,8 +4,14 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.6] - 2026-12-17
+
+### Security
+- **OwlCloud server functions now require sign-in.** They identify you from your session and only ever touch your own characters. Loading characters in Owlbear by player id or DiceCloud user id alone is gone: sign in with the same account you use in the extension.
+- **OwlCloud chat and the RollCloud GM panel show other players' text as plain text**, so a crafted message or character name can't run code in your browser.
+
 ### Removed
-- **CoyoteCloud is archived.** Coyotes & Candles now imports 5e characters directly from DiceCloud, with no extension needed. The CoyoteCloud tab, the Coyotes & Candles page bridge, and the opt-in write-back to DiceCloud are gone, and the extension no longer requests access to coyotesandcandles.com. The code is kept in `deprecated-versions/coyotecloud`.
+- **CoyoteCloud is archived.** Coyotes & Candles itself is still going strong: its VTT now imports 5e characters directly from DiceCloud, with no extension needed. The CoyoteCloud tab, the Coyotes & Candles page bridge, and the opt-in write-back to DiceCloud are gone, and the extension no longer requests access to coyotesandcandles.com. The code is kept in `deprecated-versions/coyotecloud`.
 
 ### Fixed
 - **DiceCloud parse: currency and background now populated.** Coins (cp/sp/ep/gp/pp) are summed from the coin inventory items ("Gold piece", etc.) rather than from non-existent currency variables, so `raw_dicecloud_data.currency` is no longer always zero. Background is derived from the folder filling DiceCloud's "Background" property slot (was hardcoded empty). Affects FoundCloud/CoyoteCloud (Foundry + Coyotes & Candles) imports after a re-sync.

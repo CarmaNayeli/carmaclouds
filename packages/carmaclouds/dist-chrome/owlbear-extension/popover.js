@@ -33,6 +33,17 @@ const SUPABASE_HEADERS = {
 let supabase = null;
 let currentUser = null;
 
+/**
+ * Headers for calls that touch the user's data. The server identifies the caller
+ * from this session token alone, never from ids in the URL or body.
+ */
+async function getAuthHeaders() {
+  const { data } = supabase ? await supabase.auth.getSession() : { data: null };
+  const token = data?.session?.access_token;
+  if (!token) throw new Error('Please sign in first.');
+  return { ...SUPABASE_HEADERS, 'Authorization': `Bearer ${token}` };
+}
+
 // ============== DOM Elements ==============
 
 const statusText = document.getElementById('status-text');
@@ -667,8 +678,8 @@ OBR.onReady(async () => {
     console.error('Error setting popover height:', error);
   }
 
-  // Initialize Supabase Auth
-  initializeSupabaseAuth();
+  // Restore the session first: characters are loaded by account.
+  await initializeSupabaseAuth();
 
   // Check for active character
   checkForActiveCharacter();
@@ -1044,19 +1055,15 @@ async function initializeSupabaseAuth() {
     }
 
     // Listen for auth state changes
-    supabase.auth.onAuthStateChange(async (event, session) => {
+    supabase.auth.onAuthStateChange((event, session) => {
       console.log('🔐 Auth state changed:', event);
       currentUser = session?.user || null;
       updateAuthUI();
 
-      // When user signs in, link any existing character to their account
-      if (event === 'SIGNED_IN') {
-        await linkExistingCharacterToUser();
-      }
-
-      // Refresh character data when user signs in/out
+      // Refresh character data when user signs in/out. Deferred because
+      // supabase-js deadlocks if auth methods are called inside this callback.
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-        checkForActiveCharacter();
+        setTimeout(checkForActiveCharacter, 0);
       }
     });
   } catch (error) {
@@ -1124,107 +1131,6 @@ async function signOut() {
 
 // Expose signOut to window for onclick handler
 window.signOut = signOut;
-
-/**
- * Link existing character (by owlbear_player_id) to the signed-in user's account
- * This handles the case where a user had a character before creating an account
- */
-async function linkExistingCharacterToUser() {
-  if (!currentUser) return;
-
-  try {
-    const playerId = await OBR.player.getId();
-
-    console.log('🔗 Checking for existing character to link...');
-
-    // First check if user already has a character linked
-    const userCharResponse = await fetch(
-      `${SUPABASE_URL}/functions/v1/characters?supabase_user_id=${encodeURIComponent(currentUser.id)}&active_only=true&fields=essential`,
-      { headers: SUPABASE_HEADERS }
-    );
-
-    if (userCharResponse.ok) {
-      const userData = await userCharResponse.json();
-      if (userData.success && userData.character) {
-        console.log('✅ User already has a linked character');
-        return; // User already has a character, no need to link
-      }
-    }
-
-    // No character found by supabase_user_id, check by owlbear_player_id
-    const playerCharResponse = await fetch(
-      `${SUPABASE_URL}/functions/v1/characters?owlbear_player_id=${encodeURIComponent(playerId)}&active_only=true&fields=full`,
-      { headers: SUPABASE_HEADERS }
-    );
-
-    if (!playerCharResponse.ok) {
-      console.log('ℹ️ No existing character found to link');
-      return;
-    }
-
-    const playerData = await playerCharResponse.json();
-
-    if (playerData.success && playerData.character) {
-      console.log('🔗 Linking existing character to user account...');
-
-      // Update the character to include supabase_user_id
-      const character = playerData.character.raw_dicecloud_data || playerData.character;
-      const linkResponse = await fetch(
-        `${SUPABASE_URL}/functions/v1/characters`,
-        {
-          method: 'POST',
-          headers: SUPABASE_HEADERS,
-          body: JSON.stringify({
-            owlbearPlayerId: playerId,
-            supabaseUserId: currentUser.id,
-            character: character
-          })
-        }
-      );
-
-      if (linkResponse.ok) {
-        const linkData = await linkResponse.json();
-        console.log('✅ Character successfully linked to account!', linkData);
-
-        if (isOwlbearReady) {
-          OBR.notification.show('Character linked to your account!', 'SUCCESS');
-        }
-
-        // Use the character data from the link response instead of fetching again
-        if (linkData.success && linkData.character) {
-          const characterData = linkData.character.raw_dicecloud_data || linkData.character;
-
-          // Cache under the new Supabase user ID key
-          const cacheKey = `owlcloud_char_${currentUser.id}`;
-          localStorage.setItem(cacheKey, JSON.stringify(characterData));
-
-          // Display the character immediately
-          displayCharacter(characterData);
-
-          // Fetch all characters to update the list
-          await fetchAllCharacters();
-        } else {
-          // Fallback: fetch character if link response doesn't include it
-          await checkForActiveCharacter();
-        }
-
-        // Update auth UI to show unsync button
-        updateAuthUI();
-      } else {
-        const errorText = await linkResponse.text();
-        console.error('❌ Failed to link character:', errorText);
-        if (isOwlbearReady) {
-          OBR.notification.show('Failed to link character to account', 'ERROR');
-        }
-      }
-    }
-  } catch (error) {
-    console.error('Error linking character to user:', error);
-    if (isOwlbearReady) {
-      OBR.notification.show('Error linking character: ' + (error.message || 'Unknown error'), 'ERROR');
-    }
-  }
-}
 
 /**
  * Update auth UI based on current user state
@@ -1588,10 +1494,9 @@ window.handleUnsyncCharacter = async function() {
           `${SUPABASE_URL}/functions/v1/unsync-character`,
           {
             method: 'POST',
-            headers: SUPABASE_HEADERS,
+            headers: await getAuthHeaders(),
             body: JSON.stringify({
-              owlbearPlayerId: playerId,
-              supabaseUserId: currentUser.id
+              supabaseUserId: currentUser.id // only read by the previous server version
             })
           }
         );
@@ -1826,24 +1731,17 @@ function parseRawDiceCloudData(db) {
  */
 async function checkForActiveCharacter() {
   try {
-    // Get current player's Owlbear ID
-    const playerId = await OBR.player.getId();
-
-    // Determine query parameter based on auth status
-    let queryParam;
-    let cacheKey;
-
-    if (currentUser) {
-      // Fetch all characters (list fields only) — pick active one, fall back to first, then load full data
-      queryParam = `supabase_user_id=${encodeURIComponent(currentUser.id)}&fields=list`;
-      cacheKey = `owlcloud_char_${currentUser.id}`;
-      console.log('🎭 Checking for character with user ID:', currentUser.id);
-    } else {
-      // User not authenticated - query by owlbear_player_id
-      queryParam = `owlbear_player_id=${encodeURIComponent(playerId)}`;
-      cacheKey = `owlcloud_char_${playerId}`;
-      console.log('🎭 Checking for character with player ID:', playerId);
+    if (!currentUser) {
+      allCharacters = [];
+      displayCharacterList();
+      showNoCharacter();
+      return;
     }
+
+    // Fetch all characters (list fields only) — pick active one, fall back to first, then load full data.
+    // The server ignores supabase_user_id; it's only read by the previous server version.
+    const queryParam = `supabase_user_id=${encodeURIComponent(currentUser.id)}&fields=list`;
+    const cacheKey = `owlcloud_char_${currentUser.id}`;
 
     // Check localStorage cache first
     const versionKey = `${cacheKey}_version`;
@@ -1860,15 +1758,14 @@ async function checkForActiveCharacter() {
     }
 
     // Prepare headers for conditional fetch
-    const headers = { ...SUPABASE_HEADERS };
+    const headers = await getAuthHeaders();
     if (cachedVersion) {
       headers['If-None-Match'] = cachedVersion;
     }
 
     // Call unified characters edge function with conditional request
-    const fetchUrl = `${SUPABASE_URL}/functions/v1/characters?${queryParam}&fields=full`;
+    const fetchUrl = `${SUPABASE_URL}/functions/v1/characters?${queryParam}`;
     console.log('🌐 Fetching character from:', fetchUrl);
-    console.log('🔑 Headers:', headers);
 
     const response = await fetch(fetchUrl, { headers });
 
@@ -1908,7 +1805,7 @@ async function checkForActiveCharacter() {
         try {
           const fullResp = await fetch(
             `${SUPABASE_URL}/functions/v1/characters?character_id=${encodeURIComponent(dbChar.dicecloud_character_id)}&fields=full`,
-            { headers: SUPABASE_HEADERS }
+            { headers: await getAuthHeaders() }
           );
           const fullData = await fullResp.json();
           if (fullData.success && fullData.character) fullDbChar = fullData.character;
@@ -2014,17 +1911,11 @@ async function checkForActiveCharacter() {
  */
 async function fetchAllCharacters() {
   try {
-    const playerId = await OBR.player.getId();
-
-    // Use supabase_user_id when authenticated (covers browser-extension-synced characters),
-    // fall back to owlbear_player_id for unauthenticated sessions
-    const queryParam = currentUser
-      ? `supabase_user_id=${encodeURIComponent(currentUser.id)}`
-      : `owlbear_player_id=${encodeURIComponent(playerId)}`;
+    if (!currentUser) return;
 
     const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/characters?${queryParam}&fields=list`,
-      { headers: SUPABASE_HEADERS }
+      `${SUPABASE_URL}/functions/v1/characters?supabase_user_id=${encodeURIComponent(currentUser.id)}&fields=list`,
+      { headers: await getAuthHeaders() }
     );
 
     if (!response.ok) {
@@ -2051,6 +1942,7 @@ function displayCharacterList() {
   const characterList = document.getElementById('character-list');
 
   if (!allCharacters || allCharacters.length === 0) {
+    characterList.textContent = '';
     characterListSection.style.display = 'none';
     return;
   }
@@ -2128,18 +2020,16 @@ window.switchToCharacter = async function(characterId) {
   displayCharacter(partialChar);
 
   try {
-    const playerId = await OBR.player.getId();
+    if (!currentUser) throw new Error('Please sign in first.');
 
-    // Prefer characterName+supabaseUserId path when authenticated
-    const requestBody = currentUser
-      ? { supabaseUserId: currentUser.id, characterName: charName }
-      : { owlbearPlayerId: playerId, character };
+    // characterId is what counts; the other two are for the previous server version.
+    const requestBody = { characterId, characterName: charName, supabaseUserId: currentUser.id };
 
     const response = await fetch(
       `${SUPABASE_URL}/functions/v1/characters`,
       {
         method: 'POST',
-        headers: SUPABASE_HEADERS,
+        headers: await getAuthHeaders(),
         body: JSON.stringify(requestBody)
       }
     );
@@ -2175,7 +2065,7 @@ window.switchToCharacter = async function(characterId) {
           characterData = parseRawDiceCloudData(db);
         }
         // Update cache and display
-        const cacheKey = `owlcloud_char_${currentUser?.id || (await OBR.player.getId())}`;
+        const cacheKey = `owlcloud_char_${currentUser.id}`;
         localStorage.setItem(cacheKey, JSON.stringify(characterData));
         displayCharacter(characterData);
         await fetchAllCharacters(); // Refresh list (background, non-blocking)
@@ -2382,14 +2272,13 @@ async function uploadCircularTokenToSupabase(dataUrl, characterId) {
     formData.append('file', blob, filename);
     formData.append('characterId', characterId);
 
+    // No Content-Type here: the browser sets the multipart boundary itself.
+    const { Authorization, apikey } = await getAuthHeaders();
     const uploadResponse = await fetch(
       `${SUPABASE_URL}/functions/v1/upload-token-image`,
       {
         method: 'POST',
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-        },
+        headers: { apikey, Authorization },
         body: formData
       }
     );
@@ -3284,6 +3173,13 @@ function showNoCharacter() {
   characterSection.style.display = 'none';
   noCharacterSection.style.display = 'block';
   if (statusText) statusText.textContent = 'No character selected';
+  const message = noCharacterSection.querySelector('.error');
+  if (message) {
+    message.textContent = currentUser
+      ? 'No character found on your account. Sync one from the CarmaClouds browser extension, signed in with the same account.'
+      : 'Sign in to load your characters. Use the same account as in the CarmaClouds browser extension.';
+  }
+  linkExtensionBtn.textContent = currentUser ? '🔄 Check Again' : '🔐 Sign In';
 }
 
 // ============== Event Handlers ==============
@@ -3365,65 +3261,22 @@ openChatWindowBtn.addEventListener('click', async () => {
 });
 
 /**
- * Link Owlbear player to browser extension characters
+ * Load the signed-in user's characters, or take them to the sign-in form.
  */
 linkExtensionBtn.addEventListener('click', async () => {
-  try {
-    if (!isOwlbearReady) {
-      alert('Owlbear SDK not ready. Please wait a moment and try again.');
-      return;
-    }
-
-    // Get Owlbear player ID
-    const playerId = await OBR.player.getId();
-    console.log('🔗 Linking player ID:', playerId);
-
-    // Prompt user for their DiceCloud user ID
-    const dicecloudUserId = prompt(
-      'Enter your DiceCloud User ID:\n\n' +
-      'You can find this in the OwlCloud extension popup after syncing a character.\n' +
-      'It looks like: aBcDeFgHiJkLmNoP1'
-    );
-
-    if (!dicecloudUserId || dicecloudUserId.trim() === '') {
-      return; // User cancelled
-    }
-
-    // Show loading state
-    linkExtensionBtn.textContent = '⏳ Linking...';
+  if (currentUser) {
     linkExtensionBtn.disabled = true;
-
-    // Call Supabase edge function to link
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/link-owlbear-player`,
-      {
-        method: 'POST',
-        headers: SUPABASE_HEADERS,
-        body: JSON.stringify({
-          owlbearPlayerId: playerId,
-          dicecloudUserId: dicecloudUserId.trim()
-        })
-      }
-    );
-
-    const result = await response.json();
-
-    if (response.ok && result.success) {
-      alert(`✅ Successfully linked! ${result.linkedCharacters} character(s) are now connected to Owlbear.`);
-
-      // Refresh character data
-      checkForActiveCharacter();
-    } else {
-      alert(`❌ Linking failed: ${result.error || 'Unknown error'}`);
+    try {
+      await checkForActiveCharacter();
+    } finally {
+      linkExtensionBtn.disabled = false;
     }
-  } catch (error) {
-    console.error('Error linking to extension:', error);
-    alert(`❌ Error: ${error.message}`);
-  } finally {
-    // Restore button state
-    linkExtensionBtn.textContent = '🔗 Link to Browser Extension';
-    linkExtensionBtn.disabled = false;
+    return;
   }
+  document.querySelector('.tab-button[data-tab="settings"]')?.click();
+  const email = document.getElementById('auth-email');
+  email?.scrollIntoView({ block: 'center' });
+  email?.focus();
 });
 
 // ============== Message Listener ==============

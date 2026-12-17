@@ -19,6 +19,17 @@
   debug.log('RollCloud: Roll20 content script loaded');
 
   /**
+   * Escape a value for use in HTML text or a quoted attribute. Names, stats and
+   * conditions in the GM panel can come from any player via chat, so everything
+   * interpolated into that markup must go through this.
+   */
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+  }
+
+  /**
    * Process DiceCloud triggers to extract expanded crit range and damage bonuses
    * @param {Array} triggers - Array of trigger objects
    * @returns {Object} {expandedCritRange: number|null, spellDamageBonuses: Array}
@@ -2304,6 +2315,10 @@
       }
 
       const character = decodedData.character;
+      if (typeof character?.name !== 'string' || !character.name || character.name in Object.prototype) {
+        debug.warn('⚠️ Ignoring character broadcast with an invalid name');
+        return;
+      }
       const fullSheet = decodedData.fullSheet || character; // Use full sheet if available
       debug.log('👑 Received character broadcast:', character.name);
       debug.log('🔍 Full sheet data keys:', fullSheet ? Object.keys(fullSheet) : 'null');
@@ -2558,20 +2573,20 @@
       <div style="background: #34495e; padding: 12px; border-radius: 8px; border-left: 4px solid #f39c12;">
         <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
           <div style="flex: 1;">
-            <div style="font-weight: bold; color: #f39c12; margin-bottom: 4px;">${roll.characterName}</div>
-            <div style="font-size: 0.9em; color: #ccc;">${roll.name}</div>
-            <div style="font-size: 0.85em; color: #888; margin-top: 4px;">${roll.timestamp}</div>
+            <div style="font-weight: bold; color: #f39c12; margin-bottom: 4px;">${esc(roll.characterName)}</div>
+            <div style="font-size: 0.9em; color: #ccc;">${esc(roll.name)}</div>
+            <div style="font-size: 0.85em; color: #888; margin-top: 4px;">${esc(roll.timestamp)}</div>
           </div>
           <div style="font-size: 1.2em; color: #f39c12;">🔒</div>
         </div>
         <div style="background: #2c3e50; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 0.9em; margin-bottom: 10px;">
-          ${roll.formula}
+          ${esc(roll.formula)}
         </div>
         <div style="display: flex; gap: 8px;">
-          <button class="reveal-roll-btn" data-roll-id="${roll.id}" style="flex: 1; padding: 8px; background: #c2185b; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+          <button class="reveal-roll-btn" data-roll-id="${esc(roll.id)}" style="flex: 1; padding: 8px; background: #c2185b; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
             📢 Publish Roll
           </button>
-          <button class="delete-roll-btn" data-roll-id="${roll.id}" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em;">
+          <button class="delete-roll-btn" data-roll-id="${esc(roll.id)}" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em;">
             🗑️
           </button>
         </div>
@@ -2646,18 +2661,18 @@
     return `
       <div style="background: #34495e; border-radius: 8px; border-left: 4px solid ${hpColor}; overflow: hidden;">
         <!-- Player Header (always visible) -->
-        <div class="player-header-btn" data-player-name="${name}" style="padding: 12px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;" onmouseover="this.style.background='#3d5a6e'" onmouseout="this.style.background='transparent'">
+        <div class="player-header-btn" data-player-name="${esc(name)}" style="padding: 12px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;" onmouseover="this.style.background='#3d5a6e'" onmouseout="this.style.background='transparent'">
           <div style="flex: 1;">
-            <div style="font-weight: bold; font-size: 1.1em; color: #FC57F9; margin-bottom: 4px;">${name}</div>
+            <div style="font-weight: bold; font-size: 1.1em; color: #FC57F9; margin-bottom: 4px;">${esc(name)}</div>
             <div style="display: flex; gap: 12px; font-size: 0.95em; color: #ccc;">
-              <span>HP: ${player.hp}/${player.maxHp}</span>
-              <span>AC: ${player.ac || '—'}</span>
-              <span>Init: ${player.initiative || '—'}</span>
+              <span>HP: ${esc(player.hp)}/${esc(player.maxHp)}</span>
+              <span>AC: ${esc(player.ac || '—')}</span>
+              <span>Init: ${esc(player.initiative || '—')}</span>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <span id="${playerId}-toggle" style="transition: transform 0.3s; transform: rotate(-90deg); color: #888; font-size: 1.1em;">▼</span>
-            <button class="player-delete-btn" data-player-name="${name}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player">🗑️</button>
+            <button class="player-delete-btn" data-player-name="${esc(name)}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player">🗑️</button>
           </div>
         </div>
     `;
@@ -2714,7 +2729,7 @@
                 <div style="margin-bottom: 10px;">
                   <div style="display: flex; justify-content: space-between; font-size: 0.95em; color: #ccc; margin-bottom: 4px;">
                     <span>Hit Points</span>
-                    <span>${player.hp}/${player.maxHp}</span>
+                    <span>${esc(player.hp)}/${esc(player.maxHp)}</span>
                   </div>
                   <div style="width: 100%; height: 12px; background: #2c3e50; border-radius: 5px; overflow: hidden;">
                     <div style="width: ${hpPercent}%; height: 100%; background: ${hpColor}; transition: width 0.3s;"></div>
@@ -2725,15 +2740,15 @@
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                   <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                     <div style="font-size: 0.85em; color: #888;">Armor Class</div>
-                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.ac || '—'}</div>
+                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.ac || '—')}</div>
                   </div>
                   <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                     <div style="font-size: 0.85em; color: #888;">Passive Perception</div>
-                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.passivePerception || '—'}</div>
+                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.passivePerception || '—')}</div>
                   </div>
                   <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                     <div style="font-size: 0.85em; color: #888;">Initiative</div>
-                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.initiative || '—'}</div>
+                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.initiative || '—')}</div>
                   </div>
                 </div>
               </div>
@@ -2748,11 +2763,11 @@
                   <div style="font-size: 0.95em; color: #888; margin-bottom: 6px;">Combat Stats</div>
                   <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                     <span style="font-size: 0.9em; color: #ccc;">AC:</span>
-                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${player.ac || '—'}</span>
+                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(player.ac || '—')}</span>
                   </div>
                   <div style="display: flex; justify-content: space-between;">
                     <span style="font-size: 0.9em; color: #ccc;">Initiative:</span>
-                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${player.initiative || '—'}</span>
+                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(player.initiative || '—')}</span>
                   </div>
                 </div>
               </div>
@@ -2760,11 +2775,11 @@
               <!-- Status Tab -->
               <div class="player-subtab-content" data-player="${playerId}" data-subtab="status" style="display: none;">
                 <!-- Conditions -->
-                ${player.conditions && player.conditions.length > 0 ? `
+                ${Array.isArray(player.conditions) && player.conditions.length > 0 ? `
                   <div style="margin-bottom: 10px;">
                     <div style="font-size: 0.95em; color: #888; margin-bottom: 6px;">Active Conditions</div>
                     <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                      ${player.conditions.map(c => `<span style="background: #e74c3c; padding: 5px 12px; border-radius: 4px; font-size: 0.9em; font-weight: bold;">${c}</span>`).join('')}
+                      ${player.conditions.map(c => `<span style="background: #e74c3c; padding: 5px 12px; border-radius: 4px; font-size: 0.9em; font-weight: bold;">${esc(c)}</span>`).join('')}
                     </div>
                   </div>
                 ` : '<div style="padding: 10px; text-align: center; color: #888; font-size: 0.95em;">No active conditions</div>'}
@@ -2773,7 +2788,7 @@
                 ${player.concentrationSpell ? `
                   <div style="background: #9b59b6; padding: 10px; border-radius: 4px; margin-bottom: 10px;">
                     <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 4px;">🧠 Concentrating</div>
-                    <div style="font-size: 0.9em;">${player.concentrationSpell}</div>
+                    <div style="font-size: 0.9em;">${esc(player.concentrationSpell)}</div>
                   </div>
                 ` : ''}
 
@@ -2784,11 +2799,11 @@
                     <div style="display: flex; justify-content: space-around; font-size: 0.9em;">
                       <div>
                         <div style="color: #c2185b; font-weight: bold;">Successes</div>
-                        <div style="font-size: 1.3em; text-align: center;">✓ ${player.deathSaves.successes || 0}</div>
+                        <div style="font-size: 1.3em; text-align: center;">✓ ${esc(player.deathSaves.successes || 0)}</div>
                       </div>
                       <div>
                         <div style="color: #e74c3c; font-weight: bold;">Failures</div>
-                        <div style="font-size: 1.3em; text-align: center;">✗ ${player.deathSaves.failures || 0}</div>
+                        <div style="font-size: 1.3em; text-align: center;">✗ ${esc(player.deathSaves.failures || 0)}</div>
                       </div>
                     </div>
                   </div>
@@ -3240,18 +3255,18 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         <div style="background: #34495e; padding: 10px; border-radius: 6px; border-left: 4px solid #3498db;">
           <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px;">
             <div>
-              <span style="font-weight: bold; color: #FC57F9;">${entry.combatant}</span>
-              <span style="font-size: 0.75em; color: #888; margin-left: 8px;">Round ${entry.round}</span>
+              <span style="font-weight: bold; color: #FC57F9;">${esc(entry.combatant)}</span>
+              <span style="font-size: 0.75em; color: #888; margin-left: 8px;">Round ${esc(entry.round)}</span>
             </div>
-            <span style="font-size: 0.75em; color: #888;">${entry.timestamp}</span>
+            <span style="font-size: 0.75em; color: #888;">${esc(entry.timestamp)}</span>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; font-size: 0.9em;">
             <span style="font-size: 1.2em;">${actionIcon}</span>
-            <span style="color: #ccc;">${entry.description}</span>
+            <span style="color: #ccc;">${esc(entry.description)}</span>
           </div>
-          ${entry.damage ? `<div style="margin-top: 4px; font-size: 0.85em; color: #e74c3c;">Damage: ${entry.damage}</div>` : ''}
-          ${entry.healing ? `<div style="margin-top: 4px; font-size: 0.85em; color: #c2185b;">Healing: ${entry.healing}</div>` : ''}
-          ${entry.condition ? `<div style="margin-top: 4px; font-size: 0.85em; color: #f39c12;">Condition: ${entry.condition}</div>` : ''}
+          ${entry.damage ? `<div style="margin-top: 4px; font-size: 0.85em; color: #e74c3c;">Damage: ${esc(entry.damage)}</div>` : ''}
+          ${entry.healing ? `<div style="margin-top: 4px; font-size: 0.85em; color: #c2185b;">Healing: ${esc(entry.healing)}</div>` : ''}
+          ${entry.condition ? `<div style="margin-top: 4px; font-size: 0.85em; color: #f39c12;">Condition: ${esc(entry.condition)}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -3708,18 +3723,18 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       return `
         <div style="padding: 10px; background: ${isActive ? '#FC57F9' : isDelayed ? '#9b59b6' : '#34495e'}; border: 2px solid ${isActive ? '#FC57F9' : isDelayed ? '#8e44ad' : '#2c3e50'}; border-radius: 6px; ${isActive ? 'box-shadow: 0 0 15px rgba(78, 205, 196, 0.4);' : ''}">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: ${isActive ? '8px' : '0'};">
-            <div style="font-weight: bold; font-size: 1.2em; min-width: 30px; text-align: center;">${combatant.initiative}</div>
+            <div style="font-weight: bold; font-size: 1.2em; min-width: 30px; text-align: center;">${esc(combatant.initiative)}</div>
             <div style="flex: 1; font-weight: bold;">
-              ${combatant.name}
+              ${esc(combatant.name)}
               ${isDelayed ? '<span style="font-size: 0.85em; color: #f39c12; margin-left: 8px;">⏸️ Delayed</span>' : ''}
             </div>
-            <button class="rollcloud-remove-combatant" data-combatant-name="${combatant.name}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;">✕</button>
+            <button class="rollcloud-remove-combatant" data-combatant-name="${esc(combatant.name)}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;">✕</button>
           </div>
           ${isActive && !isDelayed ? `
             <button class="rollcloud-delay-turn" data-combatant-index="${index}" style="width: 100%; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">⏸️ Delay Turn</button>
           ` : ''}
           ${isActive && isDelayed ? `
-            <button class="rollcloud-undelay-turn" data-combatant-name="${combatant.name}" style="width: 100%; background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Resume Turn</button>
+            <button class="rollcloud-undelay-turn" data-combatant-name="${esc(combatant.name)}" style="width: 100%; background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Resume Turn</button>
           ` : ''}
         </div>
       `;
@@ -3735,10 +3750,10 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
           ${initiativeTracker.delayedCombatants.map(delayed => `
             <div style="padding: 8px; background: #9b59b6; border-radius: 6px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
               <div style="flex: 1;">
-                <div style="font-weight: bold;">${delayed.name}</div>
-                <div style="font-size: 0.75em; opacity: 0.8;">Initiative: ${delayed.initiative}</div>
+                <div style="font-weight: bold;">${esc(delayed.name)}</div>
+                <div style="font-size: 0.75em; opacity: 0.8;">Initiative: ${esc(delayed.initiative)}</div>
               </div>
-              <button class="rollcloud-insert-delayed" data-delayed-name="${delayed.name}" style="background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Act Now</button>
+              <button class="rollcloud-insert-delayed" data-delayed-name="${esc(delayed.name)}" style="background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Act Now</button>
             </div>
           `).join('')}
         </div>

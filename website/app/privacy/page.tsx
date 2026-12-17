@@ -93,10 +93,12 @@ export default function PrivacyPolicy() {
               DiceCloud, D&amp;D Beyond, Roll20 and Owlbear Rodeo pages (the sites it integrates with).
             </p>
             <p className="mt-3">
-              Versions before 2.8.5 also ran on Coyotes &amp; Candles pages. That integration has been
-              retired, and updating the extension removes its access to that site. If you imported a
-              character into Coyotes &amp; Candles with an older version, that site can still read the
-              cloud copy of the character until you delete it.
+              <strong>Coyotes &amp; Candles</strong> is still here. Its virtual tabletop now imports
+              your characters directly from DiceCloud, without this extension, so only CoyoteCloud,
+              the extension&rsquo;s bridge to it, has been retired. Versions before 2.8.5 also ran on
+              Coyotes &amp; Candles pages, and updating removes that access. If you imported a
+              character through CoyoteCloud, Coyotes &amp; Candles can still read the cloud copy until
+              you delete it.
             </p>
           </section>
 
