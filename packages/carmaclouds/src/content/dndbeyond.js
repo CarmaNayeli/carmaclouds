@@ -5,7 +5,7 @@
  * reads the character id from the URL and asks the background worker to fetch the
  * public character-service JSON, normalize it to the system-agnostic IR, and
  * upsert it into the cloud — the same central table the DiceCloud sync writes to,
- * so every adapter (Owlbear / Roll20 / Foundry / Coyotes & Candles) can read it.
+ * so every adapter (Owlbear / Roll20 / Foundry) can read it.
  *
  * The character must be set to Public on D&D Beyond for the fetch to succeed.
  */

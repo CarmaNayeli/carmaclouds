@@ -15,6 +15,75 @@
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
+  // src/popup/adapters/dndbeyond/adapter.js
+  var adapter_exports = {};
+  __export(adapter_exports, {
+    init: () => init
+  });
+  function parseCharacterId(input) {
+    const s = (input || "").trim();
+    if (/^\d{1,20}$/.test(s))
+      return s;
+    const m = s.match(/dndbeyond\.com\/(?:profile\/[^/]+\/)?characters\/(\d{1,20})/i);
+    return m ? m[1] : null;
+  }
+  async function init(contentEl) {
+    contentEl.innerHTML = `
+    <div style="padding: 4px 2px;">
+      <h3 style="color: #e0e0e0; margin: 0 0 8px;">D&amp;D Beyond \u2192 Cloud</h3>
+      <p style="color: #b0b0b0; margin: 0 0 14px; font-size: 13px; line-height: 1.4;">
+        Paste a character link (the character must be set to <b>Public</b> on D&amp;D Beyond),
+        then sync it so it's available in Roll20, Owlbear, and Foundry.
+      </p>
+      <input id="ddb-input" type="text" placeholder="https://www.dndbeyond.com/characters/1234567"
+        style="width: 100%; box-sizing: border-box; padding: 10px; font-size: 13px; border-radius: 8px;
+               border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #e0e0e0; margin-bottom: 10px;" />
+      <button id="ddb-sync-btn" class="btn btn-primary"
+        style="width: 100%; padding: 12px; font-size: 14px;">Sync to CarmaClouds</button>
+      <div id="ddb-status" style="color: #b0b0b0; font-size: 13px; text-align: center; margin-top: 12px; min-height: 18px;"></div>
+    </div>
+  `;
+    const input = contentEl.querySelector("#ddb-input");
+    const btn = contentEl.querySelector("#ddb-sync-btn");
+    const status = contentEl.querySelector("#ddb-status");
+    const setStatus = (msg, color) => {
+      status.textContent = msg;
+      status.style.color = color || "#b0b0b0";
+    };
+    const sync = async () => {
+      const id = parseCharacterId(input.value);
+      if (!id) {
+        setStatus("Paste a D&D Beyond character link or its numeric id.", "#f0a35e");
+        return;
+      }
+      btn.disabled = true;
+      setStatus("Syncing\u2026");
+      try {
+        const res = await browserAPI.runtime.sendMessage({ type: "SYNC_DNDBEYOND_TO_CARMACLOUDS", characterId: id });
+        if (res && res.success) {
+          setStatus(`\u2713 Synced ${res.characterName || "character"}.`, "#3ddc84");
+        } else {
+          setStatus(`\u2717 ${res && res.error || "Sync failed"}`, "#ff6b6b");
+        }
+      } catch (err) {
+        setStatus(`\u2717 ${err.message || "Extension error"}`, "#ff6b6b");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    btn.addEventListener("click", sync);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter")
+        sync();
+    });
+  }
+  var browserAPI;
+  var init_adapter = __esm({
+    "src/popup/adapters/dndbeyond/adapter.js"() {
+      browserAPI = typeof browser !== "undefined" ? browser : chrome;
+    }
+  });
+
   // ../../node_modules/tslib/tslib.es6.mjs
   function __rest(s, e) {
     var t = {};
@@ -11528,15 +11597,15 @@ ${suffix}`;
       fetchWithAuth = (supabaseKey, getAccessToken, customFetch) => {
         const fetch$1 = resolveFetch4(customFetch);
         const HeadersConstructor = resolveHeadersConstructor();
-        return async (input, init7) => {
+        return async (input, init6) => {
           var _await$getAccessToken;
           const accessToken = (_await$getAccessToken = await getAccessToken()) !== null && _await$getAccessToken !== void 0 ? _await$getAccessToken : supabaseKey;
-          let headers = new HeadersConstructor(init7 === null || init7 === void 0 ? void 0 : init7.headers);
+          let headers = new HeadersConstructor(init6 === null || init6 === void 0 ? void 0 : init6.headers);
           if (!headers.has("apikey"))
             headers.set("apikey", supabaseKey);
           if (!headers.has("Authorization"))
             headers.set("Authorization", `Bearer ${accessToken}`);
-          return fetch$1(input, _objectSpread22(_objectSpread22({}, init7), {}, { headers }));
+          return fetch$1(input, _objectSpread22(_objectSpread22({}, init6), {}, { headers }));
         };
       };
       SupabaseAuthClient = class extends AuthClient_default {
@@ -11795,6 +11864,538 @@ ${suffix}`;
     }
   });
 
+  // ../core/dist/ir/types.js
+  var init_types3 = __esm({
+    "../core/dist/ir/types.js"() {
+      "use strict";
+    }
+  });
+
+  // ../core/dist/ir/normalize.js
+  function detectSystem(byVar) {
+    const hasAbilities = DND_ABILITIES.every((ab) => byVar[ab]);
+    const hasProfBonus = !!byVar["proficiencyBonus"];
+    const hasHitDice = Object.values(byVar).some((a) => a.type === "hitDice");
+    return hasAbilities && hasProfBonus && hasHitDice ? "dnd5e" : "generic";
+  }
+  function numOf(v) {
+    if (v == null)
+      return 0;
+    if (typeof v === "number")
+      return Number.isFinite(v) ? v : 0;
+    if (typeof v === "object")
+      return numOf(v.value ?? v.total ?? 0);
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+  function has(v) {
+    return v != null && !(typeof v === "object" && v.value == null && v.total == null);
+  }
+  function textOf(d) {
+    if (!d)
+      return void 0;
+    let t;
+    if (typeof d === "string")
+      t = d;
+    else
+      t = typeof d.value === "string" && d.value.trim() ? d.value : d.text || void 0;
+    if (!t)
+      return void 0;
+    return t.replace(/\*\*/g, "") || void 0;
+  }
+  function descOf(p) {
+    const s = textOf(p.summary);
+    const d = textOf(p.description);
+    if (s && d && s !== d)
+      return `${s}
+
+${d}`;
+    return s ?? d;
+  }
+  function evalArith(s) {
+    let i = 0;
+    const skip = () => {
+      while (i < s.length && /\s/.test(s[i]))
+        i++;
+    };
+    const FNS = ["max", "min", "floor", "ceil", "round", "abs"];
+    function expr() {
+      let v = term();
+      skip();
+      while (s[i] === "+" || s[i] === "-") {
+        const o = s[i++];
+        const r = term();
+        v = o === "+" ? v + r : v - r;
+        skip();
+      }
+      return v;
+    }
+    function term() {
+      let v = factor();
+      skip();
+      while (s[i] === "*" || s[i] === "/") {
+        const o = s[i++];
+        const r = factor();
+        v = o === "*" ? v * r : v / r;
+        skip();
+      }
+      return v;
+    }
+    function factor() {
+      skip();
+      if (s[i] === "(") {
+        i++;
+        const v = expr();
+        skip();
+        if (s[i] === ")")
+          i++;
+        return v;
+      }
+      if (s[i] === "-") {
+        i++;
+        return -factor();
+      }
+      if (s[i] === "+") {
+        i++;
+        return factor();
+      }
+      const fn = /^([a-zA-Z_]\w*)\s*\(/.exec(s.slice(i));
+      if (fn && FNS.includes(fn[1])) {
+        i += fn[0].length;
+        const args = [expr()];
+        skip();
+        while (s[i] === ",") {
+          i++;
+          args.push(expr());
+          skip();
+        }
+        if (s[i] === ")")
+          i++;
+        switch (fn[1]) {
+          case "max":
+            return Math.max(...args);
+          case "min":
+            return Math.min(...args);
+          case "floor":
+            return Math.floor(args[0]);
+          case "ceil":
+            return Math.ceil(args[0]);
+          case "round":
+            return Math.round(args[0]);
+          default:
+            return Math.abs(args[0]);
+        }
+      }
+      const num = /^\d+(\.\d+)?/.exec(s.slice(i));
+      if (num) {
+        i += num[0].length;
+        return parseFloat(num[0]);
+      }
+      throw new Error("parse");
+    }
+    try {
+      const v = expr();
+      skip();
+      return i >= s.length && Number.isFinite(v) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  function resolveInline(text, vars) {
+    if (!text || !text.includes("{"))
+      return text || void 0;
+    const out = text.replace(/\{([^}]*)\}/g, (_m, e) => {
+      const sub = e.replace(/[a-zA-Z_]\w*/g, (id) => ["max", "min", "floor", "ceil", "round", "abs"].includes(id) ? id : id in vars ? String(vars[id]) : id);
+      const v = evalArith(sub);
+      return v == null ? "" : String(Number.isInteger(v) ? v : +v.toFixed(2));
+    });
+    return out.replace(/\s{2,}/g, " ").trim() || void 0;
+  }
+  function metaStr(field, vars) {
+    const t = field && typeof field === "object" ? textOf(field) : field || void 0;
+    return resolveInline(t, vars);
+  }
+  function buildVars(raw) {
+    const vars = {};
+    const rv = raw?.variables ?? raw?.creatureVariables;
+    if (Array.isArray(rv)) {
+      for (const v of rv)
+        if (v?.variableName)
+          vars[v.variableName] = numOf(v.value ?? v);
+    } else if (rv && typeof rv === "object") {
+      for (const [k, val] of Object.entries(rv))
+        vars[k] = numOf(val);
+    }
+    return vars;
+  }
+  function resetOf(p) {
+    return p.reset ?? null;
+  }
+  function isRemoved(p) {
+    return !p || p.removed === true;
+  }
+  function activeOf(p) {
+    return !p.inactive && !p.deactivatedBySelf && !p.deactivatedByAncestor;
+  }
+  function normalizeAttribute(p) {
+    const value = numOf(p.value);
+    const total = numOf(p.total);
+    const damage = numOf(p.damage);
+    const attr = {
+      id: p._id,
+      name: p.name ?? p.variableName ?? "",
+      variableName: p.variableName ?? "",
+      type: p.attributeType ?? "stat",
+      value,
+      total,
+      damage,
+      reset: resetOf(p),
+      active: activeOf(p),
+      tags: Array.isArray(p.tags) ? p.tags : [],
+      description: descOf(p)
+    };
+    if (p.attributeType === "ability") {
+      attr.modifier = has(p.modifier) ? numOf(p.modifier) : Math.floor((value - 10) / 2);
+    }
+    if (p.attributeType === "hitDice" && p.hitDiceSize) {
+      attr.hitDiceSize = String(p.hitDiceSize);
+    }
+    if (p.attributeType === "spellSlot" && has(p.spellSlotLevel)) {
+      attr.spellSlotLevel = numOf(p.spellSlotLevel);
+    }
+    return attr;
+  }
+  function normalizeSkill(p) {
+    return {
+      id: p._id,
+      name: p.name ?? p.variableName ?? "",
+      variableName: p.variableName ?? "",
+      skillType: p.skillType ?? "skill",
+      value: numOf(p.value),
+      ability: p.ability || void 0,
+      proficiency: numOf(p.proficiency),
+      active: activeOf(p),
+      tags: Array.isArray(p.tags) ? p.tags : []
+    };
+  }
+  function normalizeItem(p) {
+    return {
+      id: p._id,
+      name: p.name ?? "",
+      plural: p.plural || void 0,
+      quantity: p.quantity != null ? numOf(p.quantity) : 1,
+      equipped: !!p.equipped,
+      weight: has(p.weight) ? numOf(p.weight) : void 0,
+      value: has(p.value) ? numOf(p.value) : void 0,
+      description: descOf(p),
+      tags: Array.isArray(p.tags) ? p.tags : []
+    };
+  }
+  function consumesOf(p) {
+    const consumed = p.resources?.attributesConsumed;
+    if (!Array.isArray(consumed))
+      return [];
+    return consumed.map((c) => ({
+      variableName: c.variableName || void 0,
+      propertyId: c._id || c.variableId || void 0,
+      amount: numOf(c.quantity ?? c.amount ?? 1)
+    }));
+  }
+  function safeArith(expr) {
+    const e = expr.replace(/\bfloor\b/g, "Math.floor").replace(/\bceil\b/g, "Math.ceil").replace(/\bround\b/g, "Math.round");
+    if (!e.trim())
+      return null;
+    if (!/^[\d+\-*/%(). ,]*$/.test(e.replace(/Math\.(floor|ceil|round)/g, "")))
+      return null;
+    try {
+      const v = Function(`"use strict"; return (${e});`)();
+      return typeof v === "number" && Number.isFinite(v) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  function splitTerms(s) {
+    const out = [];
+    let depth = 0, cur = "", sign = 1;
+    const flush = () => {
+      if (cur.trim() !== "")
+        out.push({ sign, term: cur.trim() });
+      cur = "";
+    };
+    for (const c of s) {
+      if (c === "(")
+        depth++;
+      else if (c === ")")
+        depth--;
+      if (depth === 0 && (c === "+" || c === "-")) {
+        if (cur.trim() === "") {
+          sign = c === "-" ? -1 : 1;
+          continue;
+        }
+        flush();
+        sign = c === "-" ? -1 : 1;
+        continue;
+      }
+      cur += c;
+    }
+    flush();
+    return out;
+  }
+  function unwrap(t) {
+    if (t[0] !== "(" || t[t.length - 1] !== ")")
+      return t;
+    let depth = 0;
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === "(")
+        depth++;
+      else if (t[i] === ")") {
+        depth--;
+        if (depth === 0)
+          return i === t.length - 1 ? t.slice(1, -1).trim() : t;
+      }
+    }
+    return t;
+  }
+  function resolveDamageFormula(value, slotLevel) {
+    if (!value)
+      return "";
+    const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0));
+    const dice = [];
+    let flat = 0;
+    const symbolic = [];
+    for (const { sign, term } of splitTerms(s)) {
+      const t = unwrap(term);
+      const die = t.match(/^(.*?)d(\d+)$/i);
+      if (die) {
+        const coef = die[1].trim();
+        const n = coef === "" ? 1 : safeArith(coef);
+        if (n != null) {
+          const count = Math.max(0, Math.trunc(Math.abs(n)));
+          if (count > 0)
+            dice.push(`${sign < 0 ? "-" : ""}${count}d${die[2]}`);
+          continue;
+        }
+      }
+      const num = safeArith(t);
+      if (num != null) {
+        flat += sign * num;
+        continue;
+      }
+      symbolic.push(`${sign < 0 ? "- " : "+ "}${term}`);
+    }
+    let out = dice.join(" + ");
+    if (flat)
+      out += `${out ? flat > 0 ? " + " : " - " : flat < 0 ? "-" : ""}${Math.abs(flat)}`;
+    for (const sym of symbolic)
+      out += `${out ? " " : ""}${sym}`;
+    return out.replace(/^\+\s*/, "").trim() || s;
+  }
+  function normalizeAction(p, damageByOwner, attackByParent, vars) {
+    const kind = p.type === "spell" ? "spell" : p.type === "feature" ? "feature" : "action";
+    const spellLevel = p.type === "spell" ? numOf(p.level) : 0;
+    const damage = (damageByOwner[p._id] ?? []).map((d) => {
+      const raw = String(d.amount?.value ?? d.amount?.calculation ?? "");
+      const out = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || void 0 };
+      if (p.type === "spell" && spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw))
+        out.scaling = raw;
+      return out;
+    }).filter((d) => d.formula);
+    const action = {
+      id: p._id,
+      name: p.name ?? "",
+      kind,
+      actionType: p.actionType || void 0,
+      active: activeOf(p),
+      consumes: consumesOf(p),
+      damage,
+      tags: Array.isArray(p.tags) ? p.tags : [],
+      description: descOf(p)
+    };
+    const max = numOf(p.uses);
+    if (has(p.uses) && max > 0) {
+      const current = has(p.usesLeft) ? numOf(p.usesLeft) : Math.max(0, max - numOf(p.usesUsed));
+      action.uses = { current, max, reset: resetOf(p) };
+    }
+    if (has(p.attackRoll)) {
+      action.attack = { bonus: numOf(p.attackRoll) };
+    } else if (p.type === "attack" && has(p.roll)) {
+      action.attack = { bonus: numOf(p.roll) };
+    } else {
+      const atk = attackByParent[p._id]?.[0];
+      if (atk && (has(atk.attackRoll) || has(atk.roll))) {
+        action.attack = { bonus: numOf(atk.attackRoll ?? atk.roll) };
+      }
+    }
+    if (kind === "spell") {
+      action.spell = {
+        level: numOf(p.level),
+        school: p.school || void 0,
+        castingTime: metaStr(p.castingTime, vars),
+        range: metaStr(p.range, vars),
+        duration: metaStr(p.duration, vars),
+        components: p.components || void 0,
+        concentration: p.components?.concentration ?? void 0,
+        ritual: p.components?.ritual ?? void 0
+      };
+    }
+    return action;
+  }
+  function isActionLike(p) {
+    if (p.type === "action" || p.type === "spell")
+      return true;
+    if (p.type === "feature")
+      return has(p.uses) && numOf(p.uses) > 0;
+    return false;
+  }
+  function normalize(raw) {
+    const creature = raw?.creatures?.[0] ?? raw?.creature ?? {};
+    const allProps = raw?.creatureProperties ?? raw?.properties ?? [];
+    const props = allProps.filter((p) => !isRemoved(p));
+    const attributes = props.filter((p) => p.type === "attribute").map(normalizeAttribute);
+    const skills = props.filter((p) => p.type === "skill").map(normalizeSkill);
+    const attackByParent = {};
+    for (const p of props) {
+      const pid = p.parent?.id;
+      if (pid && p.type === "attack")
+        (attackByParent[pid] ?? (attackByParent[pid] = [])).push(p);
+    }
+    const propById = {};
+    for (const p of props)
+      propById[p._id] = p;
+    const isDamageOwner = (p) => !!p && (p.actionType === "attack" || p.type === "action" || p.type === "spell" || p.type === "feature" || p.type === "item");
+    const damageByOwner = {};
+    for (const p of props) {
+      if (p.type !== "damage")
+        continue;
+      const anc = p.ancestors ?? [];
+      let excluded = false;
+      let ownerId;
+      for (let i = anc.length - 1; i >= 0; i--) {
+        const node = propById[anc[i].id];
+        if (!node)
+          continue;
+        if (node.type === "branch" && DAMAGE_EXCLUDING_BRANCHES.has(node.branchType))
+          excluded = true;
+        if (isDamageOwner(node)) {
+          ownerId = node._id;
+          break;
+        }
+      }
+      if (!ownerId && p.parent?.id)
+        ownerId = p.parent.id;
+      if (ownerId && !excluded)
+        (damageByOwner[ownerId] ?? (damageByOwner[ownerId] = [])).push(p);
+    }
+    const vars = buildVars(raw);
+    const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars));
+    const haveAction = new Set(actions.filter((a) => a.active).map((a) => a.name.toLowerCase()));
+    const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars));
+    actions.push(...weaponActions);
+    const inventory = props.filter((p) => p.type === "item").map(normalizeItem);
+    const conditions = props.filter((p) => p.type === "buff" || p.type === "toggle").map((p) => ({
+      id: p._id,
+      name: p.name ?? "",
+      kind: p.type,
+      active: activeOf(p),
+      description: descOf(p)
+    })).filter((c) => c.name);
+    const classes = props.filter((p) => p.type === "class").map((p) => ({ name: p.name ?? "", level: numOf(p.level) })).filter((c) => c.name);
+    const byVar = {};
+    for (const a of attributes) {
+      if (a.variableName)
+        byVar[a.variableName] = a;
+    }
+    return {
+      id: creature._id ?? "",
+      name: creature.name ?? "",
+      portrait: creature.picture || creature.avatarPicture || void 0,
+      systemHint: detectSystem(byVar),
+      attributes,
+      skills,
+      actions,
+      inventory,
+      conditions,
+      classes,
+      byVar
+    };
+  }
+  var DND_ABILITIES, DAMAGE_EXCLUDING_BRANCHES;
+  var init_normalize = __esm({
+    "../core/dist/ir/normalize.js"() {
+      "use strict";
+      DND_ABILITIES = [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ];
+      DAMAGE_EXCLUDING_BRANCHES = /* @__PURE__ */ new Set(["successfulSave", "miss"]);
+    }
+  });
+
+  // ../core/dist/ir/persistence.js
+  function toIRRow(ir, raw) {
+    return {
+      dicecloud_character_id: ir.id,
+      character_name: ir.name,
+      system_hint: ir.systemHint,
+      ir,
+      ir_version: IR_VERSION,
+      ...raw ? { raw } : {}
+    };
+  }
+  var IR_VERSION;
+  var init_persistence = __esm({
+    "../core/dist/ir/persistence.js"() {
+      "use strict";
+      IR_VERSION = 1;
+    }
+  });
+
+  // ../core/dist/ir/sync.js
+  async function upsertIR(ir, target) {
+    if (!ir.id)
+      throw new Error("upsertIR: IR has no character id");
+    const row = toIRRow(ir);
+    if (target.ownerId)
+      row.owner_id = target.ownerId;
+    const res = await fetch(`${target.url}/rest/v1/clouds_character_ir?on_conflict=owner_id,dicecloud_character_id`, {
+      method: "POST",
+      headers: {
+        apikey: target.anonKey,
+        Authorization: `Bearer ${target.authToken || target.anonKey}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal"
+      },
+      body: JSON.stringify(row)
+    });
+    if (!res.ok) {
+      throw new Error(`clouds_character_ir upsert failed: ${res.status} ${await res.text()}`);
+    }
+    return ir;
+  }
+  async function upsertCharacterIR(raw, target) {
+    return upsertIR(normalize(raw), target);
+  }
+  var init_sync = __esm({
+    "../core/dist/ir/sync.js"() {
+      "use strict";
+      init_normalize();
+      init_persistence();
+    }
+  });
+
+  // ../core/dist/ir/index.js
+  var init_ir = __esm({
+    "../core/dist/ir/index.js"() {
+      "use strict";
+      init_types3();
+      init_sync();
+    }
+  });
+
   // src/content/dicecloud-extraction.js
   function isValidProperty(property) {
     if (!property)
@@ -11981,7 +12582,7 @@ ${suffix}`;
     result = result.replace(/\)\s*d\s*s/gi, "d10").replace(/\(\s*\)/g, "").replace(/\+\s*\+/g, "+").replace(/\s+/g, " ").trim();
     return result;
   }
-  function evalArith(expr) {
+  function evalArith2(expr) {
     if (typeof expr !== "string" || !/^[\d+\-*/.\s]+$/.test(expr))
       return null;
     const tokens = expr.replace(/\s+/g, "").match(/\d+\.?\d*|[+\-*/]/g);
@@ -12058,7 +12659,7 @@ ${suffix}`;
       return i >= 0 && i < arr.length ? arr[i] : m;
     });
     out = out.replace(/\(\s*([0-9+\-*/.\s]+?)\s*\)/g, (m, expr) => {
-      const v = evalArith(expr);
+      const v = evalArith2(expr);
       return v !== null ? String(v) : m;
     });
     return out;
@@ -13337,925 +13938,6 @@ ${suffix}`;
     }
   });
 
-  // src/popup/adapters/current-character.js
-  function resolveCurrentCharacter(chars, openTabCharId, activeCharacterId) {
-    if (!chars || chars.length === 0)
-      return null;
-    const byId = (id) => id ? chars.find((c) => c.id === id) : null;
-    const newestSynced = chars.filter((c) => c.syncedAt).sort((a, b) => new Date(b.syncedAt) - new Date(a.syncedAt))[0];
-    return byId(openTabCharId) || byId(activeCharacterId) || newestSynced || chars[chars.length - 1];
-  }
-  async function getCharacterIdFromOpenTab() {
-    try {
-      const results = await Promise.all([
-        browserAPI.tabs.query({ url: "*://*.dicecloud.com/*" }).catch(() => []),
-        browserAPI.tabs.query({ url: "*://dicecloud.com/*" }).catch(() => [])
-      ]);
-      const seen = /* @__PURE__ */ new Set();
-      const tabs = results.flat().filter((t) => seen.has(t.id) ? false : seen.add(t.id));
-      tabs.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
-      for (const tab of tabs) {
-        const match = (tab.url || "").match(/\/character\/([^/?#]+)/);
-        if (match)
-          return match[1];
-      }
-    } catch (err) {
-      console.warn("CarmaClouds: could not read the open DiceCloud tab:", err);
-    }
-    return null;
-  }
-  var browserAPI;
-  var init_current_character = __esm({
-    "src/popup/adapters/current-character.js"() {
-      browserAPI = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
-    }
-  });
-
-  // src/popup/adapters/coyotecloud/adapter.js
-  var adapter_exports = {};
-  __export(adapter_exports, {
-    init: () => init
-  });
-  function getSupabase() {
-    return window.supabaseClient || createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  }
-  async function init(containerEl) {
-    console.log("Initializing CoyoteCloud adapter...");
-    const supabase2 = getSupabase();
-    if (typeof window !== "undefined" && window.adoptSupabaseSession) {
-      try {
-        await window.adoptSupabaseSession();
-      } catch (_) {
-      }
-    }
-    const stored = await browserAPI2.storage.local.get(["carmaclouds_characters", "diceCloudUserId", "activeCharacterId"]) || {};
-    const localChars = stored.carmaclouds_characters || [];
-    const dicecloudUserId = stored.diceCloudUserId || null;
-    const openTabCharId = await getCharacterIdFromOpenTab();
-    let pending = resolveCurrentCharacter(localChars, openTabCharId, stored.activeCharacterId);
-    let sessionUserId = null;
-    try {
-      const { data: { session } } = await supabase2.auth.getSession();
-      sessionUserId = session?.user?.id || null;
-    } catch (_) {
-    }
-    containerEl.innerHTML = renderShell({ dicecloudUserId });
-    const $ = (sel) => containerEl.querySelector(sel);
-    const copyIdBtn = $("#cc-copy-id");
-    if (copyIdBtn && dicecloudUserId) {
-      copyIdBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(dicecloudUserId);
-          copyIdBtn.textContent = "\u2713 Copied";
-          setTimeout(() => {
-            copyIdBtn.textContent = "Copy";
-          }, 1500);
-        } catch (_) {
-          copyIdBtn.textContent = "\u2717";
-        }
-      });
-    }
-    $("#cc-open-site")?.addEventListener("click", () => browserAPI2.tabs.create({ url: COYOTES_URL }));
-    const syncBox = $("#cc-sync-box");
-    const syncBtn = $("#cc-sync-btn");
-    function renderPending() {
-      if (!syncBox)
-        return;
-      const hint = $("#cc-pending-hint");
-      if (!pending || !pending.raw) {
-        syncBox.style.display = "none";
-        return;
-      }
-      syncBox.style.display = "block";
-      $("#cc-pending-name").textContent = pending.name || "Unknown";
-      $("#cc-pending-meta").textContent = [
-        pending.preview?.level ? `Lvl ${pending.preview.level}` : null,
-        pending.preview?.class,
-        pending.preview?.race
-      ].filter(Boolean).join(" \xB7 ");
-      if (hint) {
-        const stale = openTabCharId && pending.id !== openTabCharId;
-        hint.style.display = stale ? "block" : "none";
-        hint.textContent = stale ? `The character open in DiceCloud isn't captured yet \u2014 hit "Sync to CarmaClouds" on the sheet first.` : "";
-      }
-    }
-    renderPending();
-    syncBtn?.addEventListener("click", async () => {
-      if (!pending || !pending.raw)
-        return;
-      const target = pending;
-      const original = syncBtn.innerHTML;
-      syncBtn.disabled = true;
-      syncBtn.innerHTML = "\u23F3 Syncing\u2026";
-      try {
-        await syncCharacterToCloud(supabase2, target, { dicecloudUserId });
-        syncBtn.innerHTML = `\u2705 Synced ${target.name || "character"}!`;
-        await loadSyncedList(supabase2, containerEl, dicecloudUserId);
-        setTimeout(() => {
-          syncBtn.innerHTML = original;
-          syncBtn.disabled = false;
-        }, 2500);
-      } catch (err) {
-        console.error("CoyoteCloud sync failed:", err);
-        syncBtn.innerHTML = "\u274C Failed";
-        $("#cc-status").textContent = err.message || "Sync failed.";
-        setTimeout(() => {
-          syncBtn.innerHTML = original;
-          syncBtn.disabled = false;
-        }, 2e3);
-      }
-    });
-    browserAPI2.storage.onChanged.addListener((changes, area) => {
-      if (area !== "local")
-        return;
-      if (!changes.carmaclouds_characters && !changes.activeCharacterId)
-        return;
-      browserAPI2.storage.local.get(["carmaclouds_characters", "activeCharacterId"]).then((s) => {
-        pending = resolveCurrentCharacter(s.carmaclouds_characters || [], openTabCharId, s.activeCharacterId);
-        renderPending();
-      });
-    });
-    const wbToggle = $("#cc-writeback-toggle");
-    const wbStatus = $("#cc-writeback-status");
-    async function refreshWbStatus() {
-      const { coyotecloudWritebackEnabled, diceCloudToken } = await browserAPI2.storage.local.get(["coyotecloudWritebackEnabled", "diceCloudToken"]);
-      if (wbToggle)
-        wbToggle.checked = !!coyotecloudWritebackEnabled;
-      if (!wbStatus)
-        return;
-      if (!coyotecloudWritebackEnabled)
-        wbStatus.textContent = "Off. Turn on to push sheet changes from C&C back to DiceCloud.";
-      else if (diceCloudToken)
-        wbStatus.textContent = "\u2713 On \u2014 DiceCloud token captured.";
-      else
-        wbStatus.textContent = "On \u2014 open dicecloud.com (logged in) once to capture your login token.";
-    }
-    if (wbToggle) {
-      await refreshWbStatus();
-      wbToggle.addEventListener("change", async () => {
-        if (wbToggle.checked) {
-          await browserAPI2.storage.local.set({ coyotecloudWritebackEnabled: true });
-        } else {
-          await browserAPI2.storage.local.set({ coyotecloudWritebackEnabled: false });
-          await browserAPI2.storage.local.remove("diceCloudToken");
-        }
-        setTimeout(refreshWbStatus, 700);
-      });
-    }
-    await loadSyncedList(supabase2, containerEl, dicecloudUserId);
-  }
-  async function syncCharacterToCloud(supabase2, char, { dicecloudUserId }) {
-    if (typeof window !== "undefined" && window.adoptSupabaseSession) {
-      try {
-        await window.adoptSupabaseSession();
-      } catch (_) {
-      }
-    }
-    let sessionUserId = null;
-    try {
-      const { data: { user } } = await supabase2.auth.getUser();
-      sessionUserId = user?.id || null;
-    } catch (_) {
-    }
-    if (!sessionUserId) {
-      throw new Error("Could not sign in to sync. Reload the extension (and update to the latest version), then try again.");
-    }
-    const parsed = parseForFoundCloud(char.raw, char.id);
-    const owl = parseForOwlCloud(char.raw, char.id);
-    const row = {
-      dicecloud_character_id: char.id,
-      character_name: char.name,
-      level: parsed?.level || char.preview?.level || 1,
-      race: parsed?.race || char.preview?.race || "Unknown",
-      class: parsed?.class || char.preview?.class || "Unknown",
-      foundcloud_parsed_data: parsed || {},
-      owlcloud_parsed_data: owl || {},
-      raw_dicecloud_data: char.raw || {},
-      user_id_dicecloud: dicecloudUserId,
-      supabase_user_id: sessionUserId,
-      updated_at: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    const { data: existing, error: checkError } = await supabase2.from("clouds_characters").select("id").eq("dicecloud_character_id", char.id).limit(1);
-    if (checkError)
-      throw new Error(checkError.message);
-    let error;
-    if (existing && existing.length > 0) {
-      ({ error } = await supabase2.from("clouds_characters").update(row).eq("dicecloud_character_id", char.id));
-    } else {
-      ({ error } = await supabase2.from("clouds_characters").insert(row));
-    }
-    if (error)
-      throw new Error(error.message);
-  }
-  async function loadSyncedList(supabase2, containerEl, dicecloudUserId) {
-    const listEl = containerEl.querySelector("#cc-synced-list");
-    const emptyEl = containerEl.querySelector("#cc-synced-empty");
-    if (!listEl || !dicecloudUserId)
-      return;
-    try {
-      const { data, error } = await supabase2.from("clouds_characters").select("dicecloud_character_id,character_name,level,class,race").eq("user_id_dicecloud", dicecloudUserId).order("updated_at", { ascending: false });
-      if (error)
-        throw error;
-      listEl.innerHTML = "";
-      if (!data || data.length === 0) {
-        if (emptyEl)
-          emptyEl.style.display = "block";
-        return;
-      }
-      if (emptyEl)
-        emptyEl.style.display = "none";
-      for (const c of data) {
-        const card = document.createElement("div");
-        card.style.cssText = "background:#1a1a1a;padding:10px 12px;border-radius:8px;border:1px solid #333;";
-        card.innerHTML = `
-        <div style="color:#e8b840;font-weight:600;font-size:14px;">${escapeHtml(c.character_name || "Unknown")}</div>
-        <div style="color:#888;font-size:12px;margin-top:2px;">
-          ${[c.level ? `Lvl ${c.level}` : "", c.class || "", c.race || ""].filter(Boolean).join(" \xB7 ")}
-        </div>`;
-        listEl.appendChild(card);
-      }
-    } catch (err) {
-      console.error("Failed to load CoyoteCloud characters:", err);
-    }
-  }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  }
-  function renderShell({ dicecloudUserId }) {
-    return `
-    <div style="padding:14px 12px;color:#e0e0e0;font-size:14px;">
-      <div style="text-align:center;margin-bottom:14px;">
-        <h2 style="margin:0 0 4px;font-size:18px;color:#e8b840;">CoyoteCloud</h2>
-        <p style="margin:0;color:#b0b0b0;font-size:13px;line-height:1.5;">
-          Bring your DiceCloud character into the
-          <strong>Coyotes &amp; Candles</strong> built-in VTT.
-        </p>
-      </div>
-
-      <div id="cc-sync-box" style="display:none;background:#141414;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:14px;">
-        <div style="font-size:12px;color:#888;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">Ready to sync</div>
-        <div id="cc-pending-name" style="color:#fff;font-weight:600;"></div>
-        <div id="cc-pending-meta" style="color:#888;font-size:12px;margin-bottom:10px;"></div>
-        <div id="cc-pending-hint" style="display:none;color:#e8b840;font-size:12px;line-height:1.45;margin-bottom:10px;"></div>
-        <button id="cc-sync-btn" class="btn btn-primary" style="width:100%;padding:10px;border:none;border-radius:6px;background:#e8b840;color:#1a1a1a;font-weight:700;cursor:pointer;">
-          \u2601\uFE0F Sync to CoyoteCloud
-        </button>
-        <div id="cc-status" style="color:#e57373;font-size:12px;text-align:center;margin-top:6px;"></div>
-      </div>
-
-      <div style="background:#141414;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:14px;">
-        <div style="font-weight:600;margin-bottom:6px;">How to import in your game</div>
-        <ol style="margin:0;padding-left:18px;color:#b0b0b0;font-size:13px;line-height:1.6;">
-          <li>Open your room on <strong>Coyotes &amp; Candles</strong>.</li>
-          <li>In the board, open <strong>Sheets</strong> \u2192 <strong>Import from DiceCloud</strong>.</li>
-          <li>Pick this character \u2014 it maps straight into the 5e sheet.</li>
-        </ol>
-        <button id="cc-open-site" style="margin-top:10px;width:100%;padding:9px;border:1px solid #e8b840;border-radius:6px;background:transparent;color:#e8b840;font-weight:600;cursor:pointer;">
-          \u{1F319} Open Coyotes &amp; Candles
-        </button>
-      </div>
-
-      <div style="background:#141414;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:14px;">
-        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
-          <input type="checkbox" id="cc-writeback-toggle" style="margin-top:3px;" />
-          <span style="font-size:13px;color:#b0b0b0;line-height:1.5;">
-            <strong style="color:#e0e0e0;">Sync changes back to DiceCloud</strong> (experimental)<br/>
-            Lets the C&amp;C sheet push HP, temp HP, death saves, inspiration &amp; spell slots to <em>your</em> DiceCloud character. Captures your DiceCloud login token on this device so writes can authenticate.
-          </span>
-        </label>
-        <div id="cc-writeback-status" style="font-size:12px;color:#888;margin-top:8px;"></div>
-      </div>
-
-      ${dicecloudUserId ? `
-      <div style="background:#141414;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:14px;">
-        <div style="font-size:12px;color:#888;margin-bottom:6px;">No extension on your game device? Paste this DiceCloud user id into the import box:</div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <code style="flex:1;background:#000;border:1px solid #333;border-radius:6px;padding:6px 8px;font-size:12px;color:#9cc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(dicecloudUserId)}</code>
-          <button id="cc-copy-id" style="padding:6px 10px;border:1px solid #555;border-radius:6px;background:#222;color:#ddd;cursor:pointer;">Copy</button>
-        </div>
-      </div>` : ""}
-
-      <div>
-        <div style="font-weight:600;margin-bottom:8px;">Your synced characters</div>
-        <div id="cc-synced-empty" style="display:none;color:#888;font-size:13px;">Nothing synced yet. Sync a character from DiceCloud to get started.</div>
-        <div id="cc-synced-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-    </div>
-  `;
-  }
-  var browserAPI2, COYOTES_URL;
-  var init_adapter = __esm({
-    "src/popup/adapters/coyotecloud/adapter.js"() {
-      init_dist4();
-      init_config();
-      init_dicecloud_extraction();
-      init_current_character();
-      browserAPI2 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
-      COYOTES_URL = "https://coyotesandcandles.com";
-    }
-  });
-
-  // src/popup/adapters/dndbeyond/adapter.js
-  var adapter_exports2 = {};
-  __export(adapter_exports2, {
-    init: () => init2
-  });
-  function parseCharacterId(input) {
-    const s = (input || "").trim();
-    if (/^\d{1,20}$/.test(s))
-      return s;
-    const m = s.match(/dndbeyond\.com\/(?:profile\/[^/]+\/)?characters\/(\d{1,20})/i);
-    return m ? m[1] : null;
-  }
-  async function init2(contentEl) {
-    contentEl.innerHTML = `
-    <div style="padding: 4px 2px;">
-      <h3 style="color: #e0e0e0; margin: 0 0 8px;">D&amp;D Beyond \u2192 Cloud</h3>
-      <p style="color: #b0b0b0; margin: 0 0 14px; font-size: 13px; line-height: 1.4;">
-        Paste a character link (the character must be set to <b>Public</b> on D&amp;D Beyond),
-        then sync it so it's available in Roll20, Owlbear, Foundry, and Coyotes &amp; Candles.
-      </p>
-      <input id="ddb-input" type="text" placeholder="https://www.dndbeyond.com/characters/1234567"
-        style="width: 100%; box-sizing: border-box; padding: 10px; font-size: 13px; border-radius: 8px;
-               border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #e0e0e0; margin-bottom: 10px;" />
-      <button id="ddb-sync-btn" class="btn btn-primary"
-        style="width: 100%; padding: 12px; font-size: 14px;">Sync to CarmaClouds</button>
-      <div id="ddb-status" style="color: #b0b0b0; font-size: 13px; text-align: center; margin-top: 12px; min-height: 18px;"></div>
-    </div>
-  `;
-    const input = contentEl.querySelector("#ddb-input");
-    const btn = contentEl.querySelector("#ddb-sync-btn");
-    const status = contentEl.querySelector("#ddb-status");
-    const setStatus = (msg, color) => {
-      status.textContent = msg;
-      status.style.color = color || "#b0b0b0";
-    };
-    const sync = async () => {
-      const id = parseCharacterId(input.value);
-      if (!id) {
-        setStatus("Paste a D&D Beyond character link or its numeric id.", "#f0a35e");
-        return;
-      }
-      btn.disabled = true;
-      setStatus("Syncing\u2026");
-      try {
-        const res = await browserAPI3.runtime.sendMessage({ type: "SYNC_DNDBEYOND_TO_CARMACLOUDS", characterId: id });
-        if (res && res.success) {
-          setStatus(`\u2713 Synced ${res.characterName || "character"}.`, "#3ddc84");
-        } else {
-          setStatus(`\u2717 ${res && res.error || "Sync failed"}`, "#ff6b6b");
-        }
-      } catch (err) {
-        setStatus(`\u2717 ${err.message || "Extension error"}`, "#ff6b6b");
-      } finally {
-        btn.disabled = false;
-      }
-    };
-    btn.addEventListener("click", sync);
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter")
-        sync();
-    });
-  }
-  var browserAPI3;
-  var init_adapter2 = __esm({
-    "src/popup/adapters/dndbeyond/adapter.js"() {
-      browserAPI3 = typeof browser !== "undefined" ? browser : chrome;
-    }
-  });
-
-  // ../core/dist/ir/types.js
-  var init_types3 = __esm({
-    "../core/dist/ir/types.js"() {
-      "use strict";
-    }
-  });
-
-  // ../core/dist/ir/normalize.js
-  function detectSystem(byVar) {
-    const hasAbilities = DND_ABILITIES.every((ab) => byVar[ab]);
-    const hasProfBonus = !!byVar["proficiencyBonus"];
-    const hasHitDice = Object.values(byVar).some((a) => a.type === "hitDice");
-    return hasAbilities && hasProfBonus && hasHitDice ? "dnd5e" : "generic";
-  }
-  function numOf(v) {
-    if (v == null)
-      return 0;
-    if (typeof v === "number")
-      return Number.isFinite(v) ? v : 0;
-    if (typeof v === "object")
-      return numOf(v.value ?? v.total ?? 0);
-    const n = Number(v);
-    return Number.isFinite(n) ? n : 0;
-  }
-  function has(v) {
-    return v != null && !(typeof v === "object" && v.value == null && v.total == null);
-  }
-  function textOf(d) {
-    if (!d)
-      return void 0;
-    let t;
-    if (typeof d === "string")
-      t = d;
-    else
-      t = typeof d.value === "string" && d.value.trim() ? d.value : d.text || void 0;
-    if (!t)
-      return void 0;
-    return t.replace(/\*\*/g, "") || void 0;
-  }
-  function descOf(p) {
-    const s = textOf(p.summary);
-    const d = textOf(p.description);
-    if (s && d && s !== d)
-      return `${s}
-
-${d}`;
-    return s ?? d;
-  }
-  function evalArith2(s) {
-    let i = 0;
-    const skip = () => {
-      while (i < s.length && /\s/.test(s[i]))
-        i++;
-    };
-    const FNS = ["max", "min", "floor", "ceil", "round", "abs"];
-    function expr() {
-      let v = term();
-      skip();
-      while (s[i] === "+" || s[i] === "-") {
-        const o = s[i++];
-        const r = term();
-        v = o === "+" ? v + r : v - r;
-        skip();
-      }
-      return v;
-    }
-    function term() {
-      let v = factor();
-      skip();
-      while (s[i] === "*" || s[i] === "/") {
-        const o = s[i++];
-        const r = factor();
-        v = o === "*" ? v * r : v / r;
-        skip();
-      }
-      return v;
-    }
-    function factor() {
-      skip();
-      if (s[i] === "(") {
-        i++;
-        const v = expr();
-        skip();
-        if (s[i] === ")")
-          i++;
-        return v;
-      }
-      if (s[i] === "-") {
-        i++;
-        return -factor();
-      }
-      if (s[i] === "+") {
-        i++;
-        return factor();
-      }
-      const fn = /^([a-zA-Z_]\w*)\s*\(/.exec(s.slice(i));
-      if (fn && FNS.includes(fn[1])) {
-        i += fn[0].length;
-        const args = [expr()];
-        skip();
-        while (s[i] === ",") {
-          i++;
-          args.push(expr());
-          skip();
-        }
-        if (s[i] === ")")
-          i++;
-        switch (fn[1]) {
-          case "max":
-            return Math.max(...args);
-          case "min":
-            return Math.min(...args);
-          case "floor":
-            return Math.floor(args[0]);
-          case "ceil":
-            return Math.ceil(args[0]);
-          case "round":
-            return Math.round(args[0]);
-          default:
-            return Math.abs(args[0]);
-        }
-      }
-      const num = /^\d+(\.\d+)?/.exec(s.slice(i));
-      if (num) {
-        i += num[0].length;
-        return parseFloat(num[0]);
-      }
-      throw new Error("parse");
-    }
-    try {
-      const v = expr();
-      skip();
-      return i >= s.length && Number.isFinite(v) ? v : null;
-    } catch {
-      return null;
-    }
-  }
-  function resolveInline(text, vars) {
-    if (!text || !text.includes("{"))
-      return text || void 0;
-    const out = text.replace(/\{([^}]*)\}/g, (_m, e) => {
-      const sub = e.replace(/[a-zA-Z_]\w*/g, (id) => ["max", "min", "floor", "ceil", "round", "abs"].includes(id) ? id : id in vars ? String(vars[id]) : id);
-      const v = evalArith2(sub);
-      return v == null ? "" : String(Number.isInteger(v) ? v : +v.toFixed(2));
-    });
-    return out.replace(/\s{2,}/g, " ").trim() || void 0;
-  }
-  function metaStr(field, vars) {
-    const t = field && typeof field === "object" ? textOf(field) : field || void 0;
-    return resolveInline(t, vars);
-  }
-  function buildVars(raw) {
-    const vars = {};
-    const rv = raw?.variables ?? raw?.creatureVariables;
-    if (Array.isArray(rv)) {
-      for (const v of rv)
-        if (v?.variableName)
-          vars[v.variableName] = numOf(v.value ?? v);
-    } else if (rv && typeof rv === "object") {
-      for (const [k, val] of Object.entries(rv))
-        vars[k] = numOf(val);
-    }
-    return vars;
-  }
-  function resetOf(p) {
-    return p.reset ?? null;
-  }
-  function isRemoved(p) {
-    return !p || p.removed === true;
-  }
-  function activeOf(p) {
-    return !p.inactive && !p.deactivatedBySelf && !p.deactivatedByAncestor;
-  }
-  function normalizeAttribute(p) {
-    const value = numOf(p.value);
-    const total = numOf(p.total);
-    const damage = numOf(p.damage);
-    const attr = {
-      id: p._id,
-      name: p.name ?? p.variableName ?? "",
-      variableName: p.variableName ?? "",
-      type: p.attributeType ?? "stat",
-      value,
-      total,
-      damage,
-      reset: resetOf(p),
-      active: activeOf(p),
-      tags: Array.isArray(p.tags) ? p.tags : [],
-      description: descOf(p)
-    };
-    if (p.attributeType === "ability") {
-      attr.modifier = has(p.modifier) ? numOf(p.modifier) : Math.floor((value - 10) / 2);
-    }
-    if (p.attributeType === "hitDice" && p.hitDiceSize) {
-      attr.hitDiceSize = String(p.hitDiceSize);
-    }
-    if (p.attributeType === "spellSlot" && has(p.spellSlotLevel)) {
-      attr.spellSlotLevel = numOf(p.spellSlotLevel);
-    }
-    return attr;
-  }
-  function normalizeSkill(p) {
-    return {
-      id: p._id,
-      name: p.name ?? p.variableName ?? "",
-      variableName: p.variableName ?? "",
-      skillType: p.skillType ?? "skill",
-      value: numOf(p.value),
-      ability: p.ability || void 0,
-      proficiency: numOf(p.proficiency),
-      active: activeOf(p),
-      tags: Array.isArray(p.tags) ? p.tags : []
-    };
-  }
-  function normalizeItem(p) {
-    return {
-      id: p._id,
-      name: p.name ?? "",
-      plural: p.plural || void 0,
-      quantity: p.quantity != null ? numOf(p.quantity) : 1,
-      equipped: !!p.equipped,
-      weight: has(p.weight) ? numOf(p.weight) : void 0,
-      value: has(p.value) ? numOf(p.value) : void 0,
-      description: descOf(p),
-      tags: Array.isArray(p.tags) ? p.tags : []
-    };
-  }
-  function consumesOf(p) {
-    const consumed = p.resources?.attributesConsumed;
-    if (!Array.isArray(consumed))
-      return [];
-    return consumed.map((c) => ({
-      variableName: c.variableName || void 0,
-      propertyId: c._id || c.variableId || void 0,
-      amount: numOf(c.quantity ?? c.amount ?? 1)
-    }));
-  }
-  function safeArith(expr) {
-    const e = expr.replace(/\bfloor\b/g, "Math.floor").replace(/\bceil\b/g, "Math.ceil").replace(/\bround\b/g, "Math.round");
-    if (!e.trim())
-      return null;
-    if (!/^[\d+\-*/%(). ,]*$/.test(e.replace(/Math\.(floor|ceil|round)/g, "")))
-      return null;
-    try {
-      const v = Function(`"use strict"; return (${e});`)();
-      return typeof v === "number" && Number.isFinite(v) ? v : null;
-    } catch {
-      return null;
-    }
-  }
-  function splitTerms(s) {
-    const out = [];
-    let depth = 0, cur = "", sign = 1;
-    const flush = () => {
-      if (cur.trim() !== "")
-        out.push({ sign, term: cur.trim() });
-      cur = "";
-    };
-    for (const c of s) {
-      if (c === "(")
-        depth++;
-      else if (c === ")")
-        depth--;
-      if (depth === 0 && (c === "+" || c === "-")) {
-        if (cur.trim() === "") {
-          sign = c === "-" ? -1 : 1;
-          continue;
-        }
-        flush();
-        sign = c === "-" ? -1 : 1;
-        continue;
-      }
-      cur += c;
-    }
-    flush();
-    return out;
-  }
-  function unwrap(t) {
-    if (t[0] !== "(" || t[t.length - 1] !== ")")
-      return t;
-    let depth = 0;
-    for (let i = 0; i < t.length; i++) {
-      if (t[i] === "(")
-        depth++;
-      else if (t[i] === ")") {
-        depth--;
-        if (depth === 0)
-          return i === t.length - 1 ? t.slice(1, -1).trim() : t;
-      }
-    }
-    return t;
-  }
-  function resolveDamageFormula(value, slotLevel) {
-    if (!value)
-      return "";
-    const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0));
-    const dice = [];
-    let flat = 0;
-    const symbolic = [];
-    for (const { sign, term } of splitTerms(s)) {
-      const t = unwrap(term);
-      const die = t.match(/^(.*?)d(\d+)$/i);
-      if (die) {
-        const coef = die[1].trim();
-        const n = coef === "" ? 1 : safeArith(coef);
-        if (n != null) {
-          const count = Math.max(0, Math.trunc(Math.abs(n)));
-          if (count > 0)
-            dice.push(`${sign < 0 ? "-" : ""}${count}d${die[2]}`);
-          continue;
-        }
-      }
-      const num = safeArith(t);
-      if (num != null) {
-        flat += sign * num;
-        continue;
-      }
-      symbolic.push(`${sign < 0 ? "- " : "+ "}${term}`);
-    }
-    let out = dice.join(" + ");
-    if (flat)
-      out += `${out ? flat > 0 ? " + " : " - " : flat < 0 ? "-" : ""}${Math.abs(flat)}`;
-    for (const sym of symbolic)
-      out += `${out ? " " : ""}${sym}`;
-    return out.replace(/^\+\s*/, "").trim() || s;
-  }
-  function normalizeAction(p, damageByOwner, attackByParent, vars) {
-    const kind = p.type === "spell" ? "spell" : p.type === "feature" ? "feature" : "action";
-    const spellLevel = p.type === "spell" ? numOf(p.level) : 0;
-    const damage = (damageByOwner[p._id] ?? []).map((d) => {
-      const raw = String(d.amount?.value ?? d.amount?.calculation ?? "");
-      const out = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || void 0 };
-      if (p.type === "spell" && spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw))
-        out.scaling = raw;
-      return out;
-    }).filter((d) => d.formula);
-    const action = {
-      id: p._id,
-      name: p.name ?? "",
-      kind,
-      actionType: p.actionType || void 0,
-      active: activeOf(p),
-      consumes: consumesOf(p),
-      damage,
-      tags: Array.isArray(p.tags) ? p.tags : [],
-      description: descOf(p)
-    };
-    const max = numOf(p.uses);
-    if (has(p.uses) && max > 0) {
-      const current = has(p.usesLeft) ? numOf(p.usesLeft) : Math.max(0, max - numOf(p.usesUsed));
-      action.uses = { current, max, reset: resetOf(p) };
-    }
-    if (has(p.attackRoll)) {
-      action.attack = { bonus: numOf(p.attackRoll) };
-    } else if (p.type === "attack" && has(p.roll)) {
-      action.attack = { bonus: numOf(p.roll) };
-    } else {
-      const atk = attackByParent[p._id]?.[0];
-      if (atk && (has(atk.attackRoll) || has(atk.roll))) {
-        action.attack = { bonus: numOf(atk.attackRoll ?? atk.roll) };
-      }
-    }
-    if (kind === "spell") {
-      action.spell = {
-        level: numOf(p.level),
-        school: p.school || void 0,
-        castingTime: metaStr(p.castingTime, vars),
-        range: metaStr(p.range, vars),
-        duration: metaStr(p.duration, vars),
-        components: p.components || void 0,
-        concentration: p.components?.concentration ?? void 0,
-        ritual: p.components?.ritual ?? void 0
-      };
-    }
-    return action;
-  }
-  function isActionLike(p) {
-    if (p.type === "action" || p.type === "spell")
-      return true;
-    if (p.type === "feature")
-      return has(p.uses) && numOf(p.uses) > 0;
-    return false;
-  }
-  function normalize(raw) {
-    const creature = raw?.creatures?.[0] ?? raw?.creature ?? {};
-    const allProps = raw?.creatureProperties ?? raw?.properties ?? [];
-    const props = allProps.filter((p) => !isRemoved(p));
-    const attributes = props.filter((p) => p.type === "attribute").map(normalizeAttribute);
-    const skills = props.filter((p) => p.type === "skill").map(normalizeSkill);
-    const attackByParent = {};
-    for (const p of props) {
-      const pid = p.parent?.id;
-      if (pid && p.type === "attack")
-        (attackByParent[pid] ?? (attackByParent[pid] = [])).push(p);
-    }
-    const propById = {};
-    for (const p of props)
-      propById[p._id] = p;
-    const isDamageOwner = (p) => !!p && (p.actionType === "attack" || p.type === "action" || p.type === "spell" || p.type === "feature" || p.type === "item");
-    const damageByOwner = {};
-    for (const p of props) {
-      if (p.type !== "damage")
-        continue;
-      const anc = p.ancestors ?? [];
-      let excluded = false;
-      let ownerId;
-      for (let i = anc.length - 1; i >= 0; i--) {
-        const node = propById[anc[i].id];
-        if (!node)
-          continue;
-        if (node.type === "branch" && DAMAGE_EXCLUDING_BRANCHES.has(node.branchType))
-          excluded = true;
-        if (isDamageOwner(node)) {
-          ownerId = node._id;
-          break;
-        }
-      }
-      if (!ownerId && p.parent?.id)
-        ownerId = p.parent.id;
-      if (ownerId && !excluded)
-        (damageByOwner[ownerId] ?? (damageByOwner[ownerId] = [])).push(p);
-    }
-    const vars = buildVars(raw);
-    const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars));
-    const haveAction = new Set(actions.filter((a) => a.active).map((a) => a.name.toLowerCase()));
-    const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars));
-    actions.push(...weaponActions);
-    const inventory = props.filter((p) => p.type === "item").map(normalizeItem);
-    const conditions = props.filter((p) => p.type === "buff" || p.type === "toggle").map((p) => ({
-      id: p._id,
-      name: p.name ?? "",
-      kind: p.type,
-      active: activeOf(p),
-      description: descOf(p)
-    })).filter((c) => c.name);
-    const classes = props.filter((p) => p.type === "class").map((p) => ({ name: p.name ?? "", level: numOf(p.level) })).filter((c) => c.name);
-    const byVar = {};
-    for (const a of attributes) {
-      if (a.variableName)
-        byVar[a.variableName] = a;
-    }
-    return {
-      id: creature._id ?? "",
-      name: creature.name ?? "",
-      portrait: creature.picture || creature.avatarPicture || void 0,
-      systemHint: detectSystem(byVar),
-      attributes,
-      skills,
-      actions,
-      inventory,
-      conditions,
-      classes,
-      byVar
-    };
-  }
-  var DND_ABILITIES, DAMAGE_EXCLUDING_BRANCHES;
-  var init_normalize = __esm({
-    "../core/dist/ir/normalize.js"() {
-      "use strict";
-      DND_ABILITIES = [
-        "strength",
-        "dexterity",
-        "constitution",
-        "intelligence",
-        "wisdom",
-        "charisma"
-      ];
-      DAMAGE_EXCLUDING_BRANCHES = /* @__PURE__ */ new Set(["successfulSave", "miss"]);
-    }
-  });
-
-  // ../core/dist/ir/persistence.js
-  function toIRRow(ir, raw) {
-    return {
-      dicecloud_character_id: ir.id,
-      character_name: ir.name,
-      system_hint: ir.systemHint,
-      ir,
-      ir_version: IR_VERSION,
-      ...raw ? { raw } : {}
-    };
-  }
-  var IR_VERSION;
-  var init_persistence = __esm({
-    "../core/dist/ir/persistence.js"() {
-      "use strict";
-      IR_VERSION = 1;
-    }
-  });
-
-  // ../core/dist/ir/sync.js
-  async function upsertIR(ir, target) {
-    if (!ir.id)
-      throw new Error("upsertIR: IR has no character id");
-    const row = toIRRow(ir);
-    if (target.ownerId)
-      row.owner_id = target.ownerId;
-    const res = await fetch(`${target.url}/rest/v1/clouds_character_ir?on_conflict=owner_id,dicecloud_character_id`, {
-      method: "POST",
-      headers: {
-        apikey: target.anonKey,
-        Authorization: `Bearer ${target.authToken || target.anonKey}`,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal"
-      },
-      body: JSON.stringify(row)
-    });
-    if (!res.ok) {
-      throw new Error(`clouds_character_ir upsert failed: ${res.status} ${await res.text()}`);
-    }
-    return ir;
-  }
-  async function upsertCharacterIR(raw, target) {
-    return upsertIR(normalize(raw), target);
-  }
-  var init_sync = __esm({
-    "../core/dist/ir/sync.js"() {
-      "use strict";
-      init_normalize();
-      init_persistence();
-    }
-  });
-
-  // ../core/dist/ir/index.js
-  var init_ir = __esm({
-    "../core/dist/ir/index.js"() {
-      "use strict";
-      init_types3();
-      init_sync();
-    }
-  });
-
   // src/popup/adapters/foundcloud/foundcloud-popup.js
   function initFoundCloudPopup() {
     console.log("FoundCloud popup initializing...");
@@ -14264,7 +13946,7 @@ ${d}`;
   }
   async function loadCharacters() {
     try {
-      const profilesResponse = await browserAPI4.runtime.sendMessage({ action: "getAllCharacterProfiles" });
+      const profilesResponse = await browserAPI2.runtime.sendMessage({ action: "getAllCharacterProfiles" });
       const profiles = profilesResponse.success ? profilesResponse.profiles : {};
       characters = Object.values(profiles).filter(
         (char) => char && char.id && char.name
@@ -14302,7 +13984,7 @@ ${d}`;
       <div style="background: #2a2a2a; border-radius: 8px; padding: 16px; border: 1px solid #333;">
         <div style="margin-bottom: 12px;">
           <div style="color: #e0e0e0; font-size: 16px; font-weight: 600; margin-bottom: 4px;">
-            ${escapeHtml2(char.name)}
+            ${escapeHtml(char.name)}
           </div>
           <div style="color: #888; font-size: 13px;">
             Level ${level} ${charClass} \u2022 ${race}
@@ -14381,7 +14063,7 @@ ${d}`;
       throw new Error("Not authenticated. Please log in to sync characters.");
     }
     const session = { user };
-    const authResult = await browserAPI4.storage.local.get(["diceCloudUserId"]);
+    const authResult = await browserAPI2.storage.local.get(["diceCloudUserId"]);
     const dicecloudUserId = authResult.diceCloudUserId || null;
     const parsedData = parseForFoundCloud(char.raw, char.id);
     const owlcloudData = parseForOwlCloud(char.raw, char.id);
@@ -14451,34 +14133,34 @@ ${d}`;
       statusEl.classList.add("hidden");
     }, 5e3);
   }
-  function escapeHtml2(str) {
+  function escapeHtml(str) {
     const div = document.createElement("div");
     div.textContent = str;
     return div.innerHTML;
   }
-  var browserAPI4, supabase, characters;
+  var browserAPI2, supabase, characters;
   var init_foundcloud_popup = __esm({
     "src/popup/adapters/foundcloud/foundcloud-popup.js"() {
       init_dist4();
       init_config();
       init_ir();
       init_dicecloud_extraction();
-      browserAPI4 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+      browserAPI2 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
       supabase = typeof window !== "undefined" && window.supabaseClient ? window.supabaseClient : createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       characters = [];
     }
   });
 
   // src/popup/adapters/foundcloud/adapter.js
-  var adapter_exports3 = {};
-  __export(adapter_exports3, {
-    init: () => init3
+  var adapter_exports2 = {};
+  __export(adapter_exports2, {
+    init: () => init2
   });
-  async function init3(containerEl) {
+  async function init2(containerEl) {
     console.log("Initializing FoundCloud adapter...");
     try {
       containerEl.innerHTML = '<div class="loading">Loading FoundCloud...</div>';
-      const htmlPath = browserAPI5.runtime.getURL("src/popup/adapters/foundcloud/popup.html");
+      const htmlPath = browserAPI3.runtime.getURL("src/popup/adapters/foundcloud/popup.html");
       const response = await fetch(htmlPath);
       const html = await response.text();
       const parser = new DOMParser();
@@ -14489,7 +14171,7 @@ ${d}`;
       wrapper.innerHTML = bodyContent.innerHTML;
       containerEl.innerHTML = "";
       containerEl.appendChild(wrapper);
-      const cssPath = browserAPI5.runtime.getURL("src/popup/adapters/foundcloud/popup.css");
+      const cssPath = browserAPI3.runtime.getURL("src/popup/adapters/foundcloud/popup.css");
       const cssResponse = await fetch(cssPath);
       let css = await cssResponse.text();
       css = css.replace(/(^|\})\s*([^{}@]+)\s*\{/gm, (match, closer, selector) => {
@@ -14513,31 +14195,65 @@ ${d}`;
     `;
     }
   }
-  var browserAPI5;
-  var init_adapter3 = __esm({
+  var browserAPI3;
+  var init_adapter2 = __esm({
     "src/popup/adapters/foundcloud/adapter.js"() {
       init_foundcloud_popup();
-      browserAPI5 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+      browserAPI3 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+    }
+  });
+
+  // src/popup/adapters/current-character.js
+  function resolveCurrentCharacter(chars, openTabCharId, activeCharacterId) {
+    if (!chars || chars.length === 0)
+      return null;
+    const byId = (id) => id ? chars.find((c) => c.id === id) : null;
+    const newestSynced = chars.filter((c) => c.syncedAt).sort((a, b) => new Date(b.syncedAt) - new Date(a.syncedAt))[0];
+    return byId(openTabCharId) || byId(activeCharacterId) || newestSynced || chars[chars.length - 1];
+  }
+  async function getCharacterIdFromOpenTab() {
+    try {
+      const results = await Promise.all([
+        browserAPI4.tabs.query({ url: "*://*.dicecloud.com/*" }).catch(() => []),
+        browserAPI4.tabs.query({ url: "*://dicecloud.com/*" }).catch(() => [])
+      ]);
+      const seen = /* @__PURE__ */ new Set();
+      const tabs = results.flat().filter((t) => seen.has(t.id) ? false : seen.add(t.id));
+      tabs.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
+      for (const tab of tabs) {
+        const match = (tab.url || "").match(/\/character\/([^/?#]+)/);
+        if (match)
+          return match[1];
+      }
+    } catch (err) {
+      console.warn("CarmaClouds: could not read the open DiceCloud tab:", err);
+    }
+    return null;
+  }
+  var browserAPI4;
+  var init_current_character = __esm({
+    "src/popup/adapters/current-character.js"() {
+      browserAPI4 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
     }
   });
 
   // src/popup/adapters/owlcloud/adapter.js
-  var adapter_exports4 = {};
-  __export(adapter_exports4, {
-    init: () => init4
+  var adapter_exports3 = {};
+  __export(adapter_exports3, {
+    init: () => init3
   });
-  async function init4(containerEl) {
+  async function init3(containerEl) {
     console.log("Initializing OwlCloud adapter...");
     try {
       containerEl.innerHTML = '<div class="loading">Loading OwlCloud...</div>';
-      const result2 = await browserAPI6.storage.local.get(["carmaclouds_characters", "diceCloudUserId", "activeCharacterId"]) || {};
+      const result2 = await browserAPI5.storage.local.get(["carmaclouds_characters", "diceCloudUserId", "activeCharacterId"]) || {};
       const characters2 = result2.carmaclouds_characters || [];
       const diceCloudUserId = result2.diceCloudUserId;
       console.log("Found", characters2.length, "synced characters");
       console.log("DiceCloud User ID:", diceCloudUserId);
       const openTabCharId = await getCharacterIdFromOpenTab();
       const character = resolveCurrentCharacter(characters2, openTabCharId, result2.activeCharacterId);
-      const htmlPath = browserAPI6.runtime.getURL("src/popup/adapters/owlcloud/popup.html");
+      const htmlPath = browserAPI5.runtime.getURL("src/popup/adapters/owlcloud/popup.html");
       const response = await fetch(htmlPath);
       const html = await response.text();
       const parser = new DOMParser();
@@ -14548,7 +14264,7 @@ ${d}`;
       wrapper.innerHTML = mainContent ? mainContent.innerHTML : doc.body.innerHTML;
       containerEl.innerHTML = "";
       containerEl.appendChild(wrapper);
-      const cssPath = browserAPI6.runtime.getURL("src/popup/adapters/owlcloud/popup.css");
+      const cssPath = browserAPI5.runtime.getURL("src/popup/adapters/owlcloud/popup.css");
       const cssResponse = await fetch(cssPath);
       let css = await cssResponse.text();
       css = css.replace(/(^|\})\s*([^{}@]+)\s*\{/gm, (match, closer, selector) => {
@@ -14777,14 +14493,14 @@ This cannot be undone.`)) {
                 if (response2.ok) {
                   console.log("\u2705 Character pushed:", character.name);
                   pushBtn.innerHTML = "\u2705 Pushed!";
-                  const { carmaclouds_characters: current = [] } = await browserAPI6.storage.local.get("carmaclouds_characters");
-                  await browserAPI6.storage.local.set({
+                  const { carmaclouds_characters: current = [] } = await browserAPI5.storage.local.get("carmaclouds_characters");
+                  await browserAPI5.storage.local.set({
                     carmaclouds_characters: current.filter((c) => c.id !== character.id)
                   });
                   console.log("\u{1F5D1}\uFE0F Cleared pushed character from local storage:", character.name);
                   await loadPushedCharacters();
                   setTimeout(async () => {
-                    await init4(containerEl);
+                    await init3(containerEl);
                   }, 1500);
                 } else {
                   const errorText = await response2.text();
@@ -14838,20 +14554,20 @@ This cannot be undone.`)) {
           console.log("\u{1F510} OwlCloud adapter detected Supabase auth change:", event);
           if (event !== "INITIAL_SESSION") {
             console.log("\u{1F504} Reloading adapter due to auth change");
-            init4(containerEl);
+            init3(containerEl);
           }
         });
       }
-      browserAPI6.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      browserAPI5.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.action === "dataSynced") {
           console.log("\u{1F4E5} OwlCloud adapter received data sync notification:", message.characterName);
-          init4(containerEl);
+          init3(containerEl);
         }
       });
-      browserAPI6.storage.onChanged.addListener((changes, areaName) => {
+      browserAPI5.storage.onChanged.addListener((changes, areaName) => {
         if (areaName === "local" && changes.carmaclouds_characters) {
           console.log("\u{1F4E6} OwlCloud adapter detected character storage change");
-          init4(containerEl);
+          init3(containerEl);
         }
       });
     } catch (error) {
@@ -14864,25 +14580,25 @@ This cannot be undone.`)) {
     `;
     }
   }
-  var browserAPI6, authSubscription;
-  var init_adapter4 = __esm({
+  var browserAPI5, authSubscription;
+  var init_adapter3 = __esm({
     "src/popup/adapters/owlcloud/adapter.js"() {
       init_current_character();
-      browserAPI6 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+      browserAPI5 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
       authSubscription = null;
     }
   });
 
   // src/popup/adapters/rollcloud/adapter.js
-  var adapter_exports5 = {};
-  __export(adapter_exports5, {
-    init: () => init5
+  var adapter_exports4 = {};
+  __export(adapter_exports4, {
+    init: () => init4
   });
-  async function init5(containerEl) {
+  async function init4(containerEl) {
     console.log("Initializing RollCloud adapter...");
     try {
       containerEl.innerHTML = '<div class="loading">Loading RollCloud...</div>';
-      const result2 = await browserAPI7.storage.local.get("carmaclouds_characters") || {};
+      const result2 = await browserAPI6.storage.local.get("carmaclouds_characters") || {};
       let characters2 = result2.carmaclouds_characters || [];
       console.log("Found", characters2.length, "synced characters from local storage");
       let needsUpdate = false;
@@ -14913,7 +14629,7 @@ This cannot be undone.`)) {
         return char;
       });
       if (needsUpdate) {
-        await browserAPI7.storage.local.set({ carmaclouds_characters: characters2 });
+        await browserAPI6.storage.local.set({ carmaclouds_characters: characters2 });
         console.log("\u2705 Migrated characters saved to storage");
       }
       const supabase2 = window.supabaseClient;
@@ -14995,7 +14711,7 @@ This cannot be undone.`)) {
               }
             });
             console.log("Merged characters list now has", characters2.length, "total characters");
-            await browserAPI7.storage.local.set({ carmaclouds_characters: characters2 });
+            await browserAPI6.storage.local.set({ carmaclouds_characters: characters2 });
             console.log("\u2705 Saved merged characters to local storage");
           }
         } catch (dbError) {
@@ -15018,7 +14734,7 @@ This cannot be undone.`)) {
         parsedData = parseForRollCloud(character.raw);
         console.log("Parsed data:", parsedData);
       }
-      const htmlPath = browserAPI7.runtime.getURL("src/popup/adapters/rollcloud/popup.html");
+      const htmlPath = browserAPI6.runtime.getURL("src/popup/adapters/rollcloud/popup.html");
       const response = await fetch(htmlPath);
       const html = await response.text();
       const parser = new DOMParser();
@@ -15029,7 +14745,7 @@ This cannot be undone.`)) {
       wrapper.innerHTML = mainContent ? mainContent.innerHTML : doc.body.innerHTML;
       containerEl.innerHTML = "";
       containerEl.appendChild(wrapper);
-      const cssPath = browserAPI7.runtime.getURL("src/popup/adapters/rollcloud/popup.css");
+      const cssPath = browserAPI6.runtime.getURL("src/popup/adapters/rollcloud/popup.css");
       const cssResponse = await fetch(cssPath);
       let css = await cssResponse.text();
       css = css.replace(/(^|\})\s*([^{}@]+)\s*\{/gm, (match, closer, selector) => {
@@ -15102,13 +14818,13 @@ This cannot be undone.`)) {
                     id: character.id,
                     dicecloud_character_id: character.id
                   };
-                  await browserAPI7.runtime.sendMessage({
+                  await browserAPI6.runtime.sendMessage({
                     action: "storeCharacterData",
                     data: dataToStore,
                     slotId: character.slotId || "slot-1"
                   });
                   console.log("\u2705 Local storage updated with parsed Roll20 data");
-                  browserAPI7.runtime.sendMessage({
+                  browserAPI6.runtime.sendMessage({
                     action: "dataSynced",
                     characterName: dataToStore.name || "Character"
                   }).catch(() => {
@@ -15117,11 +14833,11 @@ This cannot be undone.`)) {
                 } catch (storageError) {
                   console.warn("\u26A0\uFE0F Local storage update failed (non-fatal):", storageError);
                 }
-                const tabs = await browserAPI7.tabs.query({ url: "*://app.roll20.net/*" });
+                const tabs = await browserAPI6.tabs.query({ url: "*://app.roll20.net/*" });
                 if (tabs.length === 0) {
                   throw new Error("No Roll20 tab found. Please open Roll20 first.");
                 }
-                await browserAPI7.tabs.sendMessage(tabs[0].id, {
+                await browserAPI6.tabs.sendMessage(tabs[0].id, {
                   type: "PUSH_CHARACTER",
                   data: parsedData
                 });
@@ -15151,10 +14867,10 @@ This cannot be undone.`)) {
             statusText.textContent = `Character synced: ${character.name}`;
         }
       }
-      browserAPI7.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      browserAPI6.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.action === "dataSynced") {
           console.log("\u{1F4E5} RollCloud adapter received data sync notification:", message.characterName);
-          init5(containerEl);
+          init4(containerEl);
         }
       });
     } catch (error) {
@@ -15174,7 +14890,7 @@ This cannot be undone.`)) {
       const pushedCharactersSection = wrapper.querySelector("#pushedCharactersSection");
       const pushToRoll20Btn = wrapper.querySelector("#pushToRoll20Btn");
       const openAuthModalBtn = wrapper.querySelector("#openAuthModalBtn");
-      const result2 = await browserAPI7.storage.local.get(["diceCloudToken", "dicecloud_auth_token", "activeCharacterId"]);
+      const result2 = await browserAPI6.storage.local.get(["diceCloudToken", "dicecloud_auth_token", "activeCharacterId"]);
       const hasDiceCloudToken = !!(result2.diceCloudToken || result2.dicecloud_auth_token);
       const token = result2.diceCloudToken || result2.dicecloud_auth_token;
       console.log("RollCloud auth check:", { hasDiceCloudToken, hasActiveChar: !!result2.activeCharacterId });
@@ -15187,7 +14903,7 @@ This cannot be undone.`)) {
           pushedCharactersSection.classList.add("hidden");
         if (openAuthModalBtn) {
           openAuthModalBtn.addEventListener("click", () => {
-            browserAPI7.tabs.create({ url: "https://dicecloud.com" });
+            browserAPI6.tabs.create({ url: "https://dicecloud.com" });
           });
         }
         return;
@@ -15290,7 +15006,7 @@ This cannot be undone.`)) {
         foundcloud: null
         // Can be parsed later by FoundCloud adapter
       };
-      await browserAPI7.runtime.sendMessage({
+      await browserAPI6.runtime.sendMessage({
         action: "storeCharacterData",
         data: characterEntry,
         slotId: `slot-${allCharacters.length + 1}`
@@ -15303,7 +15019,7 @@ This cannot be undone.`)) {
       }
       pushBtn.textContent = "\u2713 Synced!";
       pushBtn.style.background = "linear-gradient(135deg, #28a745 0%, #1e7e34 100%)";
-      await browserAPI7.storage.local.remove("activeCharacterId");
+      await browserAPI6.storage.local.remove("activeCharacterId");
       const syncBox = wrapper.querySelector("#syncBox");
       if (syncBox)
         syncBox.classList.add("hidden");
@@ -15359,7 +15075,7 @@ This cannot be undone.`)) {
           e.stopPropagation();
           if (confirm(`Delete ${name}?`)) {
             const updatedChars = characters2.filter((c) => c.id !== char.id);
-            await browserAPI7.storage.local.set({ carmaclouds_characters: updatedChars });
+            await browserAPI6.storage.local.set({ carmaclouds_characters: updatedChars });
             displaySyncedCharacters(wrapper, updatedChars);
           }
         });
@@ -15367,49 +15083,46 @@ This cannot be undone.`)) {
       pushedCharactersList.appendChild(card);
     });
   }
-  var browserAPI7;
-  var init_adapter5 = __esm({
+  var browserAPI6;
+  var init_adapter4 = __esm({
     "src/popup/adapters/rollcloud/adapter.js"() {
       init_dicecloud_extraction();
-      browserAPI7 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+      browserAPI6 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
     }
   });
 
   // import("./adapters/**/*/adapter.js") in src/popup/popup.js
   var globImport_adapters_adapter_js = __glob({
-    "./adapters/coyotecloud/adapter.js": () => Promise.resolve().then(() => (init_adapter(), adapter_exports)),
-    "./adapters/dndbeyond/adapter.js": () => Promise.resolve().then(() => (init_adapter2(), adapter_exports2)),
-    "./adapters/foundcloud/adapter.js": () => Promise.resolve().then(() => (init_adapter3(), adapter_exports3)),
-    "./adapters/owlcloud/adapter.js": () => Promise.resolve().then(() => (init_adapter4(), adapter_exports4)),
-    "./adapters/rollcloud/adapter.js": () => Promise.resolve().then(() => (init_adapter5(), adapter_exports5))
+    "./adapters/dndbeyond/adapter.js": () => Promise.resolve().then(() => (init_adapter(), adapter_exports)),
+    "./adapters/foundcloud/adapter.js": () => Promise.resolve().then(() => (init_adapter2(), adapter_exports2)),
+    "./adapters/owlcloud/adapter.js": () => Promise.resolve().then(() => (init_adapter3(), adapter_exports3)),
+    "./adapters/rollcloud/adapter.js": () => Promise.resolve().then(() => (init_adapter4(), adapter_exports4))
   });
 
   // src/popup/popup.js
-  var browserAPI8 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+  var browserAPI7 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
   var loadedAdapters = {
     rollcloud: null,
     owlcloud: null,
     foundcloud: null,
-    coyotecloud: null,
     dndbeyond: null
   };
   var NO_LOGIN_TABS = /* @__PURE__ */ new Set(["dndbeyond"]);
   async function getSettings() {
-    const result2 = await browserAPI8.storage.local.get("carmaclouds_settings") || {};
+    const result2 = await browserAPI7.storage.local.get("carmaclouds_settings") || {};
     return result2.carmaclouds_settings || {
       lastActiveTab: "rollcloud",
-      enabledVTTs: ["rollcloud", "owlcloud", "foundcloud", "coyotecloud", "dndbeyond"]
+      enabledVTTs: ["rollcloud", "owlcloud", "foundcloud", "dndbeyond"]
     };
   }
   async function saveSettings(settings) {
-    await browserAPI8.storage.local.set({ carmaclouds_settings: settings });
+    await browserAPI7.storage.local.set({ carmaclouds_settings: settings });
   }
   function showLoginRequired(contentEl, tabName) {
     const tabNames = {
       rollcloud: "RollCloud",
       owlcloud: "OwlCloud",
-      foundcloud: "FoundCloud",
-      coyotecloud: "CoyoteCloud"
+      foundcloud: "FoundCloud"
     };
     contentEl.innerHTML = `
     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center;">
@@ -15493,7 +15206,7 @@ This cannot be undone.`)) {
     if (!confirmed)
       return;
     try {
-      await browserAPI8.storage.local.remove(["carmaclouds_characters", "characterProfiles", "activeCharacterId"]);
+      await browserAPI7.storage.local.remove(["carmaclouds_characters", "characterProfiles", "activeCharacterId"]);
       alert("\u2705 Local data cleared successfully!\n\nThe popup will now reload.");
       window.location.reload();
     } catch (error) {
@@ -15508,10 +15221,10 @@ This cannot be undone.`)) {
     if (!confirmed)
       return;
     try {
-      const tabs = await browserAPI8.tabs.query({});
+      const tabs = await browserAPI7.tabs.query({});
       for (const tab of tabs) {
         try {
-          await browserAPI8.tabs.sendMessage(tab.id, {
+          await browserAPI7.tabs.sendMessage(tab.id, {
             action: "resetUIPositions"
           });
         } catch (error) {
@@ -15536,7 +15249,7 @@ This cannot be undone.`)) {
     if (!doubleConfirm)
       return;
     try {
-      const response = await browserAPI8.runtime.sendMessage({
+      const response = await browserAPI7.runtime.sendMessage({
         action: "clearAllCloudData"
       });
       if (response && response.success) {
@@ -15559,7 +15272,7 @@ This cannot be undone.`)) {
     modal.classList.remove("active");
   }
   async function getAuthToken() {
-    const result2 = await browserAPI8.storage.local.get(["dicecloud_auth_token", "diceCloudToken"]);
+    const result2 = await browserAPI7.storage.local.get(["dicecloud_auth_token", "diceCloudToken"]);
     return result2?.dicecloud_auth_token || result2?.diceCloudToken || null;
   }
   async function saveAuthToken(token, userId = null, username = null) {
@@ -15571,13 +15284,13 @@ This cannot be undone.`)) {
     if (username) {
       storageData.username = username;
     }
-    await browserAPI8.storage.local.set(storageData);
+    await browserAPI7.storage.local.set(storageData);
     await updateAuthStatus();
     await updateAuthView();
     try {
       if (typeof SupabaseTokenManager !== "undefined") {
         const supabaseManager = new SupabaseTokenManager();
-        const result2 = await browserAPI8.storage.local.get(["username", "diceCloudUserId"]);
+        const result2 = await browserAPI7.storage.local.get(["username", "diceCloudUserId"]);
         console.log("\u{1F4E4} Syncing to database with data:", {
           hasToken: !!token,
           userId: userId || result2.diceCloudUserId || "none",
@@ -15602,7 +15315,7 @@ This cannot be undone.`)) {
     await reloadCurrentTab();
   }
   async function clearAuthToken() {
-    await browserAPI8.storage.local.remove("dicecloud_auth_token");
+    await browserAPI7.storage.local.remove("dicecloud_auth_token");
     updateAuthStatus();
     updateAuthView();
     await reloadCurrentTab();
@@ -15645,7 +15358,7 @@ This cannot be undone.`)) {
       btn.disabled = true;
       btn.textContent = "\u23F3 Checking...";
       errorDiv.classList.add("hidden");
-      const tabs = await browserAPI8.tabs.query({ url: "*://*.dicecloud.com/*" });
+      const tabs = await browserAPI7.tabs.query({ url: "*://*.dicecloud.com/*" });
       if (!tabs || tabs.length === 0) {
         errorDiv.innerHTML = '<div style="background: #0d4a30; color: #16a75a; padding: 12px; border-radius: 6px; border: 1px solid #16a75a;"><strong>Navigate to DiceCloud First</strong><br>Open <a href="https://dicecloud.com" target="_blank" style="color: #1bc76b; text-decoration: underline;">dicecloud.com</a> in a tab, log in, then click this button to connect.</div>';
         errorDiv.classList.remove("hidden");
@@ -15660,7 +15373,7 @@ This cannot be undone.`)) {
       try {
         await new Promise((resolve) => setTimeout(resolve, 100));
         authData = await Promise.race([
-          browserAPI8.tabs.sendMessage(tabs[0].id, { action: "getAuthData" }),
+          browserAPI7.tabs.sendMessage(tabs[0].id, { action: "getAuthData" }),
           new Promise((_, reject) => setTimeout(() => reject(new Error("getAuthData timed out")), 3e3))
         ]);
         console.log("\u2705 Auth data received from content script:", authData);
@@ -15671,9 +15384,9 @@ This cannot be undone.`)) {
         try {
           console.log("[DIAGNOSTIC] Attempting script injection into tab:", tabs[0].id, "URL:", tabs[0].url);
           let results;
-          if (typeof chrome !== "undefined" && browserAPI8.scripting) {
+          if (typeof chrome !== "undefined" && browserAPI7.scripting) {
             console.log("[DIAGNOSTIC] Using Chrome scripting API");
-            results = await browserAPI8.scripting.executeScript({
+            results = await browserAPI7.scripting.executeScript({
               target: { tabId: tabs[0].id },
               func: () => {
                 console.log("[DIAGNOSTIC] Injected script running on page");
@@ -15764,7 +15477,7 @@ This cannot be undone.`)) {
           } else {
             throw new Error("No scripting API available");
           }
-          authData = typeof chrome !== "undefined" && browserAPI8.scripting ? results[0]?.result : results[0];
+          authData = typeof chrome !== "undefined" && browserAPI7.scripting ? results[0]?.result : results[0];
           console.log("Auth data from script injection:", authData);
         } catch (scriptError) {
           console.warn("\u274C Script injection also failed:", scriptError);
@@ -15803,7 +15516,7 @@ This cannot be undone.`)) {
         closeAuthModal();
         return;
       }
-      const cookies = await browserAPI8.cookies.getAll({ domain: ".dicecloud.com" });
+      const cookies = await browserAPI7.cookies.getAll({ domain: ".dicecloud.com" });
       console.log("Available DiceCloud cookies:", cookies.map((c) => ({ name: c.name, domain: c.domain, value: c.value ? "***" : "empty" })));
       const authCookie = cookies.find(
         (c) => c.name === "dicecloud_auth" || c.name === "meteor_login_token" || c.name === "authToken" || c.name === "loginToken" || c.name === "userId" || c.name === "token" || c.name === "x_mtok" || // Meteor token cookie used by DiceCloud
@@ -15930,7 +15643,7 @@ This cannot be undone.`)) {
         return;
       }
       const supabaseManager = new SupabaseTokenManager();
-      const result2 = await browserAPI8.storage.local.get(["diceCloudToken", "dicecloud_auth_token", "username", "tokenExpires", "diceCloudUserId", "authId"]);
+      const result2 = await browserAPI7.storage.local.get(["diceCloudToken", "dicecloud_auth_token", "username", "tokenExpires", "diceCloudUserId", "authId"]);
       console.log("\u{1F50D} Storage contents:", {
         diceCloudToken: result2.diceCloudToken ? "***found***" : "NOT FOUND",
         dicecloud_auth_token: result2.dicecloud_auth_token ? "***found***" : "NOT FOUND",
@@ -15965,7 +15678,7 @@ This cannot be undone.`)) {
         const refreshResult = await supabaseManager.refreshToken();
         if (refreshResult.success) {
           console.log("\u2705 Auth token refreshed successfully");
-          await browserAPI8.storage.local.set({
+          await browserAPI7.storage.local.set({
             diceCloudToken: refreshResult.token,
             tokenExpires: refreshResult.expires,
             diceCloudUserId: refreshResult.userId
@@ -16012,15 +15725,15 @@ This cannot be undone.`)) {
       loggedInView.classList.add("hidden");
     }
   }
-  async function init6() {
+  async function init5() {
     console.log("Initializing CarmaClouds popup...");
-    const manifest = browserAPI8.runtime.getManifest();
+    const manifest = browserAPI7.runtime.getManifest();
     const versionElement = document.querySelector(".info-value");
     if (versionElement && manifest.version) {
       versionElement.textContent = manifest.version;
     }
     const settings = await getSettings();
-    const lastTab = settings.lastActiveTab || "rollcloud";
+    const lastTab = settings.lastActiveTab in loadedAdapters ? settings.lastActiveTab : "rollcloud";
     document.querySelectorAll(".tab-button").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tabName = btn.dataset.tab;
@@ -16169,7 +15882,7 @@ This cannot be undone.`)) {
             throw error;
           errorDiv.classList.add("hidden");
           try {
-            await browserAPI8.runtime.sendMessage({
+            await browserAPI7.runtime.sendMessage({
               type: "CC_AUTH_SET",
               access_token: data?.session?.access_token,
               refresh_token: data?.session?.refresh_token
@@ -16229,7 +15942,7 @@ This cannot be undone.`)) {
           errorDiv.classList.add("hidden");
           if (data?.session?.access_token) {
             try {
-              await browserAPI8.runtime.sendMessage({
+              await browserAPI7.runtime.sendMessage({
                 type: "CC_AUTH_SET",
                 access_token: data.session.access_token,
                 refresh_token: data.session.refresh_token
@@ -16255,7 +15968,7 @@ This cannot be undone.`)) {
         try {
           await supabase2.auth.signOut();
           try {
-            await browserAPI8.runtime.sendMessage({ type: "CC_AUTH_SET" });
+            await browserAPI7.runtime.sendMessage({ type: "CC_AUTH_SET" });
           } catch (_) {
           }
         } catch (error) {
@@ -16280,7 +15993,7 @@ This cannot be undone.`)) {
             } catch (_) {
             }
             try {
-              await browserAPI8.runtime.sendMessage({ type: "CC_AUTH_SET" });
+              await browserAPI7.runtime.sendMessage({ type: "CC_AUTH_SET" });
             } catch (_) {
             }
             showSuccessMessage("\u2705 All your data has been deleted.");
@@ -16296,19 +16009,19 @@ This cannot be undone.`)) {
     await updateAuthStatus();
     document.getElementById("open-website").addEventListener("click", (e) => {
       e.preventDefault();
-      browserAPI8.tabs.create({ url: "https://carmaclouds.vercel.app" });
+      browserAPI7.tabs.create({ url: "https://carmaclouds.vercel.app" });
     });
     document.getElementById("open-github").addEventListener("click", (e) => {
       e.preventDefault();
-      browserAPI8.tabs.create({ url: "https://github.com/CarmaNayeli/carmaclouds" });
+      browserAPI7.tabs.create({ url: "https://github.com/CarmaNayeli/carmaclouds" });
     });
     document.getElementById("open-issues").addEventListener("click", (e) => {
       e.preventDefault();
-      browserAPI8.tabs.create({ url: "https://github.com/CarmaNayeli/carmaclouds/issues" });
+      browserAPI7.tabs.create({ url: "https://github.com/CarmaNayeli/carmaclouds/issues" });
     });
     document.getElementById("open-sponsor").addEventListener("click", (e) => {
       e.preventDefault();
-      browserAPI8.tabs.create({ url: "https://github.com/sponsors/CarmaNayeli/" });
+      browserAPI7.tabs.create({ url: "https://github.com/sponsors/CarmaNayeli/" });
     });
     const syncBtn = document.getElementById("syncToCarmaCloudsBtn");
     if (syncBtn) {
@@ -16327,14 +16040,14 @@ This cannot be undone.`)) {
       btn.innerHTML = "\u23F3 Syncing...";
       statusDiv.textContent = "Fetching character data from DiceCloud...";
       statusDiv.style.color = "#b0b0b0";
-      const response = await browserAPI8.runtime.sendMessage({ action: "getCharacterData" });
+      const response = await browserAPI7.runtime.sendMessage({ action: "getCharacterData" });
       if (!response || !response.success || !response.data) {
         throw new Error("No character data available. Please sync from DiceCloud first.");
       }
       const characterData = response.data;
       console.log("\u{1F4E6} Character data received:", characterData);
       statusDiv.textContent = "Storing character locally...";
-      const existingData = await browserAPI8.storage.local.get("carmaclouds_characters");
+      const existingData = await browserAPI7.storage.local.get("carmaclouds_characters");
       const characters2 = existingData.carmaclouds_characters || [];
       const existingIndex = characters2.findIndex((c) => c.id === characterData.id);
       if (existingIndex >= 0) {
@@ -16342,12 +16055,12 @@ This cannot be undone.`)) {
       } else {
         characters2.unshift(characterData);
       }
-      await browserAPI8.storage.local.set({ carmaclouds_characters: characters2 });
+      await browserAPI7.storage.local.set({ carmaclouds_characters: characters2 });
       console.log("\u2705 Character stored in local storage");
       statusDiv.textContent = "Syncing to database...";
       if (typeof SupabaseTokenManager !== "undefined") {
         const supabaseManager = new SupabaseTokenManager();
-        const authResult = await browserAPI8.storage.local.get(["diceCloudUserId", "username"]);
+        const authResult = await browserAPI7.storage.local.get(["diceCloudUserId", "username"]);
         const dbResult = await supabaseManager.storeCharacter({
           ...characterData,
           user_id_dicecloud: authResult.diceCloudUserId,
@@ -16384,9 +16097,9 @@ This cannot be undone.`)) {
     }
   }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init6);
+    document.addEventListener("DOMContentLoaded", init5);
   } else {
-    init6();
+    init5();
   }
 })();
 //# sourceMappingURL=popup.js.map

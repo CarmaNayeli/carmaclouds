@@ -324,7 +324,7 @@ export async function init(containerEl) {
 
                 // Clear the pushed character so a new one can be loaded. Drop
                 // only this one — `carmaclouds_characters` is shared with the
-                // RollCloud / FoundCloud / CoyoteCloud tabs, and removing the
+                // RollCloud / FoundCloud tabs, and removing the
                 // whole key wiped their characters too.
                 const { carmaclouds_characters: current = [] } =
                   await browserAPI.storage.local.get('carmaclouds_characters');

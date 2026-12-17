@@ -11,7 +11,6 @@ const loadedAdapters = {
   rollcloud: null,
   owlcloud: null,
   foundcloud: null,
-  coyotecloud: null,
   dndbeyond: null
 };
 
@@ -24,7 +23,7 @@ async function getSettings() {
   const result = await browserAPI.storage.local.get('carmaclouds_settings') || {};
   return result.carmaclouds_settings || {
     lastActiveTab: 'rollcloud',
-    enabledVTTs: ['rollcloud', 'owlcloud', 'foundcloud', 'coyotecloud', 'dndbeyond']
+    enabledVTTs: ['rollcloud', 'owlcloud', 'foundcloud', 'dndbeyond']
   };
 }
 
@@ -38,8 +37,7 @@ function showLoginRequired(contentEl, tabName) {
   const tabNames = {
     rollcloud: 'RollCloud',
     owlcloud: 'OwlCloud',
-    foundcloud: 'FoundCloud',
-    coyotecloud: 'CoyoteCloud'
+    foundcloud: 'FoundCloud'
   };
 
   contentEl.innerHTML = `
@@ -865,7 +863,8 @@ async function init() {
 
   // Get settings
   const settings = await getSettings();
-  const lastTab = settings.lastActiveTab || 'rollcloud';
+  // The saved tab may no longer exist (e.g. the archived CoyoteCloud tab).
+  const lastTab = settings.lastActiveTab in loadedAdapters ? settings.lastActiveTab : 'rollcloud';
 
   // Set up tab click handlers
   document.querySelectorAll('.tab-button').forEach(btn => {

@@ -2,7 +2,7 @@
 
 Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT with Discord integration.
 
-**Version:** 2.8.4
+**Version:** 2.8.5
 **Compatibility:** Foundry VTT v11-v13
 **System:** D&D 5e
 

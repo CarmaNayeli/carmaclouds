@@ -7,9 +7,8 @@ import PipTab from '@/components/PipTab'
 import RollCloudTab from '@/components/RollCloudTab'
 import OwlCloudTab from '@/components/OwlCloudTab'
 import FoundCloudTab from '@/components/FoundCloudTab'
-import CoyoteCloudTab from '@/components/CoyoteCloudTab'
 
-type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud' | 'coyotecloud' | 'pip'
+type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud' | 'pip'
 
 // Canonical short slug written to the URL hash per tab (home clears the hash).
 const HASH_FROM_TAB: Record<Tab, string> = {
@@ -17,7 +16,6 @@ const HASH_FROM_TAB: Record<Tab, string> = {
   rollcloud: 'roll',
   owlcloud: 'owl',
   foundcloud: 'found',
-  coyotecloud: 'coyote',
   pip: 'pip',
 }
 
@@ -27,7 +25,6 @@ const TAB_FROM_HASH: Record<string, Tab> = {
   roll: 'rollcloud', rollcloud: 'rollcloud', roll20: 'rollcloud',
   owl: 'owlcloud', owlcloud: 'owlcloud', owlbear: 'owlcloud',
   found: 'foundcloud', foundcloud: 'foundcloud', foundry: 'foundcloud',
-  coyote: 'coyotecloud', coyotecloud: 'coyotecloud', coyotes: 'coyotecloud', candles: 'coyotecloud',
   pip: 'pip', pip2: 'pip',
 }
 
@@ -41,7 +38,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('home')
 
   // Drive the tab from the URL hash: on first mount (so deep links like
-  // /#coyote open the right tab) and whenever the hash changes via the address
+  // /#owl open the right tab) and whenever the hash changes via the address
   // bar, an external link, or the browser back/forward buttons.
   useEffect(() => {
     const sync = () => setActiveTab(tabFromHash())
@@ -83,7 +80,7 @@ export default function Home() {
             CarmaClouds
           </h1>
           <p className="text-gray-400 text-lg">
-            Tabletop Gaming Tools for DiceCloud, Roll20, Owlbear Rodeo, Foundry VTT & Coyotes & Candles
+            Tabletop Gaming Tools for DiceCloud, Roll20, Owlbear Rodeo & Foundry VTT
           </p>
         </header>
 
@@ -130,16 +127,6 @@ export default function Home() {
             FoundCloud
           </button>
           <button
-            onClick={() => goTab('coyotecloud')}
-            className={`px-6 py-3 font-medium transition-colors ${
-              activeTab === 'coyotecloud'
-                ? 'border-b-2 border-[#ffdd77] text-[#ffdd77]'
-                : 'text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            CoyoteCloud
-          </button>
-          <button
             onClick={() => goTab('pip')}
             className={`ml-auto px-6 py-3 font-medium transition-colors ${
               activeTab === 'pip'
@@ -158,7 +145,6 @@ export default function Home() {
           {activeTab === 'rollcloud' && <RollCloudTab />}
           {activeTab === 'owlcloud' && <OwlCloudTab />}
           {activeTab === 'foundcloud' && <FoundCloudTab />}
-          {activeTab === 'coyotecloud' && <CoyoteCloudTab />}
         </div>
 
         {/* Footer */}

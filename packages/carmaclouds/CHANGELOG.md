@@ -4,6 +4,9 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+### Removed
+- **CoyoteCloud is archived.** Coyotes & Candles now imports 5e characters directly from DiceCloud, with no extension needed. The CoyoteCloud tab, the Coyotes & Candles page bridge, and the opt-in write-back to DiceCloud are gone, and the extension no longer requests access to coyotesandcandles.com. The code is kept in `deprecated-versions/coyotecloud`.
+
 ### Fixed
 - **DiceCloud parse: currency and background now populated.** Coins (cp/sp/ep/gp/pp) are summed from the coin inventory items ("Gold piece", etc.) rather than from non-existent currency variables, so `raw_dicecloud_data.currency` is no longer always zero. Background is derived from the folder filling DiceCloud's "Background" property slot (was hardcoded empty). Affects FoundCloud/CoyoteCloud (Foundry + Coyotes & Candles) imports after a re-sync.
 

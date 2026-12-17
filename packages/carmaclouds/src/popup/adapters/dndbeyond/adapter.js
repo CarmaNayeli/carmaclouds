@@ -26,7 +26,7 @@ export async function init(contentEl) {
       <h3 style="color: #e0e0e0; margin: 0 0 8px;">D&amp;D Beyond → Cloud</h3>
       <p style="color: #b0b0b0; margin: 0 0 14px; font-size: 13px; line-height: 1.4;">
         Paste a character link (the character must be set to <b>Public</b> on D&amp;D Beyond),
-        then sync it so it's available in Roll20, Owlbear, Foundry, and Coyotes &amp; Candles.
+        then sync it so it's available in Roll20, Owlbear, and Foundry.
       </p>
       <input id="ddb-input" type="text" placeholder="https://www.dndbeyond.com/characters/1234567"
         style="width: 100%; box-sizing: border-box; padding: 10px; font-size: 13px; border-radius: 8px;
