@@ -167,9 +167,8 @@ export default function PrivacyPolicy() {
             </ul>
             <p className="mt-3">
               You can delete single characters, or everything we store for you, from within the
-              extension. From version 2.8.7 that includes the images you uploaded. Token images
-              uploaded with earlier versions were stored without a link to an account, so ask us to
-              remove those. To erase your sign-in account as well, email{' '}
+              extension, including the images you uploaded. To erase your sign-in account as well,
+              email{' '}
               <a className="text-[#16a75a] hover:text-[#1ec96e]" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>{' '}
               and we will action it promptly.
             </p>
