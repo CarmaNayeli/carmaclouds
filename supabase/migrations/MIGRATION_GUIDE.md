@@ -70,8 +70,6 @@ supabase functions deploy set-active-character
 supabase functions deploy update-character-hp
 supabase functions deploy link-owlbear-player
 supabase functions deploy upload-token-image
-supabase functions deploy broadcast-command
-supabase functions deploy server-config
 ```
 
 ### 5. Update Code References

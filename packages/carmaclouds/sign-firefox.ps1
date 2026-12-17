@@ -100,7 +100,9 @@ if ($Bump -ne "none") {
     foreach ($t in $targets) {
         $path = Join-Path $PSScriptRoot $t.Path
         if (-not (Test-Path $path)) { Write-Warning "Skipping missing file: $($t.Path)"; continue }
-        $content = Get-Content -Raw $path
+        # Read as UTF-8 explicitly: PowerShell 5.1's Get-Content assumes ANSI, which
+        # re-garbled every non-ASCII character on each bump (README reached 79 MB).
+        $content = [System.IO.File]::ReadAllText($path, $utf8NoBom)
         if (-not [regex]::IsMatch($content, $t.Pattern)) {
             Write-Warning "No version field matched in $($t.Path) - left unchanged."
             continue

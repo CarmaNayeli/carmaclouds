@@ -96,9 +96,9 @@ export default function PrivacyPolicy() {
               <strong>Coyotes &amp; Candles</strong> is still here. Its virtual tabletop now imports
               your characters directly from DiceCloud, without this extension, so only CoyoteCloud,
               the extension&rsquo;s bridge to it, has been retired. Versions before 2.8.5 also ran on
-              Coyotes &amp; Candles pages, and updating removes that access. If you imported a
-              character through CoyoteCloud, Coyotes &amp; Candles can still read the cloud copy until
-              you delete it.
+              Coyotes &amp; Candles pages, and updating removes that access. Coyotes
+              &amp; Candles no longer reads the cloud copies CoyoteCloud made. They stay in your
+              account until you delete them.
             </p>
           </section>
 

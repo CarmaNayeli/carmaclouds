@@ -9,6 +9,9 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 ### Security
 - **OwlCloud server functions now require sign-in.** They identify you from your session and only ever touch your own characters. Loading characters in Owlbear by player id or DiceCloud user id alone is gone: sign in with the same account you use in the extension.
 - **OwlCloud chat and the RollCloud GM panel show other players' text as plain text**, so a crafted message or character name can't run code in your browser.
+- **Cloud characters can no longer be looked up by DiceCloud user ID without signing in.** Coyotes & Candles was the only user and now imports directly.
+- **Portrait uploads require sign-in** and only accept PNG images up to 1 MB.
+- **Deleted the old Discord bot's server functions.**
 
 ### Removed
 - **CoyoteCloud is archived.** Coyotes & Candles itself is still going strong: its VTT now imports 5e characters directly from DiceCloud, with no extension needed. The CoyoteCloud tab, the Coyotes & Candles page bridge, and the opt-in write-back to DiceCloud are gone, and the extension no longer requests access to coyotesandcandles.com. The code is kept in `deprecated-versions/coyotecloud`.
