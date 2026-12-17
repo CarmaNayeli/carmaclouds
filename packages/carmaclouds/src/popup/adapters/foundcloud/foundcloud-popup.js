@@ -3,6 +3,7 @@
  * Manages character sync to Supabase for Foundry VTT
  */
 
+import { debugLog } from '../../../common/log.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@carmaclouds/core/supabase/config.js';
 import { upsertCharacterIR } from '@carmaclouds/core/ir';
@@ -25,7 +26,7 @@ let characters = [];
  * Initialize the popup
  */
 export default function initFoundCloudPopup() {
-  console.log('FoundCloud popup initializing...');
+  debugLog('FoundCloud popup initializing...');
 
   // Load characters from unified storage
   loadCharacters();
@@ -48,7 +49,7 @@ async function loadCharacters() {
       char && char.id && char.name
     );
 
-    console.log(`FoundCloud: Loaded ${characters.length} characters from unified storage`);
+    debugLog(`FoundCloud: Loaded ${characters.length} characters from unified storage`);
 
     if (characters.length > 0) {
       renderCharacterList();

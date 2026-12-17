@@ -30,7 +30,7 @@
     // Debug: Check for Eldritch Blast damageRolls
     const eldritchBlast = spells.find(s => s.name && s.name.toLowerCase().includes('eldritch blast'));
     if (eldritchBlast) {
-      console.log('⚡ ELDRITCH BLAST DATA IN POPUP:', {
+      debug.log('⚡ ELDRITCH BLAST DATA IN POPUP:', {
         name: eldritchBlast.name,
         attackRoll: eldritchBlast.attackRoll,
         damageRolls: eldritchBlast.damageRolls,
@@ -309,6 +309,6 @@
     initializeSpellFilters
   });
 
-  console.log('✅ Spell Display module loaded');
+  debug.log('✅ Spell Display module loaded');
 
 })();

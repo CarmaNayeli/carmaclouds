@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {
-  applyPendingCrit, doubleDice, isAttackRoll, isCriticalHit, isDamageRoll, keptD20,
+  applyPendingCrit, doubleDice, isAttackRoll, isCriticalHit, isDamageRoll, isResultOf, keptD20,
 } from '../src/common/roll20-rolls.js';
 
 const context = {};
 context.globalThis = context;
 vm.runInNewContext(fs.readFileSync(new URL('../../core/src/modules/roll-rules.js', import.meta.url), 'utf8'), context);
-const { critMinimum, critMinimumFor } = context.RollRules;
+const { critMinimum, critMinimumFor, critExtraDice, isMelee, weaponDamageBonuses } = context.RollRules;
 // Plain arrays from this realm, so deepEqual compares values.
-const spellDamageBonuses = (character) => JSON.parse(JSON.stringify(context.RollRules.spellDamageBonuses(character)));
+const spellDamageBonuses = (...args) => JSON.parse(JSON.stringify(context.RollRules.spellDamageBonuses(...args)));
 
 test('attack and damage rolls are told apart', () => {
   assert.equal(isAttackRoll({ name: 'Longsword Attack', formula: '1d20+5' }), true);
@@ -21,6 +21,13 @@ test('attack and damage rolls are told apart', () => {
   assert.equal(isDamageRoll({ name: 'Cure Wounds Healing', formula: '1d8+3' }), false);
   assert.equal(isDamageRoll({ name: 'Hit Dice', formula: '1d10+2' }), false);
   assert.equal(isDamageRoll({ name: 'Initiative', formula: '1d20+2' }), false);
+});
+
+test('a result belongs to the roll whose name it shows', () => {
+  const attack = { name: '⚔️ Longsword Attack' };
+  assert.equal(isResultOf(attack, '🔵 Mira - ⚔️ Longsword Attack Roll 25'), true);
+  assert.equal(isResultOf(attack, 'Borin - Warhammer Attack Roll 25'), false);
+  assert.equal(isResultOf({ ...attack, message: '&{template:default}' }, 'Eldritch Blast 25'), true);
 });
 
 test('critical damage doubles every die but not the modifier', () => {
@@ -68,4 +75,39 @@ test('Arcane Firearm and spelled-out homebrew bonuses add spell damage', () => {
   assert.deepEqual(spellDamageBonuses({ triggers: [homebrew] }).map((b) => b.formula), ['1d4']);
   // A feature (not a trigger) that only describes a spell is not a bonus.
   assert.deepEqual(spellDamageBonuses({ features: [homebrew] }), []);
+});
+
+test('Brutal Critical and Savage Attacks add weapon dice to a melee crit', () => {
+  const actions = [{ name: 'Greataxe' }, { name: 'Longbow' }, { name: 'Javelin', tags: ['ranged'] }];
+  const barbarian = (level, more = {}) => ({ class: 'Barbarian', level, actions, ...more });
+  assert.equal(critExtraDice(barbarian(8), 'Greataxe Attack'), 0);
+  assert.equal(critExtraDice(barbarian(9), 'Greataxe Attack'), 1);
+  assert.equal(critExtraDice(barbarian(17), 'Greataxe Attack'), 3);
+  assert.equal(critExtraDice(barbarian(9, { race: 'Half-Orc' }), 'Greataxe Attack'), 2);
+  assert.equal(critExtraDice(barbarian(9), 'Longbow Attack'), 0);
+  assert.equal(critExtraDice(barbarian(9), 'Javelin Attack'), 0);
+  assert.equal(critExtraDice(barbarian(9, { features: [{ name: 'Brutal Strike' }] }), 'Greataxe Attack'), 0);
+  // Multiclass: only when the sheet has the feature.
+  assert.equal(critExtraDice({ class: 'Barbarian / Fighter', level: 10, actions }, 'Greataxe Attack'), 0);
+
+  const pending = { timestamp: 0, extraDice: 1 };
+  assert.equal(applyPendingCrit({ name: 'Greataxe Damage', formula: '1d12+4' }, pending, 1).formula, '2d12+4+1d12');
+});
+
+test('Improved Divine Smite and Radiant Strikes apply to melee weapons', () => {
+  assert.equal(weaponDamageBonuses({ features: [{ name: 'Improved Divine Smite' }] })[0].formula, '1d8');
+  assert.equal(weaponDamageBonuses({ features: [{ name: 'Divine Smite' }] }).length, 0);
+  assert.equal(isMelee({ name: 'Warhammer' }), true);
+  assert.equal(isMelee({ name: 'Hand Crossbow' }), false);
+});
+
+test('ability modifiers are offered for the right spells, once', () => {
+  const cleric = { features: [{ name: 'Potent Spellcasting' }], abilityMods: { wisdomMod: 4 } };
+  const flame = { name: 'Sacred Flame', level: 0 };
+  assert.deepEqual(spellDamageBonuses(cleric, flame, ['2d8']), [{ name: 'Potent Spellcasting', formula: '4', checked: true }]);
+  assert.deepEqual(spellDamageBonuses(cleric, flame, ['2d8 + 4']), [], 'already counted by DiceCloud');
+  assert.equal(spellDamageBonuses(cleric, flame, ['2d8 + 4d6']).length, 1, 'other dice are not the modifier');
+  assert.deepEqual(spellDamageBonuses(cleric, { name: 'Guiding Bolt', level: 1 }, ['4d6']), []);
+  const sorcerer = { features: [{ name: 'Elemental Affinity' }], abilityMods: { charismaMod: 3 } };
+  assert.equal(spellDamageBonuses(sorcerer, { name: 'Fireball', level: 3 }, ['8d6'])[0].checked, false);
 });

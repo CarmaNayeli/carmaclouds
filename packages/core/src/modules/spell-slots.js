@@ -219,6 +219,6 @@
     adjustSpellSlot
   });
 
-  console.log('✅ Spell Slots module loaded');
+  debug.log('✅ Spell Slots module loaded');
 
 })();

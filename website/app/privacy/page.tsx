@@ -70,9 +70,10 @@ export default function PrivacyPolicy() {
                 fields may contain whatever you type.
               </li>
               <li>
-                <strong>Play state</strong> — in the Owlbear Rodeo panel, your character&rsquo;s current
-                hit points, spell slots, resources and limited uses are saved with the character, so
-                another device can carry on where you left off. They are removed with the character.
+                <strong>Play state</strong> — when you play in the Owlbear Rodeo panel or the Roll20 sheet
+                while signed in, your character&rsquo;s current hit points, hit dice, spell slots,
+                resources, limited uses, death saves, inspiration and concentration are saved with the
+                character, so another device can carry on where you left off. They are removed with the character.
               </li>
               <li>
                 <strong>A DiceCloud session token</strong> — stored so the extension can fetch your
@@ -159,6 +160,8 @@ export default function PrivacyPolicy() {
               Synced characters are kept until you delete them or ask us to remove your data. Session
               tokens are short-lived and refreshed as you use the extension. If you stop using
               CarmaClouds, use <strong>Delete all my data</strong> in the extension, or contact us (below).
+              Anonymous guest accounts that hold no characters, logins or images and haven&rsquo;t been
+              used for 90 days are deleted automatically.
             </p>
           </section>
 

@@ -194,7 +194,6 @@ import {
   CHARACTER_COMBAT,
   CHARACTER_SPELLS,
   CHARACTER_RESOURCES,
-  PAIRING_FIELDS,
   FIELD_SETS
 } from '@carmaclouds/core';
 ```

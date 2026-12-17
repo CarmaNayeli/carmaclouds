@@ -162,6 +162,6 @@
     }
   });
 
-  console.log('✅ Action Filters module loaded');
+  debug.log('✅ Action Filters module loaded');
 
 })();

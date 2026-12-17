@@ -112,6 +112,6 @@
 
   globalThis.getActionOptions = getActionOptions;
 
-  console.log('✅ Action Options module loaded');
+  debug.log('✅ Action Options module loaded');
 
 })();

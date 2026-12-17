@@ -8,7 +8,7 @@ import { pickActive } from '../common/character-store.js';
 // Initialize debug and browserAPI globals
 if (typeof window !== 'undefined' && !window.debug) {
   window.debug = {
-    log: console.log.bind(console),
+    log: () => {},
     warn: console.warn.bind(console),
     error: console.error.bind(console),
     info: console.info.bind(console),

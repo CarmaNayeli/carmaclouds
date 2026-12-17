@@ -553,3 +553,8 @@ body {
 .btn-danger:hover {
   background: #c82333;
 }
+
+/* Hover effects (inline onmouseover handlers are blocked in extension pages) */
+.cc-danger-hover:hover {
+  background: rgba(239, 68, 68, 0.4) !important;
+}

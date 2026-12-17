@@ -78,7 +78,7 @@
 
   // Fallback debug object if not available
   const debug = window.debug || {
-    log: console.log.bind(console),
+    log: () => {},
     warn: console.warn.bind(console),
     error: console.error.bind(console)
   };

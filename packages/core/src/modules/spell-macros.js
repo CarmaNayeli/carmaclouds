@@ -196,6 +196,6 @@
     showCustomMacroModal
   });
 
-  console.log('✅ Spell Macros module loaded');
+  debug.log('✅ Spell Macros module loaded');
 
 })();

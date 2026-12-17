@@ -4,13 +4,14 @@
  * Loads the FoundCloud popup UI for Supabase sync
  */
 
+import { debugLog } from '../../../common/log.js';
 import initFoundCloudPopup from './foundcloud-popup.js';
 
 // Detect browser API (Firefox uses 'browser', Chrome uses 'chrome')
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
 
 export async function init(containerEl) {
-  console.log('Initializing FoundCloud adapter...');
+  debugLog('Initializing FoundCloud adapter...');
 
   try {
     // Show loading state
@@ -54,7 +55,7 @@ export async function init(containerEl) {
     // Initialize the FoundCloud popup logic
     initFoundCloudPopup();
 
-    console.log('✅ FoundCloud adapter initialized');
+    debugLog('✅ FoundCloud adapter initialized');
 
   } catch (error) {
     console.error('Failed to load FoundCloud UI:', error);

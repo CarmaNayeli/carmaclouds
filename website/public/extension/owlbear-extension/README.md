@@ -9,14 +9,13 @@ OwlCloud uses a **two-part architecture** to integrate DiceCloud with Owlbear Ro
 ### 1. Browser Extension (in `src/` directory)
 - Syncs character data from DiceCloud
 - Provides popup UI for character management
-- Injects content script into Owlbear Rodeo pages
-- Handles Discord integration
+- Saves them to the cloud, where the Owlbear panel reads them
 
 ### 2. Owlbear Extension (this directory)
 - Runs inside Owlbear Rodeo as a native extension
 - Uses the Owlbear SDK to interact with the scene
 - Displays character information in Owlbear UI
-- Communicates with browser extension via `window.postMessage`
+- Reads characters from the cloud with your CarmaClouds sign-in
 
 ## Files
 
@@ -67,9 +66,9 @@ First, install the OwlCloud browser extension in Chrome/Firefox/Edge/Safari.
 DiceCloud
     ↓ (sync)
 Browser Extension
-    ↓ (content script on owlbear.rodeo)
-Owlbear Rodeo Page
-    ↔ (window.postMessage)
+    ↓ (saves)
+CarmaClouds cloud
+    ↕ (your CarmaClouds sign-in)
 Owlbear Extension
     ↓ (Owlbear SDK)
 Owlbear Scene/UI

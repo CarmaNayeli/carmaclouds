@@ -3,18 +3,18 @@
  *
  * Centralized logging system that can be enabled/disabled.
  * In production, debug logs are suppressed to improve performance.
- * Errors are always logged regardless of debug mode.
+ * Warnings and errors are always logged regardless of debug mode.
  */
 
-// Debug mode can be controlled by:
-// 1. Build process (set DEBUG = false for production)
-// 2. Extension storage (allow users to enable debug mode)
-// 3. URL parameter (for testing)
-// NOTE: This value is replaced by the build script.
-// - Development builds: DEBUG = true
-// - Production builds: DEBUG = false
-// - Use --dev flag to force DEBUG = true in production build
-const DEBUG = true; // Hardcoded for debugging
+// Detailed logs can include character data, so they're off unless turned on in
+// the page's console: localStorage.setItem('carmaclouds_debug', 'on'), then reload.
+const DEBUG = (() => {
+  try {
+    return globalThis.localStorage?.getItem('carmaclouds_debug') === 'on';
+  } catch {
+    return false;
+  }
+})();
 
 /**
  * Debug logger instance
@@ -33,12 +33,10 @@ const debug = {
 
   /**
    * Warning messages
-   * Only logged when DEBUG = true
+   * Always logged: they say what went wrong
    */
   warn: (...args) => {
-    if (DEBUG) {
-      console.warn(...args);
-    }
+    console.warn(...args);
   },
 
   /**

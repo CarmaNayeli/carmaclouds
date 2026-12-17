@@ -452,9 +452,7 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
 
   // Build effects list
   const effectsList = effects.map(effect => `
-    <div style="margin: 12px 0; padding: 12px; background: ${effect.color}20; border: 2px solid ${effect.color}; border-radius: 8px; cursor: pointer; transition: all 0.2s;" 
-         onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.15)'"
-         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'"
+    <div class="cc-lift" style="margin: 12px 0; padding: 12px; background: ${effect.color}20; border: 2px solid ${effect.color}; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
          data-effect="${effect.name}" data-type="${effect.type}">
       <div style="display: flex; align-items: center; gap: 8px;">
         <span style="font-size: 1.2em;">${effect.icon}</span>
@@ -682,7 +680,10 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null) {
     characterName: characterData.name
   };
   // Champions crit on 19 or 18: Roll20 decides when the result is in.
-  if (/attack/i.test(name)) messageData.critMinimum = RollRules.critMinimumFor(characterData, name);
+  if (/attack/i.test(name)) {
+    messageData.critMinimum = RollRules.critMinimumFor(characterData, name);
+    messageData.critExtraDice = RollRules.critExtraDice(characterData, name);
+  }
 
   if (prerolledResult !== null) {
     messageData.prerolledResult = prerolledResult;

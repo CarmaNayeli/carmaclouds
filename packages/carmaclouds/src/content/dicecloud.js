@@ -3,12 +3,13 @@
  * Adds sync button to DiceCloud website and captures character data
  */
 
+import { debugLog } from '../common/log.js';
 import { parseCharacterData } from './dicecloud-extraction.js';
 
 // Browser API polyfill for cross-browser compatibility
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
 
-console.log('CarmaClouds: DiceCloud content script loaded');
+debugLog('CarmaClouds: DiceCloud content script loaded');
 
 // Wait for page to load
 function waitForPageLoad() {
@@ -21,26 +22,26 @@ function waitForPageLoad() {
 
 // Initialize the DiceCloud sync functionality
 function initializeDiceCloudSync() {
-  console.log('CarmaClouds: Initializing DiceCloud sync...');
+  debugLog('CarmaClouds: Initializing DiceCloud sync...');
   
   // Wait a bit for any dynamic content to load
   setTimeout(() => {
-    console.log('CarmaClouds: Attempting to add sync button...');
+    debugLog('CarmaClouds: Attempting to add sync button...');
     addSyncButtonToDiceCloud();
   }, 1000); // Reduced from 2000ms to 1000ms for faster appearance
 }
 
 // Add sync button to DiceCloud interface
 function addSyncButtonToDiceCloud() {
-  console.log('CarmaClouds: addSyncButtonToDiceCloud called');
+  debugLog('CarmaClouds: addSyncButtonToDiceCloud called');
   
   // Check if button already exists
   if (document.querySelector('#carmaclouds-sync-btn')) {
-    console.log('CarmaClouds: Sync button already exists');
+    debugLog('CarmaClouds: Sync button already exists');
     return;
   }
 
-  console.log('CarmaClouds: Creating sync button container...');
+  debugLog('CarmaClouds: Creating sync button container...');
 
   // Create sync button container
   const buttonContainer = document.createElement('div');
@@ -193,13 +194,13 @@ function addSyncButtonToDiceCloud() {
   buttonContainer.appendChild(syncButton);
 
   // Add to page (fixed position, not in any container)
-  console.log('CarmaClouds: Adding button to document.body...');
+  debugLog('CarmaClouds: Adding button to document.body...');
   document.body.appendChild(buttonContainer);
   
   // Verify the button was added
   const addedButton = document.querySelector('#carmaclouds-sync-btn');
-  console.log('CarmaClouds: Button verification:', addedButton ? 'SUCCESS' : 'FAILED');
-  console.log('CarmaClouds: Sync button added to DiceCloud');
+  debugLog('CarmaClouds: Button verification:', addedButton ? 'SUCCESS' : 'FAILED');
+  debugLog('CarmaClouds: Sync button added to DiceCloud');
 }
 
 // Handle sync to CarmaClouds
@@ -258,10 +259,10 @@ async function handleSyncToCarmaClouds() {
       throw new Error('Could not extract character data from DiceCloud');
     }
 
-    console.log('CarmaClouds: Extracted character data:', characterData);
+    debugLog('CarmaClouds: Extracted character data:', characterData);
 
     // Send data to extension background script
-    console.log('CarmaClouds: 📤 Sending message to background script...');
+    debugLog('CarmaClouds: 📤 Sending message to background script...');
 
     let response;
     try {
@@ -269,7 +270,7 @@ async function handleSyncToCarmaClouds() {
         type: 'SYNC_CHARACTER_TO_CARMACLOUDS',
         data: characterData
       });
-      console.log('CarmaClouds: 📥 Received response from background:', response);
+      debugLog('CarmaClouds: 📥 Received response from background:', response);
     } catch (error) {
       console.error('CarmaClouds: ❌ Error sending message to background:', error);
       throw new Error(`Failed to communicate with extension: ${error.message}`);
@@ -338,12 +339,12 @@ async function handleSyncToCarmaClouds() {
 // Extract character data from DiceCloud page
 async function extractCharacterData() {
   try {
-    console.log('CarmaClouds: Extracting character data using DiceCloud API...');
+    debugLog('CarmaClouds: Extracting character data using DiceCloud API...');
     
     // Extract character ID from URL
     function getCharacterIdFromUrl() {
       const url = window.location.pathname;
-      console.log('CarmaClouds: Parsing URL:', url);
+      debugLog('CarmaClouds: Parsing URL:', url);
 
       const patterns = [
         /\/character\/([^/]+)/,           // /character/ABC123
@@ -354,7 +355,7 @@ async function extractCharacterData() {
       for (const pattern of patterns) {
         const match = url.match(pattern);
         if (match) {
-          console.log('CarmaClouds: Found character ID:', match[1]);
+          debugLog('CarmaClouds: Found character ID:', match[1]);
           return match[1];
         }
       }
@@ -371,7 +372,7 @@ async function extractCharacterData() {
     const tokenResult = await browserAPI.storage.local.get(['dicecloud_auth_token']);
     const token = tokenResult.dicecloud_auth_token;
 
-    console.log('CarmaClouds: Fetching character data from API...');
+    debugLog('CarmaClouds: Fetching character data from API...');
 
     const API_BASE = `${window.location.origin}/api`;
     const timestamp = Date.now();
@@ -392,7 +393,7 @@ async function extractCharacterData() {
 
     // If cookie auth failed and we have a stored token, retry with Bearer auth.
     if (!response.ok && token) {
-      console.log('CarmaClouds: Cookie auth failed, retrying with stored token...');
+      debugLog('CarmaClouds: Cookie auth failed, retrying with stored token...');
       response = await fetch(apiUrl, {
         method: 'GET',
         headers: {
@@ -406,7 +407,7 @@ async function extractCharacterData() {
       });
     }
 
-    console.log('CarmaClouds: API Response status:', response.status);
+    debugLog('CarmaClouds: API Response status:', response.status);
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
@@ -418,7 +419,7 @@ async function extractCharacterData() {
     }
 
     const data = await response.json();
-    console.log('CarmaClouds: Received API data');
+    debugLog('CarmaClouds: Received API data');
 
     // Parse the character data using comprehensive extraction
     const characterData = parseCharacterData(data, characterId);
@@ -431,8 +432,8 @@ async function extractCharacterData() {
       properties: data.creatureProperties || []
     };
 
-    console.log('CarmaClouds: Successfully extracted character data:', characterData);
-    console.log('CarmaClouds: Preserved raw API data with',
+    debugLog('CarmaClouds: Successfully extracted character data:', characterData);
+    debugLog('CarmaClouds: Preserved raw API data with',
       characterData.raw.properties.length, 'properties');
     return characterData;
     
@@ -440,7 +441,7 @@ async function extractCharacterData() {
     console.error('CarmaClouds: Error extracting character data:', error);
     
     // Fallback to basic page extraction if API fails
-    console.log('CarmaClouds: Trying fallback page extraction...');
+    debugLog('CarmaClouds: Trying fallback page extraction...');
     
     const characterName = document.querySelector('h1, .character-name, [data-testid="character-name"]')?.textContent?.trim();
     if (characterName) {
@@ -476,11 +477,11 @@ new MutationObserver(() => {
   const url = location.href;
   if (url !== lastUrl) {
     lastUrl = url;
-    console.log('CarmaClouds: URL changed to:', url);
+    debugLog('CarmaClouds: URL changed to:', url);
     // Re-check if we should add the button
     setTimeout(() => {
       if (!document.querySelector('#carmaclouds-sync-btn')) {
-        console.log('CarmaClouds: Button not found after navigation, re-adding...');
+        debugLog('CarmaClouds: Button not found after navigation, re-adding...');
         addSyncButtonToDiceCloud();
       }
     }, 1500);
@@ -490,7 +491,7 @@ new MutationObserver(() => {
 // Listen for auth data requests from popup
 browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'getAuthData') {
-    console.log('CarmaClouds: Auth data requested from popup');
+    debugLog('CarmaClouds: Auth data requested from popup');
     
     // Extract auth data from localStorage
     const authData = {
@@ -535,7 +536,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
       }
     }
     
-    console.log('CarmaClouds: Sending auth data:', {
+    debugLog('CarmaClouds: Sending auth data:', {
       hasMeteorAuth: !!authData.meteor,
       localStorageKeys: Object.keys(authData.localStorage).length
     });
@@ -547,7 +548,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // is the correct cross-browser pattern.
     sendResponse(authData);
   } else if (request.action === 'resetUIPositions') {
-    console.log('🔄 Resetting UI positions on DiceCloud');
+    debugLog('🔄 Resetting UI positions on DiceCloud');
 
     // Clear sync button position from localStorage
     localStorage.removeItem('carmaclouds_button_position');
@@ -556,10 +557,10 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     const buttonContainer = document.querySelector('#carmaclouds-sync-button-container');
     if (buttonContainer) {
       buttonContainer.style.transform = 'translate(0px, 0px)';
-      console.log('✅ Reset button visual position to default');
+      debugLog('✅ Reset button visual position to default');
     }
 
-    console.log('✅ Reset DiceCloud sync button position');
+    debugLog('✅ Reset DiceCloud sync button position');
     // Synchronous response — see note above; no `return true`.
     sendResponse({ success: true, message: 'DiceCloud sync button position reset' });
   }

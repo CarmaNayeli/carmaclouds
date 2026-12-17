@@ -1,4 +1,5 @@
-import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../common/roll20-rolls.js';
+import { debugLog } from '../common/log.js';
+import { applyPendingCrit, isCriticalHit, isDamageRoll, isResultOf, keptD20 } from '../common/roll20-rolls.js';
 
 /**
  * Roll20 Content Script
@@ -13,7 +14,7 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
 
   // Debug utility
   const debug = {
-    log: (...args) => console.log('[RollCloud]', ...args),
+    log: (...args) => debugLog('[RollCloud]', ...args),
     warn: (...args) => console.warn('[RollCloud]', ...args),
     error: (...args) => console.error('[RollCloud]', ...args)
   };
@@ -110,7 +111,7 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
 
     if (silentRollsEnabled) {
       const hiddenRoll = {
-        id: Date.now() + Math.random(), // Unique ID
+        id: String(Date.now() + Math.random()), // Text, as the buttons' data-roll-id gives it back
         name: rollData.name,
         formula: rollData.formula,
         characterName: rollData.characterName,
@@ -144,7 +145,7 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
     const observer = new MutationObserver((mutations) => {
       for (const node of mutations.flatMap((mutation) => [...mutation.addedNodes])) {
         const inlineRoll = node.nodeType === Node.ELEMENT_NODE && node.querySelector('.inlinerollresult');
-        if (!inlineRoll) continue;
+        if (!inlineRoll || !isResultOf(rollData, node.textContent)) continue;
         observer.disconnect();
 
         const d20 = keptD20(inlineRoll.getAttribute('title') || inlineRoll.getAttribute('original-title'));
@@ -152,7 +153,9 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
         if (isCriticalHit(rollData, d20)) {
           debug.log(`💥 Critical hit (${d20}): the next damage roll gets double dice`);
           browserAPI.storage.local.set({
-            criticalHitPending: { timestamp: Date.now(), attackName: rollData.name, critRoll: d20 }
+            criticalHitPending: {
+              timestamp: Date.now(), attackName: rollData.name, critRoll: d20, extraDice: rollData.critExtraDice || 0,
+            }
           });
         }
         if (d20 === 1 || d20 === 20) {
@@ -497,9 +500,10 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
 
   /**
    * Listen for messages from other parts of the extension
-   * Wrapped in try-catch to prevent one error from breaking subsequent message handling
+   * Wrapped in try-catch to prevent one error from breaking subsequent message handling.
+   * Not an async function: its promise would be taken as the answer, ahead of sendResponse.
    */
-  browserAPI.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
+  browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     try {
       debug.log('📨 Roll20 content script received message:', request.action, request);
 
@@ -1480,7 +1484,7 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
     return `
       <div style="background: #34495e; border-radius: 8px; border-left: 4px solid ${hpColor}; overflow: hidden;">
         <!-- Player Header (always visible) -->
-        <div class="player-header-btn" data-player-name="${esc(name)}" style="padding: 12px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;" onmouseover="this.style.background='#3d5a6e'" onmouseout="this.style.background='transparent'">
+        <div class="player-header-btn" data-player-name="${esc(name)}" style="padding: 12px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;">
           <div style="flex: 1;">
             <div style="font-weight: bold; font-size: 1.1em; color: #FC57F9; margin-bottom: 4px;">${esc(name)}</div>
             <div style="display: flex; gap: 12px; font-size: 0.95em; color: #ccc;">
@@ -1638,6 +1642,8 @@ import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../commo
 
     // Add event listeners for player header buttons
     document.querySelectorAll('.player-header-btn').forEach(btn => {
+      btn.addEventListener('mouseenter', () => { btn.style.background = '#3d5a6e'; });
+      btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; });
       btn.addEventListener('click', (e) => {
         const playerName = btn.dataset.playerName;
         showFullCharacterModal(playerName);

@@ -109,20 +109,20 @@
     const resourcesForSync = characterData.resources || [];
 
     // Debug logging to see what we're sending
-    console.log('[SYNC DEBUG] ========== SYNC MESSAGE DATA ==========');
-    console.log('[SYNC DEBUG] Character Name:', characterData.name);
-    console.log('[SYNC DEBUG] HP:', characterData.hitPoints?.current, '/', characterData.hitPoints?.max);
-    console.log('[SYNC DEBUG] Temp HP:', characterData.temporaryHP);
-    console.log('[SYNC DEBUG] Spell Slots:', characterData.spellSlots);
-    console.log('[SYNC DEBUG] Channel Divinity (extracted):', channelDivinityForSync);
-    console.log('[SYNC DEBUG] Channel Divinity (raw resource):', channelDivinityResource);
-    console.log('[SYNC DEBUG] Resources (count):', resourcesForSync?.length);
-    console.log('[SYNC DEBUG] Resources (full):', resourcesForSync);
-    console.log('[SYNC DEBUG] Actions (count):', characterData.actions?.length);
-    console.log('[SYNC DEBUG] Actions (full):', characterData.actions);
-    console.log('[SYNC DEBUG] Death Saves:', characterData.deathSaves);
-    console.log('[SYNC DEBUG] Inspiration:', characterData.inspiration);
-    console.log('[SYNC DEBUG] =========================================');
+    debug.log('[SYNC DEBUG] ========== SYNC MESSAGE DATA ==========');
+    debug.log('[SYNC DEBUG] Character Name:', characterData.name);
+    debug.log('[SYNC DEBUG] HP:', characterData.hitPoints?.current, '/', characterData.hitPoints?.max);
+    debug.log('[SYNC DEBUG] Temp HP:', characterData.temporaryHP);
+    debug.log('[SYNC DEBUG] Spell Slots:', characterData.spellSlots);
+    debug.log('[SYNC DEBUG] Channel Divinity (extracted):', channelDivinityForSync);
+    debug.log('[SYNC DEBUG] Channel Divinity (raw resource):', channelDivinityResource);
+    debug.log('[SYNC DEBUG] Resources (count):', resourcesForSync?.length);
+    debug.log('[SYNC DEBUG] Resources (full):', resourcesForSync);
+    debug.log('[SYNC DEBUG] Actions (count):', characterData.actions?.length);
+    debug.log('[SYNC DEBUG] Actions (full):', characterData.actions);
+    debug.log('[SYNC DEBUG] Death Saves:', characterData.deathSaves);
+    debug.log('[SYNC DEBUG] Inspiration:', characterData.inspiration);
+    debug.log('[SYNC DEBUG] =========================================');
 
     const syncMessage = {
       type: 'characterDataUpdate',
@@ -200,7 +200,7 @@
       await browserAPI.storage.local.set({
         activeCharacterId: characterId
       });
-      console.log(`✅ Set active character: ${characterId}`);
+      debug.log(`✅ Set active character: ${characterId}`);
     } catch (error) {
       console.error('❌ Failed to set active character:', error);
     }
@@ -281,7 +281,7 @@
         }
       } else {
         // Load from local storage
-        const activeResponse = await browserAPI.runtime.sendMessage({ action: 'getCharacterData' });
+        const activeResponse = await browserAPI.runtime.sendMessage({ action: 'getCharacterData', opening: true });
         activeCharacter = activeResponse.success ? activeResponse.data : null;
       }
 

@@ -291,16 +291,16 @@
       modal.appendChild(metamagicSection);
     }
 
-    // Dice a feature can add to one damage roll of the spell (Arcane Firearm)
+    // What features can add to the spell's damage (Arcane Firearm, Potent Spellcasting)
     const bonusCheckboxes = [];
     const damageBonuses = options.some(opt => opt.type === 'damage' || opt.type === 'lifesteal')
-      ? RollRules.spellDamageBonuses(characterData) : [];
+      ? RollRules.spellDamageBonuses(characterData, spell, options.map(opt => String(opt.formula || ''))) : [];
     damageBonuses.forEach(bonus => {
       const bonusLabel = document.createElement('label');
       bonusLabel.style.cssText = `display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 6px; border: 1px solid ${colors.border}; cursor: pointer; font-size: 14px; color: ${colors.text};`;
       const bonusCheckbox = document.createElement('input');
       bonusCheckbox.type = 'checkbox';
-      bonusCheckbox.checked = true;
+      bonusCheckbox.checked = bonus.checked;
       bonusCheckbox.className = 'spell-damage-bonus';
       bonusCheckbox.style.cssText = 'width: 18px; height: 18px;';
       bonusLabel.append(bonusCheckbox, `${bonus.name}: add ${bonus.formula} to the damage`);
@@ -1057,7 +1057,7 @@
     if (hasMetamagic) {
       dropdownHTML += `
         <div style="margin-bottom: 20px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 2px solid #9b59b6;">
-          <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px;" onclick="document.getElementById('metamagic-container').style.display = document.getElementById('metamagic-container').style.display === 'none' ? 'flex' : 'none'; this.querySelector('.toggle-arrow').textContent = document.getElementById('metamagic-container').style.display === 'none' ? '▶' : '▼';">
+          <div id="metamagic-toggle" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px;">
             <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">✨ Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
             <span class="toggle-arrow" style="color: #9b59b6; font-size: 0.8em;">▼</span>
           </div>
@@ -1108,6 +1108,14 @@
     let selectedMetamagic = [];
 
     if (hasMetamagic) {
+      const toggle = document.getElementById('metamagic-toggle');
+      const container = document.getElementById('metamagic-container');
+      toggle.addEventListener('click', () => {
+        const open = container.style.display === 'none';
+        container.style.display = open ? 'flex' : 'none';
+        toggle.querySelector('.toggle-arrow').textContent = open ? '▼' : '▶';
+      });
+
       const metamagicCheckboxes = document.querySelectorAll('.metamagic-option');
       const costDisplay = document.getElementById('metamagic-cost');
 
@@ -1236,6 +1244,6 @@
     showUpcastChoice
   });
 
-  console.log('✅ Spell Modals module loaded');
+  debug.log('✅ Spell Modals module loaded');
 
 })();

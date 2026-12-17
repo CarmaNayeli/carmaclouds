@@ -223,7 +223,6 @@ Foundry VTT (D&D 5e System)
 **Game Settings → Module Settings → FoundCloud:**
 
 - **Auto-sync on Combat Turn** - Sync when turn starts
-- **Discord Integration** - Enable Discord notifications
 - **Import Spells** - Auto-import spells during sync
 - **Import Equipment** - Auto-import items during sync
 - **Import Class Features** - Auto-import features during sync
@@ -275,7 +274,6 @@ game.modules.get('foundcloud').version
 - Roll integration (posting to Foundry chat)
 - Combat tracker hooks
 - Real-time sync updates
-- Discord integration (if applicable)
 - Resource tracking (spell slots, Ki, etc.)
 
 ### 🚧 Future Enhancements

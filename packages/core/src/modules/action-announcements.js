@@ -94,6 +94,6 @@
   globalThis.announceAction = announceAction;
   globalThis.postActionToChat = postActionToChat;
 
-  console.log('✅ Action Announcements module loaded');
+  debug.log('✅ Action Announcements module loaded');
 
 })();

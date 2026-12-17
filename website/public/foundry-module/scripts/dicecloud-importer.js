@@ -169,6 +169,7 @@ export class DiceCloudImporter {
     // If save total > ability mod, the character is likely proficient
     const profBonus = parsed.proficiency_bonus || 2;
     const getSaveProficiency = (abilityName, abilityValue) => {
+      if (saves[abilityName] === undefined) return 0;
       const mod = Math.floor((abilityValue - 10) / 2);
       const saveTotal = saves[abilityName] || 0;
       // If save total >= mod + proficiency bonus, they're proficient
@@ -200,6 +201,9 @@ export class DiceCloudImporter {
   mapAttributesFromSupabase(sb) {
     const parsed = sb.foundcloud_parsed_data || {};
     const hp = parsed.hit_points || {};
+    const extracted = parsed.raw_dicecloud_data || {};
+    const dexterity = parsed.attributes?.dexterity || parsed.attributes?.DEX || 10;
+    const dexMod = Math.floor((dexterity - 10) / 2);
 
     const attributes = {
       hp: {
@@ -208,16 +212,20 @@ export class DiceCloudImporter {
         temp: parsed.temporary_hp || 0
       },
       ac: {
-        value: parsed.armor_class || 10
+        value: parsed.armor_class || 10,
+        // dnd5e works AC out from armour unless it's told the number.
+        flat: parsed.armor_class || 10,
+        calc: 'flat'
       },
       init: {
-        bonus: parsed.initiative || 0
+        // DiceCloud's initiative includes Dexterity, and Foundry adds that itself.
+        bonus: parsed.initiative ? parsed.initiative - dexMod : 0
       },
       movement: {
         walk: parsed.speed || 30,
-        fly: parsed.flySpeed || 0,
-        swim: parsed.swimSpeed || 0,
-        climb: parsed.climbSpeed || 0
+        fly: extracted.flySpeed || 0,
+        swim: extracted.swimSpeed || 0,
+        climb: extracted.climbSpeed || 0
       },
       death: {
         success: parsed.death_saves?.successes || 0,
@@ -447,7 +455,7 @@ export class DiceCloudImporter {
     };
 
     for (const [fullName, abbr] of Object.entries(skillNameToAbbr)) {
-      const total = skillData[fullName] || skillData[abbr] || 0;
+      const total = skillData[fullName] ?? skillData[abbr] ?? -Infinity; // not listed: not proficient
       const abilityName = abilityForSkill[abbr];
       const abilityVal = attrs[abilityName] || 10;
       const abilityMod = Math.floor((abilityVal - 10) / 2);
@@ -494,30 +502,28 @@ export class DiceCloudImporter {
     const spells = {};
     const spellSlots = parsed.spell_slots || {};
 
-    console.log('🔮 [IMPORTER] Mapping spell slots from Supabase...');
-    console.log('🔮 [IMPORTER] parsed.spell_slots:', spellSlots);
-
     for (let i = 1; i <= 9; i++) {
       const levelKey = `level${i}`;
       const slot = spellSlots[levelKey] || {};
 
-      console.log(`🔮 [IMPORTER] Level ${i} slot data:`, {
-        levelKey,
-        slot,
-        'slot.current': slot.current,
-        'slot.max': slot.max
-      });
-
       spells[`spell${i}`] = {
         value: slot.current || 0,
         max: slot.max || 0,
-        override: null
+        // Foundry works the maximum out from class levels, which are a guess for
+        // multiclass characters, so give it DiceCloud's number.
+        override: slot.max || null
       };
-
-      console.log(`🔮 [IMPORTER] Created spell${i}:`, spells[`spell${i}`]);
     }
 
-    console.log('🔮 [IMPORTER] Final spells object:', spells);
+    // Warlocks' Pact Magic
+    if (spellSlots.pactMagicSlotsMax) {
+      spells.pact = {
+        value: spellSlots.pactMagicSlots || 0,
+        max: spellSlots.pactMagicSlotsMax,
+        override: spellSlots.pactMagicSlotsMax
+      };
+    }
+
     return spells;
   }
 
@@ -658,9 +664,17 @@ export class DiceCloudImporter {
 
       if (existingItem) {
         // Update existing item
-        await existingItem.update({
-          'system.description.value': dcItem.description || ''
-        });
+        const changes = { 'system.description.value': dcItem.description || '' };
+        // Earlier versions imported spells and attacks without their damage.
+        if (type !== 'equipment' && existingItem.system?.damage?.parts?.length === 0) {
+          const { damage, actionType, attackBonus } = this.mapToFoundryItem(dcItem, type).system;
+          if (damage.parts.length > 0) {
+            changes['system.damage.parts'] = damage.parts;
+            changes['system.actionType'] = actionType;
+            if (attackBonus !== undefined) changes['system.attackBonus'] = attackBonus;
+          }
+        }
+        await existingItem.update(changes);
       } else {
         // Create new item
         const itemData = this.mapToFoundryItem(dcItem, type);
@@ -708,19 +722,20 @@ export class DiceCloudImporter {
    * Map DiceCloud spell to Foundry spell Item
    */
   mapSpellItem(dcSpell, baseItem) {
+    const components = this.parseComponents(dcSpell.components);
     baseItem.system = {
       ...baseItem.system,
       level: dcSpell.level || 0,
       school: this.mapSchool(dcSpell.school),
       components: {
-        vocal: dcSpell.components?.vocal || dcSpell.components?.v || false,
-        somatic: dcSpell.components?.somatic || dcSpell.components?.s || false,
-        material: dcSpell.components?.material || dcSpell.components?.m || false,
+        vocal: components.vocal,
+        somatic: components.somatic,
+        material: components.material,
         ritual: dcSpell.ritual || false,
         concentration: dcSpell.concentration || false
       },
       materials: {
-        value: dcSpell.materials || dcSpell.components?.materials || '',
+        value: dcSpell.materials || components.materials,
         consumed: false,
         cost: 0,
         supply: 0
@@ -751,9 +766,9 @@ export class DiceCloudImporter {
         per: null,
         recovery: ''
       },
-      actionType: this.mapActionType(dcSpell.attackRoll, dcSpell.savingThrow),
+      actionType: dcSpell.spellType === 'healing' ? 'heal' : this.mapActionType(dcSpell.attackRoll, dcSpell.savingThrow),
       damage: {
-        parts: this.parseDamageParts(dcSpell.damageRoll),
+        parts: this.getDamageParts(dcSpell),
         versatile: ''
       },
       save: {
@@ -765,7 +780,7 @@ export class DiceCloudImporter {
         mode: dcSpell.higherLevels ? 'level' : 'none',
         formula: ''
       },
-      prepared: true
+      prepared: dcSpell.prepared !== false
     };
     return baseItem;
   }
@@ -774,10 +789,11 @@ export class DiceCloudImporter {
    * Map DiceCloud action/feature to Foundry feat Item
    */
   mapFeatItem(dcFeat, baseItem) {
+    const uses = this.parseUses(dcFeat);
     baseItem.system = {
       ...baseItem.system,
       activation: {
-        type: this.mapActivationType(dcFeat.actionType || dcFeat.uses?.type),
+        type: this.mapActivationType(dcFeat.actionType),
         cost: 1,
         condition: ''
       },
@@ -797,15 +813,15 @@ export class DiceCloudImporter {
         units: this.parseRangeUnits(dcFeat.range)
       },
       uses: {
-        value: dcFeat.uses?.value || dcFeat.uses?.current || null,
-        max: dcFeat.uses?.max || dcFeat.uses?.total || '',
-        per: dcFeat.uses?.reset || '',
+        value: uses.value,
+        max: uses.max,
+        per: uses.per,
         recovery: ''
       },
       actionType: this.mapActionType(dcFeat.attackRoll, dcFeat.savingThrow),
       attackBonus: this.parseAttackBonus(dcFeat.attackRoll),
       damage: {
-        parts: this.parseDamageParts(dcFeat.damageRoll),
+        parts: this.getDamageParts(dcFeat),
         versatile: ''
       },
       save: {
@@ -837,7 +853,7 @@ export class DiceCloudImporter {
     };
 
     // If it has attack/damage, add those fields
-    if (dcItem.attackRoll || dcItem.damageRoll) {
+    if (dcItem.attackRoll || dcItem.damage) {
       baseItem.type = 'weapon';
       baseItem.system.activation = {
         type: 'action',
@@ -847,7 +863,7 @@ export class DiceCloudImporter {
       baseItem.system.actionType = this.mapActionType(dcItem.attackRoll, null);
       baseItem.system.attackBonus = this.parseAttackBonus(dcItem.attackRoll);
       baseItem.system.damage = {
-        parts: this.parseDamageParts(dcItem.damageRoll),
+        parts: this.getDamageParts(dcItem),
         versatile: ''
       };
       baseItem.system.range = {
@@ -891,7 +907,7 @@ export class DiceCloudImporter {
 
   mapActivationType(castingTime) {
     if (!castingTime) return 'action';
-    const lower = castingTime.toLowerCase();
+    const lower = String(castingTime).toLowerCase();
     if (lower.includes('bonus')) return 'bonus';
     if (lower.includes('reaction')) return 'reaction';
     if (lower.includes('minute')) return 'minute';
@@ -902,9 +918,9 @@ export class DiceCloudImporter {
   mapActionType(attackRoll, savingThrow) {
     if (savingThrow) return 'save';
     if (!attackRoll) return 'util';
-    const lower = attackRoll.toLowerCase();
-    if (lower.includes('spell') || lower.includes('ranged spell')) return 'rsak';
+    const lower = String(attackRoll).toLowerCase();
     if (lower.includes('melee spell')) return 'msak';
+    if (lower.includes('spell')) return 'rsak';
     if (lower.includes('ranged')) return 'rwak';
     if (lower.includes('melee')) return 'mwak';
     return 'other';
@@ -912,7 +928,7 @@ export class DiceCloudImporter {
 
   mapTargetType(range) {
     if (!range) return 'creature';
-    const lower = range.toLowerCase();
+    const lower = String(range).toLowerCase();
     if (lower.includes('self')) return 'self';
     if (lower.includes('cone')) return 'cone';
     if (lower.includes('line')) return 'line';
@@ -923,13 +939,13 @@ export class DiceCloudImporter {
 
   parseRange(range) {
     if (!range) return null;
-    const match = range.match(/(\d+)/);
+    const match = String(range).match(/(\d+)/);
     return match ? parseInt(match[1]) : null;
   }
 
   parseRangeUnits(range) {
     if (!range) return 'ft';
-    const lower = range.toLowerCase();
+    const lower = String(range).toLowerCase();
     if (lower.includes('self')) return 'self';
     if (lower.includes('touch')) return 'touch';
     if (lower.includes('mile')) return 'mi';
@@ -939,13 +955,13 @@ export class DiceCloudImporter {
 
   parseDuration(duration) {
     if (!duration) return null;
-    const match = duration.match(/(\d+)/);
+    const match = String(duration).match(/(\d+)/);
     return match ? parseInt(match[1]) : null;
   }
 
   parseDurationUnits(duration) {
     if (!duration) return 'inst';
-    const lower = duration.toLowerCase();
+    const lower = String(duration).toLowerCase();
     if (lower.includes('instant')) return 'inst';
     if (lower.includes('round')) return 'round';
     if (lower.includes('minute')) return 'minute';
@@ -956,7 +972,7 @@ export class DiceCloudImporter {
 
   parseSaveAbility(savingThrow) {
     if (!savingThrow) return '';
-    const lower = savingThrow.toLowerCase();
+    const lower = String(savingThrow).toLowerCase();
     if (lower.includes('str')) return 'str';
     if (lower.includes('dex')) return 'dex';
     if (lower.includes('con')) return 'con';
@@ -967,30 +983,39 @@ export class DiceCloudImporter {
   }
 
   parseAttackBonus(attackRoll) {
-    if (!attackRoll) return 0;
-    const match = attackRoll.match(/[+\-]\s*(\d+)/);
-    return match ? parseInt(match[1]) * (attackRoll.includes('-') ? -1 : 1) : 0;
+    if (/^\s*[+-]?\d+\s*$/.test(attackRoll)) return Number(attackRoll); // just the bonus
+    const match = /([+-])\s*(\d+)(?!\d*d)/i.exec(attackRoll || '');
+    return match ? Number(match[1] + match[2]) : 0;
   }
 
-  parseDamageParts(damageRoll) {
-    if (!damageRoll) return [];
-    // Simple parsing: look for dice notation and damage type
-    const parts = [];
-    const formulas = damageRoll.split(/(?:plus|\+|,)/i);
-    for (const formula of formulas) {
-      const trimmed = formula.trim();
-      if (!trimmed) continue;
+  /**
+   * Damage of a spell or action, as Foundry's [formula, type] pairs.
+   * Spells list each roll; actions have one formula and its type.
+   */
+  getDamageParts({ damageRolls, damage, damageType }) {
+    const rolls = damageRolls?.length ? damageRolls : [{ formula: damage, type: damageType }];
+    return rolls
+      .filter((roll) => /\d/.test(roll.formula ?? ''))
+      .map((roll) => [String(roll.formula).trim(), String(roll.type || '').toLowerCase()]);
+  }
 
-      // Try to extract damage type
-      const typeMatch = trimmed.match(/(slashing|piercing|bludgeoning|fire|cold|lightning|thunder|poison|acid|necrotic|radiant|force|psychic)/i);
-      const damageType = typeMatch ? typeMatch[1].toLowerCase() : '';
+  /** "V, S, M (a pinch of sand)" */
+  parseComponents(components) {
+    const text = typeof components === 'string' ? components : '';
+    const letters = text.replace(/\(.*\)/s, '').toUpperCase();
+    return {
+      vocal: letters.includes('V'),
+      somatic: letters.includes('S'),
+      material: letters.includes('M'),
+      materials: /\((.*)\)/s.exec(text)?.[1] || ''
+    };
+  }
 
-      // Extract dice formula
-      const diceMatch = trimmed.match(/(\d+d\d+(?:\s*[+\-]\s*\d+)?)/i);
-      if (diceMatch) {
-        parts.push([diceMatch[1], damageType]);
-      }
-    }
-    return parts;
+  /** DiceCloud gives a number of uses, or a computed field, next to how many are used. */
+  parseUses({ uses, usesUsed, reset }) {
+    const max = Number(typeof uses === 'object' ? uses?.value ?? uses?.max ?? uses?.total : uses) || 0;
+    if (max <= 0) return { value: null, max: '', per: '' };
+    const per = { shortRest: 'sr', longRest: 'lr' }[reset] || 'charges';
+    return { value: Math.max(0, max - (Number(usesUsed) || 0)), max: String(max), per };
   }
 }

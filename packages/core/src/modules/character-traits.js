@@ -282,10 +282,10 @@
 
       // Check for natural 20 on melee attack
       if (rollType && rollType.includes('attack') && numericRollResult === 20) {
-        const level = characterData.level || 1;
-        const extraDice = level < 13 ? 1 : level < 17 ? 2 : 3;
-        debug.log(`💥 Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
-        showNotification(`💥 Brutal Critical: Roll ${extraDice} extra weapon die!`, 'success');
+        // The dice themselves are added to the damage roll that follows.
+        const extraDice = RollRules.critExtraDice(characterData, rollName);
+        if (extraDice === 0) return false;
+        showNotification(`💥 Critical hit: ${extraDice} extra weapon ${extraDice === 1 ? 'die' : 'dice'} on your next damage roll!`, 'success');
         return true;
       }
 
@@ -624,7 +624,7 @@
     }
 
     // Brutal Critical (Barbarian 9+)
-    if (characterClass.includes('barbarian') && level >= 9) {
+    if (RollRules.brutalCriticalDice(characterData) > 0) {
       debug.log('💥 Barbarian 9+ detected, adding Brutal Critical');
       activeFeatTraits.push(BrutalCritical);
     }

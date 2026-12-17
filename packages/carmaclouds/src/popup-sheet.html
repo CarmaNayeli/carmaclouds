@@ -1119,6 +1119,10 @@
       to { transform: rotate(360deg); }
     }
 
+    /* Hover effects (inline onmouseover handlers are blocked in extension pages) */
+    .cc-lift:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important; }
+    .ritual-cast-btn:hover { background: #9b59b6 !important; }
+
     /* Hide main content initially */
     .container {
       opacity: 0;

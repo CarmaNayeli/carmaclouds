@@ -106,7 +106,7 @@ raw DiceCloud
 ```
 
 - `packages/core/src/ir/` - new home: `types`, `normalize`, `views/dnd5e`.
-- Adapters (Roll20 / Owlbear / Foundry / Coyote) consume `Character`. Shared rendering of
+- Adapters (Roll20 / Owlbear / Foundry) consume `Character`. Shared rendering of
   the generic attribute/resource/action lists lives once; D&D-specific layout is one
   shared view. This is also where the 4-adapter duplication collapses.
 
@@ -129,7 +129,7 @@ No new render code should use `innerHTML` with interpolated values.
 2. `deriveDnd()` view. Assert it reproduces today's D&D output for the D&D fixture.
 3. Rebuild the **Owlbear** adapter on the IR (our pilot surface), rendering via the DOM
    builder (no `innerHTML`). Validate live.
-4. Migrate Roll20, Foundry, Coyote adapters the same way (DOM-built, IR-driven).
+4. Migrate Roll20, Foundry adapters the same way (DOM-built, IR-driven).
 5. Delete the old D&D-centric parse paths (`parseForRollCloud` D&D plucking, slot
    synthesis, class-based hit dice, hardcoded ability/skill reads).
 

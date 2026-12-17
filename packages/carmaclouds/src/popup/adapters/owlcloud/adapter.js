@@ -4,6 +4,7 @@
  * Loads the full OwlCloud popup UI
  */
 
+import { debugLog } from '../../../common/log.js';
 import { resolveCurrentCharacter, getCharacterIdFromOpenTab } from '../current-character.js';
 
 // Detect browser API (Firefox uses 'browser', Chrome uses 'chrome')
@@ -17,7 +18,7 @@ let listening = false;
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function init(containerEl) {
-  console.log('Initializing OwlCloud adapter...');
+  debugLog('Initializing OwlCloud adapter...');
   currentContainer = containerEl;
 
   try {
@@ -29,8 +30,8 @@ export async function init(containerEl) {
     const characters = result.carmaclouds_characters || [];
     const diceCloudUserId = result.diceCloudUserId;
 
-    console.log('Found', characters.length, 'synced characters');
-    console.log('DiceCloud User ID:', diceCloudUserId);
+    debugLog('Found', characters.length, 'synced characters');
+    debugLog('DiceCloud User ID:', diceCloudUserId);
 
     // The character the player is actually looking at — never a positional pick,
     // which is how this tab used to get stuck on one character (see
@@ -110,12 +111,10 @@ export async function init(containerEl) {
               card.style.cssText = 'background: #1a1a1a; padding: 12px; border-radius: 8px; border: 1px solid #333; position: relative;';
               card.innerHTML = `
                 <button
-                  class="delete-char-btn"
+                  class="delete-char-btn cc-danger-hover"
                   data-char-id="${char.dicecloud_character_id}"
                   style="position: absolute; top: 8px; right: 8px; background: rgba(239, 68, 68, 0.2); border: 1px solid #EF4444; color: #EF4444; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; transition: all 0.2s;"
-                  title="Delete character from database"
-                  onmouseover="this.style.background='rgba(239, 68, 68, 0.4)'"
-                  onmouseout="this.style.background='rgba(239, 68, 68, 0.2)'">
+                  title="Delete character from database">
                   ✕
                 </button>
                 <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${escapeHtml(char.character_name || 'Unknown')}</h4>
@@ -291,7 +290,7 @@ export async function init(containerEl) {
               // Include Supabase user ID for cross-device sync
               if (supabaseUserId) {
                 characterData.supabase_user_id = supabaseUserId;
-                console.log('✅ Including Supabase user ID:', supabaseUserId);
+                debugLog('✅ Including Supabase user ID:', supabaseUserId);
               }
 
               // Push to database
@@ -311,7 +310,7 @@ export async function init(containerEl) {
               );
 
               if (response.ok) {
-                console.log('✅ Character pushed:', character.name);
+                debugLog('✅ Character pushed:', character.name);
                 pushBtn.innerHTML = '✅ Pushed!';
 
                 // The character stays on this device: the RollCloud sheet being
@@ -374,15 +373,15 @@ export async function init(containerEl) {
       // Unsubscribe from previous listener to prevent infinite loops
       if (authSubscription) {
         authSubscription.data.subscription.unsubscribe();
-        console.log('🔓 Unsubscribed from previous auth listener');
+        debugLog('🔓 Unsubscribed from previous auth listener');
       }
 
       // Set up new listener
       authSubscription = supabase.auth.onAuthStateChange((event, session) => {
-        console.log('🔐 OwlCloud adapter detected Supabase auth change:', event);
+        debugLog('🔐 OwlCloud adapter detected Supabase auth change:', event);
         // Only reload on actual auth changes, not initial session
         if (event !== 'INITIAL_SESSION') {
-          console.log('🔄 Reloading adapter due to auth change');
+          debugLog('🔄 Reloading adapter due to auth change');
           init(containerEl);
         }
       });

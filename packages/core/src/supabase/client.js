@@ -730,7 +730,7 @@ if (typeof window !== 'undefined') {
         },
       } : undefined;
       window.supabaseClient = window.createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
-      console.log(`✅ [Supabase Client] Created global Supabase auth client${origin}`);
+      debug.log(`✅ [Supabase Client] Created global Supabase auth client${origin}`);
       debug.log('✅ Created global Supabase auth client');
       // Adopt the service worker's session so the popup shares one auth.uid()
       // with the SW (the single auth authority). Non-blocking.
@@ -741,14 +741,14 @@ if (typeof window !== 'undefined') {
     }
   };
 
-  console.log('🔍 [Supabase Client] Checking for createSupabaseClient function...', typeof window.createSupabaseClient);
+  debug.log('🔍 [Supabase Client] Checking for createSupabaseClient function...', typeof window.createSupabaseClient);
   if (typeof window.createSupabaseClient === 'function') {
     initSupabaseAuthClient('');
   } else {
     console.warn('⚠️ [Supabase Client] createSupabaseClient function not available yet - will retry on DOMContentLoaded');
     // Retry after DOM loads (when module scripts have finished)
     window.addEventListener('DOMContentLoaded', () => {
-      console.log('🔍 [Supabase Client] DOMContentLoaded - retrying createSupabaseClient check...', typeof window.createSupabaseClient);
+      debug.log('🔍 [Supabase Client] DOMContentLoaded - retrying createSupabaseClient check...', typeof window.createSupabaseClient);
       if (typeof window.createSupabaseClient === 'function' && !window.supabaseClient) {
         initSupabaseAuthClient(' (after DOMContentLoaded)');
       }

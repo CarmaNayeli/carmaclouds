@@ -4,6 +4,24 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.9] - 2026-12-17
+
+### Added
+- **RollCloud carries your HP over to your other devices.** When you're signed in, HP, hit dice, spell slots, resources, limited uses, death saves, inspiration and concentration are saved with the character, and the Roll20 sheet on another device picks up where you left off. After a level-up the new numbers win.
+- **More damage bonuses in Roll20.** Brutal Critical's extra dice are added to critical hits. Improved Divine Smite and Radiant Strikes are offered on melee attacks. Potent Spellcasting, Empowered Evocation and Elemental Affinity are offered on spells, unless the damage already includes them.
+
+### Fixed
+- **The GM's "Publish Roll" and delete buttons for hidden rolls work.**
+- The Roll20 sheet is told when a roll was hidden or couldn't be posted. Before, it always heard "done".
+- Another player's natural 20 is no longer taken for yours.
+- **FoundCloud imports the damage of spells and attacks**, along with spell components, limited uses, and flying, swimming and climbing speeds. Initiative no longer counts Dexterity twice, AC is DiceCloud's number, and Pact Magic slots come along. Sync a character again to fill in what was missing.
+- The Metamagic switch and the popup's buttons for entering a DiceCloud token by hand respond to clicks.
+- Damage such as "1d8+5" is no longer misread as "1d85" when DiceCloud's formula needs working out.
+
+### Changed
+- The extension logs almost nothing to the browser console unless debugging is turned on, and no longer uses `eval`.
+- Guest accounts that hold nothing and haven't been used for 90 days are deleted.
+
 ## [2.8.8] - 2026-12-17
 
 ### Added

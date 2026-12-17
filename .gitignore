@@ -41,3 +41,6 @@ Thumbs.db
 # Old RollCloud copies kept locally, not in the repo
 .claude/rollcloud-old/
 .claude/rollcloud-firefox.zip
+
+# Personal Claude Code settings
+.claude/settings.local.json

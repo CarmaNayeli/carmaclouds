@@ -39,6 +39,13 @@ export function keptD20(tooltip) {
   return dice.length === 1 ? dice[0] : null;
 }
 
+/** Whether a chat message shows this roll, and not one another player made in between. */
+export function isResultOf(roll, chatText) {
+  if (roll.message) return true; // written by a spell or action, without the roll's name
+  const letters = (text) => (text || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  return letters(chatText).includes(letters(roll.name));
+}
+
 /** `critMinimum` is the lowest d20 that is a critical hit for this attack. */
 export function isCriticalHit(roll, d20) {
   return isAttackRoll(roll) && d20 >= (roll.critMinimum || 20);
@@ -46,8 +53,17 @@ export function isCriticalHit(roll, d20) {
 
 export const CRIT_LASTS_MS = 30000;
 
-/** Double the dice if this damage follows a critical hit. Returns the roll to make. */
+/** `extra` more of the weapon's own (first) dice: "2d12+4", 1 -> "2d12+4+1d12". */
+function addWeaponDice(formula, extra) {
+  const die = /d(\d+)/i.exec(formula || '');
+  return die && extra > 0 ? `${formula}+${extra}d${die[1]}` : formula;
+}
+
+/**
+ * Double the dice if this damage follows a critical hit, and add the dice from
+ * Brutal Critical and the like. Returns the roll to make.
+ */
 export function applyPendingCrit(roll, pending, now = Date.now()) {
   if (!pending || now - pending.timestamp >= CRIT_LASTS_MS || !isDamageRoll(roll)) return roll;
-  return { ...roll, name: `💥 CRITICAL HIT! ${roll.name}`, formula: doubleDice(roll.formula) };
+  return { ...roll, name: `💥 CRITICAL HIT! ${roll.name}`, formula: addWeaponDice(doubleDice(roll.formula), pending.extraDice) };
 }

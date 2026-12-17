@@ -36,7 +36,7 @@
       tags += '<span class="concentration-tag">🧠 Concentration</span>';
     }
     if (spell.ritual) {
-      tags += `<button class="ritual-tag ritual-cast-btn" data-spell-index="${index}" style="padding: 4px 8px; background: #8e44ad; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s;" onmouseover="this.style.background='#9b59b6'" onmouseout="this.style.background='#8e44ad'" title="Cast as ritual (no spell slot required)">📖 Ritual</button>`;
+      tags += `<button class="ritual-tag ritual-cast-btn" data-spell-index="${index}" style="padding: 4px 8px; background: #8e44ad; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s;" title="Cast as ritual (no spell slot required)">📖 Ritual</button>`;
     }
 
     // All spells get a single Cast button that opens a modal with options
@@ -299,7 +299,7 @@
 
     // Check if spell has children data
     if (!spell.damageRolls && !spell.attackRoll) {
-      console.log(`ℹ️ Spell "${spell.name}" has no attack or damage data (utility spell)`);
+      debug.log(`ℹ️ Spell "${spell.name}" has no attack or damage data (utility spell)`);
       return { valid: true, issues: [], warnings: [] };
     }
 
@@ -356,7 +356,7 @@
         warnings.push(`Description mentions ${damageMentions.join(', ')} but no damage rolls found`);
       } else if (hasDamageData && !hasDamageMention) {
         // This is fine - description might use variables like "spell level" instead of exact dice
-        console.log(`ℹ️ "${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
+        debug.log(`ℹ️ "${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
       }
     }
 
@@ -369,7 +369,7 @@
     }
 
     if (issues.length === 0 && warnings.length === 0) {
-      console.log(`✅ Spell "${spell.name}" validated successfully`);
+      debug.log(`✅ Spell "${spell.name}" validated successfully`);
     }
 
     return { valid: issues.length === 0, issues, warnings };
@@ -385,7 +385,7 @@
     const validation = validateSpellData(spell);
 
     // Detailed debug logging to trace damage data
-    console.log(`🔮 getSpellOptions for "${spell.name}":`, {
+    debug.log(`🔮 getSpellOptions for "${spell.name}":`, {
       attackRoll: spell.attackRoll,
       damageRolls: spell.damageRolls,
       damageRollsLength: spell.damageRolls ? spell.damageRolls.length : 'undefined',
@@ -565,7 +565,7 @@
     }
 
     // Log options before edge case modifications
-    console.log(`📋 getSpellOptions "${spell.name}" - options before edge cases:`, options.map(o => `${o.type}: ${o.label}`));
+    debug.log(`📋 getSpellOptions "${spell.name}" - options before edge cases:`, options.map(o => `${o.type}: ${o.label}`));
 
     // If spell has BOTH attack AND damage options, add a "Cast Spell" button first
     // This allows users to cast the spell (consume slot) without immediately rolling attack or damage
@@ -586,7 +586,7 @@
       ? applyEdgeCaseModifications(spell, options)
       : { options, skipNormalButtons: false };
 
-    console.log(`📋 getSpellOptions "${spell.name}" - final options:`, result.options?.map(o => `${o.type}: ${o.label}`), 'skipNormalButtons:', result.skipNormalButtons);
+    debug.log(`📋 getSpellOptions "${spell.name}" - final options:`, result.options?.map(o => `${o.type}: ${o.label}`), 'skipNormalButtons:', result.skipNormalButtons);
     return result;
   }
 
@@ -597,6 +597,6 @@
     getSpellOptions
   });
 
-  console.log('✅ Spell Cards module loaded');
+  debug.log('✅ Spell Cards module loaded');
 
 })();

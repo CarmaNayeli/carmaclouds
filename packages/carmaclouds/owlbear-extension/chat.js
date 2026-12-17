@@ -4,6 +4,14 @@
  * Standalone chat interface for OwlCloud
  */
 
+// Detailed logs, off by default because they can include character data. Turn on with
+// localStorage.setItem('carmaclouds_debug', 'on') and reload.
+function debugLog(...args) {
+  try {
+    if (localStorage.getItem('carmaclouds_debug') === 'on') console.log(...args);
+  } catch { /* storage blocked */ }
+}
+
 /* global OBR */
 
 // ============== State ==============
@@ -229,7 +237,7 @@ function applyThemeFromSheet() {
     document.body.style.background = theme.bgPrimary;
     document.body.style.color = theme.textPrimary;
     
-    console.log(`🎨 Chat applied theme: ${currentTheme}`);
+    debugLog(`🎨 Chat applied theme: ${currentTheme}`);
   } catch (error) {
     console.error('Failed to apply theme to chat:', error);
   }
@@ -264,7 +272,7 @@ const characterNameEl = document.getElementById('character-name');
 
 OBR.onReady(async () => {
   isOwlbearReady = true;
-  console.log('🦉 Owlbear SDK ready in chat window');
+  debugLog('🦉 Owlbear SDK ready in chat window');
 
   // Initialize theme synchronization
   setupThemeListener();
@@ -320,7 +328,7 @@ async function checkForActiveCharacter() {
       try {
         currentCharacter = JSON.parse(storedCharacter);
         characterNameEl.textContent = currentCharacter.name || 'Unknown Character';
-        console.log('✅ Chat: Loaded character from localStorage:', currentCharacter.name);
+        debugLog('✅ Chat: Loaded character from localStorage:', currentCharacter.name);
         return;
       } catch (e) {
         console.warn('Failed to parse stored character:', e);
@@ -889,4 +897,4 @@ function updateRollModeIndicator(mode) {
   }
 }
 
-console.log('💬 Chat window initialized');
+debugLog('💬 Chat window initialized');

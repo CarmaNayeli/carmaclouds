@@ -7,6 +7,14 @@
  * 3. Displays character information and controls
  */
 
+// Detailed logs, off by default because they can include character data. Turn on with
+// localStorage.setItem('carmaclouds_debug', 'on') and reload.
+function debugLog(...args) {
+  try {
+    if (localStorage.getItem('carmaclouds_debug') === 'on') console.log(...args);
+  } catch { /* storage blocked */ }
+}
+
 /* global OBR, buildImage */
 
 // ============== State ==============
@@ -377,7 +385,7 @@ const ThemeManager = {
     // Save to localStorage
     localStorage.setItem('owlcloud-theme', this.currentTheme);
     
-    console.log(`🎨 Applied theme: ${theme.name}`);
+    debugLog(`🎨 Applied theme: ${theme.name}`);
   },
 
   /**
@@ -652,7 +660,7 @@ function initializeTabs() {
         characterHeader.style.display = 'block';
       }
 
-      console.log(`📑 Switched to tab: ${tabName}`);
+      debugLog(`📑 Switched to tab: ${tabName}`);
     });
   });
 }
@@ -664,7 +672,7 @@ initializeTabs();
 
 OBR.onReady(async () => {
   isOwlbearReady = true;
-  console.log('🦉 Owlbear SDK ready');
+  debugLog('🦉 Owlbear SDK ready');
   if (statusText) statusText.textContent = 'Connected to Owlbear Rodeo';
 
   // Set character sheet height to half viewport minus action bar
@@ -707,7 +715,7 @@ async function checkDicePlusReady() {
 
   try {
     const requestId = `ready_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    console.log('🔍 Checking for Dice+ extension...');
+    debugLog('🔍 Checking for Dice+ extension...');
 
     let responseReceived = false;
     let unsubscribed = false;
@@ -715,17 +723,17 @@ async function checkDicePlusReady() {
     // DEBUG: Listen to ALL broadcast channels temporarily
     const debugUnsubscribe = OBR.broadcast.onMessage('*', (event) => {
       if (event.id.includes('dice-plus') || event.id.includes('dice+')) {
-        console.log('🐛 DEBUG - Received broadcast on channel:', event.id, 'data:', event.data);
+        debugLog('🐛 DEBUG - Received broadcast on channel:', event.id, 'data:', event.data);
       }
     });
 
     // Set up one-time listener for ready response BEFORE sending the request
     const unsubscribe = OBR.broadcast.onMessage('dice-plus/isReady', (event) => {
-      console.log('📨 Received dice-plus/isReady message:', event.data);
+      debugLog('📨 Received dice-plus/isReady message:', event.data);
 
       // Only process messages that match our requestId to avoid console spam
       if (event.data.requestId === requestId) {
-        console.log('✅ RequestId matches:', requestId);
+        debugLog('✅ RequestId matches:', requestId);
 
         // Accept either explicit ready:true OR the echo (which proves broadcast works)
         // If we get our own message back, it means OBR broadcast is working
@@ -733,7 +741,7 @@ async function checkDicePlusReady() {
         if (event.data.ready || event.data.timestamp) {
           responseReceived = true;
           dicePlusReady = true;
-          console.log('✅ Dice+ broadcast received - 3D dice enabled!');
+          debugLog('✅ Dice+ broadcast received - 3D dice enabled!');
         }
 
         if (!unsubscribed) {
@@ -741,17 +749,17 @@ async function checkDicePlusReady() {
           unsubscribe(); // Clean up listener
         }
       } else {
-        console.log('⚠️ RequestId mismatch. Expected:', requestId, 'Got:', event.data.requestId);
+        debugLog('⚠️ RequestId mismatch. Expected:', requestId, 'Got:', event.data.requestId);
       }
     });
 
     // Send ready check after listener is set up
-    console.log('📡 Sending dice-plus/isReady broadcast with requestId:', requestId);
+    debugLog('📡 Sending dice-plus/isReady broadcast with requestId:', requestId);
     await OBR.broadcast.sendMessage('dice-plus/isReady', {
       requestId,
       timestamp: Date.now()
     }, { destination: 'ALL' });
-    console.log('✅ Broadcast sent, waiting 3 seconds for response...');
+    debugLog('✅ Broadcast sent, waiting 3 seconds for response...');
 
     // Wait for response with timeout
     await new Promise(resolve => setTimeout(resolve, 3000));
@@ -822,7 +830,7 @@ function setupDicePlusListeners() {
 
   // ALSO listen on Dice+ channel for roll results
   OBR.broadcast.onMessage('dice-plus/roll-result', (event) => {
-    console.log('📨 Dice+ roll-result received:', event.data);
+    debugLog('📨 Dice+ roll-result received:', event.data);
     const { result } = event.data;
     
     // Validate result structure before processing
@@ -855,11 +863,11 @@ function setupDicePlusListeners() {
  * @returns {Promise<string>} - Roll ID
  */
 async function sendToDicePlus(diceNotation, rollContext) {
-  console.log('🎲 sendToDicePlus called:', { diceNotation, isOwlbearReady, dicePlusReady });
+  debugLog('🎲 sendToDicePlus called:', { diceNotation, isOwlbearReady, dicePlusReady });
 
   if (!isOwlbearReady || !dicePlusReady) {
     // Fall back to local rolling
-    console.log('⚠️ Falling back to local roll - OBR ready:', isOwlbearReady, 'Dice+ ready:', dicePlusReady);
+    debugLog('⚠️ Falling back to local roll - OBR ready:', isOwlbearReady, 'Dice+ ready:', dicePlusReady);
     return null;
   }
 
@@ -871,7 +879,7 @@ async function sendToDicePlus(diceNotation, rollContext) {
     // Store pending roll
     pendingRolls.set(rollId, rollContext);
 
-    console.log('📡 Sending roll request to Dice+:', { rollId, diceNotation });
+    debugLog('📡 Sending roll request to Dice+:', { rollId, diceNotation });
 
     // Send roll request to Dice+
     await OBR.broadcast.sendMessage('dice-plus/roll-request', {
@@ -899,7 +907,7 @@ async function sendToDicePlus(diceNotation, rollContext) {
 async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups) {
   const { name, modifier, type, isDeathSave, isDamageRoll, actionName, damageFormula } = rollContext;
 
-  console.log('🎲 Dice+ result received:', {
+  debugLog('🎲 Dice+ result received:', {
     totalValue,
     totalValueType: typeof totalValue,
     rollSummary,
@@ -912,7 +920,7 @@ async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups
   // Ensure totalValue is a number
   const numericTotal = typeof totalValue === 'number' ? totalValue : parseInt(totalValue) || 0;
 
-  console.log('🎲 After parsing:', { numericTotal, modifier, willSubtract: (modifier || 0) });
+  debugLog('🎲 After parsing:', { numericTotal, modifier, willSubtract: (modifier || 0) });
 
   // Special handling for death saves
   if (isDeathSave && currentCharacter) {
@@ -939,7 +947,7 @@ async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter.name}: Death Save = ${roll}`, roll >= 10 ? 'SUCCESS' : 'ERROR');
     }
-    console.log('💀', message);
+    debugLog('💀', message);
     await addChatMessage(message, messageType, currentCharacter.name);
     return;
   }
@@ -963,7 +971,7 @@ async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${actionName} Damage = ${numericTotal}`, 'INFO');
     }
-    console.log('⚔️', message);
+    debugLog('⚔️', message);
     await addChatMessage(message, 'combat', currentCharacter?.name, detailsHtml);
     return;
   }
@@ -984,7 +992,7 @@ async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups
   // Use totalValue as the final result since Dice+ already calculated it
   finalTotal = numericTotal;
   
-  console.log('🔍 Dice+ calculation debug:', {
+  debugLog('🔍 Dice+ calculation debug:', {
     numericTotal,
     modifier,
     rollContext,
@@ -1048,16 +1056,16 @@ async function initializeSupabaseAuth() {
 
     if (session) {
       currentUser = session.user;
-      console.log('✅ User already signed in:', currentUser.email);
+      debugLog('✅ User already signed in:', currentUser.email);
       updateAuthUI();
     } else {
-      console.log('ℹ️ No active session');
+      debugLog('ℹ️ No active session');
       updateAuthUI();
     }
 
     // Listen for auth state changes
     supabase.auth.onAuthStateChange((event, session) => {
-      console.log('🔐 Auth state changed:', event);
+      debugLog('🔐 Auth state changed:', event);
       currentUser = session?.user || null;
       updateAuthUI();
 
@@ -1086,7 +1094,7 @@ async function signIn(email, password) {
 
     if (error) throw error;
 
-    console.log('✅ Signed in successfully');
+    debugLog('✅ Signed in successfully');
     return { success: true };
   } catch (error) {
     console.error('Sign in error:', error);
@@ -1106,7 +1114,7 @@ async function signUp(email, password) {
 
     if (error) throw error;
 
-    console.log('✅ Signed up successfully');
+    debugLog('✅ Signed up successfully');
     return { success: true };
   } catch (error) {
     console.error('Sign up error:', error);
@@ -1122,7 +1130,7 @@ async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
 
-    console.log('✅ Signed out successfully');
+    debugLog('✅ Signed out successfully');
     return { success: true };
   } catch (error) {
     console.error('Sign out error:', error);
@@ -1137,9 +1145,9 @@ window.signOut = signOut;
  * Update auth UI based on current user state
  */
 function updateAuthUI() {
-  console.log('🔄 [Owlbear] Updating auth UI, currentUser:', currentUser);
+  debugLog('🔄 [Owlbear] Updating auth UI, currentUser:', currentUser);
   const authSection = document.getElementById('auth-section');
-  console.log('🔍 [Owlbear] auth-section element:', authSection);
+  debugLog('🔍 [Owlbear] auth-section element:', authSection);
   if (!authSection) {
     console.error('❌ [Owlbear] auth-section element not found!');
     return;
@@ -1147,7 +1155,7 @@ function updateAuthUI() {
 
   if (currentUser) {
     // User is signed in
-    console.log('✅ [Owlbear] User signed in, showing logged in view');
+    debugLog('✅ [Owlbear] User signed in, showing logged in view');
     authSection.innerHTML = `
       <div style="padding: 16px; background: var(--theme-background); border-radius: 8px; border: 1px solid var(--theme-border);">
         <div style="margin-bottom: 12px;">
@@ -1513,7 +1521,7 @@ window.handleUnsyncCharacter = async function() {
         if (response.ok) {
           const result = await response.json();
           cloudUnsyncSuccess = result.success;
-          console.log('✅ Character unsynced from cloud');
+          debugLog('✅ Character unsynced from cloud');
         } else {
           console.warn('⚠️ Failed to unsync from cloud, continuing with local unsync');
         }
@@ -1521,7 +1529,7 @@ window.handleUnsyncCharacter = async function() {
         console.warn('⚠️ Cloud unsync failed, continuing with local unsync:', cloudError);
       }
     } else {
-      console.log('ℹ️ Not authenticated, skipping cloud unsync');
+      debugLog('ℹ️ Not authenticated, skipping cloud unsync');
     }
 
     // Always clear local cache regardless of cloud unsync result
@@ -1755,7 +1763,7 @@ function buildCharacter(db) {
       class: db.owlcloud_parsed_data.class || db.class,
       level: db.owlcloud_parsed_data.level || db.level,
     };
-    console.log('✅ Using owlcloud_parsed_data for display');
+    debugLog('✅ Using owlcloud_parsed_data for display');
   } else if (db.foundcloud_parsed_data && db.foundcloud_parsed_data.name) {
     // Fallback: map foundcloud_parsed_data (Foundry format) to OwlCloud display format
     const fp = db.foundcloud_parsed_data;
@@ -1790,11 +1798,11 @@ function buildCharacter(db) {
       inventory: fp.inventory || [],
       picture: fp.raw_dicecloud_data?.picture || null,
     };
-    console.log('⚠️ owlcloud_parsed_data missing, fell back to foundcloud_parsed_data mapping');
+    debugLog('⚠️ owlcloud_parsed_data missing, fell back to foundcloud_parsed_data mapping');
   } else {
     // Last resort: parse raw_dicecloud_data inline
     characterData = parseRawDiceCloudData(db);
-    console.log('⚠️ No parsed data available, parsed raw_dicecloud_data inline');
+    debugLog('⚠️ No parsed data available, parsed raw_dicecloud_data inline');
   }
   // What another device saved during play. Not cached or sent with the character.
   Object.defineProperty(characterData, 'cloudLiveState', {
@@ -1897,15 +1905,15 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
 
     // Call unified characters edge function with conditional request
     const fetchUrl = `${SUPABASE_URL}/functions/v1/characters?${queryParam}`;
-    console.log('🌐 Fetching character from:', fetchUrl);
+    debugLog('🌐 Fetching character from:', fetchUrl);
 
     const response = await fetch(fetchUrl, { headers });
 
-    console.log('📡 Response received:', response.status, response.statusText);
+    debugLog('📡 Response received:', response.status, response.statusText);
 
     // Handle 304 Not Modified - character hasn't changed
     if (response.status === 304) {
-      console.log('✅ Character unchanged, using cache');
+      debugLog('✅ Character unchanged, using cache');
       if (cachedChar) {
         await fetchAllCharacters(); // Still check for other characters
       }
@@ -1923,7 +1931,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     const data = await response.json();
     const etag = response.headers.get('etag');
 
-    console.log('📦 Response data:', data);
+    debugLog('📦 Response data:', data);
 
     // Handle both single character and characters array responses
     const dbChar = data.character ||
@@ -1933,7 +1941,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
       // If we got list-format data (no raw_dicecloud_data), fetch full data by character_id
       let fullDbChar = dbChar;
       if (!dbChar.raw_dicecloud_data && dbChar.dicecloud_character_id) {
-        console.log('📦 Fetching full character data for:', dbChar.dicecloud_character_id);
+        debugLog('📦 Fetching full character data for:', dbChar.dicecloud_character_id);
         try {
           const fullResp = await fetch(
             `${SUPABASE_URL}/functions/v1/characters?character_id=${encodeURIComponent(dbChar.dicecloud_character_id)}&fields=full`,
@@ -1946,11 +1954,11 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
         }
       }
 
-      console.log('📦 Character data received:', fullDbChar);
+      debugLog('📦 Character data received:', fullDbChar);
 
       const characterData = buildCharacter(fullDbChar);
 
-      console.log('✅ Final character data for display:', characterData);
+      debugLog('✅ Final character data for display:', characterData);
 
       // Update cache
       localStorage.setItem(cacheKey, JSON.stringify(characterData));
@@ -1964,7 +1972,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
       // Update auth UI to show unsync button if user is signed in
       updateAuthUI();
     } else {
-      console.log('⚠️ No character found in response - showing no character message');
+      debugLog('⚠️ No character found in response - showing no character message');
       localStorage.removeItem(cacheKey);
       localStorage.removeItem(versionKey);
       showNoCharacter();
@@ -2162,7 +2170,7 @@ function displayCharacter(character) {
       savingThrows: character.savingThrows || {},
       skills: character.skills || {}
     }));
-    console.log('✅ Saved active character to localStorage for chat window');
+    debugLog('✅ Saved active character to localStorage for chat window');
   } catch (e) {
     console.warn('Failed to save character to localStorage:', e);
   }
@@ -2173,11 +2181,11 @@ function displayCharacter(character) {
 
   // Get portrait URL for use in multiple places
   // Portrait data is stored in rawDiceCloudData.creature
-  console.log('🖼️ Checking for portrait in character data:');
-  console.log('  character.picture:', character.picture);
-  console.log('  character.avatarPicture:', character.avatarPicture);
-  console.log('  character.rawDiceCloudData?.creature?.picture:', character.rawDiceCloudData?.creature?.picture);
-  console.log('  character.rawDiceCloudData?.creature?.avatarPicture:', character.rawDiceCloudData?.creature?.avatarPicture);
+  debugLog('🖼️ Checking for portrait in character data:');
+  debugLog('  character.picture:', character.picture);
+  debugLog('  character.avatarPicture:', character.avatarPicture);
+  debugLog('  character.rawDiceCloudData?.creature?.picture:', character.rawDiceCloudData?.creature?.picture);
+  debugLog('  character.rawDiceCloudData?.creature?.avatarPicture:', character.rawDiceCloudData?.creature?.avatarPicture);
 
   // Try top-level fields first, then check inside rawDiceCloudData.creature
   const portraitUrl = character.picture ||
@@ -2218,13 +2226,13 @@ function displayCharacter(character) {
     if (portraitUrl) {
       characterPortrait.src = portraitUrl;
       characterPortrait.style.display = 'block';
-      console.log('✅ Portrait loaded from:', portraitUrl);
+      debugLog('✅ Portrait loaded from:', portraitUrl);
 
       // Set up drag-and-drop to create token
       setupPortraitDrag(characterPortrait, character, portraitUrl);
     } else {
       characterPortrait.style.display = 'none';
-      console.log('❌ No portrait found');
+      debugLog('❌ No portrait found');
     }
   }
 
@@ -2240,7 +2248,7 @@ function displayCharacter(character) {
   // toggle + panel rendered from clouds_character_ir; the existing tabs are untouched.
   renderIRPreview(character);
 
-  console.log('🎭 Displaying character:', character.name);
+  debugLog('🎭 Displaying character:', character.name);
 }
 
 /**
@@ -2413,16 +2421,16 @@ function setupPortraitDrag(portraitElement, character, portraitUrl) {
     if (e.detail === 0) return;
 
     try {
-      console.log('🎨 Creating token for', character.name);
+      debugLog('🎨 Creating token for', character.name);
 
       // Get grid DPI for sizing (1 grid square)
       const dpi = await OBR.scene.grid.getDpi();
 
       // Create circular version and upload to Supabase
-      console.log('🎨 Creating circular token image...');
+      debugLog('🎨 Creating circular token image...');
       const circularDataUrl = await createCircularImage(portraitUrl, dpi * 2); // 2x for quality
 
-      console.log('📤 Uploading to Supabase...');
+      debugLog('📤 Uploading to Supabase...');
       const circularImageUrl = await uploadCircularTokenToSupabase(circularDataUrl, character.id);
 
       // Get current player ID to set ownership
@@ -2458,14 +2466,14 @@ function setupPortraitDrag(portraitElement, character, portraitUrl) {
         })
         .build();
 
-      console.log('🎨 Token built:', token);
+      debugLog('🎨 Token built:', token);
 
       // Add to scene
       await OBR.scene.items.addItems([token]);
 
       // Notify user
       OBR.notification.show(`Added ${character.name} to map`, 'SUCCESS');
-      console.log('✅ Token created successfully with metadata:', token.metadata);
+      debugLog('✅ Token created successfully with metadata:', token.metadata);
     } catch (error) {
       console.error('❌ Error creating token:', error);
       OBR.notification.show(`Failed to create token: ${error.message}`, 'ERROR');
@@ -3403,7 +3411,7 @@ function postRollToOwlbear(rollData) {
     'INFO'
   );
 
-  console.log('🎲 Roll posted to Owlbear:', rollData);
+  debugLog('🎲 Roll posted to Owlbear:', rollData);
 }
 
 // Listen for roll messages from browser extension
@@ -3490,7 +3498,7 @@ async function addChatMessage(text, type = 'system', author = null, details = nu
       'com.owlcloud.chat/messages': updatedMessages
     });
 
-    console.log('📨 Chat message added:', text);
+    debugLog('📨 Chat message added:', text);
   } catch (error) {
     console.error('Error adding chat message:', error);
   }
@@ -3645,7 +3653,7 @@ async function showRollResult(name, result) {
   // Use override value from Dice+ if available, otherwise calculate normally
   const finalTotal = result._overrideFinal !== undefined ? result._overrideFinal : (result.modifier !== undefined ? result.total + result.modifier : result.total);
   
-  console.log('🔍 showRollResult debug:', {
+  debugLog('🔍 showRollResult debug:', {
     name,
     resultTotal: result.total,
     resultModifier: result.modifier,
@@ -3703,7 +3711,7 @@ async function showRollResult(name, result) {
   if (isOwlbearReady) {
     OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${name} = ${finalTotal}`, 'INFO');
   }
-  console.log('🎲', message);
+  debugLog('🎲', message);
 
   // Send to persistent chat with expandable details
   await addChatMessage(message, 'roll', currentCharacter?.name, detailsHtml);
@@ -3713,7 +3721,7 @@ async function showRollResult(name, result) {
  * Roll ability check
  */
 window.rollAbilityCheck = async function(abilityName, modifier) {
-  console.log('🎲 rollAbilityCheck called:', abilityName, modifier);
+  debugLog('🎲 rollAbilityCheck called:', abilityName, modifier);
   const name = `${abilityName} Check (${modifier >= 0 ? '+' : ''}${modifier})`;
   const result = await rollD20(name, modifier);
 
@@ -3729,7 +3737,7 @@ window.rollAbilityCheck = async function(abilityName, modifier) {
  * Roll saving throw
  */
 window.rollSavingThrow = async function(abilityName, modifier) {
-  console.log('🎲 rollSavingThrow called:', abilityName, modifier);
+  debugLog('🎲 rollSavingThrow called:', abilityName, modifier);
   const name = `${abilityName} Save (${modifier >= 0 ? '+' : ''}${modifier})`;
   const result = await rollD20(name, modifier);
 
@@ -3808,7 +3816,7 @@ window.rollDeathSave = async function() {
   if (isOwlbearReady) {
     OBR.notification.show(`${currentCharacter.name}: Death Save = ${roll}`, roll >= 10 ? 'SUCCESS' : 'ERROR');
   }
-  console.log('💀', message);
+  debugLog('💀', message);
 
   // Send to persistent chat
   await addChatMessage(message, messageType, currentCharacter.name);
@@ -3857,7 +3865,7 @@ window.rollAttackOnly = async function(actionName, attackBonus) {
   if (isOwlbearReady) {
     OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${actionName} Attack = ${attackTotal}`, 'INFO');
   }
-  console.log('⚔️', message);
+  debugLog('⚔️', message);
 
   // Send to persistent chat with details
   await addChatMessage(message, 'action', currentCharacter?.name, detailsHtml);
@@ -3901,7 +3909,7 @@ window.rollDamageOnly = async function(actionName, damageFormula) {
   if (isOwlbearReady) {
     OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${actionName} Damage = ${damageRoll.total}`, 'INFO');
   }
-  console.log('⚔️', message);
+  debugLog('⚔️', message);
 
   // Send to persistent chat with details
   await addChatMessage(message, 'damage', currentCharacter?.name, detailsHtml);
@@ -3933,7 +3941,7 @@ window.rollHealing = async function(spellName, healingFormula) {
   if (isOwlbearReady) {
     OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${spellName} Healing = ${healingRoll.total}`, 'INFO');
   }
-  console.log('💚', message);
+  debugLog('💚', message);
 
   // Send to persistent chat with details (using 'healing' type for green color)
   await addChatMessage(message, 'healing', currentCharacter?.name, detailsHtml);
@@ -3994,7 +4002,7 @@ window.castSpell = async function(spellName, level) {
   if (isOwlbearReady) {
     OBR.notification.show(`${currentCharacter?.name || 'Character'} casts ${spellName}`, 'INFO');
   }
-  console.log('✨', message);
+  debugLog('✨', message);
 
   // Send to persistent chat with details
   await addChatMessage(message, 'spell', currentCharacter?.name, details);
@@ -4008,8 +4016,8 @@ window.castSpell = async function(spellName, level) {
 window.adjustHP = async function() {
   if (!currentCharacter) return;
 
-  console.log('🩺 adjustHP called, current character:', currentCharacter.name);
-  console.log('  Current HP object:', currentCharacter.hitPoints);
+  debugLog('🩺 adjustHP called, current character:', currentCharacter.name);
+  debugLog('  Current HP object:', currentCharacter.hitPoints);
 
   const currentHP = currentCharacter.hitPoints?.current || 0;
   const maxHP = currentCharacter.hitPoints?.max || 0;
@@ -4022,7 +4030,7 @@ window.adjustHP = async function() {
 
   const newHP = Math.max(0, Math.min(maxHP, currentHP + amount));
 
-  console.log(`  Adjustment: ${amount}, New HP: ${newHP}/${maxHP}`);
+  debugLog(`  Adjustment: ${amount}, New HP: ${newHP}/${maxHP}`);
 
   // Ensure hitPoints object exists
   if (!currentCharacter.hitPoints) {
@@ -4032,7 +4040,7 @@ window.adjustHP = async function() {
   // Update character data
   currentCharacter.hitPoints.current = newHP;
   saveLiveState();
-  console.log('  Updated currentCharacter.hitPoints:', currentCharacter.hitPoints);
+  debugLog('  Updated currentCharacter.hitPoints:', currentCharacter.hitPoints);
 
   // Show notification
   const message = amount > 0
@@ -4045,11 +4053,11 @@ window.adjustHP = async function() {
 
   // Send message to chat (use different type for healing vs damage)
   const messageType = amount > 0 ? 'healing' : 'damage';
-  console.log('  Sending message to chat:', message);
+  debugLog('  Sending message to chat:', message);
   await addChatMessage(message, messageType, currentCharacter.name);
 
   // Re-render stats tab
-  console.log('  Re-rendering stats tab with currentCharacter:', currentCharacter.hitPoints);
+  debugLog('  Re-rendering stats tab with currentCharacter:', currentCharacter.hitPoints);
   populateStatsTab(currentCharacter);
 
   // HP changes are saved in this browser (see live-state.js), not in the cloud, so
@@ -4375,7 +4383,7 @@ window.toggleFeatureCard = function(cardId) {
 
 // ============== Initialization ==============
 
-console.log('🎲 OwlCloud Owlbear extension popover loaded');
+debugLog('🎲 OwlCloud Owlbear extension popover loaded');
 if (statusText) statusText.textContent = 'Initializing...';
 
 // Wait for DOM to be ready before initializing themes
@@ -4399,4 +4407,4 @@ setTimeout(() => {
   }
 }, 1000);
 
-console.log('🎲 OwlCloud popover initialized');
+debugLog('🎲 OwlCloud popover initialized');

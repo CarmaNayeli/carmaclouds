@@ -3,6 +3,9 @@
  * Copied from proven OwlCloud implementation
  */
 
+import { debugLog } from '../common/log.js';
+import { simplifyBetweenDice } from '../common/safe-math.js';
+
 // Standardized DiceCloud variable names
 const STANDARD_VARS = {
   abilities: ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'],
@@ -273,20 +276,8 @@ function evaluateDamageFormula(formula, variables = {}) {
           return diceParts[index];
         }
 
-        // Try to evaluate as math expression
-        try {
-          // Only evaluate if it's a pure math expression (no letters except Math functions)
-          if (!/[a-zA-Z]/.test(part.replace(/Math\.(floor|ceil|round|abs|min|max)/g, ''))) {
-            const evaluated = eval(part);
-            if (!isNaN(evaluated) && isFinite(evaluated)) {
-              return String(evaluated);
-            }
-          }
-        } catch (e) {
-          // If evaluation fails, return original
-        }
-
-        return part;
+        // Work out pure arithmetic, keeping the + or - that joins it to the dice.
+        return simplifyBetweenDice(part);
       });
 
       result = evaluatedParts.join('');
@@ -450,7 +441,7 @@ function getHitDieTypeFromClass(levels) {
  * Parses API response into structured character data
  */
 export function parseCharacterData(apiData, characterId) {
-  console.log('CarmaClouds: Parsing character data...');
+  debugLog('CarmaClouds: Parsing character data...');
 
   if (!apiData.creatures || apiData.creatures.length === 0) {
     console.error('CarmaClouds: No creatures found in API response');
@@ -461,9 +452,9 @@ export function parseCharacterData(apiData, characterId) {
   const variables = (apiData.creatureVariables && apiData.creatureVariables[0]) || {};
   const properties = apiData.creatureProperties || [];
 
-  console.log('CarmaClouds: Creature:', creature.name);
-  console.log('CarmaClouds: Variables count:', Object.keys(variables).length);
-  console.log('CarmaClouds: Properties count:', properties.length);
+  debugLog('CarmaClouds: Creature:', creature.name);
+  debugLog('CarmaClouds: Variables count:', Object.keys(variables).length);
+  debugLog('CarmaClouds: Properties count:', properties.length);
 
   // Extract character name early to ensure proper scope
   const characterName = creature.name || '';
@@ -492,7 +483,7 @@ export function parseCharacterData(apiData, characterId) {
     // Check if Dicecloud provided a calculated AC (most reliable)
     if (variables.armorClass && (variables.armorClass.total || variables.armorClass.value)) {
       const variableAC = variables.armorClass.total || variables.armorClass.value;
-      console.log(`CarmaClouds: Using Dicecloud's calculated AC: ${variableAC}`);
+      debugLog(`CarmaClouds: Using Dicecloud's calculated AC: ${variableAC}`);
       return variableAC;
     }
 
@@ -503,7 +494,7 @@ export function parseCharacterData(apiData, characterId) {
         if (creature.denormalizedStats.hasOwnProperty(k)) {
           const num = extractNumeric(creature.denormalizedStats[k]);
           if (num !== null) {
-            console.log(`CarmaClouds: Using denormalizedStats.${k}:`, num);
+            debugLog(`CarmaClouds: Using denormalizedStats.${k}:`, num);
             return num;
           }
         }
@@ -517,7 +508,7 @@ export function parseCharacterData(apiData, characterId) {
         const v = variables[vn];
         const candidate = extractNumeric(v && (v.total ?? v.value ?? v));
         if (candidate !== null) {
-          console.log(`CarmaClouds: Using variable ${vn}:`, candidate);
+          debugLog(`CarmaClouds: Using variable ${vn}:`, candidate);
           return candidate;
         }
       }
@@ -561,7 +552,7 @@ export function parseCharacterData(apiData, characterId) {
       finalAC += bonus.amount;
     });
 
-    console.log('CarmaClouds: Calculated AC:', finalAC);
+    debugLog('CarmaClouds: Calculated AC:', finalAC);
     return finalAC;
   };
 
@@ -572,7 +563,7 @@ export function parseCharacterData(apiData, characterId) {
   const uniqueClasses = new Set();
   let raceFound = false;
 
-  console.log('CarmaClouds: Extracting basic character info...');
+  debugLog('CarmaClouds: Extracting basic character info...');
 
   // Debug: Log all property types to help identify race
   const propertyTypes = {};
@@ -581,16 +572,16 @@ export function parseCharacterData(apiData, characterId) {
       propertyTypes[prop.type] = (propertyTypes[prop.type] || 0) + 1;
     }
   });
-  console.log('CarmaClouds: Property types in character:', propertyTypes);
+  debugLog('CarmaClouds: Property types in character:', propertyTypes);
 
   // Check if race is stored directly on creature
   if (creature.race) {
-    console.log('CarmaClouds: Found race on creature:', creature.race);
+    debugLog('CarmaClouds: Found race on creature:', creature.race);
     characterRace = creature.race;
     raceFound = true;
   }
   if (creature.denormalizedStats && creature.denormalizedStats.race) {
-    console.log('CarmaClouds: Found race in denormalizedStats:', creature.denormalizedStats.race);
+    debugLog('CarmaClouds: Found race in denormalizedStats:', creature.denormalizedStats.race);
     characterRace = creature.denormalizedStats.race;
     raceFound = true;
   }
@@ -606,7 +597,7 @@ export function parseCharacterData(apiData, characterId) {
       if (nameMatchesRace) {
         const parentDepth = prop.ancestors ? prop.ancestors.length : 0;
         if (parentDepth <= 2) { // Top-level or near top-level folder
-          console.log('CarmaClouds: Found race folder:', prop.name);
+          debugLog('CarmaClouds: Found race folder:', prop.name);
           characterRace = prop.name;
           raceFound = true;
         }
@@ -616,7 +607,7 @@ export function parseCharacterData(apiData, characterId) {
     // Extract race for preview - check multiple possible types
     if (!raceFound && (prop.type === 'race' || prop.type === 'species' || prop.type === 'characterRace')) {
       if (prop.name) {
-        console.log('CarmaClouds: Found race property:', prop.type, prop.name);
+        debugLog('CarmaClouds: Found race property:', prop.type, prop.name);
         characterRace = prop.name;
         raceFound = true;
       }
@@ -625,7 +616,7 @@ export function parseCharacterData(apiData, characterId) {
     // Check if it's a constant named "Race" (DiceCloud v2 stores race as a constant)
     if (!raceFound && prop.type === 'constant' && prop.name && prop.name.toLowerCase() === 'race') {
       if (prop.value) {
-        console.log('CarmaClouds: Found race as constant:', prop.value);
+        debugLog('CarmaClouds: Found race as constant:', prop.value);
         characterRace = prop.value;
         raceFound = true;
       }
@@ -653,17 +644,17 @@ export function parseCharacterData(apiData, characterId) {
 
   // Fallback: Check for race in variables if not found in properties
   if (!raceFound && (!characterRace || characterRace === 'Unknown')) {
-    console.log('CarmaClouds: Race not found in properties, checking variables...');
+    debugLog('CarmaClouds: Race not found in properties, checking variables...');
     const raceVars = Object.keys(variables).filter(key =>
       key.toLowerCase().includes('race') || key.toLowerCase().includes('species')
     );
 
     if (raceVars.length > 0) {
-      console.log('CarmaClouds: Found race-related variables:', raceVars);
+      debugLog('CarmaClouds: Found race-related variables:', raceVars);
 
       // Log raw data for each race variable
       raceVars.forEach(varName => {
-        console.log(`CarmaClouds: Raw data for "${varName}":`, variables[varName]);
+        debugLog(`CarmaClouds: Raw data for "${varName}":`, variables[varName]);
       });
 
       // Helper function to format camelCase race names
@@ -695,7 +686,7 @@ export function parseCharacterData(apiData, characterId) {
       const subRaceVar = raceVars.find(key => key.toLowerCase() === 'subrace');
       if (subRaceVar) {
         const subRaceValue = variables[subRaceVar];
-        console.log('CarmaClouds: Found subRace variable:', subRaceValue);
+        debugLog('CarmaClouds: Found subRace variable:', subRaceValue);
         if (typeof subRaceValue === 'object' && subRaceValue !== null) {
           if (subRaceValue.name) {
             subraceName = formatRaceName(subRaceValue.name);
@@ -710,7 +701,7 @@ export function parseCharacterData(apiData, characterId) {
         
         // Skip generic labels like "Sub Race" - they're not actual subraces
         if (subraceName && subraceName.toLowerCase() === 'sub race') {
-          console.log('CarmaClouds: Skipping generic "Sub Race" label, looking for actual subrace...');
+          debugLog('CarmaClouds: Skipping generic "Sub Race" label, looking for actual subrace...');
           subraceName = null;
         }
       }
@@ -735,7 +726,7 @@ export function parseCharacterData(apiData, characterId) {
               else if (varNameLower.includes('earth')) subraceName = 'Earth';
               
               if (subraceName) {
-                console.log('CarmaClouds: Found subrace from variable:', varName, '->', subraceName);
+                debugLog('CarmaClouds: Found subrace from variable:', varName, '->', subraceName);
                 break;
               }
             }
@@ -747,12 +738,12 @@ export function parseCharacterData(apiData, characterId) {
       const raceVar = raceVars.find(key => key.toLowerCase() === 'race');
       if (raceVar) {
         const raceValue = variables[raceVar];
-        console.log('CarmaClouds: Found race variable:', raceValue);
+        debugLog('CarmaClouds: Found race variable:', raceValue);
         if (typeof raceValue === 'object' && raceValue !== null) {
           // Check for nested value.value (DiceCloud constants have this structure)
           if (raceValue.value && typeof raceValue.value === 'object' && raceValue.value.value) {
             raceName = formatRaceName(raceValue.value.value);
-            console.log('CarmaClouds: Extracted race from nested value.value:', raceName);
+            debugLog('CarmaClouds: Extracted race from nested value.value:', raceName);
           } else if (raceValue.value && typeof raceValue.value === 'string') {
             raceName = formatRaceName(raceValue.value);
           } else if (raceValue.name) {
@@ -773,7 +764,7 @@ export function parseCharacterData(apiData, characterId) {
             const extracted = extractRaceFromVarName(varName);
             if (extracted) {
               raceName = extracted;
-              console.log('CarmaClouds: Extracted race from variable name:', varName, '->', raceName);
+              debugLog('CarmaClouds: Extracted race from variable name:', varName, '->', raceName);
               break;
             }
           }
@@ -783,22 +774,22 @@ export function parseCharacterData(apiData, characterId) {
       // Combine race and subrace if we have both
       if (raceName && subraceName) {
         characterRace = `${raceName} - ${subraceName}`;
-        console.log('CarmaClouds: Combined race and subrace:', characterRace);
+        debugLog('CarmaClouds: Combined race and subrace:', characterRace);
       } else if (subraceName) {
         characterRace = subraceName;
-        console.log('CarmaClouds: Using subrace as race:', characterRace);
+        debugLog('CarmaClouds: Using subrace as race:', characterRace);
       } else if (raceName) {
         characterRace = raceName;
-        console.log('CarmaClouds: Using race:', characterRace);
+        debugLog('CarmaClouds: Using race:', characterRace);
       } else {
-        console.log('CarmaClouds: Could not determine race from variables');
+        debugLog('CarmaClouds: Could not determine race from variables');
       }
     } else {
-      console.log('CarmaClouds: No race variables found');
+      debugLog('CarmaClouds: No race variables found');
     }
   }
 
-  console.log('CarmaClouds: Character preview:', characterName, characterLevel, characterRace, characterClass);
+  debugLog('CarmaClouds: Character preview:', characterName, characterLevel, characterRace, characterClass);
 
   // Store just raw data + metadata - parsing happens per-VTT when tabs load
   const characterData = {
@@ -824,7 +815,7 @@ export function parseCharacterData(apiData, characterId) {
     }
   };
 
-  console.log('CarmaClouds: Successfully stored character data:', characterData.name);
+  debugLog('CarmaClouds: Successfully stored character data:', characterData.name);
   return characterData;
 }
 
@@ -908,7 +899,7 @@ export function parseForRollCloud(rawData) {
     if (raceVars.length > 0) {
       // Log raw data for each race variable
       raceVars.forEach(varName => {
-        console.log(`parseForRollCloud: Raw data for "${varName}":`, variables[varName]);
+        debugLog(`parseForRollCloud: Raw data for "${varName}":`, variables[varName]);
       });
 
       // Helper function to format camelCase race names
@@ -1143,7 +1134,7 @@ export function parseForRollCloud(rawData) {
         if (hasSpellAttack) {
           // Use special flag to indicate spell attack bonus should be used
           attackRoll = 'use_spell_attack_bonus';
-          console.log(`✨ Detected spell attack in description for "${spell.name}", using spell attack bonus`);
+          debugLog(`✨ Detected spell attack in description for "${spell.name}", using spell attack bonus`);
         }
       }
 
@@ -1438,12 +1429,12 @@ export function parseForRollCloud(rawData) {
 
   // Parse spell slots — try properties first (attributeType === 'spellSlot'), then variable name fallbacks
   const spellSlots = {};
-  console.log('🔮 Parsing spell slots...');
-  console.log('🔮 Available slot variables:', Object.keys(variables).filter(k => k.toLowerCase().includes('slot')));
+  debugLog('🔮 Parsing spell slots...');
+  debugLog('🔮 Available slot variables:', Object.keys(variables).filter(k => k.toLowerCase().includes('slot')));
 
   // Primary: properties with attributeType === 'spellSlot'
   const spellSlotProps = properties.filter(p => p.type === 'attribute' && p.attributeType === 'spellSlot');
-  console.log('🔮 spellSlot properties:', spellSlotProps);
+  debugLog('🔮 spellSlot properties:', spellSlotProps);
   for (const prop of spellSlotProps) {
     const level = prop.level || parseInt((prop.variableName || '').replace(/\D/g, ''), 10);
     if (level >= 1 && level <= 9) {
@@ -1461,7 +1452,7 @@ export function parseForRollCloud(rawData) {
     if (slotVar) {
       const current = slotVar.value ?? 0;
       const max = slotVar.total ?? slotVar.max ?? slotVar.value ?? 0;
-      console.log(`🔮 Level ${level} spell slots (variable fallback):`, { current, max, slotVar });
+      debugLog(`🔮 Level ${level} spell slots (variable fallback):`, { current, max, slotVar });
       spellSlots[`level${level}`] = { current, max };
     }
   }
@@ -1487,10 +1478,10 @@ export function parseForRollCloud(rawData) {
     spellSlots.pactMagicSlots = pactCurrent;
     spellSlots.pactMagicSlotsMax = pactMax;
     spellSlots.pactMagicSlotLevel = pactLevel;
-    console.log(`🔮 Pact Magic: ${pactCurrent}/${pactMax} at level ${pactLevel}`);
+    debugLog(`🔮 Pact Magic: ${pactCurrent}/${pactMax} at level ${pactLevel}`);
   }
 
-  console.log('🔮 Final spell slots:', spellSlots);
+  debugLog('🔮 Final spell slots:', spellSlots);
 
   // Parse resources from properties (only resource-type attributes)
   const resources = properties
@@ -1524,7 +1515,7 @@ export function parseForRollCloud(rawData) {
   const triggers = properties
     .filter(p => p.type === 'trigger' && isValidProperty(p))
     .map(trigger => {
-      console.log('⚡ Found trigger:', {
+      debugLog('⚡ Found trigger:', {
         name: trigger.name,
         condition: trigger.condition,
         effects: trigger.effects,
@@ -1543,7 +1534,7 @@ export function parseForRollCloud(rawData) {
       };
     });
 
-  console.log(`⚡ Parsed ${triggers.length} triggers:`, triggers.map(t => t.name));
+  debugLog(`⚡ Parsed ${triggers.length} triggers:`, triggers.map(t => t.name));
 
   // Parse features from properties
   const features = properties
@@ -1596,15 +1587,15 @@ export function parseForRollCloud(rawData) {
  * Extract companions from properties (features with companion patterns)
  */
 function extractCompanions(properties) {
-  console.log('🐾 Extracting companions from features...');
-  console.log('🐾 Total properties to check:', properties.length);
+  debugLog('🐾 Extracting companions from features...');
+  debugLog('🐾 Total properties to check:', properties.length);
   
   // Debug: Check what types of properties we have
   const propertyTypes = new Set();
   properties.forEach(p => {
     if (p && p.type) propertyTypes.add(p.type);
   });
-  console.log('🐾 Property types available:', Array.from(propertyTypes).sort());
+  debugLog('🐾 Property types available:', Array.from(propertyTypes).sort());
   
   const companionPatterns = [
     /companion/i,
@@ -1628,35 +1619,35 @@ function extractCompanions(properties) {
     return companionPatterns.some(pattern => pattern.test(p.name));
   });
 
-  console.log(`🐾 Found ${potentialCompanions.length} properties matching companion patterns`);
+  debugLog(`🐾 Found ${potentialCompanions.length} properties matching companion patterns`);
   potentialCompanions.forEach(prop => {
-    console.log(`🐾 Potential companion: "${prop.name}" (type: ${prop.type})`);
+    debugLog(`🐾 Potential companion: "${prop.name}" (type: ${prop.type})`);
   });
 
   const seenCompanions = new Set();
   
   potentialCompanions.forEach(feature => {
     if (feature.description) {
-      console.log(`🐾 Parsing companion: ${feature.name}`);
+      debugLog(`🐾 Parsing companion: ${feature.name}`);
       const companion = parseCompanionStatBlock(feature.name, feature.description);
       if (companion) {
         // Deduplicate by companion name
         if (!seenCompanions.has(companion.name)) {
           companions.push(companion);
           seenCompanions.add(companion.name);
-          console.log(`✅ Added companion: ${companion.name}`);
+          debugLog(`✅ Added companion: ${companion.name}`);
         } else {
-          console.log(`⏭️ Skipping duplicate companion: ${companion.name}`);
+          debugLog(`⏭️ Skipping duplicate companion: ${companion.name}`);
         }
       } else {
-        console.log(`⚠️ Failed to parse companion stat block for: ${feature.name}`);
+        debugLog(`⚠️ Failed to parse companion stat block for: ${feature.name}`);
       }
     } else {
-      console.log(`⚠️ No description for potential companion: ${feature.name}`);
+      debugLog(`⚠️ No description for potential companion: ${feature.name}`);
     }
   });
 
-  console.log(`🐾 Total companions found: ${companions.length} (after deduplication)`);
+  debugLog(`🐾 Total companions found: ${companions.length} (after deduplication)`);
   return companions;
 }
 
@@ -1779,7 +1770,7 @@ function parseCompanionStatBlock(name, description) {
  * This is the format expected by popover.js's populate*Tab functions.
  */
 export function parseForOwlCloud(rawData, characterId = null) {
-  console.log('🦉 Parsing character for OwlCloud...');
+  debugLog('🦉 Parsing character for OwlCloud...');
 
   const base = parseForRollCloud(rawData, characterId);
   const { creature, properties = [], variables = {} } = rawData || {};
@@ -1886,7 +1877,7 @@ export function parseForOwlCloud(rawData, characterId = null) {
  * Maps to Foundry's D&D 5e system structure
  */
 export function parseForFoundCloud(rawData, characterId = null) {
-  console.log('🎲 Parsing character for Foundry VTT...');
+  debugLog('🎲 Parsing character for Foundry VTT...');
 
   // First parse using RollCloud format to get standardized data
   const rollCloudData = parseForRollCloud(rawData, characterId);
@@ -1986,7 +1977,7 @@ export function parseForFoundCloud(rawData, characterId = null) {
     }
   };
 
-  console.log('✅ Parsed for Foundry VTT:', foundryData.name);
+  debugLog('✅ Parsed for Foundry VTT:', foundryData.name);
   return foundryData;
 }
 

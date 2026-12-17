@@ -173,6 +173,6 @@
     buildCompanionsDisplay
   });
 
-  console.log('✅ Companions Manager module loaded');
+  debug.log('✅ Companions Manager module loaded');
 
 })();

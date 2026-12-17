@@ -4,6 +4,7 @@
  * Loads the full RollCloud popup UI
  */
 
+import { debugLog } from '../../../common/log.js';
 import { parseForRollCloud, parseCharacterData } from '../../../content/dicecloud-extraction.js';
 import { loadCurrentCharacter } from '../current-character.js';
 import { pickActive } from '../../../common/character-store.js';
@@ -19,7 +20,7 @@ let currentContainer = null;
 let listening = false;
 
 export async function init(containerEl) {
-  console.log('Initializing RollCloud adapter...');
+  debugLog('Initializing RollCloud adapter...');
   currentContainer = containerEl;
 
   try {
@@ -114,7 +115,7 @@ async function initializeRollCloudUI(wrapper, characters, activeChar) {
     const hasDiceCloudToken = !!(result.diceCloudToken || result.dicecloud_auth_token);
     const token = result.diceCloudToken || result.dicecloud_auth_token;
 
-    console.log('RollCloud auth check:', { hasDiceCloudToken, hasActiveChar: !!activeChar });
+    debugLog('RollCloud auth check:', { hasDiceCloudToken, hasActiveChar: !!activeChar });
 
     if (!hasDiceCloudToken) {
       // Show login prompt

@@ -1,7 +1,7 @@
 /**
  * The built Chrome extension against a fake Supabase server: RollCloud's cloud
- * character cards, the Roll20 sheet, kept HP, removing characters, deleting
- * all data, and the forgot-password link.
+ * character cards, the Roll20 sheet, kept HP, HP from another device, removing
+ * characters, deleting all data, and the forgot-password link.
  *
  * Run with `npm run test:browser` after `npm run build`.
  */
@@ -58,6 +58,13 @@ function fakeSupabase() {
         };
       } else if (req.url.includes('delete-my-data')) {
         state.rows = []; state.deleted = true; out = { success: true };
+      } else if (req.url.includes('/rpc/save_live_state')) {
+        const { p_dicecloud_character_id: id, p_app: app, p_state: record } = JSON.parse(body);
+        const row = signedIn && state.rows.find((r) => r.dicecloud_character_id === id);
+        if (row) row.live_state = { ...row.live_state, [app]: record };
+        out = !!row;
+      } else if (req.url.includes('clouds_characters') && req.method === 'GET' && req.url.includes('dicecloud_character_id=eq.')) {
+        out = signedIn ? state.rows.filter((r) => req.url.includes(`dicecloud_character_id=eq.${r.dicecloud_character_id}&`)) : [];
       } else if (req.url.includes('clouds_characters') && req.method === 'GET') {
         out = signedIn ? state.rows : [];
       }
@@ -162,6 +169,30 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await wait(1000);
   const kept = (await stored()).characters.find((c) => c.id === after);
   assert.equal(kept?.hp, 7, 'HP survives a newer cloud copy');
+
+  // Play on: the sheet saves 12 HP and a spent slot, and the cloud gets them.
+  const played = await popup.evaluate(async (id) => {
+    const { data } = await chrome.runtime.sendMessage({ action: 'getCharacterData', characterId: id });
+    data.hitPoints.current = 12;
+    data.spellSlots = { ...data.spellSlots, level1SpellSlots: 1, level1SpellSlotsMax: 4 };
+    await chrome.runtime.sendMessage({ action: 'storeCharacterData', data });
+    return data.spellSlots;
+  }, after);
+  assert.ok(played);
+  const row = state.rows.find((r) => r.dicecloud_character_id === after);
+  await waitFor(() => row.live_state?.rollcloud, { what: 'HP in the cloud' });
+
+  // Another device has only the DiceCloud copy; its sheet opens where we left off.
+  await sw.evaluate(async (id) => {
+    const r = await chrome.storage.local.get('carmaclouds_characters');
+    const entry = r.carmaclouds_characters.find((c) => c.id === id);
+    entry.rollcloud = null;
+    delete entry.playSavedAt;
+    await chrome.storage.local.set(r);
+  }, after);
+  await sheetName();
+  const carried = (await stored()).characters.find((c) => c.id === after);
+  assert.equal(carried?.hp, 12, 'HP carries over to another device');
 
   // Remove one character.
   await popup.evaluate(() => document.querySelector('#pushedCharactersList .delete-char-btn').click());

@@ -611,7 +611,7 @@ function showLoadingError() {
         font-size: 1em;
         box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
         transition: transform 0.2s, box-shadow 0.2s;
-      " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(52, 152, 219, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(52, 152, 219, 0.3)';">
+      " class="cc-lift">
         🔄 Try Again
       </button>
     </div>
@@ -729,7 +729,7 @@ async function loadCharacterWithTabs() {
       }
     } else {
       // Load from local storage
-      const activeResponse = await browserAPI.runtime.sendMessage({ action: 'getCharacterData' });
+      const activeResponse = await browserAPI.runtime.sendMessage({ action: 'getCharacterData', opening: true });
       activeCharacter = activeResponse.success ? activeResponse.data : null;
     }
 
@@ -775,7 +775,7 @@ async function loadCharacterWithTabs() {
         pollAttempts++;
         debug.log(`🔄 Polling for parsed data (attempt ${pollAttempts}/${maxPolls})...`);
 
-        const response = await browserAPI.runtime.sendMessage({ action: 'getCharacterData' });
+        const response = await browserAPI.runtime.sendMessage({ action: 'getCharacterData', opening: true });
         const data = response.success ? response.data : null;
 
         if (data && data.hitPoints) {
@@ -993,7 +993,8 @@ async function switchToCharacter(characterId) {
       // Load from local storage
       const response = await browserAPI.runtime.sendMessage({
         action: 'getCharacterData',
-        characterId: characterId
+        characterId: characterId,
+        opening: true
       });
 
       if (response.success) {

@@ -272,6 +272,21 @@ function buildActionsDisplay(container, actions) {
     container.appendChild(elementalToggleSection);
   }
 
+  // Dice that always come with a melee hit (Improved Divine Smite), on unless switched off
+  const weaponBonuses = RollRules.weaponDamageBonuses(characterData).map((bonus) => ({ ...bonus, on: true }));
+  weaponBonuses.forEach((bonus) => {
+    const label = document.createElement('label');
+    label.className = 'weapon-bonus-toggle';
+    label.style.cssText = 'background: #b7950b; color: white; padding: 10px; border-radius: 5px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold;';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = bonus.on;
+    checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
+    checkbox.addEventListener('change', () => { bonus.on = checkbox.checked; });
+    label.append(checkbox, `Add ${bonus.name} (${bonus.formula}) to melee damage`);
+    container.appendChild(label);
+  });
+
   // Check if character has Lucky feat
   const hasLuckyFeat = characterData.features && characterData.features.some(f =>
     f.name && f.name.toLowerCase().includes('lucky')
@@ -529,7 +544,7 @@ function buildActionsDisplay(container, actions) {
 
             // Attack roll is just the d20 + modifiers, no damage dice
             debug.log(`🎯 Attack button clicked for "${action.name}", formula: "${option.formula}"`);
-            console.log(`🎯 ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
+            debug.log(`🎯 ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
 
             try {
               roll(`${action.name} Attack`, option.formula);
@@ -602,6 +617,10 @@ function buildActionsDisplay(container, actions) {
             if (option.type === 'damage' && elementalWeaponEnabled && elementalWeaponDamage && action.attackRoll) {
               damageFormula += `+${elementalWeaponDamage}`;
               debug.log(`⚔️ Adding Elemental Weapon to ${action.name} damage: ${damageFormula}`);
+            }
+
+            if (option.type === 'damage' && action.attackRoll && RollRules.isMelee(action)) {
+              weaponBonuses.filter((bonus) => bonus.on).forEach((bonus) => { damageFormula += `+${bonus.formula}`; });
             }
 
             roll(`${action.name} ${rollType}`, damageFormula);
@@ -1552,6 +1571,6 @@ function decrementActionUses(action) {
   window.buildActionsDisplay = buildActionsDisplay;
   window.decrementActionUses = decrementActionUses;
 
-  console.log('✅ Action Display module loaded');
+  debug.log('✅ Action Display module loaded');
 
 })();

@@ -718,6 +718,6 @@
     recoverSpellSlot
   });
 
-  console.log('✅ Spell Casting module loaded');
+  debug.log('✅ Spell Casting module loaded');
 
 })();
