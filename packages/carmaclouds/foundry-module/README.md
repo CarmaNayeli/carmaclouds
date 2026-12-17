@@ -1,9 +1,9 @@
 # FoundCloud - Foundry VTT Module
 
-Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT with Discord integration.
+Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT.
 
-**Version:** 2.8.6
-**Compatibility:** Foundry VTT v11-v13
+**Version:** 2.8.7
+**Compatibility:** Foundry VTT v11-v13. v14 can install it, but it has not been tested there yet.
 **System:** D&D 5e
 
 ## Overview
@@ -45,7 +45,7 @@ FoundCloud uses **cloud sync** to bring your DiceCloud characters into Foundry V
 5. Click **Install**
 
 #### Method 2: Manual Installation
-1. Download the latest release from [GitHub Releases](https://github.com/CarmaNayeli/foundCloud/releases)
+1. Download [foundry-module.zip](https://carmaclouds.vercel.app/foundry-module.zip)
 2. Extract to `Data/modules/foundcloud/`
 3. Restart Foundry VTT
 4. Enable the module in your world
@@ -86,23 +86,12 @@ Characters imported from DiceCloud have a **Sync with DiceCloud** button in thei
 
 Click this button to refresh the character data from DiceCloud whenever you make changes.
 
-### Discord Integration
-
-If you have Pip Bot configured with the browser extension, rolls and turn notifications will automatically be sent to Discord:
-
-- **Rolls**: When you roll dice in Foundry, they appear in Discord
-- **Turn Notifications**: When combat turns change, Discord gets notified
-- **Combat Status**: Action economy and HP updates sent to Discord
-
-Enable/disable in module settings: **Discord Integration**
-
 ## Module Settings
 
 Configure FoundCloud in **Game Settings → Module Settings → FoundCloud**:
 
 ### World Settings (GM Only)
 - **Auto-sync on Combat Turn**: Sync character when their turn starts
-- **Discord Integration**: Enable Discord notifications
 - **Import Spells**: Auto-import spells during sync
 - **Import Equipment**: Auto-import items during sync
 - **Import Class Features**: Auto-import features during sync
@@ -119,8 +108,6 @@ Configure FoundCloud in **Game Settings → Module Settings → FoundCloud**:
 
 ```
 DiceCloud → Browser Extension → Foundry Module → Foundry Actor
-                                       ↓
-                                  Discord (via Pip Bot)
 ```
 
 ### Communication
@@ -170,16 +157,6 @@ DiceCloud character data is mapped to Foundry's D&D 5e system:
 3. Enable Debug Mode in settings
 4. Check that D&D 5e system is installed
 5. Try refreshing both extension and Foundry
-
-### Discord Not Working
-
-**Symptoms**: Rolls don't appear in Discord
-
-**Solutions**:
-1. Verify Pip Bot is configured in extension
-2. Check Discord Integration is enabled in module settings
-3. Verify actor has Discord enabled (check actor flags)
-4. Ensure Pip Bot has permissions in Discord server
 
 ### Character Data Outdated
 

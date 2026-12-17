@@ -1,5 +1,5 @@
 type HomeTabProps = {
-  setActiveTab: (tab: 'home' | 'pip' | 'rollcloud' | 'owlcloud' | 'foundcloud') => void
+  setActiveTab: (tab: 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud') => void
 }
 
 export default function HomeTab({ setActiveTab }: HomeTabProps) {
@@ -115,12 +115,12 @@ export default function HomeTab({ setActiveTab }: HomeTabProps) {
                 <span>Select the downloaded <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">.xpi</code> file and confirm</span>
               </li>
             </ol>
-            <p className="text-gray-500 text-xs mt-3">The add-on is signed by Mozilla, so it installs permanently — no need to reload after restarting Firefox. Many browsers also install it directly when you open the <code className="bg-gray-800 px-0.5 rounded text-xs">.xpi</code>.</p>
+            <p className="text-gray-500 text-xs mt-3">The add-on is signed by Mozilla, so it installs permanently — no need to reload after restarting Firefox. From version 2.8.7 on, Firefox updates the add-on by itself. Many browsers also install it directly when you open the <code className="bg-gray-800 px-0.5 rounded text-xs">.xpi</code>.</p>
           </div>
         </div>
       </section>
 
-      <section className="grid md:grid-cols-4 gap-6">
+      <section className="grid md:grid-cols-3 gap-6">
         <button
           onClick={() => setActiveTab('rollcloud')}
           className="bg-black border border-gray-800 rounded-lg p-6 hover:border-[#e91e8c] transition-colors text-left cursor-pointer"
@@ -151,15 +151,6 @@ export default function HomeTab({ setActiveTab }: HomeTabProps) {
           </p>
         </button>
 
-        <button
-          onClick={() => setActiveTab('pip')}
-          className="bg-black border border-gray-800 rounded-lg p-6 hover:border-[#2dd97c] transition-colors text-left cursor-pointer"
-        >
-          <h3 className="text-xl font-semibold text-[#2dd97c] mb-3">Pip2</h3>
-          <p className="text-gray-400">
-            Discord bot for character management and dice rolling.
-          </p>
-        </button>
       </section>
 
       <section className="mt-8 bg-black border border-gray-800 rounded-lg p-6">

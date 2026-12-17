@@ -3,6 +3,9 @@
  * Handles dialog windows and user interface
  */
 
+// Foundry v13 moved these classes; the old global names go away in v15.
+const DialogV1 = foundry.appv1?.api?.Dialog ?? Dialog;
+
 export class FoundCloudUI {
   constructor(foundcloud) {
     this.foundcloud = foundcloud;
@@ -29,7 +32,7 @@ export class FoundCloudUI {
       </form>
     `;
 
-    new Dialog({
+    new DialogV1({
       title: 'FoundCloud Authentication',
       content: content,
       buttons: {
@@ -144,7 +147,7 @@ export class FoundCloudUI {
         </form>
       `;
 
-      new Dialog({
+      new DialogV1({
         title: 'Import Character from DiceCloud',
         content: content,
         buttons: {
@@ -213,7 +216,7 @@ export class FoundCloudUI {
       </div>
     `;
 
-    new Dialog({
+    new DialogV1({
       title: 'Supabase Not Connected',
       content: content,
       buttons: {
@@ -264,7 +267,7 @@ export class FoundCloudUI {
       </div>
     `;
 
-    new Dialog({
+    new DialogV1({
       title: 'Sync Character',
       content: content,
       buttons: {
@@ -310,7 +313,7 @@ export class FoundCloudUI {
       </div>
     `;
 
-    new Dialog({
+    new DialogV1({
       title: 'FoundCloud Authentication Status',
       content: content,
       buttons: {

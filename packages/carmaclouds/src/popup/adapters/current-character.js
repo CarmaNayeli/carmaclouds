@@ -9,6 +9,8 @@
  * identity instead, via the helpers here.
  */
 
+import { findCharacter, pickActive } from '../../common/character-store.js';
+
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
 
 /**
@@ -18,15 +20,7 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
  * newest `syncedAt` → last stored.
  */
 export function resolveCurrentCharacter(chars, openTabCharId, activeCharacterId) {
-  if (!chars || chars.length === 0) return null;
-  const byId = (id) => (id ? chars.find((c) => c.id === id) : null);
-  const newestSynced = chars
-    .filter((c) => c.syncedAt)
-    .sort((a, b) => new Date(b.syncedAt) - new Date(a.syncedAt))[0];
-  return byId(openTabCharId)
-    || byId(activeCharacterId)
-    || newestSynced
-    || chars[chars.length - 1];
+  return findCharacter(chars, openTabCharId) || pickActive(chars, activeCharacterId);
 }
 
 /** DiceCloud character id from an open tab, preferring the focused one. */

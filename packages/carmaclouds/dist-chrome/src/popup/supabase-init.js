@@ -11497,4 +11497,3 @@ ${suffix}`;
   window.createSupabaseClient = createClient;
   console.log("\u2705 Supabase createClient loaded");
 })();
-//# sourceMappingURL=supabase-init.js.map

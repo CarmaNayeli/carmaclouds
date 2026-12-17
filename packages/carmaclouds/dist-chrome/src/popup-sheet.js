@@ -238,8 +238,8 @@ window.addEventListener('message', async (event) => {
         return;
       }
 
-      // Get and store current slot ID for persistence
-      currentSlotId = await getActiveCharacterId();
+      // Remember whose sheet this is, for saving
+      currentSlotId = characterData.id || await getActiveCharacterId();
       debug.log('📋 Current slot ID set to:', currentSlotId);
 
       // Build tabs first (need to load profiles from storage)
@@ -680,8 +680,8 @@ async function loadAndBuildTabs() {
     const profiles = profilesResponse.success ? profilesResponse.profiles : {};
     debug.log('📋 Profiles loaded:', Object.keys(profiles));
 
-    // Get active character ID (this is the slotId like "slot-1")
-    const activeCharacterId = await getActiveCharacterId();
+    // Highlight the character on screen, or the stored one while still loading
+    const activeCharacterId = characterData?.id || await getActiveCharacterId();
     debug.log('📋 Active character ID:', activeCharacterId);
 
     // Build character tabs
@@ -912,6 +912,12 @@ async function finishLoadingCharacter() {
         return;
       }
 
+      // Remember whose sheet this is, for saving and for the highlighted tab
+      if (characterData.id && characterData.id !== currentSlotId) {
+        currentSlotId = characterData.id;
+        await loadAndBuildTabs();
+      }
+
       buildSheet(characterData);
       
       // Display character portrait after sheet is built
@@ -954,19 +960,7 @@ async function switchToCharacter(characterId) {
   try {
     debug.log(`🔄 Switching to character: ${characterId}`);
 
-    // Don't save during tab switches - characters are already in storage
-    // Saving here can corrupt the data structure by overwriting the full character
-    // with just the rollcloud parsed format
-    if (characterData && currentSlotId && currentSlotId !== characterId) {
-      debug.log('💾 Switching characters (not saving to avoid data corruption)');
-
-      // Only cache in memory for quick access
-      if (typeof characterCache !== 'undefined') {
-        characterCache.set(currentSlotId, characterData);
-        debug.log(`✅ Cached current character data: ${characterData.name}`);
-      }
-    }
-
+    // Every change is saved as it's made, so there is nothing to save here.
     // Set as active character
     await setActiveCharacter(characterId);
     currentSlotId = characterId;
@@ -1211,59 +1205,37 @@ function showClearCharacterOptions(slotId, slotNum, characterName) {
   });
 }
 
-// Clear a character slot (local only)
-async function clearCharacterSlot(slotId, slotNum) {
+async function removeCharacter(actions, characterId, doneMessage) {
   try {
-    // Clear in-memory state if this is the current character
-    if (currentSlotId === slotId) {
+    for (const action of actions) {
+      const response = await browserAPI.runtime.sendMessage({ action, characterId });
+      if (!response?.success) throw new Error(response?.error || 'Unknown error');
+    }
+
+    // Forget it here too, or closing the window would save it again
+    if (characterData?.id === characterId || currentSlotId === characterId) {
       characterData = null;
       currentSlotId = null;
     }
-
-    await browserAPI.runtime.sendMessage({
-      action: 'clearCharacterData',
-      characterId: slotId
-    });
-
-    showNotification(`✅ Slot ${slotNum} cleared from local storage`);
+    showNotification(doneMessage);
 
     // Reload tabs (will load a different character if available)
     loadCharacterWithTabs();
   } catch (error) {
-    debug.error('❌ Failed to clear slot:', error);
-    showNotification('❌ Failed to clear slot', 'error');
+    debug.error('❌ Failed to remove character:', error);
+    showNotification('❌ Failed to remove character: ' + error.message, 'error');
   }
 }
 
+// Clear a character slot (local only)
+function clearCharacterSlot(characterId, slotNum) {
+  return removeCharacter(['clearCharacterData'], characterId, `✅ Slot ${slotNum} cleared from local storage`);
+}
+
 // Delete character from cloud AND local
-async function deleteCharacterFromCloud(slotId, slotNum) {
-  try {
-    // Clear in-memory state if this is the current character
-    if (currentSlotId === slotId) {
-      characterData = null;
-      currentSlotId = null;
-    }
-
-    // First delete from cloud
-    await browserAPI.runtime.sendMessage({
-      action: 'deleteCharacterFromCloud',
-      characterId: slotId
-    });
-
-    // Then clear from local
-    await browserAPI.runtime.sendMessage({
-      action: 'clearCharacterData',
-      characterId: slotId
-    });
-
-    showNotification(`✅ Character deleted from cloud and local storage`);
-
-    // Reload tabs (will load a different character if available)
-    loadCharacterWithTabs();
-  } catch (error) {
-    debug.error('❌ Failed to delete character:', error);
-    showNotification('❌ Failed to delete character: ' + error.message, 'error');
-  }
+function deleteCharacterFromCloud(characterId) {
+  return removeCharacter(['deleteCharacterFromCloud', 'clearCharacterData'], characterId,
+    '✅ Character deleted from cloud and local storage');
 }
 
 
@@ -1383,16 +1355,11 @@ function shareCharacterWithGM() {
   }
 }
 
-// Helper function for setting active character (backup if runtime message fails)
+// Make a character the active one, for this sheet and for Roll20
 async function setActiveCharacter(characterId) {
-  try {
-    await browserAPI.storage.local.set({
-      activeCharacterId: characterId
-    });
-    debug.log(`✅ Set active character: ${characterId}`);
-  } catch (error) {
-    debug.error('❌ Failed to set active character:', error);
-  }
+  const response = await browserAPI.runtime.sendMessage({ action: 'setActiveCharacter', characterId });
+  if (!response?.success) throw new Error(response?.error || 'Character not found');
+  debug.log(`✅ Set active character: ${response.characterId}`);
 }
 
 function setAdvantageState(state) {

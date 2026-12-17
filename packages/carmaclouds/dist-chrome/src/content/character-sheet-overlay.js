@@ -1,4 +1,21 @@
 (() => {
+  // src/common/character-store.js
+  function findCharacter(characters, idOrSlot) {
+    if (!idOrSlot || !characters)
+      return null;
+    const byId = characters.find((c) => c.id === idOrSlot);
+    if (byId)
+      return byId;
+    const slot = /^slot-(\d+)$/.exec(idOrSlot);
+    return slot ? characters[Number(slot[1]) - 1] || null : null;
+  }
+  function pickActive(characters, activeId) {
+    if (!characters || characters.length === 0)
+      return null;
+    const time = (c) => Date.parse(c.syncedAt || c.lastSynced || "") || 0;
+    return findCharacter(characters, activeId) || characters.reduce((best, c) => time(c) > time(best) ? c : best);
+  }
+
   // src/content/character-sheet-overlay.js
   if (typeof window !== "undefined" && !window.debug) {
     window.debug = {
@@ -1379,7 +1396,7 @@
         const response = await Promise.race([messagePromise, timeoutPromise]);
         if (response && response.data) {
           debug.log("\u{1F4CB} Character data loaded via background script:", response.data.name);
-          characterData = response.data.raw;
+          characterData = response.data;
           showNotification("Character data synced! \u2705", "success");
           addRollEventListeners();
           return;
@@ -1392,11 +1409,11 @@
         debug.warn("\u{1F4CB} Background script unavailable:", error.message);
         debug.log("\u{1F4CB} Attempting direct storage access fallback...");
         try {
-          const result = await browserAPI.storage.local.get("carmaclouds_characters");
+          const result = await browserAPI.storage.local.get(["carmaclouds_characters", "activeCharacterId"]);
           const characters = result.carmaclouds_characters || [];
           if (characters.length > 0) {
-            const character = characters[0];
-            characterData = character.raw;
+            const character = pickActive(characters, result.activeCharacterId);
+            characterData = character.rollcloud || character;
             debug.log("\u{1F4CB} Character data loaded via direct storage:", character.name);
             showNotification("Character data synced! \u2705", "success");
             addRollEventListeners();
@@ -1824,11 +1841,8 @@ ${spellDescription || "No description available"}`;
           if (response.data.hitPoints) {
             debug.log("\u2705 Using pre-parsed character data");
             parsedData = response.data;
-          } else if (response.data.raw) {
-            debug.log("\u{1F4CB} Parsing raw character data for sheet");
-            parsedData = parseForRollCloud(response.data.raw);
           } else {
-            debug.error("\u274C Character data missing both hitPoints and raw fields");
+            debug.error("\u274C Character data has no readable sheet");
             showNotification("Character data format error. Please re-sync from DiceCloud.", "error");
             return;
           }
@@ -3047,4 +3061,3 @@ ${spellDescription || "No description available"}`;
     debug.log("\u2705 RollCloud character sheet overlay script loaded");
   })();
 })();
-//# sourceMappingURL=character-sheet-overlay.js.map

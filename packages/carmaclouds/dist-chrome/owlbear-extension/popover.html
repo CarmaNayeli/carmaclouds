@@ -1178,11 +1178,12 @@
 
   <!-- Rebuild: IR + render layer (window.CarmaCloudsCore), must load before popover.js -->
   <script src="./cc-core.js"></script>
+  <script src="./live-state.js"></script>
 
   <!-- Load Owlbear SDK and Supabase Auth -->
   <script type="module">
     import OBR, { buildImage } from 'https://esm.sh/@owlbear-rodeo/sdk@3.1.0';
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.93.3';
 
     window.OBR = OBR;
     window.buildImage = buildImage;

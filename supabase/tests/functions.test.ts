@@ -15,6 +15,11 @@ const seed = (): Row[] => [
 ]
 let rows = seed()
 let uploads: string[] = []
+// Files by bucket; portraits also have an owner.
+let files: Record<string, { name: string; owner?: string }[]> = {}
+let ir: Row[] = []
+let erased: string[] = []
+let storageDown = false
 const USERS: Record<string, string> = { 'alice-token': 'alice', 'bob-token': 'bob' }
 
 const fake = Deno.serve({ port: 0, onListen() {} }, async (req) => {
@@ -25,11 +30,29 @@ const fake = Deno.serve({ port: 0, onListen() {} }, async (req) => {
       ? Response.json({ id: USERS[token], aud: 'authenticated' })
       : Response.json({ msg: 'invalid claim: missing sub claim' }, { status: 403 })
   }
+  if (url.pathname === '/rest/v1/rpc/my_portrait_paths') {
+    return Response.json(files['character-portrait'].filter((f) => f.owner === USERS[token]).map((f) => f.name))
+  }
+  if (url.pathname === '/rest/v1/rpc/delete_my_account_data') { erased.push(USERS[token]); return new Response(null, { status: 204 }) }
+  const listing = url.pathname.match(/^\/storage\/v1\/object\/list\/(.+)$/)
+  if (listing) {
+    const { prefix, offset } = await req.json()
+    const children = new Set(files[listing[1]].filter((f) => f.name.startsWith(`${prefix}/`)).map((f) => f.name.slice(prefix.length + 1).split('/')[0]))
+    return Response.json([...children].slice(offset).map((name) => ({ name })))
+  }
+  if (url.pathname.startsWith('/storage/') && req.method === 'DELETE') {
+    if (storageDown) return Response.json({ message: 'down' }, { status: 500 })
+    const bucket = url.pathname.split('/').pop()!
+    const { prefixes } = await req.json()
+    files[bucket] = files[bucket].filter((f) => !prefixes.includes(f.name))
+    return Response.json(prefixes.map((name: string) => ({ name })))
+  }
   if (url.pathname.startsWith('/storage/')) {
     uploads.push(url.pathname)
     return Response.json({ Key: url.pathname, Id: '1' })
   }
-  let hit = rows
+  const table = url.pathname.endsWith('/clouds_character_ir') ? ir : rows
+  let hit = table
   for (const [k, v] of url.searchParams) {
     if (['select', 'order', 'limit', 'columns'].includes(k)) continue
     const [, op, val] = v.match(/^(eq|neq)\.(.*)$/) ?? []
@@ -37,6 +60,10 @@ const fake = Deno.serve({ port: 0, onListen() {} }, async (req) => {
     hit = hit.filter((r) => (String(r[k]) === val) === (op === 'eq'))
   }
   if (req.method === 'PATCH') { const patch = await req.json(); hit.forEach((r) => Object.assign(r, patch)) }
+  if (req.method === 'DELETE') {
+    if (table === ir) ir = ir.filter((r) => !hit.includes(r))
+    else rows = rows.filter((r) => !hit.includes(r))
+  }
   return Response.json(hit.slice(0, Number(url.searchParams.get('limit') ?? 99)))
 })
 
@@ -52,6 +79,8 @@ const characters = await load('characters')
 const unsync = await load('unsync-character')
 const upload = await load('upload-token-image')
 const link = await load('link-owlbear-player')
+const erase = await load('delete-my-data')
+const { imageFolder } = await import('../functions/_shared/auth.ts')
 ;(Deno as any).serve = realServe
 
 const call = async (fn: typeof characters, { method = 'GET', query = '', token, body }: { method?: string; query?: string; token?: string; body?: unknown } = {}) => {
@@ -63,7 +92,7 @@ const call = async (fn: typeof characters, { method = 'GET', query = '', token, 
   return { status: res.status, body: await res.json().catch(() => null) }
 }
 const test = (name: string, fn: () => Promise<void>) =>
-  Deno.test({ name, sanitizeOps: false, sanitizeResources: false, fn: async () => { rows = seed(); uploads = []; await fn() } })
+  Deno.test({ name, sanitizeOps: false, sanitizeResources: false, fn: async () => { rows = seed(); uploads = []; erased = []; storageDown = false; await fn() } })
 
 test('no token, the anon key, and junk tokens are all refused', async () => {
   for (const token of [undefined, 'anon-key', 'junk']) {
@@ -115,10 +144,56 @@ test('uploads must be PNGs and cannot choose their path', async () => {
   const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]
   assert((await call(upload, { method: 'POST', token: 'bob-token', body: form([60, 104], 'a') })).status === 400, 'html refused')
   const ok = await call(upload, { method: 'POST', token: 'bob-token', body: form(png, '../../evil') })
-  assert(ok.status === 200 && /\/tokens\/token-[0-9a-f-]{36}\.png$/.test(ok.body.url), JSON.stringify(ok))
+  assert(ok.status === 200 && /\/tokens\/[0-9a-f]{32}\/token\/[0-9a-f-]{36}\.png$/.test(ok.body.url), JSON.stringify(ok))
   assert(uploads.length === 1, 'one upload')
 })
 
 test('linking by DiceCloud user id is retired', async () => {
   assert((await call(link, { method: 'POST', body: { owlbearPlayerId: 'x', dicecloudUserId: 'y' } })).status === 410, 'gone')
+})
+
+const seedImages = async () => {
+  ir = [{ dicecloud_character_id: 'a1', owner_id: 'alice' }, { dicecloud_character_id: 'a2', owner_id: 'alice' }, { dicecloud_character_id: 'b1', owner_id: 'bob' }]
+  const [a, b] = [await imageFolder('alice'), await imageFolder('bob')]
+  files = {
+    'character-portrait': [{ name: 'portraits/aria-a1-1.png', owner: 'alice' }, { name: 'portraits/ash-a2-1.png', owner: 'alice' }, { name: 'portraits/x-a1-2.png', owner: 'bob' }],
+    'clouds-assets': [{ name: `${a}/a1/1.png` }, { name: `${a}/a2/2.png` }, { name: `${b}/b1/3.png` }, { name: 'tokens/a1-0.png' }],
+  }
+}
+const left = () => [...files['character-portrait'], ...files['clouds-assets']].map((f) => f.name.split('/').slice(-2).join('/')).join()
+const ids = (list: Row[]) => list.map((r) => r.dicecloud_character_id).join()
+
+test('deleting data needs a session and a known scope', async () => {
+  await seedImages()
+  for (const token of [undefined, 'anon-key', 'junk']) {
+    assert((await call(erase, { method: 'POST', token, body: { scope: 'all' } })).status === 401, String(token))
+  }
+  for (const body of [{}, { scope: 'everyone' }, { scope: 'character' }, { scope: 'character', characterId: '../x' }]) {
+    assert((await call(erase, { method: 'POST', token: 'bob-token', body })).status === 400, JSON.stringify(body))
+  }
+  assert(rows.length === 3 && ir.length === 3, 'nothing deleted')
+})
+
+test("deleting one character takes its images and leaves everyone else's", async () => {
+  await seedImages()
+  const res = await call(erase, { method: 'POST', token: 'alice-token', body: { scope: 'character', characterId: 'a1' } })
+  assert(res.body.success && res.body.characters === 1 && res.body.images === 2, JSON.stringify(res))
+  assert(ids(rows) === 'a2,b1' && ids(ir) === 'a2,b1', ids(rows) + ids(ir))
+  assert(left() === 'portraits/ash-a2-1.png,portraits/x-a1-2.png,a2/2.png,b1/3.png,tokens/a1-0.png', left())
+  const other = await call(erase, { method: 'POST', token: 'bob-token', body: { scope: 'character', characterId: 'a2' } })
+  assert(other.body.characters === 0 && ids(rows) === 'a2,b1', "bob can't delete a2")
+})
+
+test('deleting everything takes only the caller\'s data', async () => {
+  await seedImages()
+  const res = await call(erase, { method: 'POST', token: 'alice-token', body: { scope: 'all' } })
+  assert(res.body.success && res.body.images === 4, JSON.stringify(res))
+  assert(ids(rows) === 'b1' && ids(ir) === 'b1' && erased.join() === 'alice', 'only alice')
+  assert(left() === 'portraits/x-a1-2.png,b1/3.png,tokens/a1-0.png', left())
+})
+
+test('if images cannot be removed, nothing is deleted', async () => {
+  await seedImages(); storageDown = true
+  const res = await call(erase, { method: 'POST', token: 'alice-token', body: { scope: 'all' } })
+  assert(res.status === 500 && rows.length === 3 && erased.length === 0, JSON.stringify(res))
 })

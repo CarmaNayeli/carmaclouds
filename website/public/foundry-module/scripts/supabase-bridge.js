@@ -153,7 +153,7 @@ export class SupabaseBridge {
   }
 
   /**
-   * Load Supabase client library from CDN
+   * Load the Supabase client library that ships with this module (build.js copies it in)
    * @returns {Promise<void>}
    */
   async loadSupabaseClient() {
@@ -165,13 +165,13 @@ export class SupabaseBridge {
 
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      script.src = new URL('./vendor/supabase.js', import.meta.url).href;
       script.onload = () => {
-        console.log('FoundCloud | Supabase client loaded from CDN');
+        console.log('FoundCloud | Supabase client loaded');
         resolve();
       };
       script.onerror = () => {
-        reject(new Error('Failed to load Supabase client from CDN'));
+        reject(new Error('Failed to load the Supabase client'));
       };
       document.head.appendChild(script);
     });

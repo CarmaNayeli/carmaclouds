@@ -2,8 +2,8 @@
 //
 // Uses the service role for the storage write only, after the caller is verified.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { corsHeaders, getCaller, json, serverError, unauthorized } from '../_shared/auth.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.93.3'
+import { corsHeaders, getCaller, imageFolder, json, serverError, unauthorized } from '../_shared/auth.ts'
 
 const MAX_BYTES = 5 * 1024 * 1024
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
@@ -31,7 +31,8 @@ export async function handler(req: Request): Promise<Response> {
 
     const characterId = form?.get('characterId')
     const safeId = typeof characterId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(characterId) ? characterId : 'token'
-    const path = `tokens/${safeId}-${crypto.randomUUID()}.png`
+    // In a folder of their own, so delete-my-data can find them again.
+    const path = `${await imageFolder(caller.userId)}/${safeId}/${crypto.randomUUID()}.png`
 
     const storage = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',

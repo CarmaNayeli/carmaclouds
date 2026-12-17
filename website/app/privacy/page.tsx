@@ -151,7 +151,7 @@ export default function PrivacyPolicy() {
             <p>
               Synced characters are kept until you delete them or ask us to remove your data. Session
               tokens are short-lived and refreshed as you use the extension. If you stop using
-              CarmaClouds and want everything removed, contact us (below).
+              CarmaClouds, use <strong>Delete all my data</strong> in the extension, or contact us (below).
             </p>
           </section>
 
@@ -166,8 +166,10 @@ export default function PrivacyPolicy() {
               <li>lodge a complaint with your local data protection authority.</li>
             </ul>
             <p className="mt-3">
-              You can delete individual characters yourself from within the extension. To erase your
-              account and everything associated with it, email{' '}
+              You can delete single characters, or everything we store for you, from within the
+              extension. From version 2.8.7 that includes the images you uploaded. Token images
+              uploaded with earlier versions were stored without a link to an account, so ask us to
+              remove those. To erase your sign-in account as well, email{' '}
               <a className="text-[#16a75a] hover:text-[#1ec96e]" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>{' '}
               and we will action it promptly.
             </p>

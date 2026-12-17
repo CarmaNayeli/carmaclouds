@@ -13716,7 +13716,13 @@ ${d}`;
       }
     }
     try {
-      await upsertCharacterIR(char.raw, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
+      const { data } = await supabase.auth.getSession();
+      await upsertCharacterIR(char.raw, {
+        url: SUPABASE_URL,
+        anonKey: SUPABASE_ANON_KEY,
+        authToken: data?.session?.access_token,
+        ownerId: user.id
+      });
     } catch (e) {
       console.warn("\u26A0\uFE0F IR sync failed (non-fatal):", e);
     }
@@ -13804,4 +13810,3 @@ ${d}`;
     }
   }
 })();
-//# sourceMappingURL=adapter.js.map

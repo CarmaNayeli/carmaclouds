@@ -55,7 +55,6 @@
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run build",
     "release": "node scripts/publish.mjs",
-    "test": "echo \"No tests yet\"",
     "lint": "eslint src --ext .ts"
   },
   "keywords": [

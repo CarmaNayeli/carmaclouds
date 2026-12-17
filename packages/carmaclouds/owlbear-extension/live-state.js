@@ -1,0 +1,178 @@
+/**
+ * Keeps what happens to a character during play (HP, spell slots, resources, hit
+ * dice, limited uses) when you switch characters or close the OwlCloud window.
+ *
+ * Only those values are saved, per account and character, next to a fingerprint
+ * of the DiceCloud values they started from. If DiceCloud's values change (the
+ * player levelled up or edited the sheet, then synced), the saved ones no longer
+ * apply and DiceCloud wins.
+ *
+ * Plain script: the popover loads it before popover.js as window.OwlLiveState.
+ */
+(function (root) {
+  'use strict';
+
+  const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const SLOT_KEYS = [...LEVELS.map((n) => `level${n}SpellSlots`), 'pactMagicSlots'];
+  const keyFor = (userId, characterId) => `owlcloud_state_${userId}_${characterId}`;
+  const idOf = (character) => character && (character.dicecloud_character_id || character.id);
+
+  /** Give limited uses one shape: { value: left, max }. */
+  function normalizeUses(character) {
+    for (const item of [...(character.actions || []), ...(character.features || [])]) {
+      if (!item || item.uses == null || item.uses === 0) continue;
+      const uses = typeof item.uses === 'object' ? item.uses : { value: item.uses };
+      const max = Number(uses.max ?? uses.value);
+      if (!Number.isFinite(max) || max <= 0) continue;
+      const left = uses.current ?? (uses.max !== undefined ? uses.value : max - (Number(item.usesUsed) || 0));
+      item.uses = { ...uses, value: Math.max(0, Math.min(max, Number(left) || 0)), max };
+    }
+    return character;
+  }
+
+  /** The values that change during play. Names repeat rarely; the first one wins. */
+  function capture(character) {
+    const slots = {};
+    for (const key of SLOT_KEYS) {
+      if (character.spellSlots?.[key] !== undefined) slots[key] = character.spellSlots[key];
+    }
+    const byName = (items, read) => {
+      const out = [];
+      for (const item of items || []) {
+        const value = read(item);
+        if (value !== undefined && !out.some(([name]) => name === item.name)) out.push([item.name, value]);
+      }
+      return out;
+    };
+    return {
+      hp: character.hitPoints?.current,
+      tempHP: character.temporaryHP || 0,
+      hitDice: character.hitDice?.current,
+      slots,
+      resources: byName(character.resources, (r) => r.current),
+      actions: byName(character.actions, (a) => a.uses?.value),
+      features: byName(character.features, (f) => f.uses?.value),
+    };
+  }
+
+  function fingerprint(character) {
+    const maxSlots = SLOT_KEYS.map((key) => character.spellSlots?.[`${key}Max`] || 0);
+    return JSON.stringify([
+      character.level, character.hitPoints?.max, character.hitDice?.max, maxSlots,
+      (character.resources || []).map((r) => r.max), capture(character),
+    ]);
+  }
+
+  const clamp = (value, max) => Math.max(0, Number.isFinite(max) ? Math.min(max, value) : value);
+
+  function apply(character, state) {
+    if (character.hitPoints && Number.isFinite(state.hp)) {
+      character.hitPoints.current = clamp(state.hp, character.hitPoints.max);
+    }
+    if (Number.isFinite(state.tempHP)) character.temporaryHP = state.tempHP;
+    if (character.hitDice && Number.isFinite(state.hitDice)) {
+      character.hitDice.current = clamp(state.hitDice, character.hitDice.max);
+    }
+    for (const key of SLOT_KEYS) {
+      if (Number.isFinite(state.slots?.[key]) && character.spellSlots) {
+        character.spellSlots[key] = clamp(state.slots[key], character.spellSlots[`${key}Max`]);
+      }
+    }
+    const restore = (items, saved, write) => {
+      for (const [name, value] of saved || []) {
+        const item = (items || []).find((i) => i.name === name);
+        if (item && Number.isFinite(value)) write(item, value);
+      }
+    };
+    restore(character.resources, state.resources, (r, v) => { r.current = clamp(v, r.max); });
+    for (const list of ['actions', 'features']) {
+      restore(character[list], state[list], (i, v) => { if (i.uses) i.uses.value = clamp(v, i.uses.max); });
+    }
+  }
+
+  /**
+   * Put the saved values onto a character that just came from the cloud or cache.
+   * Returns the character. `fresh` starts over from DiceCloud's values.
+   */
+  function restore(storage, userId, character, { fresh = false } = {}) {
+    const id = idOf(character);
+    if (!id || !userId) return character;
+    normalizeUses(character);
+    // Not part of the character's data: never sent or cached with it.
+    Object.defineProperty(character, 'liveStateBase', {
+      value: fingerprint(character), enumerable: false, configurable: true,
+    });
+    const key = keyFor(userId, id);
+    try {
+      if (fresh) {
+        storage.removeItem(key);
+        return character;
+      }
+      const saved = JSON.parse(storage.getItem(key) || 'null');
+      if (saved?.base === character.liveStateBase) apply(character, saved.state);
+      else if (saved) storage.removeItem(key);
+    } catch (error) {
+      console.warn('Could not restore this character\'s HP and resources:', error);
+    }
+    return character;
+  }
+
+  /** Save after every change. Ignores characters that are still loading. */
+  function save(storage, userId, character) {
+    const id = idOf(character);
+    if (!id || !userId || !character.liveStateBase) return false;
+    try {
+      storage.setItem(keyFor(userId, id), JSON.stringify({
+        base: character.liveStateBase, state: capture(character),
+      }));
+      return true;
+    } catch (error) {
+      console.warn('Could not save this character\'s HP and resources:', error);
+      return false;
+    }
+  }
+
+  function forget(storage, userId, character) {
+    const id = idOf(character);
+    if (id && userId) storage.removeItem(keyFor(userId, id));
+  }
+
+  const SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
+  const LONG = /^long[ _]?rest$/i;
+  // For sheets that don't say when a resource comes back (2014 rules).
+  const SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
+
+  const refillsOnShortRest = (item) => (item.reset ? SHORT.test(item.reset) : SHORT_BY_NAME.test(item.name || ''));
+
+  /** Refill what a rest refills. Returns the names of what came back. */
+  function rest(character, kind) {
+    const long = kind === 'long';
+    const refilled = [];
+    const slots = character.spellSlots || {};
+    for (const key of long ? SLOT_KEYS : ['pactMagicSlots']) {
+      const max = slots[`${key}Max`];
+      if (max > 0 && (slots[key] || 0) < max) {
+        slots[key] = max;
+        if (key === 'pactMagicSlots') refilled.push('Pact Magic');
+      }
+    }
+    for (const resource of character.resources || []) {
+      if ((long || refillsOnShortRest(resource)) && (resource.current || 0) < resource.max) {
+        resource.current = resource.max;
+        refilled.push(resource.name);
+      }
+    }
+    for (const item of [...(character.actions || []), ...(character.features || [])]) {
+      if (!item.uses || !(item.uses.value < item.uses.max)) continue;
+      const refills = long ? SHORT.test(item.reset || '') || LONG.test(item.reset || '') || !item.reset : refillsOnShortRest(item);
+      if (refills) {
+        item.uses.value = item.uses.max;
+        refilled.push(item.name);
+      }
+    }
+    character.temporaryHP = long ? 0 : character.temporaryHP || 0;
+    return [...new Set(refilled)];
+  }
+
+  root.OwlLiveState = { restore, save, forget, rest, normalizeUses };
+})(typeof window !== 'undefined' ? window : globalThis);

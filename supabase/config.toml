@@ -10,3 +10,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.link-owlbear-player]
 verify_jwt = false
+[functions.delete-my-data]
+verify_jwt = false

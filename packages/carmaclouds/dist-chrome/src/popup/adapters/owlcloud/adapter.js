@@ -1,12 +1,25 @@
 (() => {
+  // src/common/character-store.js
+  function findCharacter(characters, idOrSlot) {
+    if (!idOrSlot || !characters)
+      return null;
+    const byId = characters.find((c) => c.id === idOrSlot);
+    if (byId)
+      return byId;
+    const slot = /^slot-(\d+)$/.exec(idOrSlot);
+    return slot ? characters[Number(slot[1]) - 1] || null : null;
+  }
+  function pickActive(characters, activeId) {
+    if (!characters || characters.length === 0)
+      return null;
+    const time = (c) => Date.parse(c.syncedAt || c.lastSynced || "") || 0;
+    return findCharacter(characters, activeId) || characters.reduce((best, c) => time(c) > time(best) ? c : best);
+  }
+
   // src/popup/adapters/current-character.js
   var browserAPI = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
   function resolveCurrentCharacter(chars, openTabCharId, activeCharacterId) {
-    if (!chars || chars.length === 0)
-      return null;
-    const byId = (id) => id ? chars.find((c) => c.id === id) : null;
-    const newestSynced = chars.filter((c) => c.syncedAt).sort((a, b) => new Date(b.syncedAt) - new Date(a.syncedAt))[0];
-    return byId(openTabCharId) || byId(activeCharacterId) || newestSynced || chars[chars.length - 1];
+    return findCharacter(chars, openTabCharId) || pickActive(chars, activeCharacterId);
   }
   async function getCharacterIdFromOpenTab() {
     try {
@@ -31,8 +44,12 @@
   // src/popup/adapters/owlcloud/adapter.js
   var browserAPI2 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
   var authSubscription = null;
+  var currentContainer = null;
+  var listening = false;
+  var escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   async function init(containerEl) {
     console.log("Initializing OwlCloud adapter...");
+    currentContainer = containerEl;
     try {
       containerEl.innerHTML = '<div class="loading">Loading OwlCloud...</div>';
       const result = await browserAPI2.storage.local.get(["carmaclouds_characters", "diceCloudUserId", "activeCharacterId"]) || {};
@@ -104,13 +121,13 @@
                   onmouseout="this.style.background='rgba(239, 68, 68, 0.2)'">
                   \u2715
                 </button>
-                <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${char.character_name || "Unknown"}</h4>
+                <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${escapeHtml(char.character_name || "Unknown")}</h4>
                 <div style="display: flex; gap: 8px; font-size: 12px; color: #888;">
-                  <span>Lvl ${char.level || "?"}</span>
+                  <span>Lvl ${escapeHtml(char.level || "?")}</span>
                   <span>\u2022</span>
-                  <span>${char.class || "Unknown"}</span>
+                  <span>${escapeHtml(char.class || "Unknown")}</span>
                   <span>\u2022</span>
-                  <span>${char.race || "Unknown"}</span>
+                  <span>${escapeHtml(char.race || "Unknown")}</span>
                 </div>
               `;
                 const deleteBtn = card.querySelector(".delete-char-btn");
@@ -125,23 +142,13 @@ This cannot be undone.`)) {
                     try {
                       deleteBtn.disabled = true;
                       deleteBtn.textContent = "\u23F3";
-                      const __delToken = typeof window.getSupabaseAccessToken === "function" ? await window.getSupabaseAccessToken() : null;
-                      const response3 = await fetch(
-                        `${SUPABASE_URL}/rest/v1/clouds_characters?dicecloud_character_id=eq.${char.dicecloud_character_id}&user_id_dicecloud=eq.${diceCloudUserId}`,
-                        {
-                          method: "DELETE",
-                          headers: {
-                            "apikey": SUPABASE_ANON_KEY,
-                            "Authorization": `Bearer ${__delToken || SUPABASE_ANON_KEY}`
-                          }
-                        }
-                      );
-                      if (response3.ok) {
-                        console.log("\u2705 Character deleted:", char.character_name);
-                        await loadPushedCharacters();
-                      } else {
-                        throw new Error(`Delete failed: ${response3.status}`);
-                      }
+                      const result2 = await browserAPI2.runtime.sendMessage({
+                        action: "deleteCharacterFromCloud",
+                        characterId: char.dicecloud_character_id
+                      });
+                      if (!result2?.success)
+                        throw new Error(result2?.error || "Unknown error");
+                      await loadPushedCharacters();
                     } catch (error) {
                       console.error("Error deleting character:", error);
                       alert(`Failed to delete: ${error.message}`);
@@ -254,9 +261,9 @@ This cannot be undone.`)) {
                   dicecloud_character_id: character.id,
                   character_name: character.name || "Unknown",
                   user_id_dicecloud: diceCloudUserId,
-                  level: character.preview?.level || null,
-                  class: character.preview?.class || null,
-                  race: character.preview?.race || null,
+                  level: character.preview?.level || character.level || null,
+                  class: character.preview?.class || character.class || null,
+                  race: character.preview?.race || character.race || null,
                   raw_dicecloud_data: character.raw,
                   is_active: false,
                   updated_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -282,14 +289,10 @@ This cannot be undone.`)) {
                 if (response2.ok) {
                   console.log("\u2705 Character pushed:", character.name);
                   pushBtn.innerHTML = "\u2705 Pushed!";
-                  const { carmaclouds_characters: current = [] } = await browserAPI2.storage.local.get("carmaclouds_characters");
-                  await browserAPI2.storage.local.set({
-                    carmaclouds_characters: current.filter((c) => c.id !== character.id)
-                  });
-                  console.log("\u{1F5D1}\uFE0F Cleared pushed character from local storage:", character.name);
                   await loadPushedCharacters();
-                  setTimeout(async () => {
-                    await init(containerEl);
+                  setTimeout(() => {
+                    pushBtn.innerHTML = originalText;
+                    pushBtn.disabled = false;
                   }, 1500);
                 } else {
                   const errorText = await response2.text();
@@ -347,18 +350,17 @@ This cannot be undone.`)) {
           }
         });
       }
-      browserAPI2.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message.action === "dataSynced") {
-          console.log("\u{1F4E5} OwlCloud adapter received data sync notification:", message.characterName);
-          init(containerEl);
-        }
-      });
-      browserAPI2.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName === "local" && changes.carmaclouds_characters) {
-          console.log("\u{1F4E6} OwlCloud adapter detected character storage change");
-          init(containerEl);
-        }
-      });
+      if (!listening) {
+        listening = true;
+        browserAPI2.runtime.onMessage.addListener((message) => {
+          if (message.action === "dataSynced" && currentContainer)
+            init(currentContainer);
+        });
+        browserAPI2.storage.onChanged.addListener((changes, areaName) => {
+          if (areaName === "local" && changes.carmaclouds_characters && currentContainer)
+            init(currentContainer);
+        });
+      }
     } catch (error) {
       console.error("Failed to load OwlCloud UI:", error);
       containerEl.innerHTML = `
@@ -370,4 +372,3 @@ This cannot be undone.`)) {
     }
   }
 })();
-//# sourceMappingURL=adapter.js.map

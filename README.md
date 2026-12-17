@@ -6,10 +6,10 @@ One extension. Multiple VTT platforms. Seamless character sync from DiceCloud V2
 
 ## Quick Downloads
 
-**Latest Release (v2.3.0):**
-- [Chrome/Edge Extension](https://github.com/CarmaNayeli/carmaclouds/releases/latest/download/carmaclouds-chrome.zip)
-- [Firefox Extension](https://github.com/CarmaNayeli/carmaclouds/releases/latest/download/carmaclouds-firefox.zip)
-- [Foundry VTT Module](https://github.com/CarmaNayeli/carmaclouds/releases/latest/download/foundcloud-foundry.zip)
+Always the latest release:
+- [Chrome/Edge Extension](https://carmaclouds.vercel.app/carmaclouds-chrome.zip)
+- [Firefox Extension](https://carmaclouds.vercel.app/carmaclouds-firefox.xpi)
+- Foundry VTT module: install it inside Foundry with the manifest URL `https://carmaclouds.vercel.app/foundry-module/module.json`
 
 ## [Visit the Website →](https://carmaclouds.vercel.app)
 
@@ -94,17 +94,6 @@ Your character appears in Foundry with stats, skills, spells, features, and inve
 
 ---
 
-## Additional Projects
-
-### Pip2 Discord Bot
-
-Brings CarmaClouds features to Discord. Roll dice, manage characters, track initiative, and more with slash commands.
-
-- [Add to Discord](https://discord.com/oauth2/authorize?client_id=1144752568716591286)
-- [Documentation](./packages/pip/README.md)
-
----
-
 ## For Developers
 
 ### Development Setup
@@ -116,14 +105,20 @@ Brings CarmaClouds features to Discord. Roll dice, manage characters, track init
 git clone https://github.com/CarmaNayeli/carmaclouds.git
 cd carmaclouds
 
-# Install dependencies
-npm install
+# Install the exact dependency versions in package-lock.json
+npm ci
+
+# Run the tests
+npm test
 
 # Build all packages
 npm run build
 
 # Run in development mode
 npm run dev
+
+# Start a new release: sets the version everywhere (patch, minor, major or x.y.z)
+npm run sync-versions -- patch
 ```
 
 ---
@@ -131,7 +126,7 @@ npm run dev
 ## Features
 
 - **Real-time sync** with DiceCloud V2
-- **Cross-platform** support (Discord, Owlbear Rodeo, Foundry VTT)
+- **Cross-platform** support (Roll20, Owlbear Rodeo, Foundry VTT)
 - **Heavy caching** for fast performance and reduced API costs
 - **Session management** across devices
 - **Open source** and community-driven
@@ -143,7 +138,6 @@ npm run dev
 - TypeScript/JavaScript
 - Node.js with npm workspaces
 - Supabase (PostgreSQL + Edge Functions)
-- Discord.js
 - Browser Extensions (Manifest V3)
 - Next.js (website)
 

@@ -59,4 +59,3 @@
     });
   }
 })();
-//# sourceMappingURL=adapter.js.map

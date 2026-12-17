@@ -150,7 +150,7 @@ async function handleClearLocalData() {
   
   try {
     // Clear local storage
-    await browserAPI.storage.local.remove(['carmaclouds_characters', 'characterProfiles', 'activeCharacterId']);
+    await browserAPI.storage.local.remove(['carmaclouds_characters', 'characterProfiles', 'activeCharacterId', 'carmaclouds_removed_ids']);
     
     alert('✅ Local data cleared successfully!\n\nThe popup will now reload.');
     
@@ -1178,15 +1178,15 @@ async function init() {
     const deleteDataBtn = document.getElementById('supabase-delete-data-btn');
     if (deleteDataBtn) {
       deleteDataBtn.addEventListener('click', async () => {
-        if (!confirm('Permanently delete ALL your synced characters and your stored token?\n\nThis cannot be undone.')) {
+        if (!confirm('Permanently delete ALL your synced characters, their images and your stored token?\n\nThis cannot be undone.')) {
           return;
         }
         deleteDataBtn.disabled = true;
         const original = deleteDataBtn.textContent;
         deleteDataBtn.textContent = '⏳ Deleting…';
         try {
-          const { error } = await supabase.rpc('delete_my_account_data');
-          if (error) throw error;
+          const result = await browserAPI.runtime.sendMessage({ action: 'deleteAllMyData' });
+          if (!result?.success) throw new Error(result?.error || 'Unknown error');
           // Sign out locally + in the SW now that the data is gone.
           try { await supabase.auth.signOut(); } catch (_) {}
           try { await browserAPI.runtime.sendMessage({ type: 'CC_AUTH_SET' }); } catch (_) {}
@@ -1225,107 +1225,8 @@ async function init() {
     browserAPI.tabs.create({ url: 'https://github.com/sponsors/CarmaNayeli/' });
   });
 
-  // Set up sync to CarmaClouds button
-  const syncBtn = document.getElementById('syncToCarmaCloudsBtn');
-  if (syncBtn) {
-    syncBtn.addEventListener('click', handleSyncToCarmaClouds);
-  }
-
   // Load the last active tab
   await switchTab(lastTab);
-}
-
-// Handle sync to CarmaClouds button click
-async function handleSyncToCarmaClouds() {
-  const btn = document.getElementById('syncToCarmaCloudsBtn');
-  const statusDiv = document.getElementById('syncStatus');
-
-  if (!btn || !statusDiv) return;
-
-  const originalText = btn.innerHTML;
-
-  try {
-    btn.disabled = true;
-    btn.innerHTML = '⏳ Syncing...';
-    statusDiv.textContent = 'Fetching character data from DiceCloud...';
-    statusDiv.style.color = '#b0b0b0';
-
-    // Get character data from background script
-    const response = await browserAPI.runtime.sendMessage({ action: 'getCharacterData' });
-
-    if (!response || !response.success || !response.data) {
-      throw new Error('No character data available. Please sync from DiceCloud first.');
-    }
-
-    const characterData = response.data;
-    console.log('📦 Character data received:', characterData);
-
-    // Store in local storage first
-    statusDiv.textContent = 'Storing character locally...';
-
-    const existingData = await browserAPI.storage.local.get('carmaclouds_characters');
-    const characters = existingData.carmaclouds_characters || [];
-
-    // Update or add character (remove old version if exists)
-    const existingIndex = characters.findIndex(c => c.id === characterData.id);
-    if (existingIndex >= 0) {
-      characters[existingIndex] = characterData;
-    } else {
-      characters.unshift(characterData); // Add to beginning
-    }
-
-    await browserAPI.storage.local.set({ carmaclouds_characters: characters });
-    console.log('✅ Character stored in local storage');
-
-    // Store character in Supabase database
-    statusDiv.textContent = 'Syncing to database...';
-
-    if (typeof SupabaseTokenManager !== 'undefined') {
-      const supabaseManager = new SupabaseTokenManager();
-
-      // Get auth info
-      const authResult = await browserAPI.storage.local.get(['diceCloudUserId', 'username']);
-
-      const dbResult = await supabaseManager.storeCharacter({
-        ...characterData,
-        user_id_dicecloud: authResult.diceCloudUserId,
-        username: authResult.username
-      });
-
-      if (dbResult.success) {
-        console.log('✅ Character synced to database');
-        statusDiv.textContent = '✅ Character synced successfully!';
-        statusDiv.style.color = '#16a75a';
-        btn.innerHTML = '✅ Synced!';
-
-        // Reload the current adapter to show updated character
-        const activeTab = document.querySelector('.tab-button.active');
-        if (activeTab) {
-          await switchTab(activeTab.dataset.tab);
-        }
-      } else {
-        throw new Error(dbResult.error || 'Failed to store character');
-      }
-    } else {
-      throw new Error('SupabaseTokenManager not available');
-    }
-
-    setTimeout(() => {
-      btn.innerHTML = originalText;
-      btn.disabled = false;
-    }, 2000);
-
-  } catch (error) {
-    console.error('❌ Sync error:', error);
-    statusDiv.textContent = `❌ Error: ${error.message}`;
-    statusDiv.style.color = '#ff6b6b';
-    btn.innerHTML = '❌ Failed';
-
-    setTimeout(() => {
-      btn.innerHTML = originalText;
-      btn.disabled = false;
-    }, 3000);
-  }
 }
 
 // Start when DOM is ready

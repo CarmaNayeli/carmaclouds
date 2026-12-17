@@ -1,3 +1,5 @@
+import { pickActive } from '../common/character-store.js';
+
 /**
  * Custom Character Sheet Overlay for Roll20
  * Displays Dice Cloud character data in a beautiful, interactive overlay
@@ -1472,7 +1474,7 @@ window.browserAPI = browserAPI;
 
       if (response && response.data) {
         debug.log('📋 Character data loaded via background script:', response.data.name);
-        characterData = response.data.raw; // Extract raw data from character object
+        characterData = response.data;
         showNotification('Character data synced! ✅', 'success');
 
         // Add roll event listeners after character data is loaded
@@ -1490,13 +1492,12 @@ window.browserAPI = browserAPI;
       // FALLBACK: Access storage directly (Opera compatibility when service worker is asleep)
       try {
         // Use CarmaClouds storage format
-        const result = await browserAPI.storage.local.get('carmaclouds_characters');
+        const result = await browserAPI.storage.local.get(['carmaclouds_characters', 'activeCharacterId']);
         const characters = result.carmaclouds_characters || [];
 
         if (characters.length > 0) {
-          // Get the first character (for now - later we'll add character selection)
-          const character = characters[0];
-          characterData = character.raw;
+          const character = pickActive(characters, result.activeCharacterId);
+          characterData = character.rollcloud || character;
 
           debug.log('📋 Character data loaded via direct storage:', character.name);
           showNotification('Character data synced! ✅', 'success');
@@ -2091,12 +2092,8 @@ window.browserAPI = browserAPI;
           // Already parsed - use directly
           debug.log('✅ Using pre-parsed character data');
           parsedData = response.data;
-        } else if (response.data.raw) {
-          // Raw data - needs parsing
-          debug.log('📋 Parsing raw character data for sheet');
-          parsedData = parseForRollCloud(response.data.raw);
         } else {
-          debug.error('❌ Character data missing both hitPoints and raw fields');
+          debug.error('❌ Character data has no readable sheet');
           showNotification('Character data format error. Please re-sync from DiceCloud.', 'error');
           return;
         }

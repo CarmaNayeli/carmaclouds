@@ -14,6 +14,11 @@ import { FoundCloudUI } from './ui.js';
 import { FoundCloudSheet } from './foundcloud-sheet.js';
 import { FoundCloudSheetSimple } from './foundcloud-sheet-simple.js';
 
+// Foundry v13 moved these classes; the old global names go away in v15.
+const DialogV1 = foundry.appv1?.api?.Dialog ?? Dialog;
+const ActorsCollection = foundry.documents?.collections?.Actors ?? Actors;
+const preloadTemplates = foundry.applications?.handlebars?.loadTemplates ?? loadTemplates;
+
 /**
  * Main FoundCloud module class
  */
@@ -94,7 +99,7 @@ class FoundCloud {
       <p><strong>Need help?</strong> Visit the <a href="https://github.com/CarmaNayeli/foundCloud">GitHub repository</a> or message @Carmabella on Discord.</p>
     `;
 
-    new Dialog({
+    new DialogV1({
       title: 'Welcome to FoundCloud',
       content: content,
       buttons: {
@@ -160,20 +165,20 @@ window.FoundCloud = new FoundCloud();
  * Register module settings and initialize core functionality
  */
 Hooks.once('init', async () => {
-  console.log('FoundCloud | Foundry VTT Module v1.3.0');
+  console.log('FoundCloud | Foundry VTT Module');
   console.log('FoundCloud | Initializing...');
 
   // Make FoundCloud API available globally
   game.foundcloud = window.FoundCloud;
 
   // Register the FoundCloud character sheets
-  Actors.registerSheet('foundcloud', FoundCloudSheet, {
+  ActorsCollection.registerSheet('foundcloud', FoundCloudSheet, {
     types: ['character'],
     makeDefault: false,
     label: 'FoundCloud Sheet (Legacy)'
   });
 
-  Actors.registerSheet('foundcloud', FoundCloudSheetSimple, {
+  ActorsCollection.registerSheet('foundcloud', FoundCloudSheetSimple, {
     types: ['character'],
     makeDefault: false,
     label: 'FoundCloud Sheet'
@@ -191,7 +196,7 @@ Hooks.once('init', async () => {
   });
 
   // Preload handlebars templates
-  await loadTemplates([
+  await preloadTemplates([
     'modules/foundcloud/templates/foundcloud-sheet.hbs',
     'modules/foundcloud/templates/foundcloud-sheet-simple.hbs'
   ]);

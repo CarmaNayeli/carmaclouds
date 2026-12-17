@@ -4,6 +4,29 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.7] - 2026-12-17
+
+### Fixed
+- **RollCloud loads your cloud characters again.** They're read with your sign-in, as the server now requires.
+- **RollCloud uses the character you picked**, not always the first one. Each character has a "Use on Roll20" button.
+- **HP, spell slots and resources are kept.** In RollCloud, syncing from DiceCloud no longer resets a sheet you're playing; "Push to Roll20" does, and asks first. In OwlCloud they survive switching characters and closing the window, until DiceCloud's own values change or you press Fetch.
+- **OwlCloud rests restore what they should.** A short rest brings back short-rest resources, limited uses and pact slots; a long rest also restores limited uses.
+- **Casting a levelled spell in OwlCloud shows up in the chat again**, instead of only using the slot.
+- **Clear and delete in the Roll20 sheet work**, and say so when they don't.
+
+### Privacy
+- **Deleting your data now deletes your images too** (token images and portraits). The extension's delete button covers everything in your account.
+- Images uploaded from now on are stored in a folder of your own.
+
+### Changed
+- **The download is about 1 MB instead of 15 MB.**
+- **Firefox updates the add-on by itself** from this version on. Install 2.8.7 by hand once.
+- **FoundCloud can be installed on Foundry v14.** It isn't tested there yet, so Foundry marks it as unverified. The module also includes the Supabase library instead of loading it from another site.
+- The README links to the current downloads.
+
+### Removed
+- **The old Discord bot (Pip2) is archived** in `deprecated-versions/pip`, and its website tab is gone.
+
 ## [2.8.6] - 2026-12-17
 
 ### Security

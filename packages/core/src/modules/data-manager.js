@@ -364,6 +364,7 @@
     debug.log(`📋 Profiles:`, Object.keys(profiles));
 
     tabsContainer.innerHTML = '';
+    const tabText = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     const maxSlots = 10; // Support up to 10 character slots
 
     // First, add database characters. Include both:
@@ -392,8 +393,8 @@
       // Create special styling for database characters
       tab.innerHTML = `
         <span class="slot-number">🌐</span>
-        <span class="char-name">${displayName}</span>
-        <span class="char-details">${charInSlot.level || 1} ${charInSlot.class || 'Unknown'}</span>
+        <span class="char-name">${tabText(displayName)}</span>
+        <span class="char-details">${tabText(charInSlot.level || 1)} ${tabText(charInSlot.class || 'Unknown')}</span>
       `;
 
       // Add click handler
@@ -436,7 +437,8 @@
       tab.dataset.slotId = slotId;
 
       if (charInSlot) {
-        const isActive = slotId === activeCharacterId;
+        const characterId = charInSlot.id || slotId;
+        const isActive = activeCharacterId === characterId || activeCharacterId === slotId;
 
         if (isActive) {
           tab.classList.add('active');
@@ -444,7 +446,7 @@
 
         tab.innerHTML = `
           <span class="slot-number">${slotNum}</span>
-          <span class="char-name">${charInSlot.name || 'Unknown'}</span>
+          <span class="char-name">${tabText(charInSlot.name || 'Unknown')}</span>
           <span class="close-tab" title="Clear slot">✕</span>
         `;
 
@@ -453,7 +455,7 @@
           debug.log(`🖱️ Tab clicked for ${slotId}`, charInSlot.name);
           if (!e.target.classList.contains('close-tab')) {
             if (typeof switchToCharacter === 'function') {
-              switchToCharacter(slotId);
+              switchToCharacter(characterId);
             }
           }
         });
@@ -463,7 +465,7 @@
         closeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (typeof showClearCharacterOptions === 'function') {
-            showClearCharacterOptions(slotId, slotNum, charInSlot.name);
+            showClearCharacterOptions(characterId, slotNum, charInSlot.name);
           }
         });
       } else {

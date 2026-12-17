@@ -3,12 +3,11 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import HomeTab from '@/components/HomeTab'
-import PipTab from '@/components/PipTab'
 import RollCloudTab from '@/components/RollCloudTab'
 import OwlCloudTab from '@/components/OwlCloudTab'
 import FoundCloudTab from '@/components/FoundCloudTab'
 
-type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud' | 'pip'
+type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud'
 
 // Canonical short slug written to the URL hash per tab (home clears the hash).
 const HASH_FROM_TAB: Record<Tab, string> = {
@@ -16,7 +15,6 @@ const HASH_FROM_TAB: Record<Tab, string> = {
   rollcloud: 'roll',
   owlcloud: 'owl',
   foundcloud: 'found',
-  pip: 'pip',
 }
 
 // Hash -> tab, accepting the short slug, the full tab id, and friendly aliases.
@@ -25,7 +23,6 @@ const TAB_FROM_HASH: Record<string, Tab> = {
   roll: 'rollcloud', rollcloud: 'rollcloud', roll20: 'rollcloud',
   owl: 'owlcloud', owlcloud: 'owlcloud', owlbear: 'owlcloud',
   found: 'foundcloud', foundcloud: 'foundcloud', foundry: 'foundcloud',
-  pip: 'pip', pip2: 'pip',
 }
 
 function tabFromHash(): Tab {
@@ -126,22 +123,11 @@ export default function Home() {
           >
             FoundCloud
           </button>
-          <button
-            onClick={() => goTab('pip')}
-            className={`ml-auto px-6 py-3 font-medium transition-colors ${
-              activeTab === 'pip'
-                ? 'border-b-2 border-[#2dd97c] text-[#2dd97c]'
-                : 'text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            Pip2
-          </button>
         </nav>
 
         {/* Tab Content */}
         <div className="bg-gray-900/50 rounded-lg p-8 border border-gray-800">
           {activeTab === 'home' && <HomeTab setActiveTab={goTab} />}
-          {activeTab === 'pip' && <PipTab />}
           {activeTab === 'rollcloud' && <RollCloudTab />}
           {activeTab === 'owlcloud' && <OwlCloudTab />}
           {activeTab === 'foundcloud' && <FoundCloudTab />}

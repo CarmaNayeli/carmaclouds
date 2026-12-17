@@ -3260,19 +3260,5 @@ ${player.deathSaves ? `Death Saves: \u2713${player.deathSaves.successes || 0} / 
     loadPlayerDataFromStorage();
     startCharacterSelectionMonitor();
     debug.log("\u2705 Roll20 script ready - listening for roll announcements and GM mode");
-    async function refreshCharacterData() {
-      try {
-        const result = await browserAPI.storage.local.get("carmaclouds_characters");
-        const characters = result.carmaclouds_characters || [];
-        if (characters.length === 0) {
-          return null;
-        }
-        return characters[0];
-      } catch (error) {
-        debug.error("\u274C Error refreshing character data:", error);
-        return null;
-      }
-    }
   })();
 })();
-//# sourceMappingURL=roll20.js.map

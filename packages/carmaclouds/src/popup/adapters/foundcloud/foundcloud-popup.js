@@ -276,7 +276,13 @@ async function syncCharacterToSupabase(char) {
   // Also write the system-agnostic IR (rebuild) to its own table. Non-fatal:
   // never block the legacy clouds_characters sync on it.
   try {
-    await upsertCharacterIR(char.raw, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
+    const { data } = await supabase.auth.getSession();
+    await upsertCharacterIR(char.raw, {
+      url: SUPABASE_URL,
+      anonKey: SUPABASE_ANON_KEY,
+      authToken: data?.session?.access_token,
+      ownerId: user.id,
+    });
   } catch (e) {
     console.warn('⚠️ IR sync failed (non-fatal):', e);
   }

@@ -1,12 +1,16 @@
 import { PortraitUploader } from './portrait-uploader.js';
 
+// Foundry v13 moved these classes; the old global names go away in v15.
+const DialogV1 = foundry.appv1?.api?.Dialog ?? Dialog;
+const ActorSheetV1 = foundry.appv1?.sheets?.ActorSheet ?? ActorSheet;
+
 /**
  * FoundCloud Simplified Character Sheet
  * Standalone sheet matching RollCloud structure with orange theme
  * Extends base ActorSheet only (no D&D 5e dependencies)
  */
 
-export class FoundCloudSheetSimple extends ActorSheet {
+export class FoundCloudSheetSimple extends ActorSheetV1 {
   constructor(...args) {
     super(...args);
 
@@ -833,7 +837,7 @@ export class FoundCloudSheetSimple extends ActorSheet {
     const current = this.actor.system.attributes.hp.value;
     const max = this.actor.system.attributes.hp.max;
 
-    new Dialog({
+    new DialogV1({
       title: 'Modify Hit Points',
       content: `
         <form>

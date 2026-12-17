@@ -926,6 +926,7 @@ async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups
         currentCharacter.hitPoints = { current: 0, max: 0 };
       }
       currentCharacter.hitPoints.current = 1;
+      saveLiveState();
       populateStatsTab(currentCharacter);
     } else if (roll === 1) {
       message = `💀 Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
@@ -1425,6 +1426,11 @@ window.handleFetchCharacter = async function() {
 
   if (!fetchBtn || !statusDiv) return;
 
+  if (currentCharacter && !window.confirm(
+    'Load this character again from DiceCloud?\n\n' +
+    'HP, spell slots and used resources go back to what DiceCloud last synced.'
+  )) return;
+
   // Show loading state
   fetchBtn.disabled = true;
   fetchBtn.textContent = '⏳ Fetching...';
@@ -1433,7 +1439,7 @@ window.handleFetchCharacter = async function() {
   statusDiv.textContent = 'Loading character...';
 
   try {
-    await checkForActiveCharacter();
+    await checkForActiveCharacter({ fresh: true });
     await fetchAllCharacters();
 
     // Success
@@ -1524,6 +1530,7 @@ window.handleUnsyncCharacter = async function() {
     localStorage.removeItem(versionKey);
 
     // Clear current character state
+    if (currentCharacter) OwlLiveState.forget(localStorage, currentUser?.id, currentCharacter);
     currentCharacter = null;
     allCharacters = [];
 
@@ -1727,9 +1734,85 @@ function parseRawDiceCloudData(db) {
 }
 
 /**
- * Check if there's an active character from Supabase using Owlbear player ID
+ * Turn a cloud row into the format the tabs display. Prefers owlcloud_parsed_data
+ * (made for this), then foundcloud_parsed_data, then the raw DiceCloud data.
  */
-async function checkForActiveCharacter() {
+function buildCharacter(db) {
+  let characterData;
+
+  if (db.owlcloud_parsed_data && db.owlcloud_parsed_data.name) {
+    // Best case: owlcloud_parsed_data already in the exact format we need
+    characterData = {
+      ...db.owlcloud_parsed_data,
+      id: db.dicecloud_character_id,
+      dicecloud_character_id: db.dicecloud_character_id,
+      // Ensure name/race/class from DB row in case parsed data is stale
+      name: db.owlcloud_parsed_data.name || db.character_name,
+      race: db.owlcloud_parsed_data.race || db.race,
+      class: db.owlcloud_parsed_data.class || db.class,
+      level: db.owlcloud_parsed_data.level || db.level,
+    };
+    console.log('✅ Using owlcloud_parsed_data for display');
+  } else if (db.foundcloud_parsed_data && db.foundcloud_parsed_data.name) {
+    // Fallback: map foundcloud_parsed_data (Foundry format) to OwlCloud display format
+    const fp = db.foundcloud_parsed_data;
+    const attrs = fp.attributes || {};
+    const abilityNames = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+    const attributeMods = {};
+    abilityNames.forEach(a => { attributeMods[a] = Math.floor(((attrs[a] || 10) - 10) / 2); });
+    const savingThrows = {};
+    abilityNames.forEach(a => { savingThrows[a] = fp.saves?.[`${a}Save`] ?? attributeMods[a]; });
+    characterData = {
+      id: db.dicecloud_character_id,
+      dicecloud_character_id: db.dicecloud_character_id,
+      name: fp.name || db.character_name,
+      race: fp.race || db.race,
+      class: fp.class || db.class,
+      level: fp.level || db.level,
+      hitPoints: fp.hit_points || { current: 0, max: 0 },
+      temporaryHP: fp.temporary_hp || 0,
+      armorClass: fp.armor_class || 10,
+      speed: fp.speed || 30,
+      initiative: fp.initiative || 0,
+      proficiencyBonus: fp.proficiency_bonus || 2,
+      attributes: attrs,
+      attributeMods,
+      savingThrows,
+      skills: fp.skills || {},
+      spells: fp.spells || [],
+      spellSlots: fp.spell_slots || {},
+      actions: fp.actions || [],
+      features: fp.features?.length ? fp.features : extractFeaturesFromRaw(db.raw_dicecloud_data),
+      resources: fp.resources || [],
+      inventory: fp.inventory || [],
+      picture: fp.raw_dicecloud_data?.picture || null,
+    };
+    console.log('⚠️ owlcloud_parsed_data missing, fell back to foundcloud_parsed_data mapping');
+  } else {
+    // Last resort: parse raw_dicecloud_data inline
+    characterData = parseRawDiceCloudData(db);
+    console.log('⚠️ No parsed data available, parsed raw_dicecloud_data inline');
+  }
+  return characterData;
+}
+
+/**
+ * Show a character with its saved HP, spell slots and resources.
+ * `fresh` starts over from DiceCloud's values.
+ */
+function displaySavedCharacter(character, options) {
+  displayCharacter(OwlLiveState.restore(localStorage, currentUser?.id, character, options));
+}
+
+/** Save the current character's HP, spell slots and resources. Call after every change. */
+function saveLiveState() {
+  OwlLiveState.save(localStorage, currentUser?.id, currentCharacter);
+}
+
+/**
+ * Load the active character from the cloud. `fresh` drops what was saved during play.
+ */
+async function checkForActiveCharacter({ fresh = false } = {}) {
   try {
     if (!currentUser) {
       allCharacters = [];
@@ -1751,7 +1834,7 @@ async function checkForActiveCharacter() {
     // Display cached data immediately for better UX
     if (cachedChar) {
       try {
-        displayCharacter(JSON.parse(cachedChar));
+        displaySavedCharacter(JSON.parse(cachedChar));
       } catch (e) {
         console.warn('Failed to parse cached character:', e);
       }
@@ -1759,7 +1842,7 @@ async function checkForActiveCharacter() {
 
     // Prepare headers for conditional fetch
     const headers = await getAuthHeaders();
-    if (cachedVersion) {
+    if (cachedVersion && !fresh) {
       headers['If-None-Match'] = cachedVersion;
     }
 
@@ -1816,64 +1899,7 @@ async function checkForActiveCharacter() {
 
       console.log('📦 Character data received:', fullDbChar);
 
-      // Build character data — prefer owlcloud_parsed_data (pre-parsed for this extension),
-      // fall back to mapping foundcloud_parsed_data, then raw.
-      const db = fullDbChar;
-      let characterData;
-
-      if (db.owlcloud_parsed_data && db.owlcloud_parsed_data.name) {
-        // Best case: owlcloud_parsed_data already in the exact format we need
-        characterData = {
-          ...db.owlcloud_parsed_data,
-          id: db.dicecloud_character_id,
-          dicecloud_character_id: db.dicecloud_character_id,
-          // Ensure name/race/class from DB row in case parsed data is stale
-          name: db.owlcloud_parsed_data.name || db.character_name,
-          race: db.owlcloud_parsed_data.race || db.race,
-          class: db.owlcloud_parsed_data.class || db.class,
-          level: db.owlcloud_parsed_data.level || db.level,
-        };
-        console.log('✅ Using owlcloud_parsed_data for display');
-      } else if (db.foundcloud_parsed_data && db.foundcloud_parsed_data.name) {
-        // Fallback: map foundcloud_parsed_data (Foundry format) to OwlCloud display format
-        const fp = db.foundcloud_parsed_data;
-        const attrs = fp.attributes || {};
-        const abilityNames = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
-        const attributeMods = {};
-        abilityNames.forEach(a => { attributeMods[a] = Math.floor(((attrs[a] || 10) - 10) / 2); });
-        const savingThrows = {};
-        abilityNames.forEach(a => { savingThrows[a] = fp.saves?.[`${a}Save`] ?? attributeMods[a]; });
-        characterData = {
-          id: db.dicecloud_character_id,
-          dicecloud_character_id: db.dicecloud_character_id,
-          name: fp.name || db.character_name,
-          race: fp.race || db.race,
-          class: fp.class || db.class,
-          level: fp.level || db.level,
-          hitPoints: fp.hit_points || { current: 0, max: 0 },
-          temporaryHP: fp.temporary_hp || 0,
-          armorClass: fp.armor_class || 10,
-          speed: fp.speed || 30,
-          initiative: fp.initiative || 0,
-          proficiencyBonus: fp.proficiency_bonus || 2,
-          attributes: attrs,
-          attributeMods,
-          savingThrows,
-          skills: fp.skills || {},
-          spells: fp.spells || [],
-          spellSlots: fp.spell_slots || {},
-          actions: fp.actions || [],
-          features: fp.features?.length ? fp.features : extractFeaturesFromRaw(db.raw_dicecloud_data),
-          resources: fp.resources || [],
-          inventory: fp.inventory || [],
-          picture: fp.raw_dicecloud_data?.picture || null,
-        };
-        console.log('⚠️ owlcloud_parsed_data missing, fell back to foundcloud_parsed_data mapping');
-      } else {
-        // Last resort: parse raw_dicecloud_data inline
-        characterData = parseRawDiceCloudData(db);
-        console.log('⚠️ No parsed data available, parsed raw_dicecloud_data inline');
-      }
+      const characterData = buildCharacter(fullDbChar);
 
       console.log('✅ Final character data for display:', characterData);
 
@@ -1883,7 +1909,7 @@ async function checkForActiveCharacter() {
         localStorage.setItem(versionKey, etag);
       }
 
-      displayCharacter(characterData);
+      displaySavedCharacter(characterData, { fresh });
       await fetchAllCharacters();
 
       // Update auth UI to show unsync button if user is signed in
@@ -2039,35 +2065,11 @@ window.switchToCharacter = async function(characterId) {
     if (response.ok && result.success) {
       // Use the character data from the POST response directly (saves a second round trip)
       if (result.character) {
-        const db = result.character;
-        let characterData;
-        if (db.owlcloud_parsed_data && db.owlcloud_parsed_data.name) {
-          characterData = { ...db.owlcloud_parsed_data, id: db.dicecloud_character_id, dicecloud_character_id: db.dicecloud_character_id };
-        } else if (db.foundcloud_parsed_data && db.foundcloud_parsed_data.name) {
-          const fp = db.foundcloud_parsed_data;
-          const attrs = fp.attributes || {};
-          const abilityNames = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
-          const attributeMods = {};
-          abilityNames.forEach(a => { attributeMods[a] = Math.floor(((attrs[a] || 10) - 10) / 2); });
-          const savingThrows = {};
-          abilityNames.forEach(a => { savingThrows[a] = fp.saves?.[`${a}Save`] ?? attributeMods[a]; });
-          characterData = {
-            id: db.dicecloud_character_id, dicecloud_character_id: db.dicecloud_character_id,
-            name: fp.name || db.character_name, race: fp.race || db.race, class: fp.class || db.class, level: fp.level || db.level,
-            hitPoints: fp.hit_points || { current: 0, max: 0 }, temporaryHP: fp.temporary_hp || 0,
-            armorClass: fp.armor_class || 10, speed: fp.speed || 30, initiative: fp.initiative || 0,
-            proficiencyBonus: fp.proficiency_bonus || 2, attributes: attrs, attributeMods, savingThrows,
-            skills: fp.skills || {}, spells: fp.spells || [], spellSlots: fp.spell_slots || {},
-            actions: fp.actions || [], features: fp.features || [], resources: fp.resources || [],
-            inventory: fp.inventory || [], picture: fp.raw_dicecloud_data?.picture || null,
-          };
-        } else {
-          characterData = parseRawDiceCloudData(db);
-        }
+        const characterData = buildCharacter(result.character);
         // Update cache and display
         const cacheKey = `owlcloud_char_${currentUser.id}`;
         localStorage.setItem(cacheKey, JSON.stringify(characterData));
-        displayCharacter(characterData);
+        displaySavedCharacter(characterData);
         await fetchAllCharacters(); // Refresh list (background, non-blocking)
       } else {
         await checkForActiveCharacter();
@@ -2096,10 +2098,6 @@ window.switchToCharacter = async function(characterId) {
  * Display character information
  */
 function displayCharacter(character) {
-  // TODO: Save previous character's local state (HP, spell slots, etc.) before switching
-  // so that it persists when switching back. Could use a Map keyed by character ID
-  // or store in room metadata per character.
-
   currentCharacter = character;
 
   // Save to localStorage so chat window can access it (include stats for !roll variable substitution)
@@ -3748,6 +3746,7 @@ window.rollDeathSave = async function() {
       currentCharacter.hitPoints = { current: 0, max: 0 };
     }
     currentCharacter.hitPoints.current = 1;
+    saveLiveState();
     populateStatsTab(currentCharacter);
   } else if (roll === 1) {
     message = `💀 Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
@@ -3909,6 +3908,8 @@ window.rollAttack = async function(actionName, attackBonus, damageFormula) {
 window.castSpell = async function(spellName, level) {
   if (!currentCharacter) return;
 
+  const slotKey = `level${level}SpellSlots`;
+
   // Cantrips don't use spell slots
   if (level > 0) {
     if (!currentCharacter.spellSlots) {
@@ -3916,7 +3917,6 @@ window.castSpell = async function(spellName, level) {
       return;
     }
 
-    const slotKey = `level${level}SpellSlots`;
     const current = currentCharacter.spellSlots[slotKey] || 0;
 
     if (current === 0) {
@@ -3928,6 +3928,7 @@ window.castSpell = async function(spellName, level) {
 
     // Decrement spell slot
     currentCharacter.spellSlots[slotKey] = current - 1;
+    saveLiveState();
     populateStatsTab(currentCharacter);
   }
 
@@ -3936,7 +3937,7 @@ window.castSpell = async function(spellName, level) {
 
   // Create expandable details
   let details = `<strong>${spellName}</strong><br>${levelText}`;
-  if (level > 0 && slotKey) {
+  if (level > 0) {
     const remaining = currentCharacter.spellSlots[slotKey] || 0;
     details += `<br>Spell Slot Used: Level ${level}<br>Remaining Slots: ${remaining}`;
   }
@@ -3981,6 +3982,7 @@ window.adjustHP = async function() {
 
   // Update character data
   currentCharacter.hitPoints.current = newHP;
+  saveLiveState();
   console.log('  Updated currentCharacter.hitPoints:', currentCharacter.hitPoints);
 
   // Show notification
@@ -4001,9 +4003,8 @@ window.adjustHP = async function() {
   console.log('  Re-rendering stats tab with currentCharacter:', currentCharacter.hitPoints);
   populateStatsTab(currentCharacter);
 
-  // Note: HP changes are kept local during gameplay. They persist in the extension state
-  // until the user syncs the character or switches characters. This avoids constantly
-  // hitting Supabase for every stat change during play.
+  // HP changes are saved in this browser (see live-state.js), not in the cloud, so
+  // play doesn't hit Supabase for every change.
 };
 
 /**
@@ -4026,6 +4027,7 @@ window.adjustSpellSlot = function(level, isPactMagic = false) {
 
   const newCount = Math.max(0, Math.min(max, current + amount));
   currentCharacter.spellSlots[slotKey] = newCount;
+  saveLiveState();
 
   // Re-render stats tab
   populateStatsTab(currentCharacter);
@@ -4056,6 +4058,7 @@ window.adjustResource = function(resourceName) {
 
   const newCount = Math.max(0, Math.min(max, current + amount));
   resource.current = newCount;
+  saveLiveState();
 
   // Re-render stats tab
   populateStatsTab(currentCharacter);
@@ -4077,6 +4080,7 @@ window.useFeature = async function(featureName, resourceName = null) {
     const resource = currentCharacter.resources.find(r => r.name === resourceName);
     if (resource && resource.current > 0) {
       resource.current -= 1;
+      saveLiveState();
       populateStatsTab(currentCharacter);
     } else if (resource && resource.current === 0) {
       if (isOwlbearReady) {
@@ -4124,6 +4128,7 @@ window.useFeatureWithUses = async function(featureName) {
 
   // Decrement uses
   feature.uses.value -= 1;
+  saveLiveState();
 
   // Refresh the features tab to show updated uses
   populateFeaturesTab(currentCharacter);
@@ -4166,6 +4171,7 @@ window.useAction = async function(actionName) {
 
   // Decrement uses
   action.uses.value -= 1;
+  saveLiveState();
 
   // Refresh the actions tab to show updated uses
   populateActionsTab(currentCharacter);
@@ -4210,7 +4216,7 @@ window.takeShortRest = async function() {
         for (let i = 0; i < count; i++) {
           const roll = Math.floor(Math.random() * dieSize) + 1;
           const conMod = currentCharacter.attributeMods?.constitution || 0;
-          totalHealing += roll + conMod;
+          totalHealing += Math.max(0, roll + conMod);
         }
 
         const currentHP = currentCharacter.hitPoints?.current || 0;
@@ -4227,11 +4233,16 @@ window.takeShortRest = async function() {
     }
   }
 
+  const refilled = OwlLiveState.rest(currentCharacter, 'short');
+  saveLiveState();
+  if (isOwlbearReady && refilled.length > 0) {
+    OBR.notification.show(`Short Rest: ${currentCharacter.name} recovered ${refilled.join(', ')}`, 'SUCCESS');
+  }
+
   // Refresh tabs
   populateStatsTab(currentCharacter);
-
-  // TODO: Recover short rest resources
-  // TODO: Save to Supabase
+  populateActionsTab(currentCharacter);
+  populateFeaturesTab(currentCharacter);
 };
 
 /**
@@ -4252,23 +4263,7 @@ window.takeLongRest = async function() {
   if (!confirm) return;
 
   // Recover HP to max
-  const maxHP = currentCharacter.hitPoints?.max || 0;
-  currentCharacter.hitPoints.current = maxHP;
-
-  // Recover spell slots
-  if (currentCharacter.spellSlots) {
-    for (let level = 1; level <= 9; level++) {
-      const maxKey = `level${level}SpellSlotsMax`;
-      const currentKey = `level${level}SpellSlots`;
-      if (currentCharacter.spellSlots[maxKey]) {
-        currentCharacter.spellSlots[currentKey] = currentCharacter.spellSlots[maxKey];
-      }
-    }
-    // Pact magic
-    if (currentCharacter.spellSlots.pactMagicSlotsMax) {
-      currentCharacter.spellSlots.pactMagicSlots = currentCharacter.spellSlots.pactMagicSlotsMax;
-    }
-  }
+  if (currentCharacter.hitPoints) currentCharacter.hitPoints.current = currentCharacter.hitPoints.max || 0;
 
   // Recover hit dice (half of total)
   if (currentCharacter.hitDice) {
@@ -4279,12 +4274,9 @@ window.takeLongRest = async function() {
     );
   }
 
-  // Recover resources
-  if (currentCharacter.resources) {
-    currentCharacter.resources.forEach(resource => {
-      resource.current = resource.max;
-    });
-  }
+  // Recover spell slots, resources and limited uses; temporary HP ends
+  OwlLiveState.rest(currentCharacter, 'long');
+  saveLiveState();
 
   if (isOwlbearReady) {
     OBR.notification.show(`Long Rest: ${currentCharacter.name} is fully rested!`, 'SUCCESS');
@@ -4292,8 +4284,8 @@ window.takeLongRest = async function() {
 
   // Refresh tabs
   populateStatsTab(currentCharacter);
-
-  // TODO: Save to Supabase
+  populateActionsTab(currentCharacter);
+  populateFeaturesTab(currentCharacter);
 };
 
 // ============== Collapsible Sections ==============

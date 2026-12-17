@@ -38,11 +38,8 @@ await buildExtension({
     'src/content/dicecloud-extraction': './src/content/dicecloud-extraction.js',
     // Adapters (lazy loaded, but need to be bundled)
     'src/popup/adapters/rollcloud/adapter': './src/popup/adapters/rollcloud/adapter.js',
-    'src/popup/adapters/rollcloud/rollcloud-popup': './src/popup/adapters/rollcloud/rollcloud-popup.js',
     'src/popup/adapters/owlcloud/adapter': './src/popup/adapters/owlcloud/adapter.js',
-    'src/popup/adapters/owlcloud/owlcloud-popup': './src/popup/adapters/owlcloud/owlcloud-popup.js',
     'src/popup/adapters/foundcloud/adapter': './src/popup/adapters/foundcloud/adapter.js',
-    'src/popup/adapters/foundcloud/foundcloud-popup': './src/popup/adapters/foundcloud/foundcloud-popup.js',
     'src/popup/adapters/dndbeyond/adapter': './src/popup/adapters/dndbeyond/adapter.js',
   },
   copyFiles: [
@@ -100,11 +97,8 @@ await buildExtension({
     'src/content/dicecloud-extraction': './src/content/dicecloud-extraction.js',
     // Adapters (lazy loaded, but need to be bundled)
     'src/popup/adapters/rollcloud/adapter': './src/popup/adapters/rollcloud/adapter.js',
-    'src/popup/adapters/rollcloud/rollcloud-popup': './src/popup/adapters/rollcloud/rollcloud-popup.js',
     'src/popup/adapters/owlcloud/adapter': './src/popup/adapters/owlcloud/adapter.js',
-    'src/popup/adapters/owlcloud/owlcloud-popup': './src/popup/adapters/owlcloud/owlcloud-popup.js',
     'src/popup/adapters/foundcloud/adapter': './src/popup/adapters/foundcloud/adapter.js',
-    'src/popup/adapters/foundcloud/foundcloud-popup': './src/popup/adapters/foundcloud/foundcloud-popup.js',
     'src/popup/adapters/dndbeyond/adapter': './src/popup/adapters/dndbeyond/adapter.js',
   },
   copyFiles: [
@@ -176,6 +170,12 @@ fs.copyFileSync(
   path.join('owlbear-extension', 'cc-sheet.css'),
   path.join('foundry-module', 'styles', 'cc-sheet.css'),
 );
+// The Supabase library ships inside the module, so it doesn't depend on a CDN.
+fs.mkdirSync(path.join('foundry-module', 'scripts', 'vendor'), { recursive: true });
+fs.copyFileSync(
+  path.join('..', '..', 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'),
+  path.join('foundry-module', 'scripts', 'vendor', 'supabase.js'),
+);
 console.log('✅ Bundled cc-core.js + cc-sheet.css into the Foundry module');
 
 // Sync Foundry module to website directory
@@ -219,15 +219,13 @@ if (fs.existsSync(foundryModuleSource)) {
   console.log('⚠️  Foundry module not found at foundry-module/');
 }
 
-// Create Chrome and Firefox extension zips for Vercel download
-console.log('\n📦 Creating extension zips for Vercel deployment...');
+// Create the Chrome extension zip for Vercel download
+console.log('\n📦 Creating the Chrome extension zip for Vercel deployment...');
 const { execSync: execSyncForZips } = await import('child_process');
 const extensionPublicDir = path.join('..', '..', 'website', 'public');
 const chromeZipPath = path.join(extensionPublicDir, 'carmaclouds-chrome.zip');
-const firefoxZipPath = path.join(extensionPublicDir, 'carmaclouds-firefox.zip');
 
 if (fs.existsSync(chromeZipPath)) fs.rmSync(chromeZipPath);
-if (fs.existsSync(firefoxZipPath)) fs.rmSync(firefoxZipPath);
 
 try {
   execSyncForZips(`7z a -tzip carmaclouds-chrome.zip ${path.resolve('dist-chrome')}/*`, {
@@ -239,15 +237,7 @@ try {
   console.error('⚠️  Failed to create Chrome zip:', error.message);
 }
 
-try {
-  execSyncForZips(`7z a -tzip carmaclouds-firefox.zip ${path.resolve('dist')}/*`, {
-    cwd: extensionPublicDir,
-    stdio: 'inherit'
-  });
-  console.log('✅ Created website/public/carmaclouds-firefox.zip');
-} catch (error) {
-  console.error('⚠️  Failed to create Firefox zip:', error.message);
-}
+// Firefox gets the signed .xpi from sign-firefox.ps1 instead of a zip.
 
 // Sync Owlbear extension to website directory
 console.log('\n📋 Syncing Owlbear extension to website...');

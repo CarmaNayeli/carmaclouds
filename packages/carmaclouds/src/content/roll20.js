@@ -4456,24 +4456,4 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
 
   debug.log('✅ Roll20 script ready - listening for roll announcements and GM mode');
 
-  /**
-   * Refresh character data from storage
-   */
-  async function refreshCharacterData() {
-    try {
-      const result = await browserAPI.storage.local.get('carmaclouds_characters');
-      const characters = result.carmaclouds_characters || [];
-      
-      if (characters.length === 0) {
-        return null;
-      }
-      
-      // Return the most recent character
-      return characters[0];
-    } catch (error) {
-      debug.error('❌ Error refreshing character data:', error);
-      return null;
-    }
-  }
-
 })();

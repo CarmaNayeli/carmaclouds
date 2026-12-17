@@ -1536,6 +1536,134 @@
     return varData.value !== void 0 ? varData.value : varData;
   }
 
+  // src/common/character-store.js
+  var ENTRY_ONLY = ["raw", "preview", "syncedAt", "lastSynced", "platforms", "rollcloud", "owlcloud", "foundcloud"];
+  function withoutEntryFields(data) {
+    const sheet = { ...data };
+    for (const key of ENTRY_ONLY)
+      delete sheet[key];
+    return sheet;
+  }
+  var isSheet = (data) => !!(data && data.hitPoints);
+  function normalizeEntry(entry) {
+    if (!entry || entry.rollcloud || !isSheet(entry))
+      return entry;
+    return {
+      id: entry.id,
+      name: entry.name,
+      level: entry.level ?? entry.preview?.level,
+      class: entry.class ?? entry.preview?.class,
+      race: entry.race ?? entry.preview?.race,
+      preview: entry.preview,
+      syncedAt: entry.syncedAt,
+      lastSynced: entry.lastSynced,
+      platforms: entry.platforms,
+      raw: entry.raw,
+      rollcloud: { ...withoutEntryFields(entry), id: entry.id },
+      owlcloud: entry.owlcloud ?? null,
+      foundcloud: entry.foundcloud ?? null
+    };
+  }
+  function findCharacter(characters, idOrSlot) {
+    if (!idOrSlot || !characters)
+      return null;
+    const byId = characters.find((c) => c.id === idOrSlot);
+    if (byId)
+      return byId;
+    const slot = /^slot-(\d+)$/.exec(idOrSlot);
+    return slot ? characters[Number(slot[1]) - 1] || null : null;
+  }
+  function pickActive(characters, activeId) {
+    if (!characters || characters.length === 0)
+      return null;
+    const time = (c) => Date.parse(c.syncedAt || c.lastSynced || "") || 0;
+    return findCharacter(characters, activeId) || characters.reduce((best, c) => time(c) > time(best) ? c : best);
+  }
+  function storeCharacter(characters, data, slotId) {
+    const id = data?.id || data?.dicecloud_character_id || findCharacter(characters, slotId)?.id || slotId;
+    if (!id)
+      throw new Error("Character data missing ID and no slotId provided");
+    const index = characters.findIndex((c) => c.id === id);
+    const existing = index >= 0 ? normalizeEntry(characters[index]) : null;
+    let next;
+    if (data.rollcloud || !isSheet(data)) {
+      next = { ...existing, ...data, id, raw: data.raw || existing?.raw };
+      if (!data.rollcloud && existing?.rollcloud)
+        next.rollcloud = existing.rollcloud;
+    } else {
+      next = {
+        ...existing || normalizeEntry({ ...data, id }),
+        id,
+        rollcloud: { ...withoutEntryFields(data), id }
+      };
+      next.raw = existing?.raw || data.raw;
+    }
+    const result2 = characters.slice();
+    if (index >= 0)
+      result2[index] = next;
+    else
+      result2.push(next);
+    return result2;
+  }
+  function staleCloudIds(characters, rows, removedIds = []) {
+    return rows.filter((row) => {
+      const id = row.dicecloud_character_id;
+      if (!id || removedIds.includes(id))
+        return false;
+      const local = characters.find((c) => c.id === id);
+      if (!local || !local.raw)
+        return true;
+      const seen = Math.max(...[local.cloudUpdatedAt, local.syncedAt, local.lastSynced].map((t) => Date.parse(t || "") || 0));
+      return (Date.parse(row.updated_at || "") || 0) > seen;
+    }).map((row) => row.dicecloud_character_id);
+  }
+  function mergeCloudRows(characters, rows) {
+    const result2 = characters.slice();
+    for (const row of rows) {
+      let raw = row.raw_dicecloud_data;
+      if (typeof raw === "string") {
+        try {
+          raw = JSON.parse(raw);
+        } catch {
+          raw = null;
+        }
+      }
+      const usable = raw && raw.creature && raw.variables && raw.properties ? raw : null;
+      const id = row.dicecloud_character_id;
+      const index = result2.findIndex((c) => c.id === id);
+      const existing = index >= 0 ? normalizeEntry(result2[index]) : null;
+      if (!usable && !existing)
+        continue;
+      const entry = {
+        ...existing,
+        id,
+        name: row.character_name || existing?.name || "Unknown",
+        level: row.level ?? existing?.level ?? "?",
+        class: row.class || existing?.class || "No Class",
+        race: row.race || existing?.race || "Unknown",
+        raw: usable || existing?.raw,
+        lastSynced: row.updated_at || existing?.lastSynced,
+        cloudUpdatedAt: row.updated_at,
+        rollcloud: existing?.rollcloud ?? null
+      };
+      entry.preview = { level: entry.level, class: entry.class, race: entry.race };
+      if (index >= 0)
+        result2[index] = entry;
+      else
+        result2.push(entry);
+    }
+    return result2;
+  }
+  function createQueue() {
+    let last = Promise.resolve();
+    return (task) => {
+      const run = last.then(task, task);
+      last = run.catch(() => {
+      });
+      return run;
+    };
+  }
+
   // ../core/dist/ir/normalize.js
   var DND_ABILITIES = [
     "strength",
@@ -14037,6 +14165,89 @@ ${suffix}`;
       return { token: null, userId: null };
     }
   }
+  var REMOVED_IDS_KEY = "carmaclouds_removed_ids";
+  var inTurn = createQueue();
+  function updateCharacters(change) {
+    return inTurn(async () => {
+      const stored = await browserAPI.storage.local.get("carmaclouds_characters");
+      const before = stored.carmaclouds_characters || [];
+      const normalized = before.map(normalizeEntry);
+      const after = await change(normalized) || normalized;
+      if (after !== normalized || normalized.some((c, i) => c !== before[i])) {
+        await browserAPI.storage.local.set({ carmaclouds_characters: after });
+      }
+      return after;
+    });
+  }
+  async function getRemovedIds() {
+    return (await browserAPI.storage.local.get(REMOVED_IDS_KEY))[REMOVED_IDS_KEY] || [];
+  }
+  async function setRemoved(id, removed) {
+    const ids = (await getRemovedIds()).filter((other) => other !== id);
+    if (removed)
+      ids.push(id);
+    await browserAPI.storage.local.set({ [REMOVED_IDS_KEY]: ids });
+  }
+  async function pullCloudCharacters() {
+    const { token, userId } = await getSupabaseAuth();
+    if (!token || !userId)
+      return { success: false, signedOut: true, error: "Not signed in" };
+    const read = async (query) => {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${userId}&${query}`, {
+        headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": `Bearer ${token}` }
+      });
+      if (!response.ok)
+        throw new Error(`Cloud characters could not be read (HTTP ${response.status})`);
+      return response.json();
+    };
+    const index = await read("select=dicecloud_character_id,updated_at");
+    const stored = (await browserAPI.storage.local.get("carmaclouds_characters")).carmaclouds_characters || [];
+    const wanted = staleCloudIds(stored, index, await getRemovedIds());
+    if (wanted.length > 0) {
+      const ids = wanted.map((id) => `"${id}"`).join(",");
+      const rows = await read(`select=dicecloud_character_id,character_name,level,class,race,updated_at,raw_dicecloud_data&dicecloud_character_id=in.(${encodeURIComponent(ids)})`);
+      await updateCharacters((characters) => mergeCloudRows(characters, rows));
+    }
+    return { success: true, found: index.length, updated: wanted.length };
+  }
+  async function handleClearCharacterData(idOrSlot) {
+    let removed = null;
+    await updateCharacters((characters) => {
+      removed = findCharacter(characters, idOrSlot);
+      return removed ? characters.filter((c) => c !== removed) : void 0;
+    });
+    if (!removed)
+      return { success: false, error: "Character not found" };
+    await setRemoved(removed.id, true);
+    const { activeCharacterId } = await browserAPI.storage.local.get("activeCharacterId");
+    if (activeCharacterId === removed.id || activeCharacterId === idOrSlot) {
+      await browserAPI.storage.local.remove("activeCharacterId");
+    }
+    return { success: true, characterId: removed.id };
+  }
+  async function deleteMyData(request) {
+    const { token, userId } = await getSupabaseAuth();
+    if (!token || !userId)
+      throw new Error("Please sign in first.");
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/delete-my-data`, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(request)
+    });
+    const result2 = await response.json().catch(() => null);
+    if (!response.ok || !result2?.success) {
+      throw new Error(result2?.error || `Cloud data could not be deleted (HTTP ${response.status})`);
+    }
+    return result2;
+  }
+  async function handleDeleteCharacterFromCloud(idOrSlot) {
+    const stored = (await browserAPI.storage.local.get("carmaclouds_characters")).carmaclouds_characters || [];
+    const id = findCharacter(stored, idOrSlot)?.id || (/^slot-/.test(idOrSlot || "") ? null : idOrSlot);
+    if (!id)
+      return { success: false, error: "Character not found" };
+    await deleteMyData({ scope: "character", characterId: id });
+    return { success: true, characterId: id };
+  }
   var keepAliveInterval;
   function keepAlive() {
     if (keepAliveInterval) {
@@ -14114,6 +14325,19 @@ ${suffix}`;
         sendResponse(result2);
       }).catch((error) => {
         console.error("\u274C Failed to get character profiles:", error);
+        sendResponse({ success: false, error: error.message });
+      });
+      return true;
+    }
+    const characterActions = {
+      pullCloudCharacters: () => pullCloudCharacters(),
+      clearCharacterData: () => handleClearCharacterData(message.characterId),
+      deleteCharacterFromCloud: () => handleDeleteCharacterFromCloud(message.characterId),
+      deleteAllMyData: () => deleteMyData({ scope: "all" })
+    };
+    if (Object.hasOwn(characterActions, message.action)) {
+      characterActions[message.action]().then(sendResponse, (error) => {
+        console.error(`\u274C ${message.action} failed:`, error);
         sendResponse({ success: false, error: error.message });
       });
       return true;
@@ -14228,98 +14452,46 @@ ${suffix}`;
   });
   async function handleGetCharacterData(requestedCharacterId) {
     try {
-      const result2 = await browserAPI.storage.local.get(["carmaclouds_characters", "activeCharacterId"]);
-      const characters = result2.carmaclouds_characters || [];
-      const activeCharacterId = requestedCharacterId || result2.activeCharacterId;
-      let activeCharacter = null;
-      if (activeCharacterId) {
-        if (activeCharacterId.startsWith("slot-")) {
-          const slotIndex = parseInt(activeCharacterId.replace("slot-", "")) - 1;
-          if (slotIndex >= 0 && slotIndex < characters.length) {
-            activeCharacter = characters[slotIndex];
-          }
-        } else {
-          activeCharacter = characters.find((char) => char.id === activeCharacterId);
+      const { activeCharacterId } = await browserAPI.storage.local.get("activeCharacterId");
+      let found = null;
+      await updateCharacters((characters) => {
+        found = requestedCharacterId ? findCharacter(characters, requestedCharacterId) : pickActive(characters, activeCharacterId);
+        if (!found || found.rollcloud || !found.raw)
+          return void 0;
+        try {
+          const opened = { ...found, rollcloud: { ...parseForRollCloud(found.raw), id: found.id } };
+          const result2 = characters.map((c) => c === found ? opened : c);
+          found = opened;
+          return result2;
+        } catch (error) {
+          console.warn("\u26A0\uFE0F Could not read the DiceCloud data for:", found.name, error);
+          return void 0;
         }
-      }
-      if (!activeCharacter && characters.length > 0) {
-        activeCharacter = characters[0];
-      }
-      if (activeCharacter) {
-        let characterData = activeCharacter.rollcloud || activeCharacter;
-        if (activeCharacter.rollcloud && !characterData.id) {
-          characterData = {
-            ...characterData,
-            id: activeCharacter.id
-          };
+      });
+      if (!found)
+        return { success: false, error: "No character data found" };
+      if (!found.rollcloud)
+        return { success: true, data: found };
+      return {
+        success: true,
+        data: {
+          ...found.rollcloud,
+          id: found.id,
+          picture: found.rollcloud.picture || found.raw?.creature?.picture || found.raw?.creature?.avatarPicture || null
         }
-        console.log("\u{1F4E4} Returning character data:", activeCharacter.name);
-        console.log("   Using rollcloud format:", !!activeCharacter.rollcloud);
-        console.log("   Character data keys:", Object.keys(characterData).slice(0, 25));
-        console.log("   Has hitPoints:", !!characterData.hitPoints, "=", characterData.hitPoints);
-        console.log("   Has name:", !!characterData.name, "=", characterData.name);
-        console.log("   Has id:", !!characterData.id, "=", characterData.id);
-        console.log("   Has spells:", Array.isArray(characterData.spells), characterData.spells?.length);
-        console.log("   Has actions:", Array.isArray(characterData.actions), characterData.actions?.length);
-        return {
-          success: true,
-          data: characterData
-        };
-      } else {
-        console.log("\u274C No character data found in storage");
-        console.log("   Characters array length:", characters.length);
-        console.log("   Active character ID:", activeCharacterId);
-        return {
-          success: false,
-          error: "No character data found"
-        };
-      }
+      };
     } catch (error) {
       console.error("Error getting character data:", error);
-      return {
-        success: false,
-        error: error.message
-      };
+      return { success: false, error: error.message };
     }
   }
   async function handleStoreCharacterData(characterData, slotId) {
     try {
-      console.log("\u{1F4BE} Storing character to slot:", slotId || "default");
-      const result2 = await browserAPI.storage.local.get("carmaclouds_characters");
-      const characters = result2.carmaclouds_characters || [];
-      const characterId = characterData.id || characterData.dicecloud_character_id || slotId;
-      if (!characterId) {
-        throw new Error("Character data missing ID and no slotId provided");
-      }
-      const existingIndex = characters.findIndex((char) => char.id === characterId);
-      if (existingIndex >= 0) {
-        console.log("\u2705 Updating existing character:", characterData.name);
-        console.log("   Has hitPoints:", !!characterData.hitPoints);
-        console.log("   Has spells:", Array.isArray(characterData.spells));
-        console.log("   Has actions:", Array.isArray(characterData.actions));
-        const existingCharacter = characters[existingIndex];
-        characters[existingIndex] = {
-          ...characterData,
-          id: characterId,
-          // Ensure ID is always set
-          raw: existingCharacter.raw || characterData.raw,
-          // Keep raw if it exists
-          preview: existingCharacter.preview || characterData.preview
-          // Keep preview if it exists
-        };
-        console.log("   Preserved raw data:", !!characters[existingIndex].raw);
-      } else {
-        console.log("\u2705 Adding new character:", characterData.name);
-        characters.push({
-          ...characterData,
-          id: characterId
-          // Ensure ID is always set
-        });
-      }
-      await browserAPI.storage.local.set({ carmaclouds_characters: characters });
-      console.log("\u2705 Character data stored successfully to carmaclouds_characters");
-      console.log("   Total characters in array:", characters.length);
-      return { success: true };
+      const characters = await updateCharacters((list) => storeCharacter(list, characterData, slotId));
+      const id = characterData.id || characterData.dicecloud_character_id;
+      if (id)
+        await setRemoved(id, false);
+      return { success: true, count: characters.length };
     } catch (error) {
       console.error("\u274C Error storing character data:", error);
       return { success: false, error: error.message };
@@ -14327,64 +14499,14 @@ ${suffix}`;
   }
   async function handleGetAllCharacterProfiles(supabaseUserId) {
     try {
-      const result2 = await browserAPI.storage.local.get("carmaclouds_characters");
-      let characters = result2.carmaclouds_characters || [];
-      console.log("\u{1F50D} getAllCharacterProfiles - Total characters in storage:", characters.length);
       if (supabaseUserId) {
-        console.log("\u{1F50D} Fetching characters from Supabase for user:", supabaseUserId);
         try {
-          const dbResponse = await fetch(
-            `${SUPABASE_URL}/rest/v1/clouds_characters?select=*&supabase_user_id=eq.${supabaseUserId}`,
-            {
-              headers: {
-                "apikey": SUPABASE_ANON_KEY,
-                "Content-Type": "application/json"
-              }
-            }
-          );
-          if (dbResponse.ok) {
-            const dbCharacters = await dbResponse.json();
-            console.log("   Found", dbCharacters.length, "characters from Supabase");
-            dbCharacters.forEach((dbChar) => {
-              const existingIndex = characters.findIndex((c) => c.id === dbChar.dicecloud_character_id);
-              let rawData = dbChar.raw_dicecloud_data || {};
-              if (typeof rawData === "string") {
-                try {
-                  rawData = JSON.parse(rawData);
-                } catch (e) {
-                  console.warn("   Failed to parse raw_dicecloud_data for:", dbChar.character_name);
-                  rawData = {};
-                }
-              }
-              const characterEntry = {
-                id: dbChar.dicecloud_character_id,
-                name: dbChar.character_name || "Unknown",
-                level: dbChar.level || "?",
-                class: dbChar.class || "No Class",
-                race: dbChar.race || "Unknown",
-                raw: rawData,
-                lastSynced: dbChar.updated_at || (/* @__PURE__ */ new Date()).toISOString(),
-                rollcloud: null,
-                // Parsed on-demand when RollCloud tab is used
-                owlcloud: null,
-                // Parsed on-demand when OwlCloud tab is used
-                foundcloud: null
-                // Parsed on-demand when FoundCloud tab is used
-              };
-              if (existingIndex >= 0) {
-                characters[existingIndex] = characterEntry;
-              } else {
-                characters.push(characterEntry);
-              }
-            });
-            console.log("   Merged: now have", characters.length, "total characters");
-            await browserAPI.storage.local.set({ carmaclouds_characters: characters });
-            console.log("   \u2705 Saved merged characters to local storage");
-          }
-        } catch (dbError) {
-          console.error("   \u274C Error fetching from Supabase:", dbError);
+          await pullCloudCharacters();
+        } catch (error) {
+          console.warn("\u26A0\uFE0F Could not read cloud characters, using the ones on this device:", error);
         }
       }
+      const characters = await updateCharacters(() => void 0);
       characters.forEach((char, index) => {
         console.log(`   Character ${index}:`, {
           id: char.id,
@@ -14433,14 +14555,14 @@ ${suffix}`;
   async function handleSetActiveCharacter(characterId) {
     try {
       const result2 = await browserAPI.storage.local.get("carmaclouds_characters");
-      const characters = result2.carmaclouds_characters || [];
-      const character = characters.find((char) => char.id === characterId);
+      const character = findCharacter(result2.carmaclouds_characters || [], characterId);
       if (!character) {
         return {
           success: false,
           error: "Character not found"
         };
       }
+      characterId = character.id;
       await browserAPI.storage.local.set({ activeCharacterId: characterId });
       return {
         success: true,
@@ -14522,42 +14644,18 @@ ${suffix}`;
   async function handleSyncToCarmaClouds(characterData) {
     try {
       console.log("\u{1F4BE} Step 1: Starting sync for character:", characterData.name);
-      const storageKey = `carmaclouds_character_${characterData.name || "unknown"}`;
-      console.log("\u{1F4BE} Step 2: Saving individual character with key:", storageKey);
-      await browserAPI.storage.local.set({
-        [storageKey]: {
+      const characters = await updateCharacters((list) => {
+        const index = list.findIndex((c) => c.id === characterData.id);
+        const synced = {
+          ...index >= 0 ? list[index] : {},
           ...characterData,
           syncedAt: (/* @__PURE__ */ new Date()).toISOString(),
-          platforms: ["dicecloud"]
-          // Mark as available from DiceCloud
-        }
-      });
-      console.log("\u2705 Step 2: Individual character saved");
-      console.log("\u{1F4BE} Step 3: Getting characters list...");
-      const result2 = await browserAPI.storage.local.get("carmaclouds_characters");
-      const characters = result2.carmaclouds_characters || [];
-      console.log("\u2705 Step 3: Found", characters.length, "existing characters");
-      console.log("\u{1F4BE} Step 4: Updating characters list...");
-      const existingIndex = characters.findIndex((c) => c.id === characterData.id);
-      if (existingIndex >= 0) {
-        console.log("\u{1F4DD} Updating existing character at index", existingIndex);
-        characters[existingIndex] = {
-          ...characters[existingIndex],
-          ...characterData,
-          syncedAt: (/* @__PURE__ */ new Date()).toISOString(),
-          platforms: [...characters[existingIndex].platforms || [], "dicecloud"]
+          platforms: [.../* @__PURE__ */ new Set([...list[index]?.platforms || [], "dicecloud"])]
         };
-      } else {
-        console.log("\u2795 Adding new character to list");
-        characters.push({
-          ...characterData,
-          syncedAt: (/* @__PURE__ */ new Date()).toISOString(),
-          platforms: ["dicecloud"]
-        });
-      }
-      console.log("\u{1F4BE} Step 5: Saving updated characters list...");
-      await browserAPI.storage.local.set({ carmaclouds_characters: characters });
-      console.log("\u2705 Step 5: Characters list saved");
+        return index >= 0 ? list.map((c, i) => i === index ? synced : c) : [...list, synced];
+      });
+      if (characterData.id)
+        await setRemoved(characterData.id, false);
       if (characterData.id) {
         console.log("\u{1F4BE} Step 6: Setting as active character:", characterData.id);
         await browserAPI.storage.local.set({ activeCharacterId: characterData.id });
@@ -14642,8 +14740,8 @@ ${suffix}`;
             );
           }
           if (response.ok) {
-            const result3 = await response.json();
-            console.log("\u2705 Step 7: Character synced to Supabase:", result3);
+            const result2 = await response.json();
+            console.log("\u2705 Step 7: Character synced to Supabase:", result2);
           } else {
             const errorText = await response.text();
             console.error("\u274C Supabase sync failed:", response.status, errorText);
@@ -14692,29 +14790,7 @@ ${suffix}`;
   }
   async function handleClearAllCloudData() {
     try {
-      const result2 = await browserAPI.storage.local.get(["diceCloudUserId"]);
-      const userId = result2.diceCloudUserId;
-      if (!userId) {
-        throw new Error("No DiceCloud user ID found. Please log in first.");
-      }
-      console.log("\u{1F5D1}\uFE0F Deleting all characters for user:", userId);
-      const { token: delToken } = await getSupabaseAuth();
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?user_id_dicecloud=eq.${userId}`, {
-        method: "DELETE",
-        headers: {
-          "apikey": SUPABASE_ANON_KEY,
-          "Authorization": `Bearer ${delToken || SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json",
-          "Prefer": "return=representation"
-        }
-      });
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Failed to delete cloud data: ${response.status} - ${errorText}`);
-      }
-      const deletedChars = await response.json();
-      const count = Array.isArray(deletedChars) ? deletedChars.length : 0;
-      console.log(`\u2705 Deleted ${count} characters from cloud`);
+      const { characters: count } = await deleteMyData({ scope: "characters" });
       return {
         success: true,
         message: `Deleted ${count} character(s) from cloud storage.`
@@ -14741,7 +14817,11 @@ ${suffix}`;
     } else if (details.reason === "update") {
       console.log("CarmaClouds: Extension updated");
       browserAPI.storage.local.remove("coyotecloudWritebackEnabled");
+      browserAPI.storage.local.get(null).then((all) => {
+        const copies = Object.keys(all || {}).filter((key) => key.startsWith("carmaclouds_character_"));
+        if (copies.length > 0)
+          return browserAPI.storage.local.remove(copies);
+      }).catch((error) => console.warn("Could not clean up old copies:", error));
     }
   });
 })();
-//# sourceMappingURL=background.js.map

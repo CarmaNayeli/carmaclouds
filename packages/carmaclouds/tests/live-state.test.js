@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const window = {};
+vm.runInNewContext(fs.readFileSync(new URL('../owlbear-extension/live-state.js', import.meta.url), 'utf8'), { window, console });
+const live = window.OwlLiveState;
+
+const storage = () => {
+  const map = new Map();
+  return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: (k) => map.delete(k), map };
+};
+const warlock = (changes = {}) => ({
+  id: 'w', name: 'Vex', level: 5, hitPoints: { current: 38, max: 38 }, hitDice: { current: 5, max: 5, type: 'd8' },
+  spellSlots: { level1SpellSlots: 4, level1SpellSlotsMax: 4, pactMagicSlots: 2, pactMagicSlotsMax: 2 },
+  resources: [
+    { name: 'Channel Divinity', current: 1, max: 1, reset: 'shortRest' },
+    { name: 'Rage', current: 3, max: 3, reset: 'longRest' },
+    { name: 'Ki Points', current: 5, max: 5, reset: '' },
+    { name: 'Luck', current: 3, max: 3, reset: '' },
+  ],
+  actions: [
+    { name: 'Second Wind', uses: { value: 1 }, usesUsed: 0, reset: 'shortRest' },
+    { name: 'Relentless', uses: { value: 2 }, usesUsed: 1, reset: 'longRest' },
+    { name: 'Dagger', uses: 0 },
+  ],
+  features: [{ name: 'Arcane Ward', uses: { current: 1, max: 1 } }],
+  ...changes,
+});
+
+test('HP, slots, resources and uses survive switching away and back', () => {
+  const store = storage();
+  const c = live.restore(store, 'u', warlock());
+  c.hitPoints.current = 9; c.spellSlots.level1SpellSlots = 1; c.resources[2].current = 0; c.actions[0].uses.value = 0;
+  c.hitDice.current = 2; c.temporaryHP = 6;
+  assert.equal(live.save(store, 'u', c), true);
+  live.restore(store, 'u', warlock({ id: 'other' }));
+
+  const back = live.restore(store, 'u', warlock());
+  assert.equal(back.hitPoints.current, 9);
+  assert.equal(back.spellSlots.level1SpellSlots, 1);
+  assert.equal(back.resources[2].current, 0);
+  assert.equal(back.actions[0].uses.value, 0);
+  assert.equal(back.hitDice.current, 2);
+  assert.equal(back.temporaryHP, 6);
+});
+
+test('another account or character does not see it', () => {
+  const store = storage();
+  const c = live.restore(store, 'u', warlock()); c.hitPoints.current = 1; live.save(store, 'u', c);
+  assert.equal(live.restore(store, 'someone', warlock()).hitPoints.current, 38);
+  assert.equal(live.restore(store, 'u', warlock({ id: 'x' })).hitPoints.current, 38);
+});
+
+test('DiceCloud wins once its own values change, or when asked to start fresh', () => {
+  const store = storage();
+  const c = live.restore(store, 'u', warlock()); c.hitPoints.current = 1; live.save(store, 'u', c);
+  assert.equal(live.restore(store, 'u', warlock({ level: 6, hitPoints: { current: 45, max: 45 } })).hitPoints.current, 45);
+
+  live.save(store, 'u', c);
+  assert.equal(live.restore(store, 'u', warlock(), { fresh: true }).hitPoints.current, 38);
+  assert.equal(live.restore(store, 'u', warlock()).hitPoints.current, 38);
+});
+
+test('a placeholder shown while loading is never saved', () => {
+  const store = storage();
+  assert.equal(live.save(store, 'u', { id: 'w', hitPoints: { current: 0, max: 0 } }), false);
+  assert.equal(store.map.size, 0);
+});
+
+test('the marker is not written into the cached character', () => {
+  assert.ok(!JSON.stringify(live.restore(storage(), 'u', warlock())).includes('liveStateBase'));
+});
+
+test('a short rest refills short-rest things only', () => {
+  const c = live.normalizeUses(warlock());
+  c.spellSlots.pactMagicSlots = 0; c.spellSlots.level1SpellSlots = 0; c.hitPoints.current = 3;
+  for (const r of c.resources) r.current = 0;
+  for (const a of c.actions) if (a.uses) a.uses.value = 0;
+  const names = live.rest(c, 'short');
+  assert.deepEqual([...names], ['Pact Magic', 'Channel Divinity', 'Ki Points', 'Second Wind']);
+  assert.equal(c.spellSlots.pactMagicSlots, 2);
+  assert.equal(c.spellSlots.level1SpellSlots, 0);
+  assert.equal(c.resources[1].current, 0);
+  assert.equal(c.hitPoints.current, 3);
+});
+
+test('a long rest refills everything and ends temporary HP', () => {
+  const c = live.normalizeUses(warlock({ temporaryHP: 5 }));
+  c.spellSlots.level1SpellSlots = 0; c.resources[1].current = 0; c.features[0].uses.value = 0;
+  live.rest(c, 'long');
+  assert.equal(c.spellSlots.level1SpellSlots, 4);
+  assert.equal(c.resources[1].current, 3);
+  assert.equal(c.actions[1].uses.value, 2);
+  assert.equal(c.features[0].uses.value, 1);
+  assert.equal(c.temporaryHP, 0);
+});
+
+test('uses already spent on DiceCloud are respected', () => {
+  const c = live.normalizeUses(warlock());
+  assert.deepEqual([c.actions[1].uses.value, c.actions[1].uses.max], [1, 2]);
+  assert.equal(c.actions[2].uses, 0);
+});

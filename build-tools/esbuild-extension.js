@@ -75,7 +75,8 @@ export async function buildExtension(config) {
     target: ['chrome100', 'firefox100'],
     format: 'iife',
     minify,
-    sourcemap: !minify,
+    // Only for development: in a release they were half of the download.
+    sourcemap: watch,
     logLevel: 'info',
     define: {
       'process.env.NODE_ENV': JSON.stringify(minify ? 'production' : 'development')

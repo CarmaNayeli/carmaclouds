@@ -3,8 +3,12 @@
  * A custom ActorSheet that provides the FoundCloud UI for D&D 5e characters
  */
 
+// Foundry v13 moved these classes; the old global names go away in v15.
+const DialogV1 = foundry.appv1?.api?.Dialog ?? Dialog;
+const ActorSheetV1 = foundry.appv1?.sheets?.ActorSheet ?? ActorSheet;
+
 // Support both old (v5.x) and new (v3.x+) D&D 5e system versions
-const BaseSheet = dnd5e.applications?.actor?.ActorSheet5eCharacter || game.dnd5e?.applications?.actor?.ActorSheet5eCharacter || ActorSheet;
+const BaseSheet = globalThis.dnd5e?.applications?.actor?.ActorSheet5eCharacter || game.dnd5e?.applications?.actor?.ActorSheet5eCharacter || ActorSheetV1;
 
 export class FoundCloudSheet extends BaseSheet {
   constructor(...args) {
@@ -651,7 +655,7 @@ export class FoundCloudSheet extends BaseSheet {
     const current = this.actor.system.attributes.hp.value;
     const max = this.actor.system.attributes.hp.max;
 
-    new Dialog({
+    new DialogV1({
       title: 'Modify Hit Points',
       content: `
         <form>
@@ -1038,7 +1042,7 @@ export class FoundCloudSheet extends BaseSheet {
     const itemId = event.currentTarget.closest('.inventory-item').dataset.itemId;
     const item = this.actor.items.get(itemId);
     if (item) {
-      const confirm = await Dialog.confirm({
+      const confirm = await DialogV1.confirm({
         title: 'Delete Item',
         content: `<p>Are you sure you want to delete ${item.name}?</p>`
       });

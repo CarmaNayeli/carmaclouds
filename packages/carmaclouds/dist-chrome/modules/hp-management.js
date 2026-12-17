@@ -462,7 +462,8 @@
         const lowerName = resource.name.toLowerCase();
 
         // Long rest only resources
-        if (lowerName.includes('sorcery') || lowerName.includes('rage')) {
+        const longRestOnly = /^long[ _]?rest$/i.test(resource.reset || '');
+        if (longRestOnly || lowerName.includes('sorcery') || lowerName.includes('rage')) {
           debug.log(`⏭️ Skipping ${resource.name} (long rest only)`);
           return;
         }

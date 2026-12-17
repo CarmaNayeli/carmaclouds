@@ -29,12 +29,12 @@ Seamlessly sync your DiceCloud V2 characters to Owlbear Rodeo with OwlCloud, par
 ### 1. Install the CarmaClouds Browser Extension
 
 Download the CarmaClouds extension for Chrome/Edge or Firefox:
-- [Chrome/Edge ZIP](https://github.com/CarmaNayeli/carmaclouds/releases/latest/download/carmaclouds-chrome.zip)
-- [Firefox ZIP](https://github.com/CarmaNayeli/carmaclouds/releases/latest/download/carmaclouds-firefox.zip)
+- [Chrome/Edge ZIP](https://carmaclouds.vercel.app/carmaclouds-chrome.zip)
+- [Firefox add-on](https://carmaclouds.vercel.app/carmaclouds-firefox.xpi)
 
 Load the extension manually (not yet on browser stores):
 - **Chrome/Edge**: Go to `chrome://extensions`, enable Developer mode, click "Load unpacked"
-- **Firefox**: Go to `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on"
+- **Firefox**: Open the `.xpi` file, or go to `about:addons` → gear icon → "Install Add-on From File…"
 
 ### 2. Sync from DiceCloud
 

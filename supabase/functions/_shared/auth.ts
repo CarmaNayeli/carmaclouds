@@ -4,7 +4,7 @@
 // ids, DiceCloud ids and Supabase user ids are all visible to other people, so
 // they prove nothing. Only a verified session token does.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.93.3'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -45,6 +45,15 @@ export async function getCaller(req: Request) {
   const { data, error } = await client.auth.getUser(token)
   if (error || !data?.user) return null
   return { client, userId: data.user.id as string }
+}
+
+/**
+ * The storage folder for a user's token images. Image links are shared with the
+ * whole table, so the folder is a hash instead of the account id.
+ */
+export async function imageFolder(userId: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`carmaclouds-images:${userId}`))
+  return `tokens/${[...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('')}`
 }
 
 export const unauthorized = () => json({ error: 'Please sign in to access your characters.' }, 401)

@@ -14093,7 +14093,13 @@ ${d}`;
       }
     }
     try {
-      await upsertCharacterIR(char.raw, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
+      const { data } = await supabase.auth.getSession();
+      await upsertCharacterIR(char.raw, {
+        url: SUPABASE_URL,
+        anonKey: SUPABASE_ANON_KEY,
+        authToken: data?.session?.access_token,
+        ownerId: user.id
+      });
     } catch (e) {
       console.warn("\u26A0\uFE0F IR sync failed (non-fatal):", e);
     }
@@ -14203,13 +14209,30 @@ ${d}`;
     }
   });
 
+  // src/common/character-store.js
+  function findCharacter(characters2, idOrSlot) {
+    if (!idOrSlot || !characters2)
+      return null;
+    const byId = characters2.find((c) => c.id === idOrSlot);
+    if (byId)
+      return byId;
+    const slot = /^slot-(\d+)$/.exec(idOrSlot);
+    return slot ? characters2[Number(slot[1]) - 1] || null : null;
+  }
+  function pickActive(characters2, activeId) {
+    if (!characters2 || characters2.length === 0)
+      return null;
+    const time = (c) => Date.parse(c.syncedAt || c.lastSynced || "") || 0;
+    return findCharacter(characters2, activeId) || characters2.reduce((best, c) => time(c) > time(best) ? c : best);
+  }
+  var init_character_store = __esm({
+    "src/common/character-store.js"() {
+    }
+  });
+
   // src/popup/adapters/current-character.js
   function resolveCurrentCharacter(chars, openTabCharId, activeCharacterId) {
-    if (!chars || chars.length === 0)
-      return null;
-    const byId = (id) => id ? chars.find((c) => c.id === id) : null;
-    const newestSynced = chars.filter((c) => c.syncedAt).sort((a, b) => new Date(b.syncedAt) - new Date(a.syncedAt))[0];
-    return byId(openTabCharId) || byId(activeCharacterId) || newestSynced || chars[chars.length - 1];
+    return findCharacter(chars, openTabCharId) || pickActive(chars, activeCharacterId);
   }
   async function getCharacterIdFromOpenTab() {
     try {
@@ -14230,9 +14253,20 @@ ${d}`;
     }
     return null;
   }
+  async function loadCurrentCharacter() {
+    const stored = await browserAPI4.storage.local.get(["carmaclouds_characters", "activeCharacterId"]) || {};
+    const chars = stored.carmaclouds_characters || [];
+    const openTabCharId = await getCharacterIdFromOpenTab();
+    return {
+      character: resolveCurrentCharacter(chars, openTabCharId, stored.activeCharacterId),
+      openTabCharId,
+      characters: chars
+    };
+  }
   var browserAPI4;
   var init_current_character = __esm({
     "src/popup/adapters/current-character.js"() {
+      init_character_store();
       browserAPI4 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
     }
   });
@@ -14244,6 +14278,7 @@ ${d}`;
   });
   async function init3(containerEl) {
     console.log("Initializing OwlCloud adapter...");
+    currentContainer = containerEl;
     try {
       containerEl.innerHTML = '<div class="loading">Loading OwlCloud...</div>';
       const result2 = await browserAPI5.storage.local.get(["carmaclouds_characters", "diceCloudUserId", "activeCharacterId"]) || {};
@@ -14315,13 +14350,13 @@ ${d}`;
                   onmouseout="this.style.background='rgba(239, 68, 68, 0.2)'">
                   \u2715
                 </button>
-                <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${char.character_name || "Unknown"}</h4>
+                <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${escapeHtml2(char.character_name || "Unknown")}</h4>
                 <div style="display: flex; gap: 8px; font-size: 12px; color: #888;">
-                  <span>Lvl ${char.level || "?"}</span>
+                  <span>Lvl ${escapeHtml2(char.level || "?")}</span>
                   <span>\u2022</span>
-                  <span>${char.class || "Unknown"}</span>
+                  <span>${escapeHtml2(char.class || "Unknown")}</span>
                   <span>\u2022</span>
-                  <span>${char.race || "Unknown"}</span>
+                  <span>${escapeHtml2(char.race || "Unknown")}</span>
                 </div>
               `;
                 const deleteBtn = card.querySelector(".delete-char-btn");
@@ -14336,23 +14371,13 @@ This cannot be undone.`)) {
                     try {
                       deleteBtn.disabled = true;
                       deleteBtn.textContent = "\u23F3";
-                      const __delToken = typeof window.getSupabaseAccessToken === "function" ? await window.getSupabaseAccessToken() : null;
-                      const response3 = await fetch(
-                        `${SUPABASE_URL2}/rest/v1/clouds_characters?dicecloud_character_id=eq.${char.dicecloud_character_id}&user_id_dicecloud=eq.${diceCloudUserId}`,
-                        {
-                          method: "DELETE",
-                          headers: {
-                            "apikey": SUPABASE_ANON_KEY2,
-                            "Authorization": `Bearer ${__delToken || SUPABASE_ANON_KEY2}`
-                          }
-                        }
-                      );
-                      if (response3.ok) {
-                        console.log("\u2705 Character deleted:", char.character_name);
-                        await loadPushedCharacters();
-                      } else {
-                        throw new Error(`Delete failed: ${response3.status}`);
-                      }
+                      const result3 = await browserAPI5.runtime.sendMessage({
+                        action: "deleteCharacterFromCloud",
+                        characterId: char.dicecloud_character_id
+                      });
+                      if (!result3?.success)
+                        throw new Error(result3?.error || "Unknown error");
+                      await loadPushedCharacters();
                     } catch (error) {
                       console.error("Error deleting character:", error);
                       alert(`Failed to delete: ${error.message}`);
@@ -14465,9 +14490,9 @@ This cannot be undone.`)) {
                   dicecloud_character_id: character.id,
                   character_name: character.name || "Unknown",
                   user_id_dicecloud: diceCloudUserId,
-                  level: character.preview?.level || null,
-                  class: character.preview?.class || null,
-                  race: character.preview?.race || null,
+                  level: character.preview?.level || character.level || null,
+                  class: character.preview?.class || character.class || null,
+                  race: character.preview?.race || character.race || null,
                   raw_dicecloud_data: character.raw,
                   is_active: false,
                   updated_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -14493,14 +14518,10 @@ This cannot be undone.`)) {
                 if (response2.ok) {
                   console.log("\u2705 Character pushed:", character.name);
                   pushBtn.innerHTML = "\u2705 Pushed!";
-                  const { carmaclouds_characters: current = [] } = await browserAPI5.storage.local.get("carmaclouds_characters");
-                  await browserAPI5.storage.local.set({
-                    carmaclouds_characters: current.filter((c) => c.id !== character.id)
-                  });
-                  console.log("\u{1F5D1}\uFE0F Cleared pushed character from local storage:", character.name);
                   await loadPushedCharacters();
-                  setTimeout(async () => {
-                    await init3(containerEl);
+                  setTimeout(() => {
+                    pushBtn.innerHTML = originalText;
+                    pushBtn.disabled = false;
                   }, 1500);
                 } else {
                   const errorText = await response2.text();
@@ -14558,18 +14579,17 @@ This cannot be undone.`)) {
           }
         });
       }
-      browserAPI5.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message.action === "dataSynced") {
-          console.log("\u{1F4E5} OwlCloud adapter received data sync notification:", message.characterName);
-          init3(containerEl);
-        }
-      });
-      browserAPI5.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName === "local" && changes.carmaclouds_characters) {
-          console.log("\u{1F4E6} OwlCloud adapter detected character storage change");
-          init3(containerEl);
-        }
-      });
+      if (!listening) {
+        listening = true;
+        browserAPI5.runtime.onMessage.addListener((message) => {
+          if (message.action === "dataSynced" && currentContainer)
+            init3(currentContainer);
+        });
+        browserAPI5.storage.onChanged.addListener((changes, areaName) => {
+          if (areaName === "local" && changes.carmaclouds_characters && currentContainer)
+            init3(currentContainer);
+        });
+      }
     } catch (error) {
       console.error("Failed to load OwlCloud UI:", error);
       containerEl.innerHTML = `
@@ -14580,12 +14600,15 @@ This cannot be undone.`)) {
     `;
     }
   }
-  var browserAPI5, authSubscription;
+  var browserAPI5, authSubscription, currentContainer, listening, escapeHtml2;
   var init_adapter3 = __esm({
     "src/popup/adapters/owlcloud/adapter.js"() {
       init_current_character();
       browserAPI5 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
       authSubscription = null;
+      currentContainer = null;
+      listening = false;
+      escapeHtml2 = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     }
   });
 
@@ -14596,144 +14619,20 @@ This cannot be undone.`)) {
   });
   async function init4(containerEl) {
     console.log("Initializing RollCloud adapter...");
+    currentContainer2 = containerEl;
     try {
       containerEl.innerHTML = '<div class="loading">Loading RollCloud...</div>';
-      const result2 = await browserAPI6.storage.local.get("carmaclouds_characters") || {};
-      let characters2 = result2.carmaclouds_characters || [];
-      console.log("Found", characters2.length, "synced characters from local storage");
-      let needsUpdate = false;
-      characters2 = characters2.map((char) => {
-        if (char.raw && !char.rollcloud && (char.hitPoints || char.spells || char.actions)) {
-          console.log("\u{1F504} Migrating old format character:", char.name);
-          needsUpdate = true;
-          let rollcloudData = null;
-          try {
-            rollcloudData = parseForRollCloud(char.raw, char.id);
-            console.log("   \u2705 Parsed rollcloud format:", rollcloudData.spells?.length, "spells,", rollcloudData.actions?.length, "actions");
-          } catch (err) {
-            console.warn("   \u274C Failed to parse:", err);
-          }
-          return {
-            id: char.id,
-            name: char.name,
-            level: char.level,
-            class: char.class,
-            race: char.race,
-            lastSynced: char.lastSynced,
-            raw: char.raw,
-            rollcloud: rollcloudData,
-            owlcloud: null,
-            foundcloud: null
-          };
-        }
-        return char;
-      });
-      if (needsUpdate) {
-        await browserAPI6.storage.local.set({ carmaclouds_characters: characters2 });
-        console.log("\u2705 Migrated characters saved to storage");
-      }
-      const supabase2 = window.supabaseClient;
-      let supabaseUserId = null;
+      let cloudError = null;
       try {
-        if (typeof window.getSupabaseAuthInfo === "function") {
-          const info = await window.getSupabaseAuthInfo();
-          supabaseUserId = info && info.isAnonymous === false ? info.userId : null;
-        }
+        const pulled = await browserAPI6.runtime.sendMessage({ action: "pullCloudCharacters" });
+        if (pulled && !pulled.success && !pulled.signedOut)
+          cloudError = pulled.error;
       } catch (err) {
-        console.warn("Failed to get Supabase auth info:", err);
+        cloudError = err.message;
       }
-      if (supabaseUserId) {
-        console.log("User authenticated to Supabase, fetching characters from database...");
-        containerEl.innerHTML = '<div class="loading">Fetching characters from database...</div>';
-        try {
-          const SUPABASE_URL2 = "https://luiesmfjdcmpywavvfqm.supabase.co";
-          const SUPABASE_ANON_KEY2 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1aWVzbWZqZGNtcHl3YXZ2ZnFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODYxNDksImV4cCI6MjA4NTQ2MjE0OX0.oqjHFf2HhCLcanh0HVryoQH7iSV7E9dHHZJdYehxZ0U";
-          const dbResponse = await fetch(
-            `${SUPABASE_URL2}/rest/v1/clouds_characters?select=*&supabase_user_id=eq.${supabaseUserId}`,
-            {
-              headers: {
-                "apikey": SUPABASE_ANON_KEY2,
-                "Content-Type": "application/json"
-              }
-            }
-          );
-          if (dbResponse.ok) {
-            const dbCharacters = await dbResponse.json();
-            console.log("Found", dbCharacters.length, "characters from Supabase");
-            if (dbCharacters.length > 0) {
-              containerEl.innerHTML = `<div class="loading">Parsing ${dbCharacters.length} character${dbCharacters.length > 1 ? "s" : ""}...</div>`;
-            }
-            dbCharacters.forEach((dbChar) => {
-              const existingIndex = characters2.findIndex((c) => c.id === dbChar.dicecloud_character_id);
-              let rawData = dbChar.raw_dicecloud_data || {};
-              if (typeof rawData === "string") {
-                try {
-                  rawData = JSON.parse(rawData);
-                } catch (e) {
-                  console.warn("Failed to parse raw_dicecloud_data for character:", dbChar.character_name, e);
-                  rawData = {};
-                }
-              }
-              console.log("Character from DB:", dbChar.character_name);
-              console.log("Raw data structure:", {
-                hasCreature: !!rawData.creature,
-                hasVariables: !!rawData.variables,
-                hasProperties: !!rawData.properties,
-                keys: Object.keys(rawData),
-                sample: rawData
-              });
-              const characterEntry = {
-                id: dbChar.dicecloud_character_id,
-                name: dbChar.character_name || "Unknown",
-                level: dbChar.level || "?",
-                class: dbChar.class || "No Class",
-                race: dbChar.race || "Unknown",
-                lastSynced: dbChar.updated_at || (/* @__PURE__ */ new Date()).toISOString(),
-                raw: rawData,
-                rollcloud: null,
-                owlcloud: null,
-                foundcloud: null
-              };
-              if (rawData.creature && rawData.variables && rawData.properties) {
-                try {
-                  characterEntry.rollcloud = parseForRollCloud(rawData, dbChar.dicecloud_character_id);
-                  console.log("\u2705 Parsed RollCloud format for:", characterEntry.name);
-                  console.log("   Spells:", characterEntry.rollcloud.spells?.length || 0);
-                  console.log("   Actions:", characterEntry.rollcloud.actions?.length || 0);
-                } catch (parseError) {
-                  console.warn("Failed to parse RollCloud format for:", dbChar.character_name, parseError);
-                }
-              }
-              if (existingIndex >= 0) {
-                characters2[existingIndex] = characterEntry;
-              } else {
-                characters2.push(characterEntry);
-              }
-            });
-            console.log("Merged characters list now has", characters2.length, "total characters");
-            await browserAPI6.storage.local.set({ carmaclouds_characters: characters2 });
-            console.log("\u2705 Saved merged characters to local storage");
-          }
-        } catch (dbError) {
-          console.warn("Failed to fetch from Supabase (non-fatal):", dbError);
-        }
-      }
-      console.log("Final character count:", characters2.length);
-      const character = characters2.length > 0 ? characters2[0] : null;
-      let parsedData = null;
-      if (character && character.raw) {
-        containerEl.innerHTML = '<div class="loading">Parsing character data...</div>';
-        console.log("Parsing character for Roll20:", character.name);
-        console.log("Raw data structure before parsing:", {
-          hasCreature: !!character.raw.creature,
-          hasVariables: !!character.raw.variables,
-          hasProperties: !!character.raw.properties,
-          keys: Object.keys(character.raw),
-          rawSample: character.raw
-        });
-        parsedData = parseForRollCloud(character.raw);
-        console.log("Parsed data:", parsedData);
-      }
+      if (cloudError)
+        console.warn("Cloud characters unavailable, showing the ones on this device:", cloudError);
+      const { character, characters: characters2 } = await loadCurrentCharacter();
       const htmlPath = browserAPI6.runtime.getURL("src/popup/adapters/rollcloud/popup.html");
       const response = await fetch(htmlPath);
       const html = await response.text();
@@ -14757,133 +14656,25 @@ This cannot be undone.`)) {
       const style = document.createElement("style");
       style.textContent = css;
       containerEl.appendChild(style);
-      await initializeRollCloudUI(wrapper, characters2);
-      if (parsedData && character) {
-        const characterInfo = wrapper.querySelector("#characterInfo");
-        const statusSection = wrapper.querySelector("#status");
-        if (characterInfo) {
-          characterInfo.classList.remove("hidden");
-          const nameEl = characterInfo.querySelector("#charName");
-          const levelEl = characterInfo.querySelector("#charLevel");
-          const classEl = characterInfo.querySelector("#charClass");
-          const raceEl = characterInfo.querySelector("#charRace");
-          if (nameEl)
-            nameEl.textContent = character.name || "-";
-          if (levelEl)
-            levelEl.textContent = character.preview?.level || "-";
-          if (classEl)
-            classEl.textContent = character.preview?.class || "-";
-          if (raceEl)
-            raceEl.textContent = character.preview?.race || "Unknown";
-          const pushBtn = characterInfo.querySelector("#pushToVttBtn");
-          if (pushBtn) {
-            pushBtn.addEventListener("click", async () => {
-              const originalText = pushBtn.innerHTML;
-              try {
-                pushBtn.disabled = true;
-                pushBtn.innerHTML = "\u23F3 Pushing...";
-                console.log("\u{1F4BE} Storing Roll20 parsed data to database...");
-                const SUPABASE_URL2 = "https://luiesmfjdcmpywavvfqm.supabase.co";
-                const SUPABASE_ANON_KEY2 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1aWVzbWZqZGNtcHl3YXZ2ZnFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODYxNDksImV4cCI6MjA4NTQ2MjE0OX0.oqjHFf2HhCLcanh0HVryoQH7iSV7E9dHHZJdYehxZ0U";
-                try {
-                  const __r20Token = typeof window.getSupabaseAccessToken === "function" ? await window.getSupabaseAccessToken() : null;
-                  const updateResponse = await fetch(
-                    `${SUPABASE_URL2}/rest/v1/clouds_characters?dicecloud_character_id=eq.${character.id}`,
-                    {
-                      method: "PATCH",
-                      headers: {
-                        "apikey": SUPABASE_ANON_KEY2,
-                        "Authorization": `Bearer ${__r20Token || SUPABASE_ANON_KEY2}`,
-                        "Content-Type": "application/json",
-                        "Prefer": "return=representation"
-                      },
-                      body: JSON.stringify({
-                        roll20_data: parsedData,
-                        updated_at: (/* @__PURE__ */ new Date()).toISOString()
-                      })
-                    }
-                  );
-                  if (updateResponse.ok) {
-                    console.log("\u2705 Roll20 data stored in database");
-                  } else {
-                    console.warn("\u26A0\uFE0F Failed to store Roll20 data:", await updateResponse.text());
-                  }
-                } catch (dbError) {
-                  console.warn("\u26A0\uFE0F Database update failed (non-fatal):", dbError);
-                }
-                console.log("\u{1F4BE} Updating local storage with parsed data...");
-                try {
-                  const dataToStore = {
-                    ...parsedData,
-                    id: character.id,
-                    dicecloud_character_id: character.id
-                  };
-                  await browserAPI6.runtime.sendMessage({
-                    action: "storeCharacterData",
-                    data: dataToStore,
-                    slotId: character.slotId || "slot-1"
-                  });
-                  console.log("\u2705 Local storage updated with parsed Roll20 data");
-                  browserAPI6.runtime.sendMessage({
-                    action: "dataSynced",
-                    characterName: dataToStore.name || "Character"
-                  }).catch(() => {
-                    console.log("\u2139\uFE0F No popup open to notify (normal)");
-                  });
-                } catch (storageError) {
-                  console.warn("\u26A0\uFE0F Local storage update failed (non-fatal):", storageError);
-                }
-                const tabs = await browserAPI6.tabs.query({ url: "*://app.roll20.net/*" });
-                if (tabs.length === 0) {
-                  throw new Error("No Roll20 tab found. Please open Roll20 first.");
-                }
-                await browserAPI6.tabs.sendMessage(tabs[0].id, {
-                  type: "PUSH_CHARACTER",
-                  data: parsedData
-                });
-                pushBtn.innerHTML = "\u2705 Pushed!";
-                setTimeout(() => {
-                  pushBtn.innerHTML = originalText;
-                  pushBtn.disabled = false;
-                }, 2e3);
-              } catch (error) {
-                console.error("Error pushing to Roll20:", error);
-                pushBtn.innerHTML = "\u274C Failed";
-                alert(`Failed to push to Roll20: ${error.message}`);
-                setTimeout(() => {
-                  pushBtn.innerHTML = originalText;
-                  pushBtn.disabled = false;
-                }, 2e3);
-              }
-            });
-          }
-        }
-        if (statusSection) {
-          const statusIcon = statusSection.querySelector("#statusIcon");
-          const statusText = statusSection.querySelector("#statusText");
-          if (statusIcon)
-            statusIcon.textContent = "\u2705";
-          if (statusText)
-            statusText.textContent = `Character synced: ${character.name}`;
-        }
+      await initializeRollCloudUI(wrapper, characters2, character);
+      if (!listening2) {
+        listening2 = true;
+        browserAPI6.runtime.onMessage.addListener((message) => {
+          if (message.action === "dataSynced" && currentContainer2)
+            init4(currentContainer2);
+        });
       }
-      browserAPI6.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message.action === "dataSynced") {
-          console.log("\u{1F4E5} RollCloud adapter received data sync notification:", message.characterName);
-          init4(containerEl);
-        }
-      });
     } catch (error) {
       console.error("Failed to load RollCloud UI:", error);
       containerEl.innerHTML = `
       <div class="error">
         <strong>Failed to load RollCloud</strong>
-        <p>${error.message}</p>
+        <p>${escapeHtml3(error.message)}</p>
       </div>
     `;
     }
   }
-  async function initializeRollCloudUI(wrapper, characters2) {
+  async function initializeRollCloudUI(wrapper, characters2, activeChar) {
     try {
       const loginPrompt = wrapper.querySelector("#loginPrompt");
       const syncBox = wrapper.querySelector("#syncBox");
@@ -14891,9 +14682,10 @@ This cannot be undone.`)) {
       const pushToRoll20Btn = wrapper.querySelector("#pushToRoll20Btn");
       const openAuthModalBtn = wrapper.querySelector("#openAuthModalBtn");
       const result2 = await browserAPI6.storage.local.get(["diceCloudToken", "dicecloud_auth_token", "activeCharacterId"]);
+      const activeId = pickActive(characters2, result2.activeCharacterId)?.id;
       const hasDiceCloudToken = !!(result2.diceCloudToken || result2.dicecloud_auth_token);
       const token = result2.diceCloudToken || result2.dicecloud_auth_token;
-      console.log("RollCloud auth check:", { hasDiceCloudToken, hasActiveChar: !!result2.activeCharacterId });
+      console.log("RollCloud auth check:", { hasDiceCloudToken, hasActiveChar: !!activeChar });
       if (!hasDiceCloudToken) {
         if (loginPrompt)
           loginPrompt.classList.remove("hidden");
@@ -14919,8 +14711,7 @@ This cannot be undone.`)) {
       }
       if (pushedCharactersSection)
         pushedCharactersSection.classList.remove("hidden");
-      if (result2.activeCharacterId && characters2.length > 0) {
-        const activeChar = characters2.find((c) => c.id === result2.activeCharacterId) || characters2[0];
+      if (activeChar) {
         const syncCharName = wrapper.querySelector("#syncCharName");
         const syncCharLevel = wrapper.querySelector("#syncCharLevel");
         const syncCharClass = wrapper.querySelector("#syncCharClass");
@@ -14962,14 +14753,14 @@ This cannot be undone.`)) {
           syncCharRace.textContent = displayRace;
       }
       if (pushToRoll20Btn) {
-        pushToRoll20Btn.addEventListener("click", () => handlePushToRoll20(token, result2.activeCharacterId, wrapper, characters2));
+        pushToRoll20Btn.addEventListener("click", () => handlePushToRoll20(token, activeChar, wrapper, characters2));
       }
-      displaySyncedCharacters(wrapper, characters2);
+      displaySyncedCharacters(wrapper, characters2, activeId);
     } catch (error) {
       console.error("Error initializing RollCloud UI:", error);
     }
   }
-  async function handlePushToRoll20(token, activeCharacterId, wrapper, allCharacters) {
+  async function handlePushToRoll20(token, character, wrapper, allCharacters) {
     const pushBtn = wrapper.querySelector("#pushToRoll20Btn");
     if (!pushBtn)
       return;
@@ -14977,15 +14768,38 @@ This cannot be undone.`)) {
     try {
       pushBtn.disabled = true;
       pushBtn.textContent = "\u23F3 Syncing...";
-      if (!activeCharacterId) {
+      if (!character) {
         throw new Error("No active character selected");
       }
-      const response = await fetch(`https://dicecloud.com/api/creature/${activeCharacterId}`, {
-        headers: { "Authorization": `Bearer ${token}` }
-      });
-      if (!response.ok)
-        throw new Error(`Failed to fetch character: ${response.status}`);
-      const charData = await response.json();
+      const activeCharacterId = character.id;
+      const inPlay = character.rollcloud?.hitPoints;
+      if (inPlay && inPlay.current !== inPlay.max && !confirm(
+        `Replace ${character.name}'s sheet with the values from DiceCloud?
+
+HP (${inPlay.current}/${inPlay.max}), spell slots and used resources on the sheet will be reset.`
+      )) {
+        pushBtn.textContent = originalText;
+        pushBtn.disabled = false;
+        return;
+      }
+      let charData;
+      try {
+        const response = await fetch(`https://dicecloud.com/api/creature/${activeCharacterId}`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!response.ok)
+          throw new Error(`Failed to fetch character: ${response.status}`);
+        charData = await response.json();
+      } catch (fetchError) {
+        if (!character.raw?.creature)
+          throw fetchError;
+        console.warn("DiceCloud did not answer, using the last synced copy:", fetchError);
+        charData = {
+          creatures: [character.raw.creature],
+          creatureVariables: [character.raw.variables],
+          creatureProperties: character.raw.properties
+        };
+      }
       const rawData = {
         creature: charData.creatures?.[0] || {},
         variables: charData.creatureVariables?.[0] || {},
@@ -15006,11 +14820,13 @@ This cannot be undone.`)) {
         foundcloud: null
         // Can be parsed later by FoundCloud adapter
       };
-      await browserAPI6.runtime.sendMessage({
+      const stored = await browserAPI6.runtime.sendMessage({
         action: "storeCharacterData",
-        data: characterEntry,
-        slotId: `slot-${allCharacters.length + 1}`
+        data: characterEntry
       });
+      if (!stored?.success)
+        throw new Error(stored?.error || "Could not save the character");
+      await browserAPI6.runtime.sendMessage({ action: "setActiveCharacter", characterId: activeCharacterId });
       const existingIndex = allCharacters.findIndex((c) => c.id === activeCharacterId);
       if (existingIndex >= 0) {
         allCharacters[existingIndex] = characterEntry;
@@ -15019,11 +14835,7 @@ This cannot be undone.`)) {
       }
       pushBtn.textContent = "\u2713 Synced!";
       pushBtn.style.background = "linear-gradient(135deg, #28a745 0%, #1e7e34 100%)";
-      await browserAPI6.storage.local.remove("activeCharacterId");
-      const syncBox = wrapper.querySelector("#syncBox");
-      if (syncBox)
-        syncBox.classList.add("hidden");
-      displaySyncedCharacters(wrapper, allCharacters);
+      displaySyncedCharacters(wrapper, allCharacters, activeCharacterId);
       setTimeout(() => {
         pushBtn.textContent = originalText;
         pushBtn.style.background = "";
@@ -15039,7 +14851,7 @@ This cannot be undone.`)) {
       }, 2e3);
     }
   }
-  function displaySyncedCharacters(wrapper, characters2) {
+  function displaySyncedCharacters(wrapper, characters2, activeId) {
     const pushedCharactersList = wrapper.querySelector("#pushedCharactersList");
     const noPushedCharacters = wrapper.querySelector("#noPushedCharacters");
     if (!pushedCharactersList || !noPushedCharacters)
@@ -15053,41 +14865,63 @@ This cannot be undone.`)) {
     pushedCharactersList.innerHTML = "";
     characters2.forEach((char) => {
       const card = document.createElement("div");
-      card.style.cssText = "position: relative; padding: 16px; background: #1a1a1a; border-radius: 8px; border: 1px solid #2a2a2a;";
+      const isActive = char.id === activeId;
+      card.style.cssText = `position: relative; padding: 16px; background: #1a1a1a; border-radius: 8px; border: 1px solid ${isActive ? "#16a75a" : "#2a2a2a"};`;
       const name = char.name || "Unknown";
       const level = char.level || "?";
       const charClass = char.class || "No Class";
       const race = char.race || "Unknown";
       card.innerHTML = `
-      <button class="delete-char-btn" data-char-id="${char.id}" style="position: absolute; top: 8px; right: 8px; background: #dc3545; border: 1px solid #c82333; color: white; border-radius: 4px; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1;">\xD7</button>
-      <h4 style="color: #16a75a; margin: 0 0 8px 0; font-size: 16px; font-weight: 600;">${name}</h4>
+      <button class="delete-char-btn" data-char-id="${escapeHtml3(char.id)}" style="position: absolute; top: 8px; right: 8px; background: #dc3545; border: 1px solid #c82333; color: white; border-radius: 4px; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1;">\xD7</button>
+      <h4 style="color: #16a75a; margin: 0 0 8px 0; font-size: 16px; font-weight: 600;">${escapeHtml3(name)}</h4>
       <div style="display: flex; gap: 8px; font-size: 13px; color: #b0b0b0;">
-        <span>Lvl ${level}</span>
+        <span>Lvl ${escapeHtml3(level)}</span>
         <span>\u2022</span>
-        <span>${charClass}</span>
+        <span>${escapeHtml3(charClass)}</span>
         <span>\u2022</span>
-        <span>${race}</span>
+        <span>${escapeHtml3(race)}</span>
       </div>
+      <button class="use-char-btn" ${isActive ? "disabled" : ""} style="margin-top: 12px; width: 100%; padding: 8px; background: ${isActive ? "transparent" : "#2a2a2a"}; border: 1px solid #16a75a; color: #16a75a; border-radius: 6px; cursor: ${isActive ? "default" : "pointer"};">${isActive ? "\u2713 In use on Roll20" : "Use on Roll20"}</button>
     `;
+      card.querySelector(".use-char-btn").addEventListener("click", async () => {
+        const response = await browserAPI6.runtime.sendMessage({ action: "setActiveCharacter", characterId: char.id });
+        if (!response?.success) {
+          alert(`Could not switch character: ${response?.error || "unknown error"}`);
+          return;
+        }
+        if (currentContainer2)
+          await init4(currentContainer2);
+      });
       const deleteBtn = card.querySelector(".delete-char-btn");
       if (deleteBtn) {
         deleteBtn.addEventListener("click", async (e) => {
           e.stopPropagation();
-          if (confirm(`Delete ${name}?`)) {
-            const updatedChars = characters2.filter((c) => c.id !== char.id);
-            await browserAPI6.storage.local.set({ carmaclouds_characters: updatedChars });
-            displaySyncedCharacters(wrapper, updatedChars);
+          if (confirm(`Remove ${name} from this browser?
+
+The cloud copy is kept.`)) {
+            const response = await browserAPI6.runtime.sendMessage({ action: "clearCharacterData", characterId: char.id });
+            if (!response?.success) {
+              alert(`Could not remove ${name}: ${response?.error || "unknown error"}`);
+              return;
+            }
+            if (currentContainer2)
+              await init4(currentContainer2);
           }
         });
       }
       pushedCharactersList.appendChild(card);
     });
   }
-  var browserAPI6;
+  var browserAPI6, escapeHtml3, currentContainer2, listening2;
   var init_adapter4 = __esm({
     "src/popup/adapters/rollcloud/adapter.js"() {
       init_dicecloud_extraction();
+      init_current_character();
+      init_character_store();
       browserAPI6 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
+      escapeHtml3 = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      currentContainer2 = null;
+      listening2 = false;
     }
   });
 
@@ -15206,7 +15040,7 @@ This cannot be undone.`)) {
     if (!confirmed)
       return;
     try {
-      await browserAPI7.storage.local.remove(["carmaclouds_characters", "characterProfiles", "activeCharacterId"]);
+      await browserAPI7.storage.local.remove(["carmaclouds_characters", "characterProfiles", "activeCharacterId", "carmaclouds_removed_ids"]);
       alert("\u2705 Local data cleared successfully!\n\nThe popup will now reload.");
       window.location.reload();
     } catch (error) {
@@ -15978,16 +15812,16 @@ This cannot be undone.`)) {
       const deleteDataBtn = document.getElementById("supabase-delete-data-btn");
       if (deleteDataBtn) {
         deleteDataBtn.addEventListener("click", async () => {
-          if (!confirm("Permanently delete ALL your synced characters and your stored token?\n\nThis cannot be undone.")) {
+          if (!confirm("Permanently delete ALL your synced characters, their images and your stored token?\n\nThis cannot be undone.")) {
             return;
           }
           deleteDataBtn.disabled = true;
           const original = deleteDataBtn.textContent;
           deleteDataBtn.textContent = "\u23F3 Deleting\u2026";
           try {
-            const { error } = await supabase2.rpc("delete_my_account_data");
-            if (error)
-              throw error;
+            const result2 = await browserAPI7.runtime.sendMessage({ action: "deleteAllMyData" });
+            if (!result2?.success)
+              throw new Error(result2?.error || "Unknown error");
             try {
               await supabase2.auth.signOut();
             } catch (_) {
@@ -16023,78 +15857,7 @@ This cannot be undone.`)) {
       e.preventDefault();
       browserAPI7.tabs.create({ url: "https://github.com/sponsors/CarmaNayeli/" });
     });
-    const syncBtn = document.getElementById("syncToCarmaCloudsBtn");
-    if (syncBtn) {
-      syncBtn.addEventListener("click", handleSyncToCarmaClouds);
-    }
     await switchTab(lastTab);
-  }
-  async function handleSyncToCarmaClouds() {
-    const btn = document.getElementById("syncToCarmaCloudsBtn");
-    const statusDiv = document.getElementById("syncStatus");
-    if (!btn || !statusDiv)
-      return;
-    const originalText = btn.innerHTML;
-    try {
-      btn.disabled = true;
-      btn.innerHTML = "\u23F3 Syncing...";
-      statusDiv.textContent = "Fetching character data from DiceCloud...";
-      statusDiv.style.color = "#b0b0b0";
-      const response = await browserAPI7.runtime.sendMessage({ action: "getCharacterData" });
-      if (!response || !response.success || !response.data) {
-        throw new Error("No character data available. Please sync from DiceCloud first.");
-      }
-      const characterData = response.data;
-      console.log("\u{1F4E6} Character data received:", characterData);
-      statusDiv.textContent = "Storing character locally...";
-      const existingData = await browserAPI7.storage.local.get("carmaclouds_characters");
-      const characters2 = existingData.carmaclouds_characters || [];
-      const existingIndex = characters2.findIndex((c) => c.id === characterData.id);
-      if (existingIndex >= 0) {
-        characters2[existingIndex] = characterData;
-      } else {
-        characters2.unshift(characterData);
-      }
-      await browserAPI7.storage.local.set({ carmaclouds_characters: characters2 });
-      console.log("\u2705 Character stored in local storage");
-      statusDiv.textContent = "Syncing to database...";
-      if (typeof SupabaseTokenManager !== "undefined") {
-        const supabaseManager = new SupabaseTokenManager();
-        const authResult = await browserAPI7.storage.local.get(["diceCloudUserId", "username"]);
-        const dbResult = await supabaseManager.storeCharacter({
-          ...characterData,
-          user_id_dicecloud: authResult.diceCloudUserId,
-          username: authResult.username
-        });
-        if (dbResult.success) {
-          console.log("\u2705 Character synced to database");
-          statusDiv.textContent = "\u2705 Character synced successfully!";
-          statusDiv.style.color = "#16a75a";
-          btn.innerHTML = "\u2705 Synced!";
-          const activeTab = document.querySelector(".tab-button.active");
-          if (activeTab) {
-            await switchTab(activeTab.dataset.tab);
-          }
-        } else {
-          throw new Error(dbResult.error || "Failed to store character");
-        }
-      } else {
-        throw new Error("SupabaseTokenManager not available");
-      }
-      setTimeout(() => {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-      }, 2e3);
-    } catch (error) {
-      console.error("\u274C Sync error:", error);
-      statusDiv.textContent = `\u274C Error: ${error.message}`;
-      statusDiv.style.color = "#ff6b6b";
-      btn.innerHTML = "\u274C Failed";
-      setTimeout(() => {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-      }, 3e3);
-    }
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init5);
@@ -16102,4 +15865,3 @@ This cannot be undone.`)) {
     init5();
   }
 })();
-//# sourceMappingURL=popup.js.map

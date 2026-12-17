@@ -106,4 +106,3 @@
     watch();
   }
 })();
-//# sourceMappingURL=dndbeyond.js.map

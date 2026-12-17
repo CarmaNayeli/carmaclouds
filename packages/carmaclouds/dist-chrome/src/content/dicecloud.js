@@ -1960,4 +1960,3 @@
   });
   waitForPageLoad();
 })();
-//# sourceMappingURL=dicecloud.js.map

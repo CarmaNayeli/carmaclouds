@@ -11,9 +11,14 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
 
 // Store auth subscription to prevent multiple listeners
 let authSubscription = null;
+let currentContainer = null;
+let listening = false;
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function init(containerEl) {
   console.log('Initializing OwlCloud adapter...');
+  currentContainer = containerEl;
 
   try {
     // Show loading state
@@ -113,13 +118,13 @@ export async function init(containerEl) {
                   onmouseout="this.style.background='rgba(239, 68, 68, 0.2)'">
                   ✕
                 </button>
-                <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${char.character_name || 'Unknown'}</h4>
+                <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${escapeHtml(char.character_name || 'Unknown')}</h4>
                 <div style="display: flex; gap: 8px; font-size: 12px; color: #888;">
-                  <span>Lvl ${char.level || '?'}</span>
+                  <span>Lvl ${escapeHtml(char.level || '?')}</span>
                   <span>•</span>
-                  <span>${char.class || 'Unknown'}</span>
+                  <span>${escapeHtml(char.class || 'Unknown')}</span>
                   <span>•</span>
-                  <span>${char.race || 'Unknown'}</span>
+                  <span>${escapeHtml(char.race || 'Unknown')}</span>
                 </div>
               `;
 
@@ -137,25 +142,12 @@ export async function init(containerEl) {
                     deleteBtn.disabled = true;
                     deleteBtn.textContent = '⏳';
 
-                    const __delToken = (typeof window.getSupabaseAccessToken === 'function') ? await window.getSupabaseAccessToken() : null;
-                    const response = await fetch(
-                      `${SUPABASE_URL}/rest/v1/clouds_characters?dicecloud_character_id=eq.${char.dicecloud_character_id}&user_id_dicecloud=eq.${diceCloudUserId}`,
-                      {
-                        method: 'DELETE',
-                        headers: {
-                          'apikey': SUPABASE_ANON_KEY,
-                          'Authorization': `Bearer ${__delToken || SUPABASE_ANON_KEY}`
-                        }
-                      }
-                    );
-
-                    if (response.ok) {
-                      console.log('✅ Character deleted:', char.character_name);
-                      // Reload the list
-                      await loadPushedCharacters();
-                    } else {
-                      throw new Error(`Delete failed: ${response.status}`);
-                    }
+                    const result = await browserAPI.runtime.sendMessage({
+                      action: 'deleteCharacterFromCloud',
+                      characterId: char.dicecloud_character_id
+                    });
+                    if (!result?.success) throw new Error(result?.error || 'Unknown error');
+                    await loadPushedCharacters();
                   } catch (error) {
                     console.error('Error deleting character:', error);
                     alert(`Failed to delete: ${error.message}`);
@@ -288,9 +280,9 @@ export async function init(containerEl) {
                 dicecloud_character_id: character.id,
                 character_name: character.name || 'Unknown',
                 user_id_dicecloud: diceCloudUserId,
-                level: character.preview?.level || null,
-                class: character.preview?.class || null,
-                race: character.preview?.race || null,
+                level: character.preview?.level || character.level || null,
+                class: character.preview?.class || character.class || null,
+                race: character.preview?.race || character.race || null,
                 raw_dicecloud_data: character.raw,
                 is_active: false,
                 updated_at: new Date().toISOString()
@@ -322,23 +314,12 @@ export async function init(containerEl) {
                 console.log('✅ Character pushed:', character.name);
                 pushBtn.innerHTML = '✅ Pushed!';
 
-                // Clear the pushed character so a new one can be loaded. Drop
-                // only this one — `carmaclouds_characters` is shared with the
-                // RollCloud / FoundCloud tabs, and removing the
-                // whole key wiped their characters too.
-                const { carmaclouds_characters: current = [] } =
-                  await browserAPI.storage.local.get('carmaclouds_characters');
-                await browserAPI.storage.local.set({
-                  carmaclouds_characters: current.filter((c) => c.id !== character.id),
-                });
-                console.log('🗑️ Cleared pushed character from local storage:', character.name);
-
-                // Reload pushed characters list
+                // The character stays on this device: the RollCloud sheet being
+                // played lives in the same entry.
                 await loadPushedCharacters();
-
-                // Reload the entire adapter to show empty sync box
-                setTimeout(async () => {
-                  await init(containerEl);
+                setTimeout(() => {
+                  pushBtn.innerHTML = originalText;
+                  pushBtn.disabled = false;
                 }, 1500);
               } else {
                 const errorText = await response.text();
@@ -407,23 +388,17 @@ export async function init(containerEl) {
       });
     }
 
-    // Listen for data sync notifications to refresh the UI
-    browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (message.action === 'dataSynced') {
-        console.log('📥 OwlCloud adapter received data sync notification:', message.characterName);
-        // Reload the entire adapter to show updated character data
-        init(containerEl);
-      }
-    });
-
-    // Listen for storage changes to refresh when characters are synced
-    browserAPI.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'local' && changes.carmaclouds_characters) {
-        console.log('📦 OwlCloud adapter detected character storage change');
-        // Reload the adapter to show updated characters
-        init(containerEl);
-      }
-    });
+    // Redraw when the characters change. Registered once: init() runs again on
+    // every redraw.
+    if (!listening) {
+      listening = true;
+      browserAPI.runtime.onMessage.addListener((message) => {
+        if (message.action === 'dataSynced' && currentContainer) init(currentContainer);
+      });
+      browserAPI.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName === 'local' && changes.carmaclouds_characters && currentContainer) init(currentContainer);
+      });
+    }
 
   } catch (error) {
     console.error('Failed to load OwlCloud UI:', error);
