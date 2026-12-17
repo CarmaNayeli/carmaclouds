@@ -1,6 +1,6 @@
 // Access tests for the edge functions, against an in-memory fake Supabase.
 // Run from the repo root:
-//   npx deno test --allow-net --allow-env --allow-read supabase/tests/functions.test.ts
+//   npx deno test --no-lock --node-modules-dir=none --allow-net --allow-env --allow-read supabase/tests/functions.test.ts
 //
 // The fake deliberately does NOT enforce row-level security, so these prove the
 // functions' own owner checks hold even without it.

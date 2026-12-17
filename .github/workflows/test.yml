@@ -41,4 +41,4 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test --allow-net --allow-env --allow-read supabase/tests/functions.test.ts
+      - run: deno test --no-lock --node-modules-dir=none --allow-net --allow-env --allow-read supabase/tests/functions.test.ts
