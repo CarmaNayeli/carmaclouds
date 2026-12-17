@@ -854,7 +854,7 @@ async function loadCharacterWithTabs() {
             Failed to Load Character
           </div>
           <div style="font-size: 0.9em; color: var(--text-secondary); line-height: 1.4; margin-bottom: 15px;">
-            ${error.message || 'Unknown error'}
+            ${escapeHTML(error.message || 'Unknown error')}
           </div>
           <div style="font-size: 0.9em; color: var(--text-secondary); line-height: 1.4;">
             Try using the <strong>Refresh Characters</strong> button in the extension popup
@@ -887,7 +887,7 @@ async function finishLoadingCharacter() {
             <div style="padding: 40px; text-align: center; color: var(--text-primary);">
               <h2 style="color: #e74c3c; margin-bottom: 20px;">⚠️ Incomplete Character Data</h2>
               <p style="margin-bottom: 15px; font-size: 1.1em;">
-                The character data for <strong>${characterName}</strong> is missing ${missingData.join(' and ')}.
+                The character data for <strong>${escapeHTML(characterName)}</strong> is missing ${missingData.join(' and ')}.
               </p>
               <p style="margin-bottom: 15px; color: var(--text-secondary);">
                 This usually happens when loading old cloud data that was saved before spells and actions were synced.
@@ -902,7 +902,7 @@ async function finishLoadingCharacter() {
                 </ol>
               </div>
               <p style="color: var(--text-secondary); font-size: 0.9em;">
-                Character ID: ${characterData.id || characterData.dicecloud_character_id || 'unknown'}
+                Character ID: ${escapeHTML(characterData.id || characterData.dicecloud_character_id || 'unknown')}
               </p>
             </div>
           `;
@@ -1123,7 +1123,7 @@ function showClearCharacterOptions(slotId, slotNum, characterName) {
   modal.innerHTML = `
     <h3 style="margin: 0 0 16px 0; color: ${colors.text};">Clear Character Data</h3>
     <p style="margin: 0 0 20px 0; color: ${colors.textSecondary};">
-      What would you like to do with <strong>${characterName}</strong>?
+      What would you like to do with <strong>${escapeHTML(characterName)}</strong>?
     </p>
 
     <div style="display: flex; flex-direction: column; gap: 12px;">

@@ -51,7 +51,7 @@
     }
 
     header.innerHTML = `
-      <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Cast ${spell.name}</h2>
+      <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Cast ${escapeHTML(spell.name)}</h2>
       ${levelText}
     `;
 
@@ -291,6 +291,26 @@
       modal.appendChild(metamagicSection);
     }
 
+    // Dice a feature can add to one damage roll of the spell (Arcane Firearm)
+    const bonusCheckboxes = [];
+    const damageBonuses = options.some(opt => opt.type === 'damage' || opt.type === 'lifesteal')
+      ? RollRules.spellDamageBonuses(characterData) : [];
+    damageBonuses.forEach(bonus => {
+      const bonusLabel = document.createElement('label');
+      bonusLabel.style.cssText = `display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 6px; border: 1px solid ${colors.border}; cursor: pointer; font-size: 14px; color: ${colors.text};`;
+      const bonusCheckbox = document.createElement('input');
+      bonusCheckbox.type = 'checkbox';
+      bonusCheckbox.checked = true;
+      bonusCheckbox.className = 'spell-damage-bonus';
+      bonusCheckbox.style.cssText = 'width: 18px; height: 18px;';
+      bonusLabel.append(bonusCheckbox, `${bonus.name}: add ${bonus.formula} to the damage`);
+      modal.appendChild(bonusLabel);
+      bonusCheckboxes.push({ checkbox: bonusCheckbox, formula: bonus.formula });
+    });
+    const addDamageBonuses = (formula) => bonusCheckboxes
+      .filter(({ checkbox }) => checkbox.checked)
+      .reduce((total, bonus) => `${total} + ${bonus.formula}`, formula);
+
     // Track whether spell has been cast (for attack spells)
     let spellCast = false;
     let usedSlot = null;
@@ -437,7 +457,7 @@
       const initialSlotLevel = spell.level || null;
       const resolvedLabel = getResolvedLabel(option, initialSlotLevel);
       const edgeCaseNote = option.edgeCaseNote ? `<div style="font-size: 0.8em; color: #666; margin-top: 2px;">${option.edgeCaseNote}</div>` : '';
-      btn.innerHTML = `${option.icon} ${resolvedLabel}${edgeCaseNote}`;
+      btn.innerHTML = `${option.icon} ${escapeHTML(resolvedLabel)}${edgeCaseNote}`;
       btn.dataset.optionIndex = optionButtons.length; // Store index for later updates
 
       btn.addEventListener('mouseenter', () => {
@@ -549,7 +569,7 @@
                 (option.type === 'temphp' ?
                   `${spell.name} - Temp HP` :
                   `${spell.name} - Damage (${option.damageType || ''})`);
-              roll(label, formula);
+              roll(label, option.type === 'damage' ? addDamageBonuses(formula) : formula);
             };
             // Description announced (if needed), don't announce again in castSpell
             castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
@@ -576,7 +596,7 @@
               (option.type === 'temphp' ?
                 `${spell.name} - Temp HP` :
                 `${spell.name} - Damage (${option.damageType || ''})`);
-            roll(label, formula);
+            roll(label, option.type === 'damage' ? addDamageBonuses(formula) : formula);
           }
 
           // Close modal after rolling damage
@@ -602,7 +622,7 @@
             damageFormula = evaluateMathInFormula(damageFormula);
 
             // Roll damage
-            roll(`${spell.name} - Lifesteal Damage (${option.damageType})`, damageFormula);
+            roll(`${spell.name} - Lifesteal Damage (${option.damageType})`, addDamageBonuses(damageFormula));
 
             // After a short delay, prompt for damage dealt to calculate healing
             setTimeout(() => {
@@ -666,7 +686,7 @@
         optionButtons.forEach(({ button, option }) => {
           const resolvedLabel = getResolvedLabel(option, selectedSlotLevel);
           const edgeCaseNote = option.edgeCaseNote ? `<div style="font-size: 0.8em; color: #666; margin-top: 2px;">${option.edgeCaseNote}</div>` : '';
-          button.innerHTML = `${option.icon} ${resolvedLabel}${edgeCaseNote}`;
+          button.innerHTML = `${option.icon} ${escapeHTML(resolvedLabel)}${edgeCaseNote}`;
         });
       };
 
@@ -784,7 +804,7 @@
     modalContent.style.cssText = 'background: var(--bg-secondary); color: var(--text-primary); padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); max-width: 400px; width: 90%;';
 
     let buttonsHTML = `
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">Cast ${spell.name}</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">Cast ${escapeHTML(spell.name)}</h3>
       <p style="text-align: center; color: var(--text-secondary); margin-bottom: 25px;">Choose a resource:</p>
       <div style="display: flex; flex-direction: column; gap: 12px;">
     `;
@@ -814,7 +834,7 @@
       buttonsHTML += `
         <button class="resource-choice-btn" data-type="class-resource" data-index="${idx}" style="padding: 15px; font-size: 1em; font-weight: bold; background: ${color.bg}; color: white; border: 2px solid ${color.border}; border-radius: 8px; cursor: pointer; transition: all 0.2s; text-align: left;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span>${resource.name}</span>
+            <span>${escapeHTML(resource.name)}</span>
             <span style="background: rgba(255,255,255,0.3); padding: 4px 8px; border-radius: 4px; font-size: 0.9em;">${resource.current}/${resource.max}</span>
           </div>
         </button>
@@ -969,7 +989,7 @@
       noSlotsContent.style.cssText = 'background: var(--bg-secondary); color: var(--text-primary); padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); max-width: 400px; width: 90%; text-align: center;';
       noSlotsContent.innerHTML = `
         <h3 style="margin: 0 0 20px 0; color: #e67e22;">No Spell Slots Available</h3>
-        <p style="color: var(--text-secondary); margin-bottom: 20px;">You don't have any spell slots of level ${originalLevel} or higher to cast ${spell.name}.</p>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">You don't have any spell slots of level ${originalLevel} or higher to cast ${escapeHTML(spell.name)}.</p>
         <p style="color: #95a5a6; font-size: 0.9em; margin-bottom: 20px;">You can still cast if your GM allows it - no slot will be decremented.</p>
         <div style="display: flex; gap: 10px; justify-content: center;">
           <button id="no-slots-cancel" style="padding: 12px 25px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1em;">Cancel</button>
@@ -1004,7 +1024,7 @@
     modalContent.style.cssText = 'background: var(--bg-secondary); color: var(--text-primary); padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); max-width: 400px; width: 90%;';
 
     let dropdownHTML = `
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">Cast ${spell.name}</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">Cast ${escapeHTML(spell.name)}</h3>
       <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">Level ${originalLevel} spell</p>
 
       <div style="margin-bottom: 25px;">
@@ -1050,9 +1070,9 @@
         const disabledStyle = !canAfford ? 'opacity: 0.5; cursor: not-allowed;' : '';
 
         dropdownHTML += `
-            <label style="display: flex; align-items: center; padding: 8px; background: white; border-radius: 4px; cursor: pointer; ${disabledStyle}" title="${meta.description || ''}">
-              <input type="checkbox" class="metamagic-option" data-name="${meta.name}" data-cost="${cost}" ${!canAfford ? 'disabled' : ''} style="margin-right: 8px; width: 16px; height: 16px; cursor: pointer; flex-shrink: 0;">
-              <span style="flex: 1; color: var(--text-primary); font-size: 0.95em;">${meta.name}</span>
+            <label style="display: flex; align-items: center; padding: 8px; background: white; border-radius: 4px; cursor: pointer; ${disabledStyle}" title="${escapeHTML(meta.description || '')}">
+              <input type="checkbox" class="metamagic-option" data-name="${escapeHTML(meta.name)}" data-cost="${cost}" ${!canAfford ? 'disabled' : ''} style="margin-right: 8px; width: 16px; height: 16px; cursor: pointer; flex-shrink: 0;">
+              <span style="flex: 1; color: var(--text-primary); font-size: 0.95em;">${escapeHTML(meta.name)}</span>
               <span style="color: #9b59b6; font-weight: bold; font-size: 0.9em;">${cost} SP</span>
             </label>
         `;

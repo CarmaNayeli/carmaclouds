@@ -985,7 +985,7 @@ async function init() {
     const message = error?.message || '';
 
     if (message.includes('Invalid login credentials')) {
-      return 'Incorrect email or password. Please try again.';
+      return 'Incorrect email or password. Try again, or use "Forgot your password?" below.';
     }
     if (message.includes('Email not confirmed')) {
       return 'Please check your email and click the confirmation link before signing in.';
@@ -1205,6 +1205,10 @@ async function init() {
   await updateAuthStatus();
 
   // Set up external links
+  document.getElementById('forgot-password-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    browserAPI.tabs.create({ url: 'https://carmaclouds.vercel.app/reset-password' });
+  });
   document.getElementById('open-website').addEventListener('click', (e) => {
     e.preventDefault();
     browserAPI.tabs.create({ url: 'https://carmaclouds.vercel.app' });

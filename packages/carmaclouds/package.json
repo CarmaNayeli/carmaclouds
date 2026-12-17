@@ -8,7 +8,8 @@
     "dev": "node build.js --watch",
     "lint:firefox": "web-ext lint --source-dir=dist --self-hosted",
     "sign:firefox": "web-ext sign --source-dir=dist --artifacts-dir=../../releases --channel=unlisted",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.browser.mjs\""
   },
   "keywords": [
     "carmaclouds",
@@ -23,6 +24,7 @@
   "license": "MIT",
   "devDependencies": {
     "archiver": "^7.0.1",
+    "puppeteer-core": "^26.3.0",
     "web-ext": "^10.4.0"
   }
 }

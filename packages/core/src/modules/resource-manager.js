@@ -88,7 +88,7 @@
       const resourceCard = document.createElement('div');
       resourceCard.className = resource.current > 0 ? 'spell-slot-card' : 'spell-slot-card empty';
       resourceCard.innerHTML = `
-        <div class="spell-slot-level">${resource.name}</div>
+        <div class="spell-slot-level">${escapeHTML(resource.name)}</div>
         <div class="spell-slot-count">${resource.current}/${resource.max}</div>
       `;
 

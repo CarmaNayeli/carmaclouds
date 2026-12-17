@@ -58,7 +58,6 @@ export interface Character {
   spell_slots?: Record<string, any>;
   resources?: any[];
   conditions?: any[];
-  discord_user_id?: string;
   user_id_dicecloud?: string;
   owlbear_player_id?: string;
   is_active?: boolean;

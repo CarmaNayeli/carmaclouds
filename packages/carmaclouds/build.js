@@ -32,7 +32,6 @@ await buildExtension({
     'src/content/dicecloud': './src/content/dicecloud.js',
     'src/content/roll20': './src/content/roll20.js',
     'src/content/character-sheet-overlay': './src/content/character-sheet-overlay.js',
-    'src/content/owlbear': './src/content/owlbear.js',
     'src/content/dndbeyond': './src/content/dndbeyond.js',
     // Shared modules (for dynamic imports)
     'src/content/dicecloud-extraction': './src/content/dicecloud-extraction.js',
@@ -91,7 +90,6 @@ await buildExtension({
     'src/content/dicecloud': './src/content/dicecloud.js',
     'src/content/roll20': './src/content/roll20.js',
     'src/content/character-sheet-overlay': './src/content/character-sheet-overlay.js',
-    'src/content/owlbear': './src/content/owlbear.js',
     'src/content/dndbeyond': './src/content/dndbeyond.js',
     // Shared modules (for dynamic imports)
     'src/content/dicecloud-extraction': './src/content/dicecloud-extraction.js',

@@ -236,7 +236,7 @@ class SupabaseTokenManager {
   /**
    * Get the caller's token record (used by older session-check call sites).
    * Backed by the owner-scoped encrypted RPC; returns the legacy `{ success,
-   * tokenData }` shape. There is no session_id / discord / invalidated metadata
+   * tokenData }` shape. There is no session_id / invalidated metadata
    * any more (that single-session system was removed), so callers only get the
    * token + expiry + dicecloud user id.
    */
@@ -367,173 +367,6 @@ class SupabaseTokenManager {
   }
 
   /**
-   * Store character data in Supabase
-   * Links character to Discord pairing for bot commands
-   */
-  async storeCharacter(characterData, pairingCode = null) {
-    try {
-      debug.log('🎭 Storing character in Supabase:', characterData.name);
-
-      const payload = {
-        user_id_dicecloud: characterData.dicecloudUserId || characterData.userId || null,
-        dicecloud_character_id: characterData.id,
-        character_name: characterData.name || 'Unknown',
-        race: characterData.race || null,
-        class: characterData.class || null,
-        level: characterData.level || 1,
-        alignment: characterData.alignment || null,
-        hit_points: characterData.hitPoints || { current: 0, max: 0 },
-        hit_dice: characterData.hitDice || { current: 0, max: 0, type: 'd8' },
-        temporary_hp: characterData.temporaryHP || 0,
-        death_saves: characterData.deathSaves || { successes: 0, failures: 0 },
-        inspiration: characterData.inspiration || false,
-        armor_class: characterData.armorClass || 10,
-        speed: characterData.speed || 30,
-        initiative: characterData.initiative || 0,
-        proficiency_bonus: characterData.proficiencyBonus || 2,
-        attributes: characterData.attributes || {},
-        attribute_mods: characterData.attributeMods || {},
-        saves: characterData.saves || {},
-        skills: characterData.skills || {},
-        spell_slots: characterData.spellSlots || {},
-        resources: characterData.resources || [],
-        conditions: characterData.conditions || [],
-        raw_dicecloud_data: characterData, // Store the FULL character object
-        updated_at: new Date().toISOString()
-      };
-
-      // If pairing code provided, look up the pairing to link
-      if (pairingCode) {
-        const pairingResponse = await fetch(
-          `${this.supabaseUrl}/rest/v1/clouds_pairings?pairing_code=eq.${pairingCode}&select=id,discord_user_id`,
-          {
-            headers: {
-              'apikey': this.supabaseKey,
-              'Authorization': `Bearer ${this.supabaseKey}`
-            }
-          }
-        );
-        if (pairingResponse.ok) {
-          const pairings = await pairingResponse.json();
-          if (pairings.length > 0) {
-            // TODO: pairing_id field requires database migration - commented out for now
-            // payload.pairing_id = pairings[0].id;
-            payload.discord_user_id = pairings[0].discord_user_id;
-          }
-        }
-      } else {
-        // No pairing code provided - try to get Discord user ID from auth_tokens or pairings
-        let discordUserId = null;
-
-        // First, check auth_tokens
-        try {
-          const persistentUserId = await this.getOrCreatePersistentUserId();
-          const authResponse = await fetch(
-            `${this.supabaseUrl}/rest/v1/auth_tokens?user_id=eq.${persistentUserId}&select=discord_user_id`,
-            {
-              headers: {
-                'apikey': this.supabaseKey,
-                'Authorization': `Bearer ${this.supabaseKey}`
-              }
-            }
-          );
-          if (authResponse.ok) {
-            const authTokens = await authResponse.json();
-            if (authTokens.length > 0 && authTokens[0].discord_user_id) {
-              discordUserId = authTokens[0].discord_user_id;
-              debug.log('✅ Found Discord user ID from auth_tokens:', discordUserId);
-            }
-          }
-        } catch (error) {
-          debug.log('⚠️ Failed to check auth_tokens for Discord user ID:', error.message);
-        }
-
-        // If not in auth_tokens, check pairings table for this DiceCloud user
-        if (!discordUserId && payload.user_id_dicecloud) {
-          try {
-            const pairingResponse = await fetch(
-              `${this.supabaseUrl}/rest/v1/clouds_pairings?dicecloud_user_id=eq.${payload.user_id_dicecloud}&status=eq.connected&select=discord_user_id`,
-              {
-                headers: {
-                  'apikey': this.supabaseKey,
-                  'Authorization': `Bearer ${this.supabaseKey}`
-                }
-              }
-            );
-            if (pairingResponse.ok) {
-              const pairings = await pairingResponse.json();
-              if (pairings.length > 0 && pairings[0].discord_user_id) {
-                discordUserId = pairings[0].discord_user_id;
-                debug.log('✅ Found Discord user ID from pairings:', discordUserId);
-              }
-            }
-          } catch (error) {
-            debug.log('⚠️ Failed to check pairings for Discord user ID:', error.message);
-          }
-        }
-
-        // Set the discord_user_id or use placeholder
-        if (discordUserId) {
-          payload.discord_user_id = discordUserId;
-        } else {
-          payload.discord_user_id = 'not_linked';
-          debug.log('⚠️ No Discord user ID found, using placeholder');
-        }
-      }
-
-      // Try to upsert (insert or update on conflict)
-      const response = await fetch(
-        `${this.supabaseUrl}/rest/v1/clouds_characters`,
-        {
-          method: 'POST',
-          headers: {
-            'apikey': this.supabaseKey,
-            'Authorization': `Bearer ${this.supabaseKey}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify(payload)
-        }
-      );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        debug.log('⚠️ Character POST failed, trying PATCH:', errorText);
-
-        // Try update instead
-        const updateResponse = await fetch(
-          `${this.supabaseUrl}/rest/v1/rollcloud_characters?dicecloud_character_id=eq.${characterData.id}`,
-          {
-            method: 'PATCH',
-            headers: {
-              'apikey': this.supabaseKey,
-              'Authorization': `Bearer ${this.supabaseKey}`,
-              'Content-Type': 'application/json',
-              'Prefer': 'return=minimal'
-            },
-            body: JSON.stringify(payload)
-          }
-        );
-
-        if (!updateResponse.ok) {
-          const patchError = await updateResponse.text();
-          throw new Error(`Character update failed: ${patchError}`);
-        }
-      }
-
-      debug.log('✅ Character stored in Supabase:', characterData.name);
-
-      // Invalidate cache for this character
-      this.invalidateCharacterCache(characterData.id, payload.user_id_dicecloud, payload.discord_user_id);
-
-      return { success: true };
-    } catch (error) {
-      debug.error('❌ Failed to store character:', error);
-      return { success: false, error: error.message };
-    }
-  }
-
-  /**
    * Retrieve character data from Supabase by DiceCloud ID
    * Implements caching to reduce egress costs
    */
@@ -580,57 +413,6 @@ class SupabaseTokenManager {
       return { success: false, error: 'Character not found' };
     } catch (error) {
       debug.error('❌ Failed to get character:', error);
-      return { success: false, error: error.message };
-    }
-  }
-
-  /**
-   * Get character by Discord user ID (for bot commands)
-   * Implements caching to reduce egress costs
-   */
-  async getCharacterByDiscordUser(discordUserId, forceRefresh = false) {
-    try {
-      const cacheKey = `discord_${discordUserId}`;
-
-      // Check cache first (unless force refresh)
-      if (!forceRefresh) {
-        const cached = this.characterCache.get(cacheKey);
-        if (cached && (Date.now() - cached.timestamp < this.cacheExpiryMs)) {
-          debug.log('📦 Using cached Discord character (cache hit)');
-          return { success: true, character: cached.character, fromCache: true };
-        }
-      }
-
-      const response = await fetch(
-        `${this.supabaseUrl}/rest/v1/clouds_characters?discord_user_id=eq.${discordUserId}&select=*&order=updated_at.desc&limit=1`,
-        {
-          headers: {
-            'apikey': this.supabaseKey,
-            'Authorization': `Bearer ${this.supabaseKey}`
-          }
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch character: ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (data.length > 0) {
-        // Store in cache
-        this.characterCache.set(cacheKey, {
-          character: data[0],
-          timestamp: Date.now()
-        });
-
-        // Save to persistent storage
-        await this.savePersistentCache();
-
-        return { success: true, character: data[0], fromCache: false };
-      }
-      return { success: false, error: 'No character linked to this Discord user' };
-    } catch (error) {
-      debug.error('❌ Failed to get character by Discord user:', error);
       return { success: false, error: error.message };
     }
   }
@@ -686,7 +468,7 @@ class SupabaseTokenManager {
    * Invalidate character cache for a specific character
    * Called when character data is updated
    */
-  async invalidateCharacterCache(characterId, diceCloudUserId, discordUserId) {
+  async invalidateCharacterCache(characterId, diceCloudUserId) {
     const keysToInvalidate = [];
 
     if (characterId) {
@@ -694,9 +476,6 @@ class SupabaseTokenManager {
     }
     if (diceCloudUserId) {
       keysToInvalidate.push(`characters_${diceCloudUserId}`);
-    }
-    if (discordUserId && discordUserId !== 'not_linked') {
-      keysToInvalidate.push(`discord_${discordUserId}`);
     }
 
     keysToInvalidate.forEach(key => {

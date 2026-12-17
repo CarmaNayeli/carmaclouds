@@ -100,7 +100,7 @@
         You rolled a natural 1! As a Halfling, you can reroll this d20.
       </p>
       <div style="margin: 0 0 16px 0; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; border-left: 4px solid ${colors.borderAccent}; color: ${colors.text};">
-        <strong>Original Roll:</strong> ${rollData.rollName}<br>
+        <strong>Original Roll:</strong> ${escapeHTML(rollData.rollName)}<br>
         <strong>Result:</strong> ${rollData.baseRoll} (natural 1)<br>
         <strong>Total:</strong> ${rollData.rollResult}
       </div>
@@ -239,7 +239,7 @@
         You rolled a ${rollData.baseRoll}! You have ${rollData.luckPointsRemaining} luck points remaining.
       </p>
       <div style="margin: 0 0 16px 0; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; border-left: 4px solid #f39c12; color: ${colors.text};">
-        <strong>Original Roll:</strong> ${rollData.rollName}<br>
+        <strong>Original Roll:</strong> ${escapeHTML(rollData.rollName)}<br>
         <strong>Result:</strong> ${rollData.baseRoll}<br>
         <strong>Luck Points:</strong> ${rollData.luckPointsRemaining}/3
       </div>
@@ -422,8 +422,8 @@
         ">
           <span style="font-size: 20px;">${icon}</span>
           <div style="text-align: left;">
-            <div style="font-weight: bold;">${trait.name}</div>
-            <div style="font-size: 12px; opacity: 0.9;">${description}</div>
+            <div style="font-weight: bold;">${escapeHTML(trait.name)}</div>
+            <div style="font-size: 12px; opacity: 0.9;">${escapeHTML(description)}</div>
           </div>
         </button>
       `;
@@ -438,7 +438,7 @@
         You rolled a ${rollData.baseRoll}! Choose which trait to use:
       </p>
       <div style="margin: 0 0 16px 0; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; border-left: 4px solid #3498db; color: ${colors.text};">
-        <strong>Original Roll:</strong> ${rollData.rollName}<br>
+        <strong>Original Roll:</strong> ${escapeHTML(rollData.rollName)}<br>
         <strong>Result:</strong> ${rollData.baseRoll}<br>
         <strong>Total:</strong> ${rollData.rollResult}
       </div>
@@ -685,7 +685,7 @@
         Add a <strong>${rollData.inspirationDie}</strong> to this roll?
       </p>
       <div style="margin: 0 0 16px 0; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; border-left: 4px solid #9b59b6; color: ${colors.text};">
-        <strong>Current Roll:</strong> ${rollData.rollName}<br>
+        <strong>Current Roll:</strong> ${escapeHTML(rollData.rollName)}<br>
         <strong>Base Result:</strong> ${rollData.baseRoll}<br>
         <strong>Inspiration Die:</strong> ${rollData.inspirationDie}<br>
         <strong>Uses Left:</strong> ${rollData.usesRemaining}
@@ -854,7 +854,7 @@
         You have advantage! Would you like to reroll the lower die?
       </p>
       <div style="margin: 0 0 16px 0; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; border-left: 4px solid #27ae60; color: ${colors.text};">
-        <strong>Roll:</strong> ${rollData.rollName}<br>
+        <strong>Roll:</strong> ${escapeHTML(rollData.rollName)}<br>
         <strong>Type:</strong> Advantage attack roll
       </div>
       <div style="display: flex; gap: 12px; justify-content: center;">

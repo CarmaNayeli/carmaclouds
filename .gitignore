@@ -6,6 +6,7 @@ yarn-error.log*
 
 # Build outputs
 dist/
+dist-chrome/
 build/
 releases/
 *.log
@@ -36,3 +37,7 @@ Thumbs.db
 
 # Written by the function tests
 /deno.lock
+
+# Old RollCloud copies kept locally, not in the repo
+.claude/rollcloud-old/
+.claude/rollcloud-firefox.zip

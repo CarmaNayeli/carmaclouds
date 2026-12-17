@@ -60,7 +60,7 @@
     const skipNormalButtons = existingMacros?.skipNormalButtons || false;
 
     modal.innerHTML = `
-      <h2 style="margin: 0 0 16px 0; color: #333;">Custom Macros: ${spell.name}</h2>
+      <h2 style="margin: 0 0 16px 0; color: #333;">Custom Macros: ${escapeHTML(spell.name)}</h2>
       <p style="margin: 0 0 16px 0; color: #666; font-size: 14px;">
         Configure custom macro buttons for this spell. Use this for magic item spells or custom variants that don't work with the default buttons.
       </p>
@@ -116,11 +116,11 @@
       macroDiv.innerHTML = `
         <div style="margin-bottom: 8px;">
           <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Button Label:</label>
-          <input type="text" class="macro-label" value="${label}" placeholder="e.g., ⚔️ Attack, 💥 Damage, ✨ Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+          <input type="text" class="macro-label" value="${escapeHTML(label)}" placeholder="e.g., ⚔️ Attack, 💥 Damage, ✨ Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
         </div>
         <div style="margin-bottom: 8px;">
           <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Macro Text:</label>
-          <textarea class="macro-text" placeholder="&{template:default} {{name=My Spell}} {{effect=Custom effect}}" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 13px; font-family: monospace; min-height: 80px;">${macro}</textarea>
+          <textarea class="macro-text" placeholder="&{template:default} {{name=My Spell}} {{effect=Custom effect}}" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 13px; font-family: monospace; min-height: 80px;">${escapeHTML(macro)}</textarea>
         </div>
         <button class="remove-macro-btn" style="padding: 6px 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
           ❌ Remove

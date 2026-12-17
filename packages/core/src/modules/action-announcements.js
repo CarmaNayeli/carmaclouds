@@ -87,9 +87,6 @@
     const emoji = state === 'used' ? '❌' : '✅';
     const message = `${emoji} ${characterData.name} ${state === 'used' ? 'uses' : 'restores'} ${actionLabel}`;
     postToChatIfOpener(message);
-
-    // Also post to Discord
-    postActionEconomyToDiscord();
   }
 
   // ===== EXPORTS =====

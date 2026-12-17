@@ -1232,6 +1232,9 @@ function updateAuthUI() {
           <div style="color: #888; font-size: 11px; margin-top: 4px; text-align: center;">
             New? Click <strong>Sign Up</strong> to create an account
           </div>
+          <div style="font-size: 11px; text-align: center;">
+            <a href="https://carmaclouds.vercel.app/reset-password" target="_blank" rel="noopener noreferrer" style="color: var(--theme-primary-light);">Forgot your password?</a>
+          </div>
           <div id="auth-error" style="color: #EF4444; font-size: 12px; margin-top: 4px; display: none;"></div>
           <div id="auth-success" style="color: #10B981; font-size: 12px; margin-top: 4px; padding: 8px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 4px; display: none; transition: opacity 0.3s ease-out;"></div>
         </form>
@@ -1247,7 +1250,7 @@ function formatAuthError(error) {
   const message = error?.message || '';
 
   if (message.includes('Invalid login credentials')) {
-    return 'Incorrect email or password. Please try again.';
+    return 'Incorrect email or password. Try again, or use "Forgot your password?" below.';
   }
   if (message.includes('Email not confirmed')) {
     return 'Please check your email and click the confirmation link before signing in.';

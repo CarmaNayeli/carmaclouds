@@ -5,17 +5,19 @@
  */
 
 /**
- * Escape HTML special characters to prevent XSS
- * @param {string} str - String to escape
+ * Escape HTML special characters, quotes included, so text from a character
+ * sheet can go inside element content or a quoted attribute.
+ * @param {*} value - Text to escape (null and undefined become '')
  * @returns {string} Escaped string safe for innerHTML
  */
-function escapeHTML(str) {
-  if (!str) return '';
-  if (typeof str !== 'string') str = String(str);
-
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+function escapeHTML(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
@@ -131,4 +133,5 @@ if (typeof module !== 'undefined' && module.exports) {
 // Make factory available globally
 if (typeof window !== 'undefined') {
   window.createHTMLUtils = createHTMLUtils;
+  window.escapeHTML = escapeHTML;
 }

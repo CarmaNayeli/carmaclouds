@@ -132,15 +132,15 @@ function updateMacrosDisplay() {
     ">
       <div style="flex: 1;">
         <div style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">
-          ${macroName}
+          ${escapeHTML(macroName)}
         </div>
         <div style="font-family: monospace; color: var(--accent-info); font-size: 0.9em; margin-bottom: 4px;">
-          ${macroFormula}
+          ${escapeHTML(macroFormula)}
         </div>
-        ${macroDescription ? `<div style="font-size: 0.85em; color: var(--text-secondary);">${macroDescription}</div>` : ''}
+        ${macroDescription ? `<div style="font-size: 0.85em; color: var(--text-secondary);">${escapeHTML(macroDescription)}</div>` : ''}
       </div>
       <div style="display: flex; gap: 8px;">
-        <button class="macro-roll-btn" data-macro-id="${macro.id}" style="
+        <button class="macro-roll-btn" data-macro-id="${escapeHTML(macro.id)}" style="
           background: var(--accent-primary);
           color: white;
           border: none;
@@ -152,7 +152,7 @@ function updateMacrosDisplay() {
         ">
           🎲 Roll
         </button>
-        <button class="macro-delete-btn" data-macro-id="${macro.id}" style="
+        <button class="macro-delete-btn" data-macro-id="${escapeHTML(macro.id)}" style="
           background: var(--accent-danger);
           color: white;
           border: none;
@@ -714,15 +714,15 @@ function updateMacrosDisplayInSettings() {
     ">
       <div style="flex: 1;">
         <div style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">
-          ${macro.name}
+          ${escapeHTML(macro.name)}
         </div>
         <div style="font-family: monospace; color: var(--accent-info); font-size: 0.9em; margin-bottom: 4px;">
-          ${macro.formula}
+          ${escapeHTML(macro.formula)}
         </div>
-        ${macro.description ? `<div style="font-size: 0.85em; color: var(--text-secondary);">${macro.description}</div>` : ''}
+        ${macro.description ? `<div style="font-size: 0.85em; color: var(--text-secondary);">${escapeHTML(macro.description)}</div>` : ''}
       </div>
       <div style="display: flex; gap: 8px;">
-        <button class="macro-roll-btn" data-macro-id="${macro.id}" style="
+        <button class="macro-roll-btn" data-macro-id="${escapeHTML(macro.id)}" style="
           background: var(--accent-primary);
           color: white;
           border: none;
@@ -734,7 +734,7 @@ function updateMacrosDisplayInSettings() {
         ">
           🎲 Roll
         </button>
-        <button class="macro-delete-btn" data-macro-id="${macro.id}" style="
+        <button class="macro-delete-btn" data-macro-id="${escapeHTML(macro.id)}" style="
           background: var(--accent-danger);
           color: white;
           border: none;

@@ -50,7 +50,9 @@ export default function PrivacyPolicy() {
               The carmaclouds website itself uses <strong>no cookies, no analytics, and no
               third-party tracking</strong>. The only thing it stores is a single flag in your
               browser&rsquo;s local storage to remember that you dismissed the notice banner.
-              Nothing about that leaves your device.
+              Nothing about that leaves your device. The password reset page sends the email
+              you type, and later your new password, straight to our account provider (Supabase)
+              and nowhere else.
             </p>
           </section>
 

@@ -303,7 +303,7 @@
               <div style="padding: 40px; text-align: center; color: var(--text-primary);">
                 <h2 style="color: #e74c3c; margin-bottom: 20px;">⚠️ Incomplete Character Data</h2>
                 <p style="margin-bottom: 15px; font-size: 1.1em;">
-                  The character data for <strong>${characterName}</strong> is missing ${validation.missing.join(' and ')}.
+                  The character data for <strong>${escapeHTML(characterName)}</strong> is missing ${validation.missing.join(' and ')}.
                 </p>
                 <p style="margin-bottom: 15px; color: var(--text-secondary);">
                   This usually happens when loading old cloud data that was saved before spells and actions were synced.

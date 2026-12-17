@@ -245,7 +245,7 @@
 
     const lastRollInfo = characterData.lastRoll
       ? `<div style="margin-bottom: 20px; padding: 12px; background: var(--bg-tertiary); border-left: 4px solid #27ae60; border-radius: 4px;">
-           <strong style="color: var(--text-primary);">Last Roll:</strong> <span style="color: var(--text-secondary);">${characterData.lastRoll.name}</span>
+           <strong style="color: var(--text-primary);">Last Roll:</strong> <span style="color: var(--text-secondary);">${escapeHTML(characterData.lastRoll.name)}</span>
          </div>`
       : `<div style="margin-bottom: 20px; padding: 12px; background: var(--bg-tertiary); border-left: 4px solid #e74c3c; border-radius: 4px;">
            <strong style="color: var(--text-primary);">⚠️ No previous roll to reroll</strong>

@@ -1,7 +1,7 @@
 /**
  * FoundCloud for Foundry VTT
  * Companion module for the FoundCloud browser extension
- * Syncs DiceCloud V2 characters to Foundry with Discord integration
+ * Syncs DiceCloud V2 characters to Foundry
  *
  * @module FoundCloud
  * @version 1.2.3
@@ -541,24 +541,6 @@ Hooks.on('getActorSheetHeaderButtons', (sheet, buttons) => {
     }
   });
 });
-
-/**
- * Hook: Chat Message
- * TODO: Discord integration for rolls (Phase 5)
- * This will require browser extension integration or edge functions
- */
-// Hooks.on('createChatMessage', async (message, options, userId) => {
-//   // Discord roll notifications - to be implemented in Phase 5
-// });
-
-/**
- * Hook: Combat Turn
- * TODO: Discord turn notifications (Phase 5)
- * This will require browser extension integration or edge functions
- */
-// Hooks.on('combatTurn', async (combat, updateData, updateOptions) => {
-//   // Discord turn notifications - to be implemented in Phase 5
-// });
 
 // Export for use in other modules
 export { FoundCloud };

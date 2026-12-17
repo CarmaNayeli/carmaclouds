@@ -1,0 +1,176 @@
+/**
+ * The built Chrome extension against a fake Supabase server: RollCloud's cloud
+ * character cards, the Roll20 sheet, kept HP, removing characters, deleting
+ * all data, and the forgot-password link.
+ *
+ * Run with `npm run test:browser` after `npm run build`.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import {
+  closeBrowser, copyExtension, launchOptions, removeDir, skipReason, stopServer, tempDir, wait, waitFor,
+} from './browser.js';
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const JWT = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'bob', role: 'authenticated', exp: 9999999999 })}.sig`;
+const EVIL_NAME = 'Bea <img src=x id=injected>';
+
+const v = (value, total) => ({ value, total: total ?? value });
+const rawCharacter = (id, name, cls, hp) => ({
+  creature: { _id: id, name },
+  variables: {
+    strength: v(14), dexterity: v(12), constitution: v(13), intelligence: v(10), wisdom: v(10), charisma: v(16),
+    hitPoints: v(hp, hp), armor: v(15), proficiencyBonus: v(3), speed: v(30), level: v(5),
+  },
+  properties: [
+    { _id: `${id}c`, type: 'class', name: cls, level: 5 },
+    { _id: `${id}r`, type: 'folder', name: 'Race', tags: ['race'] },
+    { _id: `${id}h`, type: 'attribute', attributeType: 'healthBar', variableName: 'hitPoints', name: 'Hit Points', value: hp, total: hp },
+    { _id: `${id}s`, type: 'attribute', attributeType: 'spellSlot', name: '1st', variableName: 'slotLevel1', spellSlotLevel: { value: 1 }, value: 4, total: 4 },
+  ],
+});
+
+function fakeSupabase() {
+  const state = {
+    rows: [['b1', 'Bram', 'Bard', 30], ['b2', EVIL_NAME, 'Monk', 22]].map(([id, name, cls, hp], i) => ({
+      dicecloud_character_id: id, character_name: name, level: 5, class: cls, race: 'Elf',
+      updated_at: `2026-01-0${i + 1}T00:00:00Z`, raw_dicecloud_data: rawCharacter(id, name, cls, hp), supabase_user_id: 'bob',
+    })),
+    deleted: false,
+  };
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; }).on('end', () => {
+      const headers = {
+        'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
+        'access-control-allow-methods': '*', 'content-type': 'application/json',
+      };
+      if (req.method === 'OPTIONS') { res.writeHead(204, headers); return res.end(); }
+      const signedIn = (req.headers.authorization || '').includes(JWT);
+      let out = [];
+      if (req.url.includes('/auth/v1/')) {
+        out = {
+          access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 1e6, expires_at: 9999999999,
+          user: { id: 'bob', is_anonymous: true, aud: 'authenticated' }, id: 'bob',
+        };
+      } else if (req.url.includes('delete-my-data')) {
+        state.rows = []; state.deleted = true; out = { success: true };
+      } else if (req.url.includes('clouds_characters') && req.method === 'GET') {
+        out = signedIn ? state.rows : [];
+      }
+      res.writeHead(200, headers);
+      res.end(JSON.stringify(out));
+    });
+  });
+  return { server, state };
+}
+
+test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: skipReason() ?? false, timeout: 120000 }, async (t) => {
+  const { server, state } = fakeSupabase();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const extDir = tempDir('ext');
+  const profile = tempDir('profile');
+  const ext = copyExtension(path.join(extDir, 'ext'), base);
+  const browser = await puppeteer.launch(launchOptions({ pipe: true, enableExtensions: [ext], userDataDir: profile }));
+  // One clean-up, in order: browser first, then the server and the folders it used.
+  t.after(async () => {
+    await closeBrowser(browser);
+    stopServer(server);
+    removeDir(profile);
+    removeDir(extDir);
+  });
+
+  const pageErrors = [];
+  const swTarget = await browser.waitForTarget((target) => target.type() === 'service_worker');
+  const extensionId = new URL(swTarget.url()).host;
+  const sw = await swTarget.worker();
+  await sw.evaluate(() => chrome.storage.local.set({ diceCloudToken: 'x' }));
+
+  const open = async (page) => {
+    const tab = await browser.newPage();
+    tab.on('pageerror', (e) => pageErrors.push(`${page}: ${e.message}`));
+    tab.on('dialog', (d) => d.accept());
+    await tab.goto(`chrome-extension://${extensionId}/${page}`);
+    return tab;
+  };
+  const stored = () => sw.evaluate(async () => {
+    const r = await chrome.storage.local.get(['carmaclouds_characters', 'activeCharacterId']);
+    return { active: r.activeCharacterId, characters: (r.carmaclouds_characters || []).map((c) => ({ id: c.id, hp: c.rollcloud?.hitPoints?.current })) };
+  });
+
+  const popup = await open('src/popup/popup.html');
+  const showTab = async (name) => {
+    await waitFor(() => popup.evaluate((n) => !!document.querySelector(`[data-tab="${n}"]`), name), { what: `${name} tab` });
+    await popup.evaluate((n) => document.querySelector(`[data-tab="${n}"]`).click(), name);
+  };
+  const cards = () => popup.evaluate(() => [...document.querySelectorAll('#pushedCharactersList > div')]
+    .map((c) => c.querySelector('h4')?.textContent || ''));
+
+  // The sign-in form offers a way back in.
+  const forgot = await popup.evaluate(() => document.getElementById('forgot-password-link')?.getAttribute('href'));
+  assert.equal(forgot, 'https://carmaclouds.vercel.app/reset-password');
+
+  await showTab('rollcloud');
+  const names = await waitFor(async () => { const c = await cards(); return c.length === 2 && c; }, { what: 'two cloud characters' });
+  assert.ok(names.some((n) => n.includes('Bram')));
+  assert.ok(names.some((n) => n.includes(EVIL_NAME)), 'the odd name is shown as text');
+  assert.equal(await popup.evaluate(() => document.querySelectorAll('#injected').length), 0);
+
+  // The Roll20 sheet opens on the active character.
+  const sheetName = async () => {
+    const sheet = await open('src/popup-sheet.html');
+    // The header says "Character Sheet" until the character has loaded.
+    const name = await waitFor(() => sheet.evaluate(() => {
+      const text = document.getElementById('char-name')?.textContent?.trim();
+      return text && !/Character Sheet$/.test(text) && text;
+    }), { what: 'sheet name' });
+    const injected = await sheet.evaluate(() => document.querySelectorAll('#injected').length);
+    await sheet.close();
+    return { name, injected };
+  };
+  const first = await sheetName();
+  assert.ok(first.name, 'sheet shows a character');
+  assert.equal(first.injected, 0, 'character names are not HTML on the sheet');
+
+  // Switch to the other character.
+  await popup.bringToFront();
+  const before = (await stored()).active;
+  await popup.evaluate(() => {
+    const buttons = [...document.querySelectorAll('#pushedCharactersList .use-char-btn')];
+    buttons.find((b) => !b.disabled)?.click();
+  });
+  const after = await waitFor(async () => { const s = await stored(); return s.active && s.active !== before && s.active; }, { what: 'switch' });
+  const second = await sheetName();
+  assert.notEqual(second.name, first.name);
+  assert.equal(second.injected, 0);
+
+  // Hurt the active character, then let a newer cloud copy arrive: HP stays.
+  await sw.evaluate(async () => {
+    const r = await chrome.storage.local.get(['carmaclouds_characters', 'activeCharacterId']);
+    r.carmaclouds_characters.find((c) => c.id === r.activeCharacterId).rollcloud.hitPoints.current = 7;
+    await chrome.storage.local.set(r);
+  });
+  state.rows.forEach((row) => { row.updated_at = '2026-02-02T00:00:00Z'; });
+  await popup.reload();
+  await showTab('rollcloud');
+  await waitFor(async () => (await cards()).length === 2, { what: 'cards after reload' });
+  await wait(1000);
+  const kept = (await stored()).characters.find((c) => c.id === after);
+  assert.equal(kept?.hp, 7, 'HP survives a newer cloud copy');
+
+  // Remove one character.
+  await popup.evaluate(() => document.querySelector('#pushedCharactersList .delete-char-btn').click());
+  await waitFor(async () => (await cards()).length === 1, { what: 'one card left' });
+
+  // Delete everything.
+  const result = await popup.evaluate(() => chrome.runtime.sendMessage({ action: 'deleteAllMyData' }));
+  assert.equal(result?.success, true);
+  assert.equal(state.deleted, true);
+
+  assert.deepEqual(pageErrors, []);
+});

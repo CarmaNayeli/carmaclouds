@@ -42,16 +42,6 @@ export class FoundCloudSettings {
       default: false
     });
 
-    // Discord integration enabled
-    game.settings.register(this.namespace, 'discordEnabled', {
-      name: 'Discord Integration',
-      hint: 'Enable Discord turn notifications and roll announcements',
-      scope: 'world',
-      config: true,
-      type: Boolean,
-      default: true
-    });
-
     // Show import notifications
     game.settings.register(this.namespace, 'showImportNotifications', {
       name: 'Show Import Notifications',

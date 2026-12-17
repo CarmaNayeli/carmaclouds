@@ -41,9 +41,9 @@
 
       const nameDiv = document.createElement('div');
       nameDiv.innerHTML = `
-        <div class="action-name">🐾 ${companion.name}</div>
+        <div class="action-name">🐾 ${escapeHTML(companion.name)}</div>
         <div style="font-size: 0.85em; color: var(--text-secondary); font-style: italic;">
-          ${companion.size} ${companion.type}${companion.alignment ? ', ' + companion.alignment : ''}
+          ${escapeHTML(companion.size)} ${escapeHTML(companion.type)}${companion.alignment ? ', ' + escapeHTML(companion.alignment) : ''}
         </div>
       `;
 
@@ -62,9 +62,9 @@
       let statsHTML = '<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px;">';
 
       // AC, HP, Speed
-      if (companion.ac) statsHTML += `<div><strong>AC:</strong> ${companion.ac}</div>`;
-      if (companion.hp) statsHTML += `<div><strong>HP:</strong> ${companion.hp}</div>`;
-      if (companion.speed) statsHTML += `<div style="grid-column: span 3;"><strong>Speed:</strong> ${companion.speed}</div>`;
+      if (companion.ac) statsHTML += `<div><strong>AC:</strong> ${escapeHTML(companion.ac)}</div>`;
+      if (companion.hp) statsHTML += `<div><strong>HP:</strong> ${escapeHTML(companion.hp)}</div>`;
+      if (companion.speed) statsHTML += `<div style="grid-column: span 3;"><strong>Speed:</strong> ${escapeHTML(companion.speed)}</div>`;
 
       statsHTML += '</div>';
 
@@ -87,15 +87,15 @@
       }
 
       // Senses, Languages, PB
-      if (companion.senses) statsHTML += `<div style="margin: 5px 0; color: var(--text-primary);"><strong>Senses:</strong> ${companion.senses}</div>`;
-      if (companion.languages) statsHTML += `<div style="margin: 5px 0; color: var(--text-primary);"><strong>Languages:</strong> ${companion.languages}</div>`;
+      if (companion.senses) statsHTML += `<div style="margin: 5px 0; color: var(--text-primary);"><strong>Senses:</strong> ${escapeHTML(companion.senses)}</div>`;
+      if (companion.languages) statsHTML += `<div style="margin: 5px 0; color: var(--text-primary);"><strong>Languages:</strong> ${escapeHTML(companion.languages)}</div>`;
       if (companion.proficiencyBonus) statsHTML += `<div style="margin: 5px 0; color: var(--text-primary);"><strong>Proficiency Bonus:</strong> +${companion.proficiencyBonus}</div>`;
 
       // Features
       if (companion.features && companion.features.length > 0) {
         statsHTML += '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">';
         companion.features.forEach(feature => {
-          statsHTML += `<div style="margin: 8px 0; color: var(--text-primary);"><strong>${feature.name}.</strong> ${feature.description}</div>`;
+          statsHTML += `<div style="margin: 8px 0; color: var(--text-primary);"><strong>${escapeHTML(feature.name)}.</strong> ${escapeHTML(feature.description)}</div>`;
         });
         statsHTML += '</div>';
       }
@@ -108,11 +108,11 @@
             <div style="margin: 10px 0; padding: 8px; background: var(--bg-action); border: 1px solid var(--accent-danger); border-radius: 4px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="color: var(--text-primary);">
-                  <strong>${action.name}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${action.reach}. <em>Hit:</em> ${action.damage}
+                  <strong>${escapeHTML(action.name)}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${escapeHTML(action.reach)}. <em>Hit:</em> ${escapeHTML(action.damage)}
                 </div>
                 <div style="display: flex; gap: 8px;">
-                  <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">⚔️ Attack</button>
-                  <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">💥 Damage</button>
+                  <button class="attack-btn companion-attack-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-bonus="${action.attackBonus}">⚔️ Attack</button>
+                  <button class="damage-btn companion-damage-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-damage="${escapeHTML(action.damage)}">💥 Damage</button>
                 </div>
               </div>
             </div>

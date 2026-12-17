@@ -380,12 +380,12 @@
     buffsTab.dataset.tab = 'buffs';
     buffsTab.style.display = 'block';
     buffsTab.innerHTML = POSITIVE_EFFECTS.map(effect => `
-      <div class="effect-option" data-effect="${effect.name}" data-type="positive" style="padding: 12px; margin-bottom: 10px; border: 2px solid ${effect.color}40; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg-secondary);">
+      <div class="effect-option" data-effect="${escapeHTML(effect.name)}" data-type="positive" style="padding: 12px; margin-bottom: 10px; border: 2px solid ${effect.color}40; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg-secondary);">
         <div style="display: flex; align-items: center; gap: 12px;">
           <span class="effect-icon" style="font-size: 1.5em;">${effect.icon}</span>
           <div style="flex: 1;">
-            <div class="effect-name" style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">${effect.name}</div>
-            <div class="effect-description" style="font-size: 0.85em; color: var(--text-secondary);">${effect.description}</div>
+            <div class="effect-name" style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">${escapeHTML(effect.name)}</div>
+            <div class="effect-description" style="font-size: 0.85em; color: var(--text-secondary);">${escapeHTML(effect.description)}</div>
           </div>
         </div>
       </div>
@@ -397,12 +397,12 @@
     debuffsTab.dataset.tab = 'debuffs';
     debuffsTab.style.display = 'none';
     debuffsTab.innerHTML = NEGATIVE_EFFECTS.map(effect => `
-      <div class="effect-option" data-effect="${effect.name}" data-type="negative" style="padding: 12px; margin-bottom: 10px; border: 2px solid ${effect.color}40; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg-secondary);">
+      <div class="effect-option" data-effect="${escapeHTML(effect.name)}" data-type="negative" style="padding: 12px; margin-bottom: 10px; border: 2px solid ${effect.color}40; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg-secondary);">
         <div style="display: flex; align-items: center; gap: 12px;">
           <span class="effect-icon" style="font-size: 1.5em;">${effect.icon}</span>
           <div style="flex: 1;">
-            <div class="effect-name" style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">${effect.name}</div>
-            <div class="effect-description" style="font-size: 0.85em; color: var(--text-secondary);">${effect.description}</div>
+            <div class="effect-name" style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">${escapeHTML(effect.name)}</div>
+            <div class="effect-description" style="font-size: 0.85em; color: var(--text-secondary);">${escapeHTML(effect.description)}</div>
           </div>
         </div>
       </div>
@@ -604,12 +604,12 @@
       html += activeBuffs.map(effectName => {
         const effect = POSITIVE_EFFECTS.find(e => e.name === effectName);
         return `
-          <div class="effect-badge" data-effect="${effectName}" data-type="positive" title="${effect.description} - Click to remove" style="background: ${effect.color}20; border: 2px solid ${effect.color}; cursor: pointer; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; transition: all 0.2s;">
+          <div class="effect-badge" data-effect="${escapeHTML(effectName)}" data-type="positive" title="${escapeHTML(effect.description)} - Click to remove" style="background: ${effect.color}20; border: 2px solid ${effect.color}; cursor: pointer; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; transition: all 0.2s;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span class="effect-badge-icon" style="font-size: 1.2em;">${effect.icon}</span>
               <div style="flex: 1;">
-                <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
-                <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
+                <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
+                <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${escapeHTML(effect.description)}</div>
               </div>
               <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">✕</span>
             </div>
@@ -626,12 +626,12 @@
       html += activeConditions.map(effectName => {
         const effect = NEGATIVE_EFFECTS.find(e => e.name === effectName);
         return `
-          <div class="effect-badge" data-effect="${effectName}" data-type="negative" title="${effect.description} - Click to remove" style="background: ${effect.color}20; border: 2px solid ${effect.color}; cursor: pointer; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; transition: all 0.2s;">
+          <div class="effect-badge" data-effect="${escapeHTML(effectName)}" data-type="negative" title="${escapeHTML(effect.description)} - Click to remove" style="background: ${effect.color}20; border: 2px solid ${effect.color}; cursor: pointer; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; transition: all 0.2s;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span class="effect-badge-icon" style="font-size: 1.2em;">${effect.icon}</span>
               <div style="flex: 1;">
-                <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
-                <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
+                <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
+                <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${escapeHTML(effect.description)}</div>
               </div>
               <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">✕</span>
             </div>

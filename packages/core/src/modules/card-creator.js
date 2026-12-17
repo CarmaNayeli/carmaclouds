@@ -15,9 +15,9 @@ function createCard(title, main, sub, onClick) {
   const card = document.createElement('div');
   card.className = 'card';
   card.innerHTML = `
-    <strong>${title}</strong><br>
-    <span class="bonus">${main}</span><br>
-    ${sub ? `<span class="bonus">${sub}</span>` : ''}
+    <strong>${escapeHTML(title)}</strong><br>
+    <span class="bonus">${escapeHTML(main)}</span><br>
+    ${sub ? `<span class="bonus">${escapeHTML(sub)}</span>` : ''}
   `;
   card.addEventListener('click', onClick);
   return card;
@@ -47,8 +47,8 @@ function createSpellCard(spell, index) {
 
   header.innerHTML = `
     <div>
-      <span style="font-weight: bold;">${spell.name}</span>
-      ${spell.level ? `<span style="margin-left: 10px; color: var(--text-secondary);">Level ${spell.level}</span>` : ''}
+      <span style="font-weight: bold;">${escapeHTML(spell.name)}</span>
+      ${spell.level ? `<span style="margin-left: 10px; color: var(--text-secondary);">Level ${escapeHTML(spell.level)}</span>` : ''}
       ${tags}
     </div>
     <div style="display: flex; gap: 8px;">
@@ -61,13 +61,13 @@ function createSpellCard(spell, index) {
   desc.className = 'spell-description';
   desc.id = `spell-desc-${index}`;
   desc.innerHTML = `
-    ${spell.castingTime ? `<div><strong>Casting Time:</strong> ${spell.castingTime}</div>` : ''}
-    ${spell.range ? `<div><strong>Range:</strong> ${spell.range}</div>` : ''}
-    ${spell.components ? `<div><strong>Components:</strong> ${spell.components}</div>` : ''}
-    ${spell.duration ? `<div><strong>Duration:</strong> ${spell.duration}</div>` : ''}
-    ${spell.school ? `<div><strong>School:</strong> ${spell.school}</div>` : ''}
-    ${spell.source ? `<div><strong>Source:</strong> ${spell.source}</div>` : ''}
-    ${spell.description ? `<div style="margin-top: 10px;">${spell.description}</div>` : ''}
+    ${spell.castingTime ? `<div><strong>Casting Time:</strong> ${escapeHTML(spell.castingTime)}</div>` : ''}
+    ${spell.range ? `<div><strong>Range:</strong> ${escapeHTML(spell.range)}</div>` : ''}
+    ${spell.components ? `<div><strong>Components:</strong> ${escapeHTML(spell.components)}</div>` : ''}
+    ${spell.duration ? `<div><strong>Duration:</strong> ${escapeHTML(spell.duration)}</div>` : ''}
+    ${spell.school ? `<div><strong>School:</strong> ${escapeHTML(spell.school)}</div>` : ''}
+    ${spell.source ? `<div><strong>Source:</strong> ${escapeHTML(spell.source)}</div>` : ''}
+    ${spell.description ? `<div style="margin-top: 10px;">${escapeHTML(spell.description)}</div>` : ''}
   `;
 
   card.appendChild(header);
@@ -98,8 +98,8 @@ function createActionCard(action, index) {
   header.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <div>
-        <strong>${action.name || 'Action'}</strong>
-        ${action.uses ? `<span class="uses-badge">${action.uses} uses</span>` : ''}
+        <strong>${escapeHTML(action.name || 'Action')}</strong>
+        ${action.uses ? `<span class="uses-badge">${escapeHTML(action.uses)} uses</span>` : ''}
       </div>
       <div class="action-buttons" style="display: flex; gap: 8px;">
         ${action.attackRoll ? `<button class="attack-btn" data-action-index="${index}">⚔️ Attack</button>` : ''}
@@ -114,7 +114,7 @@ function createActionCard(action, index) {
   desc.className = 'action-description';
   desc.id = `action-desc-${index}`;
   if (action.description) {
-    desc.innerHTML = `<div>${action.description}</div>`;
+    desc.innerHTML = `<div>${escapeHTML(action.description)}</div>`;
   }
 
   card.appendChild(header);

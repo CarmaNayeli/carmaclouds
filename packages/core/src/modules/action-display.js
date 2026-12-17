@@ -357,7 +357,7 @@ function buildActionsDisplay(container, actions) {
     nameDiv.className = 'action-name';
 
     // Show uses if available
-    let nameText = action.name;
+    let nameText = escapeHTML(action.name);
 
     // Rename "Recover Spell Slot" to "Harness Divine Power" (Cleric feature)
     if (nameText === 'Recover Spell Slot') {
@@ -368,7 +368,7 @@ function buildActionsDisplay(container, actions) {
       const usesTotal = action.uses.total || action.uses.value || action.uses;
       // Prefer usesLeft from DiceCloud if available, otherwise calculate from usesUsed
       const usesRemaining = action.usesLeft !== undefined ? action.usesLeft : (usesTotal - (action.usesUsed || 0));
-      nameText += ` <span class="uses-badge">${usesRemaining}/${usesTotal} uses</span>`;
+      nameText += ` <span class="uses-badge">${escapeHTML(usesRemaining)}/${escapeHTML(usesTotal)} uses</span>`;
     }
     nameDiv.innerHTML = nameText;
 
@@ -1477,22 +1477,22 @@ function buildActionsDisplay(container, actions) {
       // Add summary if available
       if (action.summary) {
         const resolvedSummary = resolveVariablesInFormula(action.summary);
-        detailsHTML += `<div style="margin-bottom: 8px;"><strong>Summary:</strong> ${resolvedSummary}</div>`;
+        detailsHTML += `<div style="margin-bottom: 8px;"><strong>Summary:</strong> ${escapeHTML(resolvedSummary)}</div>`;
       }
 
       // Add description if available
       if (action.description) {
         const resolvedDescription = resolveVariablesInFormula(action.description);
-        detailsHTML += `<div style="margin-bottom: 8px;">${resolvedDescription}</div>`;
+        detailsHTML += `<div style="margin-bottom: 8px;">${escapeHTML(resolvedDescription)}</div>`;
       }
 
       // Add action details
       const details = [];
-      if (action.attackRoll) details.push(`<strong>Attack:</strong> ${action.attackRoll}`);
-      if (action.damage) details.push(`<strong>Damage:</strong> ${action.damage}`);
-      if (action.damageType) details.push(`<strong>Type:</strong> ${action.damageType}`);
-      if (action.range) details.push(`<strong>Range:</strong> ${action.range}`);
-      if (action.source) details.push(`<strong>Source:</strong> ${action.source}`);
+      if (action.attackRoll) details.push(`<strong>Attack:</strong> ${escapeHTML(action.attackRoll)}`);
+      if (action.damage) details.push(`<strong>Damage:</strong> ${escapeHTML(action.damage)}`);
+      if (action.damageType) details.push(`<strong>Type:</strong> ${escapeHTML(action.damageType)}`);
+      if (action.range) details.push(`<strong>Range:</strong> ${escapeHTML(action.range)}`);
+      if (action.source) details.push(`<strong>Source:</strong> ${escapeHTML(action.source)}`);
 
       if (details.length > 0) {
         detailsHTML += `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 0.85em;">${details.join(' • ')}</div>`;

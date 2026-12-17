@@ -103,7 +103,7 @@
   function openModal(icon, title, bodyHTML) {
     const { modal, modalContent } = createThemedModal();
     modalContent.innerHTML =
-      `<h2 style="margin:0 0 12px;font-size:1.4em;">${icon} ${title}</h2>${bodyHTML}`;
+      `<h2 style="margin:0 0 12px;font-size:1.4em;">${icon} ${escapeHTML(title)}</h2>${bodyHTML}`;
     modal.appendChild(modalContent);
     document.body.appendChild(modal);
     const close = () => {

@@ -49,8 +49,8 @@
 
     header.innerHTML = `
       <div>
-        <span style="font-weight: bold;">${spell.name}</span>
-        ${spell.level ? `<span style="margin-left: 10px; color: #666;">Level ${spell.level}</span>` : ''}
+        <span style="font-weight: bold;">${escapeHTML(spell.name)}</span>
+        ${spell.level ? `<span style="margin-left: 10px; color: #666;">Level ${escapeHTML(spell.level)}</span>` : ''}
         ${tags}
       </div>
       <div style="display: flex; gap: 8px;">
@@ -74,10 +74,10 @@
     // Resolve DiceCloud inline calculations ({#spellList.dc}, {max(slotLevel,1)},
     // {120 * (1 + spellSniper)}, etc.) in any displayed text so players see real
     // numbers instead of raw template syntax. Falls back to the raw text if the
-    // resolver isn't loaded.
-    const rv = (text) => (text && typeof resolveVariablesInFormula === 'function')
+    // resolver isn't loaded. The result is escaped, ready for innerHTML.
+    const rv = (text) => escapeHTML((text && typeof resolveVariablesInFormula === 'function')
       ? resolveVariablesInFormula(String(text))
-      : text;
+      : text);
 
     // Build full description from summary and description fields
     let fullDescription = '';
@@ -94,10 +94,10 @@
       ${spell.range ? `<div><strong>Range:</strong> ${rv(spell.range)}</div>` : ''}
       ${spell.components ? `<div><strong>Components:</strong> ${rv(spell.components)}</div>` : ''}
       ${spell.duration ? `<div><strong>Duration:</strong> ${rv(spell.duration)}</div>` : ''}
-      ${spell.school ? `<div><strong>School:</strong> ${spell.school}</div>` : ''}
-      ${spell.source ? `<div><strong>Source:</strong> ${spell.source}</div>` : ''}
+      ${spell.school ? `<div><strong>School:</strong> ${escapeHTML(spell.school)}</div>` : ''}
+      ${spell.source ? `<div><strong>Source:</strong> ${escapeHTML(spell.source)}</div>` : ''}
       ${fullDescription ? `<div style="margin-top: 10px;"><strong>Summary:</strong> ${fullDescription}</div>` : ''}
-      ${spell.formula ? `<button class="roll-btn">🎲 Roll ${spell.formula}</button>` : ''}
+      ${spell.formula ? `<button class="roll-btn">🎲 Roll ${escapeHTML(spell.formula)}</button>` : ''}
     `;
 
     // Toggle functionality

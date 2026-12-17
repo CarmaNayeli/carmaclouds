@@ -65,7 +65,6 @@ export class DiceCloudImporter {
     await actor.setFlag('foundcloud', 'diceCloudId', supabaseData.dicecloud_character_id);
     await actor.setFlag('foundcloud', 'supabaseId', supabaseData.id);
     await actor.setFlag('foundcloud', 'lastSync', Date.now());
-    await actor.setFlag('foundcloud', 'discordEnabled', !!supabaseData.discord_user_id);
     const pd = supabaseData.foundcloud_parsed_data || {};
     await actor.setFlag('foundcloud', 'className', pd.class || supabaseData.class || 'Unknown');
 

@@ -459,8 +459,8 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
       <div style="display: flex; align-items: center; gap: 8px;">
         <span style="font-size: 1.2em;">${effect.icon}</span>
         <div style="flex: 1; text-align: left;">
-          <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
-          <div style="font-size: 0.85em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
+          <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
+          <div style="font-size: 0.85em; color: var(--text-secondary); margin-top: 2px;">${escapeHTML(effect.description)}</div>
         </div>
       </div>
     </div>
@@ -470,7 +470,7 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
     <div style="font-size: 24px; margin-bottom: 16px;">🎯</div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Optional Effect Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
-      You can apply an optional effect to your <strong>${rollName}</strong> roll:
+      You can apply an optional effect to your <strong>${escapeHTML(rollName)}</strong> roll:
     </p>
     ${effectsList}
     <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
@@ -681,6 +681,8 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null) {
     color: characterData.notificationColor,
     characterName: characterData.name
   };
+  // Champions crit on 19 or 18: Roll20 decides when the result is in.
+  if (/attack/i.test(name)) messageData.critMinimum = RollRules.critMinimumFor(characterData, name);
 
   if (prerolledResult !== null) {
     messageData.prerolledResult = prerolledResult;

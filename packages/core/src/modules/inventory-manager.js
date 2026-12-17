@@ -216,7 +216,7 @@
     if (item.description && item.description.trim()) {
       const descDiv = document.createElement('div');
       descDiv.style.cssText = 'color: var(--text-secondary); font-size: 0.9em; margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 8px; line-height: 1.4; max-height: 0; overflow: hidden; transition: max-height 0.3s;';
-      descDiv.innerHTML = item.description.replace(/\n/g, '<br>');
+      descDiv.innerHTML = escapeHTML(item.description).replace(/\n/g, '<br>');
 
       card.addEventListener('click', () => {
         if (descDiv.style.maxHeight === '0px' || !descDiv.style.maxHeight) {

@@ -20,6 +20,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Chrome for Testing, through the @puppeteer/browsers version in the lockfile.
+      - name: Install Chrome
+        id: chrome
+        run: |
+          line=$(npx --no-install @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/browsers" | tail -1)
+          echo "path=${line#* }" >> "$GITHUB_OUTPUT"
+      - name: Browser tests
+        run: npm run test:browser --workspace @carmaclouds/carmaclouds
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.path }}
 
   website:
     runs-on: ubuntu-latest

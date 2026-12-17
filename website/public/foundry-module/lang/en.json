@@ -8,10 +8,6 @@
         "Name": "Auto-sync on Combat Turn",
         "Hint": "Automatically sync character data when their turn starts in combat"
       },
-      "DiscordEnabled": {
-        "Name": "Discord Integration",
-        "Hint": "Enable Discord turn notifications and roll announcements"
-      },
       "ShowImportNotifications": {
         "Name": "Show Import Notifications",
         "Hint": "Show notifications when characters are imported or synced"

@@ -11,7 +11,6 @@ export const CHARACTER_ESSENTIAL = [
   'level',
   'race',
   'alignment',
-  'discord_user_id',
   'user_id_dicecloud',
   'is_active'
 ].join(',');
@@ -39,7 +38,6 @@ export const CHARACTER_FULL = [
   'spell_slots',
   'resources',
   'conditions',
-  'discord_user_id',
   'user_id_dicecloud',
   'owlbear_player_id',
   'is_active',
@@ -61,8 +59,7 @@ export const CHARACTER_COMBAT = [
   'attributes',
   'attribute_mods',
   'saves',
-  'conditions',
-  'discord_user_id'
+  'conditions'
 ].join(',');
 
 // Spell-focused fields
@@ -75,8 +72,7 @@ export const CHARACTER_SPELLS = [
   'proficiency_bonus',
   'attributes',
   'attribute_mods',
-  'raw_dicecloud_data',
-  'discord_user_id'
+  'raw_dicecloud_data'
 ].join(',');
 
 // Resource management fields
@@ -88,8 +84,7 @@ export const CHARACTER_RESOURCES = [
   'hit_points',
   'hit_dice',
   'spell_slots',
-  'resources',
-  'discord_user_id'
+  'resources'
 ].join(',');
 
 // Minimal fields for character list
@@ -101,19 +96,7 @@ export const CHARACTER_LIST = [
   'race',
   'hit_points',
   'armor_class',
-  'is_active',
-  'discord_user_id'
-].join(',');
-
-// Pairing fields
-export const PAIRING_FIELDS = [
-  'id',
-  'pairing_code',
-  'discord_user_id',
-  'dicecloud_user_id',
-  'status',
-  'created_at',
-  'expires_at'
+  'is_active'
 ].join(',');
 
 export const FIELD_SETS = {
@@ -122,8 +105,7 @@ export const FIELD_SETS = {
   combat: CHARACTER_COMBAT,
   spells: CHARACTER_SPELLS,
   resources: CHARACTER_RESOURCES,
-  list: CHARACTER_LIST,
-  pairing: PAIRING_FIELDS
+  list: CHARACTER_LIST
 } as const;
 
 export type FieldSetName = keyof typeof FIELD_SETS;

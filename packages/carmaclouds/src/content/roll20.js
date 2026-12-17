@@ -1,3 +1,5 @@
+import { applyPendingCrit, isCriticalHit, isDamageRoll, keptD20 } from '../common/roll20-rolls.js';
+
 /**
  * Roll20 Content Script
  * Handles roll announcements and character sheet overlay
@@ -27,84 +29,6 @@
     return String(value ?? '').replace(/[&<>"']/g, (ch) => (
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
     ));
-  }
-
-  /**
-   * Process DiceCloud triggers to extract expanded crit range and damage bonuses
-   * @param {Array} triggers - Array of trigger objects
-   * @returns {Object} {expandedCritRange: number|null, spellDamageBonuses: Array}
-   */
-  function processTriggers(triggers) {
-    if (!triggers || !Array.isArray(triggers) || triggers.length === 0) {
-      return { expandedCritRange: null, spellDamageBonuses: [] };
-    }
-
-    const result = {
-      expandedCritRange: null,
-      spellDamageBonuses: []
-    };
-
-    debug.log(`⚡ Processing ${triggers.length} triggers...`);
-
-    triggers.forEach(trigger => {
-      const triggerName = (trigger.name || '').toLowerCase();
-      const desc = (trigger.description || '').toLowerCase();
-      const summary = (trigger.summary || '').toLowerCase();
-
-      // Check for expanded crit range (Improved Critical, Superior Critical)
-      if (triggerName.includes('critical') || triggerName.includes('crit')) {
-        // Look for patterns like "19 or 20", "18-20", "19-20"
-        const fullText = `${triggerName} ${desc} ${summary}`;
-        const critPatterns = [
-          /\b(1[89])[- ]?(?:or[- ])?20\b/,
-          /\b(1[89])[- ]?to[- ]?20\b/,
-          /critical.*?on.*?(?:a|an)\s+(1[89]|20)/,
-          /improved critical/i,
-          /superior critical/i
-        ];
-
-        for (const pattern of critPatterns) {
-          const match = fullText.match(pattern);
-          if (match) {
-            let minCrit = match[1] ? parseInt(match[1]) : null;
-
-            // Special handling for named features
-            if (!minCrit) {
-              if (fullText.includes('superior critical')) {
-                minCrit = 18;
-              } else if (fullText.includes('improved critical')) {
-                minCrit = 19;
-              }
-            }
-
-            if (minCrit && (!result.expandedCritRange || minCrit < result.expandedCritRange)) {
-              result.expandedCritRange = minCrit;
-              debug.log(`⚡ Detected expanded crit range: ${minCrit}-20 from "${trigger.name}"`);
-            }
-            break;
-          }
-        }
-      }
-
-      // Check for damage bonuses (Arcane Firearm, etc.)
-      if (triggerName.includes('damage') || triggerName.includes('bonus') || triggerName.includes('firearm')) {
-        const fullText = `${desc} ${summary}`;
-        // Look for dice patterns like "1d8", "2d6"
-        const dicePattern = /(\d+d\d+)/;
-        const match = fullText.match(dicePattern);
-        if (match) {
-          result.spellDamageBonuses.push({
-            name: trigger.name,
-            formula: match[1],
-            description: trigger.description
-          });
-          debug.log(`⚡ Detected spell damage bonus: ${match[1]} from "${trigger.name}"`);
-        }
-      }
-    });
-
-    debug.log('⚡ Trigger processing complete:', result);
-    return result;
   }
 
   /**
@@ -165,605 +89,88 @@
   }
 
   /**
-   * Handles roll messages from Dice Cloud
-   * Wrapped in try-catch to ensure one failure doesn't break subsequent rolls
+   * Post a roll to Roll20 chat, or keep it for later when silent rolls are on.
+   * After a critical hit the next damage roll gets double dice.
    */
-  async function handleDiceCloudRoll(rollData) {
-    try {
-      debug.log('🎲 Handling roll:', rollData);
-      debug.log('🎲 Roll data keys:', Object.keys(rollData || {}));
-      if (rollData && rollData.source === 'discord') {
-        debug.log('📡 Roll originated from Discord command');
-      }
-
-      // Validate rollData exists
-      if (!rollData) {
-        debug.error('❌ No roll data provided');
-        return { success: false, error: 'No roll data provided' };
-      }
-
-      // Check if this is a damage roll or attack roll and apply modifiers/crit
-      // Damage rolls have formulas with dice but no d20 (to exclude attack rolls)
-      // OR have 'damage' in the roll name
-      const hasDiceInFormula = rollData.formula && /\dd\d+/.test(rollData.formula);
-      const hasD20 = rollData.formula && rollData.formula.toLowerCase().includes('d20');
-      const hasDamageInName = rollData.name && rollData.name.toLowerCase().includes('damage');
-      const hasAttackInName = rollData.name && rollData.name.toLowerCase().includes('attack');
-      const isDamageRoll = (hasDiceInFormula && !hasD20) || hasDamageInName;
-      const isAttackRoll = hasD20 && hasAttackInName && !hasDamageInName;
-
-      debug.log('🔍 Checking roll type:', {
-        formula: rollData.formula,
-        name: rollData.name,
-        hasDiceInFormula,
-        hasD20,
-        hasDamageInName,
-        hasAttackInName,
-        isDamageRoll,
-        isAttackRoll
-      });
-
-      // Apply missing modifiers to rolls and process triggers
-      let expandedCritRange = null;
+  async function postRoll(request) {
+    if (!request?.formula && !request?.message) {
+      debug.error('❌ Roll without a formula:', request);
+      return { success: false, error: 'No roll data provided' };
+    }
+    let rollData = request;
+    if (isDamageRoll(rollData)) {
       try {
-        const storage = await browserAPI.storage.local.get('characterProfiles');
-        const characterProfiles = storage.characterProfiles || {};
-
-        // Find the character profile that matches the roll
-        let characterData = null;
-        const characterNameLower = (rollData.characterName || '').toLowerCase();
-
-        for (const [key, profile] of Object.entries(characterProfiles)) {
-          if (profile.name && profile.name.toLowerCase() === characterNameLower) {
-            characterData = profile;
-            break;
-          }
-        }
-
-        if (characterData) {
-          debug.log('📊 Found character data for modifier application:', characterData.name);
-
-          // Process triggers for expanded crit range and damage bonuses
-          if (characterData.triggers && Array.isArray(characterData.triggers)) {
-            const triggerEffects = processTriggers(characterData.triggers);
-            expandedCritRange = triggerEffects.expandedCritRange;
-            if (expandedCritRange) {
-              debug.log(`⚡ Character has expanded crit range: ${expandedCritRange}-20`);
-            }
-            // TODO: Apply spell damage bonuses from triggerEffects.spellDamageBonuses
-          }
-
-          // Check if formula already has modifiers (patterns like "+X" or "-X")
-          const hasModifier = /[+\-]\s*\d+/.test(rollData.formula);
-
-          if (isDamageRoll && !hasModifier) {
-            // Apply ability modifier to damage rolls
-            const attributeMods = characterData.attributeMods || {};
-            const strMod = attributeMods.strength || attributeMods.strengthMod || 0;
-            const dexMod = attributeMods.dexterity || attributeMods.dexterityMod || 0;
-            const proficiencyBonus = characterData.proficiencyBonus || 0;
-
-            // Determine which modifier to use based on attack type
-            const rollNameLower = rollData.name.toLowerCase();
-            const isRangedOrFinesse = rollNameLower.includes('bow') ||
-                                     rollNameLower.includes('crossbow') ||
-                                     rollNameLower.includes('dart') ||
-                                     rollNameLower.includes('sling') ||
-                                     rollNameLower.includes('rapier') ||
-                                     rollNameLower.includes('shortsword') ||
-                                     rollNameLower.includes('scimitar') ||
-                                     rollNameLower.includes('dagger') ||
-                                     rollNameLower.includes('whip');
-
-            const abilityMod = isRangedOrFinesse ? dexMod : Math.max(strMod, dexMod);
-
-            // Check if character has features that add proficiency to damage
-            const addProficiency = hasProficiencyToDamageFeature(characterData, rollData.name);
-            const totalModifier = addProficiency ? abilityMod + proficiencyBonus : abilityMod;
-
-            if (totalModifier !== 0) {
-              if (totalModifier > 0) {
-                rollData.formula = `${rollData.formula} + ${totalModifier}`;
-                if (addProficiency) {
-                  debug.log(`✨ Added +${totalModifier} (ability + proficiency) to damage roll (feature detected)`);
-                } else {
-                  debug.log(`✨ Added +${totalModifier} ability modifier to damage roll`);
-                }
-              } else {
-                rollData.formula = `${rollData.formula} - ${Math.abs(totalModifier)}`;
-                debug.log(`✨ Added ${totalModifier} modifier to damage roll`);
-              }
-            }
-          }
-
-          if (isAttackRoll && !hasModifier) {
-            // Apply proficiency bonus and ability modifier to attack rolls
-            const proficiencyBonus = characterData.proficiencyBonus || 0;
-            const attributeMods = characterData.attributeMods || {};
-            const strMod = attributeMods.strength || attributeMods.strengthMod || 0;
-            const dexMod = attributeMods.dexterity || attributeMods.dexterityMod || 0;
-
-            // Determine which modifier to use based on attack type
-            const rollNameLower = rollData.name.toLowerCase();
-            const isRangedOrFinesse = rollNameLower.includes('bow') ||
-                                     rollNameLower.includes('crossbow') ||
-                                     rollNameLower.includes('dart') ||
-                                     rollNameLower.includes('sling') ||
-                                     rollNameLower.includes('rapier') ||
-                                     rollNameLower.includes('shortsword') ||
-                                     rollNameLower.includes('scimitar') ||
-                                     rollNameLower.includes('dagger') ||
-                                     rollNameLower.includes('whip');
-
-            const abilityMod = isRangedOrFinesse ? dexMod : Math.max(strMod, dexMod);
-            const totalModifier = abilityMod + proficiencyBonus;
-
-            if (totalModifier !== 0) {
-              if (totalModifier > 0) {
-                rollData.formula = `${rollData.formula} + ${totalModifier}`;
-                debug.log(`✨ Added +${totalModifier} (ability + proficiency) to attack roll`);
-              } else {
-                rollData.formula = `${rollData.formula} - ${Math.abs(totalModifier)}`;
-                debug.log(`✨ Added ${totalModifier} (ability + proficiency) to attack roll`);
-              }
-            }
-          }
-        } else {
-          debug.log('⚠️ No character data found for modifier application');
-        }
+        const { criticalHitPending } = await browserAPI.storage.local.get('criticalHitPending');
+        rollData = applyPendingCrit(rollData, criticalHitPending);
+        if (criticalHitPending) await browserAPI.storage.local.remove('criticalHitPending');
       } catch (error) {
-        debug.warn('⚠️ Error retrieving character data for modifiers:', error);
+        debug.warn('⚠️ Could not check for a critical hit:', error);
       }
-
-      let isCriticalHit = false;
-
-      if (isDamageRoll) {
-        debug.log('✅ Identified as damage roll, checking for crit flag...');
-        try {
-          const storage = await browserAPI.storage.local.get('criticalHitPending');
-          debug.log('📦 Storage check:', storage);
-
-          if (storage.criticalHitPending) {
-            const critData = storage.criticalHitPending;
-            const critAge = Date.now() - critData.timestamp;
-            debug.log(`⏱️ Crit flag age: ${critAge}ms (max 30000ms)`);
-
-            // Only apply crit if it's less than 30 seconds old
-            if (critAge < 30000) {
-              debug.log('💥 Critical hit active! Doubling damage dice for:', rollData.name);
-              debug.log('💥 Original formula:', rollData.formula);
-              rollData.formula = doubleDamageDice(rollData.formula);
-              debug.log('💥 Doubled formula:', rollData.formula);
-              isCriticalHit = true;
-
-              // Clear the crit flag after use
-              await browserAPI.storage.local.remove('criticalHitPending');
-              debug.log('✅ Crit flag cleared after use');
-            } else {
-              debug.log('⏱️ Critical hit flag expired, clearing');
-              await browserAPI.storage.local.remove('criticalHitPending');
-            }
-          } else {
-            debug.log('❌ No crit flag found in storage');
-          }
-        } catch (storageError) {
-          debug.warn('⚠️ Could not check critical hit flag:', storageError);
-        }
-      } else {
-        debug.log('⏩ Not a damage roll, skipping crit check');
-      }
-
-      // Add critical hit indicator to roll name
-      if (isCriticalHit) {
-        rollData.name = `💥 CRITICAL HIT! ${rollData.name}`;
-      }
-
-      // Use pre-formatted message if it exists (for spells, actions, etc.)
-      // Otherwise format the roll data
-      let formattedMessage;
-      try {
-        formattedMessage = rollData.message || formatRollForRoll20(rollData);
-      } catch (formatError) {
-        debug.error('❌ Error formatting roll:', formatError);
-        formattedMessage = `&{template:default} {{name=${rollData.name || 'Roll'}}} {{Roll=[[${rollData.formula || '1d20'}]]}}`;
-      }
-      debug.log('🎲 Formatted message:', formattedMessage);
-
-      const success = postChatMessage(formattedMessage);
-
-      if (success) {
-        debug.log('✅ Roll successfully posted to Roll20');
-
-        // Wait for Roll20 to process the roll and add it to chat
-        // Then parse the actual Roll20 result (not DiceCloud's roll)
-        try {
-          observeNextRollResult(rollData, expandedCritRange);
-        } catch (observeError) {
-          // Non-fatal - roll was posted, just couldn't observe result
-          debug.warn('⚠️ Could not set up roll observer:', observeError.message);
-        }
-        return { success: true };
-      } else {
-        debug.error('❌ Failed to post roll to Roll20 - chat input or send button not found');
-        return { success: false, error: 'Roll20 chat not ready. Make sure you are in a Roll20 game.' };
-      }
-    } catch (error) {
-      debug.error('❌ Unexpected error in handleDiceCloudRoll:', error);
-      return { success: false, error: 'Unexpected error: ' + error.message };
     }
+
+    if (silentRollsEnabled) {
+      const hiddenRoll = {
+        id: Date.now() + Math.random(), // Unique ID
+        name: rollData.name,
+        formula: rollData.formula,
+        characterName: rollData.characterName,
+        timestamp: new Date().toLocaleTimeString(),
+        result: null // Will be filled when revealed
+      };
+      hiddenRolls.push(hiddenRoll);
+      updateHiddenRollsDisplay();
+      return { success: true, hidden: true, roll: hiddenRoll };
+    }
+
+    // Some spells and actions come with their own message.
+    if (!postChatMessage(rollData.message || formatRollForRoll20(rollData))) {
+      return { success: false, error: 'Roll20 chat not ready. Make sure you are in a Roll20 game.' };
+    }
+    observeNextRollResult(rollData);
+    return { success: true };
   }
 
   /**
-   * Doubles the damage dice in a formula for critical hits
-   * Examples: "1d10 + 5" -> "2d10 + 5", "2d6 + 1d8 + 3" -> "4d6 + 2d8 + 3"
+   * Watch Roll20 chat for the result of the roll just posted, to spot critical
+   * hits and the natural 1s and 20s that racial traits and feats react to.
    */
-  function doubleDamageDice(formula) {
-    if (!formula) return formula;
-
-    // Match all dice notation (e.g., 1d10, 2d6, etc.) and double the count
-    return formula.replace(/(\d+)d(\d+)/g, (match, count, sides) => {
-      const doubledCount = parseInt(count) * 2;
-      return `${doubledCount}d${sides}`;
-    });
-  }
-
-  /**
-   * Check if character has features that add proficiency bonus to damage
-   * Returns true if character has features like Hexblade's Curse, Kensei Weapons, etc.
-   */
-  function hasProficiencyToDamageFeature(characterData, rollName) {
-    if (!characterData) return false;
-
-    // Check if character has actions with proficiency-to-damage features
-    const actions = characterData.actions || [];
-    const rollNameLower = rollName.toLowerCase();
-
-    // Keywords that indicate proficiency should be added to damage
-    const proficiencyDamageFeatures = [
-      'hexblade',
-      'hex warrior',
-      'kensei',
-      'divine strike',
-      'potent cantrip',
-      'deft strike',
-      'sharpshooter', // -5/+10 feature, but some tables use proficiency instead
-      'great weapon master' // Similar to sharpshooter
-    ];
-
-    // Check if the roll name or action tags include these features
-    for (const feature of proficiencyDamageFeatures) {
-      if (rollNameLower.includes(feature)) {
-        return true;
-      }
-    }
-
-    // Check character's actions for features with these keywords
-    for (const action of actions) {
-      const actionName = (action.name || '').toLowerCase();
-      const actionSummary = (action.summary || '').toLowerCase();
-      const actionDescription = (action.description || '').toLowerCase();
-      const actionTags = action.tags || [];
-
-      for (const feature of proficiencyDamageFeatures) {
-        if (actionName.includes(feature) ||
-            actionSummary.includes(feature) ||
-            actionDescription.includes(feature) ||
-            actionTags.some(tag => typeof tag === 'string' && tag.toLowerCase().includes(feature))) {
-          return true;
-        }
-      }
-    }
-
-    return false;
-  }
-
-  /**
-   * Observes Roll20 chat for the next roll result and checks for natural 1s/20s
-   * @param {Object} originalRollData - Original roll data
-   * @param {number|null} expandedCritRange - Minimum roll for crit (19 or 18), null for normal (20 only)
-   */
-  function observeNextRollResult(originalRollData, expandedCritRange = null) {
-    debug.log('👀 Setting up observer for Roll20 roll result...');
-    if (expandedCritRange) {
-      debug.log(`⚡ Using expanded crit range: ${expandedCritRange}-20`);
-    }
-
+  function observeNextRollResult(rollData) {
     const chatLog = document.querySelector('#textchat .content');
     if (!chatLog) {
       debug.error('❌ Could not find Roll20 chat log');
       return;
     }
 
-    // Create observer to watch for new messages
     const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (node.nodeType === Node.ELEMENT_NODE) {
-            // Check if this is a message with an inline roll
-            const inlineRoll = node.querySelector('.inlinerollresult');
-            if (inlineRoll) {
-              debug.log('🎲 Found new Roll20 inline roll:', inlineRoll);
+      for (const node of mutations.flatMap((mutation) => [...mutation.addedNodes])) {
+        const inlineRoll = node.nodeType === Node.ELEMENT_NODE && node.querySelector('.inlinerollresult');
+        if (!inlineRoll) continue;
+        observer.disconnect();
 
-              // Parse the roll result from Roll20's display
-              const rollResult = parseRoll20InlineRoll(inlineRoll, originalRollData);
-
-              if (rollResult) {
-                debug.log('🎲 Parsed Roll20 roll result:', rollResult);
-
-                // Check for natural 1s or 20s
-                if (rollResult.baseRoll === 1 || rollResult.baseRoll === 20) {
-                  const rollType = rollResult.baseRoll === 1 ? 'Natural 1' : 'Natural 20';
-                  debug.log(`🎯 ${rollType} detected in Roll20 roll!`);
-                  debug.log(`🎯 Roll data:`, originalRollData);
-
-                  // For natural 20s, check if this is an attack roll (not damage, skill check, or save)
-                  const name = originalRollData.name?.toLowerCase() || '';
-                  const formula = originalRollData.formula?.toLowerCase() || '';
-
-                  // Must have d20 in formula
-                  const hasD20 = formula.includes('d20');
-
-                  // Must have 'attack' in name or be a clear attack roll
-                  const hasAttackKeyword = name.includes('attack');
-
-                  // Exclude damage rolls
-                  const isDamageRoll = name.includes('damage');
-
-                  // Exclude skill checks and saving throws
-                  const isSkillOrSave = name.includes('check') ||
-                                       name.includes('save') ||
-                                       name.includes('saving throw') ||
-                                       name.includes('skill') ||
-                                       name.includes('ability');
-
-                  // This is an attack roll if it has d20 AND attack keyword AND is not damage/skill/save
-                  const isAttackRoll = hasD20 && hasAttackKeyword && !isDamageRoll && !isSkillOrSave;
-
-                  // Check for critical hit - use expanded crit range if available
-                  const critThreshold = expandedCritRange || 20;
-                  const isCritical = rollResult.baseRoll >= critThreshold && rollResult.baseRoll === 20;
-
-                  // Also check expanded range (19-20 or 18-20)
-                  const isExpandedCrit = expandedCritRange && rollResult.baseRoll >= expandedCritRange;
-
-                  if ((isCritical || isExpandedCrit) && isAttackRoll) {
-                    const critType = rollResult.baseRoll === 20 ? 'Natural 20' : `Expanded Crit (${rollResult.baseRoll})`;
-                    debug.log(`💥 Critical hit detected! ${critType} - Setting crit flag for next damage roll`);
-                    debug.log('💥 Attack name:', originalRollData.name);
-                    debug.log(`💥 Roll: ${rollResult.baseRoll}, Threshold: ${critThreshold}`);
-                    browserAPI.storage.local.set({
-                      criticalHitPending: {
-                        timestamp: Date.now(),
-                        attackName: originalRollData.name,
-                        critRoll: rollResult.baseRoll
-                      }
-                    });
-                    // Auto-clear after 30 seconds
-                    setTimeout(() => {
-                      browserAPI.storage.local.remove('criticalHitPending');
-                      debug.log('⏱️ Critical hit flag expired');
-                    }, 30000);
-                  } else if (rollResult.baseRoll === 20) {
-                    debug.log('⚠️ Natural 20 detected but not identified as attack roll');
-                    debug.log('⚠️ Formula:', originalRollData.formula);
-                    debug.log('⚠️ Name:', originalRollData.name);
-                  }
-
-                  // Forward to the character pop-out window(s) for trait checking
-                  // (Bardic Inspiration, racial traits, etc.).
-                  forwardRollResultToPopups({
-                    rollResult: rollResult.total.toString(),
-                    baseRoll: rollResult.baseRoll.toString(),
-                    rollType: originalRollData.formula,
-                    rollName: originalRollData.name,
-                    checkRacialTraits: true
-                  });
-
-                  debug.log(`🧬 Sent ${rollType} result to popup`);
-                }
-              }
-
-              // Disconnect after processing first roll
-              observer.disconnect();
-              break;
-            }
-          }
+        const d20 = keptD20(inlineRoll.getAttribute('title') || inlineRoll.getAttribute('original-title'));
+        if (!d20) return;
+        if (isCriticalHit(rollData, d20)) {
+          debug.log(`💥 Critical hit (${d20}): the next damage roll gets double dice`);
+          browserAPI.storage.local.set({
+            criticalHitPending: { timestamp: Date.now(), attackName: rollData.name, critRoll: d20 }
+          });
         }
-      }
-    });
-
-    // Start observing
-    observer.observe(chatLog, { childList: true, subtree: true });
-    debug.log('✅ Observer set up for Roll20 chat');
-
-    // Auto-disconnect after 5 seconds to prevent memory leaks
-    setTimeout(() => {
-      observer.disconnect();
-      debug.log('⏱️ Roll observer timed out and disconnected');
-    }, 5000);
-  }
-
-  /**
-   * Parses Roll20's inline roll result to extract the base d20 roll
-   */
-  function parseRoll20InlineRoll(inlineRollElement, originalRollData) {
-    try {
-      // Roll20 inline rolls have a title attribute with the full roll breakdown
-      // e.g., "Rolling 1d20+5 = (<span class="basicdiceroll">17</span>)+5"
-      const title = inlineRollElement.getAttribute('title') || '';
-      debug.log('📊 Roll20 inline roll title:', title);
-
-      // Strip HTML tags from the title to get plain text
-      const plainTitle = title.replace(/<[^>]*>/g, '');
-      debug.log('📊 Plain title:', plainTitle);
-
-      // Extract the base roll from parentheses in the title
-      // Format after stripping HTML: "Rolling 1d20+5 = (17)+5" or "Rolling 1d20 = (1)"
-      const baseRollMatch = plainTitle.match(/=\s*\(\s*(\d+)\s*\)/);
-      const baseRoll = baseRollMatch ? parseInt(baseRollMatch[1]) : null;
-
-      // Get the total from the visible text
-      const totalText = inlineRollElement.textContent?.trim() || '';
-      const total = parseInt(totalText);
-
-      debug.log(`📊 Extracted: baseRoll=${baseRoll}, total=${total}`);
-
-      // Only return if we successfully extracted a d20 roll (1-20)
-      if (baseRoll && baseRoll >= 1 && baseRoll <= 20) {
-        return {
-          baseRoll: baseRoll,
-          total: total,
-          formula: originalRollData.formula,
-          name: originalRollData.name
-        };
-      }
-
-      return null;
-    } catch (error) {
-      debug.error('❌ Error parsing Roll20 inline roll:', error);
-      return null;
-    }
-  }
-
-  /**
-   * Calculates the base d20 roll from formula and final result
-   */
-  function calculateBaseRoll(formula, result) {
-    try {
-      debug.log(`🧮 Calculating base roll - Formula: "${formula}", Result: "${result}"`);
-      
-      // Parse the formula to extract the modifier
-      // Formula format: "1d20+X" or "1d20-X"
-      const modifierMatch = formula.match(/1d20([+-]\d+)/i);
-      
-      if (modifierMatch) {
-        const modifier = parseInt(modifierMatch[1]);
-        const totalResult = parseInt(result);
-        const baseRoll = totalResult - modifier;
-        
-        debug.log(`🧮 Calculation: ${totalResult} - (${modifier}) = ${baseRoll}`);
-        
-        // Ensure the base roll is within valid d20 range (1-20)
-        if (baseRoll >= 1 && baseRoll <= 20) {
-          return baseRoll;
-        } else {
-          debug.warn(`⚠️ Calculated base roll ${baseRoll} is outside valid d20 range (1-20)`);
-          return baseRoll; // Still return it, but log warning
-        }
-      } else {
-        // No modifier found, assume the result is the base roll
-        debug.log(`🧮 No modifier found in formula, using result as base roll: ${result}`);
-        return parseInt(result);
-      }
-    } catch (error) {
-      debug.error('❌ Error calculating base roll:', error);
-      return parseInt(result); // Fallback to using the result directly
-    }
-  }
-
-  /**
-   * Checks Roll20's inline roll elements for natural 1s
-   */
-  function checkRoll20InlineRolls(characterName) {
-    debug.log('🔍 Checking Roll20 inline rolls for natural 1s for:', characterName);
-    
-    // Find all inline roll elements
-    const inlineRolls = document.querySelectorAll('.inlinerollresult, .rollresult');
-    debug.log(`🔍 Found ${inlineRolls.length} inline roll elements`);
-    
-    inlineRolls.forEach((rollElement, index) => {
-      try {
-        // Get the roll data from Roll20's inline roll system
-        const rollData = getRoll20RollData(rollElement);
-        debug.log(`🔍 Checking inline roll ${index + 1}:`, rollData);
-        
-        if (rollData && rollData.baseRoll === 1 && rollData.name.includes(characterName)) {
-          debug.log('🍀 Natural 1 detected in Roll20 inline roll!');
-          debug.log('🍀 Roll data:', rollData);
-          
-          // Forward to the character pop-out window(s) for Halfling Luck etc.
+        if (d20 === 1 || d20 === 20) {
           forwardRollResultToPopups({
-            rollResult: rollData.total.toString(),
-            baseRoll: rollData.baseRoll.toString(),
+            rollResult: (inlineRoll.textContent || '').trim(),
+            baseRoll: String(d20),
             rollType: rollData.formula,
             rollName: rollData.name,
             checkRacialTraits: true
           });
-
-          debug.log('🧬 Sent natural 1 result to popup for Halfling Luck');
         }
-      } catch (error) {
-        debug.warn('⚠️ Error checking inline roll:', error);
+        return;
       }
     });
-    
-    debug.log('🔍 Finished checking inline rolls');
-  }
+    observer.observe(chatLog, { childList: true, subtree: true });
 
-  /**
-   * Extracts roll data from Roll20's inline roll elements
-   */
-  function getRoll20RollData(rollElement) {
-    try {
-      // Roll20 stores roll data in the element's dataset or in a script tag
-      const rollName = rollElement.closest('.message')?.querySelector('.message-name')?.textContent || 
-                     rollElement.closest('.message')?.textContent?.split('\n')[0]?.trim() || '';
-      
-      // Try to get the roll formula from the inline roll
-      const formulaElement = rollElement.querySelector('.formula') || rollElement;
-      const formula = formulaElement.textContent?.trim() || '';
-      
-      // Look for the base roll value in the roll details
-      const rollDetails = rollElement.textContent || rollElement.innerText || '';
-      const baseRollMatch = rollDetails.match(/^(\d+)/);
-      const baseRoll = baseRollMatch ? parseInt(baseRollMatch[1]) : null;
-      
-      // Look for the total result
-      const totalMatch = rollDetails.match(/(\d+)\s*$/);
-      const total = totalMatch ? parseInt(totalMatch[1]) : baseRoll;
-      
-      debug.log(`🔍 Extracted roll data - Name: ${rollName}, Formula: ${formula}, Base: ${baseRoll}, Total: ${total}`);
-      
-      return {
-        name: rollName,
-        formula: formula,
-        baseRoll: baseRoll,
-        total: total
-      };
-    } catch (error) {
-      debug.warn('⚠️ Error extracting roll data:', error);
-      return null;
-    }
-  }
-
-  /**
-   * Check if a character belongs to this tab's user
-   * Used to filter Discord commands to prevent cross-user contamination
-   */
-  function isOurCharacter(characterName) {
-    if (!characterName) return false;
-
-    // Check if character is in our registered popups
-    if (characterPopups && characterPopups[characterName]) {
-      return true;
-    }
-
-    // Check if character is in our player data (GM panel)
-    if (playerData && playerData[characterName]) {
-      return true;
-    }
-
-    // If we have no characters registered yet, allow it through
-    // (first-time setup or user hasn't opened sheets yet)
-    const hasAnyCharacters = (characterPopups && Object.keys(characterPopups).length > 0) ||
-                           (playerData && Object.keys(playerData).length > 0);
-
-    if (!hasAnyCharacters) {
-      debug.log(`✅ Allowing ${characterName} (no characters registered yet)`);
-      return true;
-    }
-
-    return false;
+    // Stop watching if the result never shows up.
+    setTimeout(() => observer.disconnect(), 5000);
   }
 
   /**
@@ -889,63 +296,8 @@
   }
 
   /**
-   * Normalizes Discord spell data into a common format for posting to Roll20
-   * @param {Object} spellData - Raw spell data from Discord command
-   * @returns {Object} Normalized spell data
-   */
-  function normalizeDiscordSpellData(spellData) {
-    const spell = spellData.spell_data || spellData.spell || {};
-    const castLevel = parseInt(spellData.cast_level) || parseInt(spell.level) || 0;
-    const spellLevel = parseInt(spell.level) || 0;
-
-    return {
-      // Basic spell info
-      name: spell.name || 'Unknown Spell',
-      characterName: spellData.character_name || 'Character',
-      level: spellLevel,
-      castLevel: castLevel,
-      school: spell.school,
-
-      // Spell details
-      castingTime: spell.castingTime || spell.casting_time,
-      range: spell.range,
-      duration: spell.duration,
-      components: spell.components,
-      source: spell.source,
-      summary: spell.summary || spellData.summary,
-      description: spell.description || spellData.description,
-
-      // Tags and modifiers
-      concentration: spell.concentration,
-      ritual: spell.ritual,
-      isCantrip: spellData.isCantrip || spellLevel === 0,
-      isFreecast: spellData.isFreecast || false,
-      isUpcast: spellData.isUpcast || castLevel > spellLevel,
-
-      // Metamagic and effects
-      metamagicUsed: spellData.metamagicUsed || [],
-      effects: spellData.effects || [],
-
-      // Resource usage
-      slotUsed: spellData.slotUsed,
-      resourceChanges: spellData.resourceChanges || [],
-
-      // Rolls
-      attackRoll: spell.attackRoll || spell.attack_roll,
-      damageRolls: spellData.damageRolls || spellData.damage_rolls || [],
-      fallbackDamage: spell.damage,
-      fallbackDamageType: spell.damageType || spell.damage_type,
-
-      // Visual - check multiple possible field names
-      notificationColor: spellData.notification_color || spellData.notificationColor ||
-                        spell.notification_color || spell.notificationColor || '#3498db'
-    };
-  }
-
-  /**
    * Posts a spell to Roll20 chat with full formatting
-   * Unified function that works regardless of source (Discord, character sheet, etc.)
-   * @param {Object} normalizedSpellData - Normalized spell data from normalizeDiscordSpellData() or similar
+   * @param {Object} normalizedSpellData - Normalized spell data from normalizePopupSpellData()
    */
   function postSpellToRoll20(normalizedSpellData) {
     const {
@@ -1151,26 +503,9 @@
     try {
       debug.log('📨 Roll20 content script received message:', request.action, request);
 
-      if (request.action === 'postRollToChat') {
-        try {
-          const result = handleDiceCloudRoll(request.roll);
-          sendResponse(result || { success: true });
-        } catch (rollError) {
-          debug.error('❌ Error handling postRollToChat:', rollError);
-          sendResponse({ success: false, error: rollError.message });
-        }
+      if (request.action === 'postRollToChat' || request.action === 'sendRollToRoll20') {
+        postRoll(request.roll).then(sendResponse);
         return true; // Keep message channel open
-      } else if (request.action === 'sendRollToRoll20') {
-      // Handle the message that Dice Cloud is actually sending
-      debug.log('🎲 Received sendRollToRoll20 message:', request.roll);
-      try {
-        const result = handleDiceCloudRoll(request.roll);
-        sendResponse(result || { success: true });
-      } catch (rollError) {
-        debug.error('❌ Error handling sendRollToRoll20:', rollError);
-        sendResponse({ success: false, error: rollError.message || 'Failed to process roll' });
-      }
-      return true; // Keep message channel open
     } else if (request.action === 'rollFromPopout') {
       // Check if this is actually an announcement wrapped in rollFromPopout (Firefox relay path)
       if (request.roll && request.roll.action === 'announceSpell') {
@@ -1186,192 +521,8 @@
         return true;
       }
 
-      // Post roll directly to Roll20 - no DiceCloud needed!
-      debug.log('🎲 Received roll request from popup:', request);
-
-      const rollData = {
-        name: request.name || request.roll?.name,
-        formula: request.formula || request.roll?.formula,
-        characterName: request.characterName || request.roll?.characterName,
-        color: request.color || request.roll?.color
-      };
-
-      // Check for critical hit on damage rolls and apply missing modifiers (async operation)
-      (async () => {
-        // Check if this is a damage roll or attack roll
-        const hasDiceInFormula = rollData.formula && /\dd\d+/.test(rollData.formula);
-        const hasD20 = rollData.formula && rollData.formula.toLowerCase().includes('d20');
-        const hasDamageInName = rollData.name && rollData.name.toLowerCase().includes('damage');
-        const hasAttackInName = rollData.name && rollData.name.toLowerCase().includes('attack');
-        const isDamageRoll = (hasDiceInFormula && !hasD20) || hasDamageInName;
-        const isAttackRoll = hasD20 && hasAttackInName && !hasDamageInName;
-
-        debug.log('🔍 Checking roll type (rollFromPopout):', {
-          formula: rollData.formula,
-          name: rollData.name,
-          isDamageRoll,
-          isAttackRoll
-        });
-
-        // Retrieve character data to apply missing modifiers
-        try {
-          const storage = await browserAPI.storage.local.get('characterProfiles');
-          const characterProfiles = storage.characterProfiles || {};
-
-          // Find the character profile that matches the roll
-          let characterData = null;
-          const characterNameLower = (rollData.characterName || '').toLowerCase();
-
-          for (const [key, profile] of Object.entries(characterProfiles)) {
-            if (profile.name && profile.name.toLowerCase() === characterNameLower) {
-              characterData = profile;
-              break;
-            }
-          }
-
-          if (characterData) {
-            debug.log('📊 Found character data for modifier application:', characterData.name);
-
-            // Check if formula already has modifiers (patterns like "+X" or "-X")
-            const hasModifier = /[+\-]\s*\d+/.test(rollData.formula);
-
-            if (isDamageRoll && !hasModifier) {
-              // Apply ability modifier to damage rolls
-              const attributeMods = characterData.attributeMods || {};
-              const strMod = attributeMods.strength || attributeMods.strengthMod || 0;
-              const dexMod = attributeMods.dexterity || attributeMods.dexterityMod || 0;
-              const proficiencyBonus = characterData.proficiencyBonus || 0;
-
-              // Determine which modifier to use based on attack type
-              // Check if it's a ranged or finesse weapon (use dex), otherwise use str
-              const rollNameLower = rollData.name.toLowerCase();
-              const isRangedOrFinesse = rollNameLower.includes('bow') ||
-                                       rollNameLower.includes('crossbow') ||
-                                       rollNameLower.includes('dart') ||
-                                       rollNameLower.includes('sling') ||
-                                       rollNameLower.includes('rapier') ||
-                                       rollNameLower.includes('shortsword') ||
-                                       rollNameLower.includes('scimitar') ||
-                                       rollNameLower.includes('dagger') ||
-                                       rollNameLower.includes('whip');
-
-              const abilityMod = isRangedOrFinesse ? dexMod : Math.max(strMod, dexMod);
-
-              // Check if character has features that add proficiency to damage
-              const addProficiency = hasProficiencyToDamageFeature(characterData, rollData.name);
-              const totalModifier = addProficiency ? abilityMod + proficiencyBonus : abilityMod;
-
-              if (totalModifier !== 0) {
-                if (totalModifier > 0) {
-                  rollData.formula = `${rollData.formula} + ${totalModifier}`;
-                  if (addProficiency) {
-                    debug.log(`✨ Added +${totalModifier} (ability + proficiency) to damage roll (feature detected)`);
-                  } else {
-                    debug.log(`✨ Added +${totalModifier} ability modifier to damage roll`);
-                  }
-                } else {
-                  rollData.formula = `${rollData.formula} - ${Math.abs(totalModifier)}`;
-                  debug.log(`✨ Added ${totalModifier} modifier to damage roll`);
-                }
-              }
-            }
-
-            if (isAttackRoll && !hasModifier) {
-              // Apply proficiency bonus and ability modifier to attack rolls
-              const proficiencyBonus = characterData.proficiencyBonus || 0;
-              const attributeMods = characterData.attributeMods || {};
-              const strMod = attributeMods.strength || attributeMods.strengthMod || 0;
-              const dexMod = attributeMods.dexterity || attributeMods.dexterityMod || 0;
-
-              // Determine which modifier to use based on attack type
-              const rollNameLower = rollData.name.toLowerCase();
-              const isRangedOrFinesse = rollNameLower.includes('bow') ||
-                                       rollNameLower.includes('crossbow') ||
-                                       rollNameLower.includes('dart') ||
-                                       rollNameLower.includes('sling') ||
-                                       rollNameLower.includes('rapier') ||
-                                       rollNameLower.includes('shortsword') ||
-                                       rollNameLower.includes('scimitar') ||
-                                       rollNameLower.includes('dagger') ||
-                                       rollNameLower.includes('whip');
-
-              const abilityMod = isRangedOrFinesse ? dexMod : Math.max(strMod, dexMod);
-              const totalModifier = abilityMod + proficiencyBonus;
-
-              if (totalModifier !== 0) {
-                if (totalModifier > 0) {
-                  rollData.formula = `${rollData.formula} + ${totalModifier}`;
-                  debug.log(`✨ Added +${totalModifier} (ability + proficiency) to attack roll`);
-                } else {
-                  rollData.formula = `${rollData.formula} - ${Math.abs(totalModifier)}`;
-                  debug.log(`✨ Added ${totalModifier} (ability + proficiency) to attack roll`);
-                }
-              }
-            }
-          } else {
-            debug.log('⚠️ No character data found for modifier application');
-          }
-        } catch (error) {
-          debug.warn('⚠️ Error retrieving character data for modifiers:', error);
-        }
-
-        // Check for critical hit on damage rolls
-        if (isDamageRoll) {
-          try {
-            const storage = await browserAPI.storage.local.get('criticalHitPending');
-            debug.log('📦 Storage check (rollFromPopout):', storage);
-
-            if (storage.criticalHitPending) {
-              const critData = storage.criticalHitPending;
-              const critAge = Date.now() - critData.timestamp;
-
-              if (critAge < 30000) {
-                debug.log('💥 Critical hit active! Doubling damage dice (rollFromPopout)');
-                debug.log('💥 Original formula:', rollData.formula);
-                rollData.formula = doubleDamageDice(rollData.formula);
-                rollData.name = `💥 CRITICAL HIT! ${rollData.name}`;
-                debug.log('💥 Doubled formula:', rollData.formula);
-
-                await browserAPI.storage.local.remove('criticalHitPending');
-                debug.log('✅ Crit flag cleared (rollFromPopout)');
-              } else {
-                debug.log('⏱️ Crit flag expired (rollFromPopout)');
-                await browserAPI.storage.local.remove('criticalHitPending');
-              }
-            }
-          } catch (error) {
-            debug.warn('⚠️ Error checking crit flag (rollFromPopout):', error);
-          }
-        }
-
-        // Check if silent rolls mode is enabled - if so, hide the roll instead of posting
-        if (silentRollsEnabled) {
-          debug.log('🔇 Silent rolls active - hiding roll instead of posting');
-          const hiddenRoll = {
-            id: Date.now() + Math.random(), // Unique ID
-            name: rollData.name,
-            formula: rollData.formula,
-            characterName: rollData.characterName,
-            timestamp: new Date().toLocaleTimeString(),
-            result: null // Will be filled when revealed
-          };
-          hiddenRolls.push(hiddenRoll);
-          updateHiddenRollsDisplay();
-          sendResponse({ success: true, hidden: true });
-        } else {
-          // Normal flow - post to Roll20 chat
-          const formattedMessage = formatRollForRoll20(rollData);
-          const success = postChatMessage(formattedMessage);
-
-          if (success) {
-            debug.log('✅ Roll posted directly to Roll20 (no DiceCloud!)');
-            // Observe Roll20's result for natural 1s/20s
-            observeNextRollResult(rollData);
-          }
-
-          sendResponse({ success: success });
-        }
-      })();
+      postRoll(request.roll || request).then(sendResponse);
+      return true; // Keep message channel open
     } else if (request.action === 'announceSpell') {
       // Handle spell announcements relayed from background script (Firefox)
       if (request.spellData) {
@@ -1383,7 +534,7 @@
         // Legacy pathway: pre-formatted message (for non-spell announcements)
         postChatMessage(request.message);
       } else {
-        handleDiceCloudRoll(request);
+        postRoll(request);
       }
       sendResponse({ success: true });
     } else if (request.action === 'postChatMessageFromPopup') {
@@ -1486,264 +637,6 @@
         debug.warn('⚠️ diceCloudSync not available (not experimental build?)');
         sendResponse({ success: false, error: 'Sync not available' });
       }
-    } else if (request.action === 'useActionFromDiscord') {
-      try {
-        debug.log('⚔️ Received useActionFromDiscord:', request);
-        const actionName = request.actionName || 'Unknown Action';
-        const commandData = request.commandData || {};
-        const charName = commandData.character_name || 'Character';
-
-        // SECURITY: Only process if this character belongs to this tab's user
-        if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord action for ${charName} (not our character)`);
-          sendResponse({ success: true, ignored: true });
-          return true;
-        }
-
-        // Get action data - check multiple possible locations
-        const actionData = commandData.action_data || commandData || {};
-        debug.log('⚔️ Action data:', actionData);
-
-        // Build announcement message
-        let announcement = `&{template:default} {{name=${charName} uses ${actionData.name || actionName}!}}`;
-
-        // Add action type if available
-        if (actionData.actionType) {
-          announcement += ` {{Type=${actionData.actionType}}}`;
-        }
-
-        // Add description if available
-        if (actionData.description) {
-          announcement += ` {{Description=${actionData.description}}}`;
-        }
-
-        // Post the announcement first
-        postChatMessage(announcement);
-
-        // Roll attack if action has attack roll (check both field names for compatibility)
-        const attackRoll = actionData.attackRoll || actionData.attackBonus;
-        if (attackRoll) {
-          setTimeout(() => {
-            // If it's just a number (bonus), format as d20+bonus
-            const attackFormula = attackRoll.includes('d') ? attackRoll : `1d20+${attackRoll}`;
-            const attackMsg = formatRollForRoll20({
-              name: `${actionData.name || actionName} - Attack`,
-              formula: attackFormula,
-              characterName: charName
-            });
-            postChatMessage(attackMsg);
-          }, 100);
-        }
-
-        // Roll damage if available (check both field names for compatibility)
-        const damageRoll = actionData.damage || actionData.damageRoll;
-        if (damageRoll) {
-          setTimeout(() => {
-            const damageType = actionData.damageType || 'damage';
-            const damageMsg = formatRollForRoll20({
-              name: `${actionData.name || actionName} - ${damageType}`,
-              formula: damageRoll,
-              characterName: charName
-            });
-            postChatMessage(damageMsg);
-          }, 200);
-        }
-
-        sendResponse({ success: true });
-      } catch (useActionError) {
-        debug.error('❌ Error in useActionFromDiscord:', useActionError);
-        sendResponse({ success: false, error: useActionError.message });
-      }
-    } else if (request.action === 'castSpellFromDiscord') {
-      try {
-        debug.log('🔮 Received castSpellFromDiscord:', request);
-
-        // SECURITY: Only process if this character belongs to this tab's user
-        const characterName = request.spellData?.character_name;
-        if (characterName && !isOurCharacter(characterName)) {
-          debug.log(`⏭️ Ignoring Discord spell for ${characterName} (not our character)`);
-          sendResponse({ success: true, ignored: true });
-          return true;
-        }
-
-        // Normalize the Discord spell data into common format
-        const normalizedSpellData = normalizeDiscordSpellData(request.spellData || {});
-
-        // Use the unified function to post to Roll20
-        postSpellToRoll20(normalizedSpellData);
-
-        sendResponse({ success: true });
-      } catch (castError) {
-        debug.error('❌ Error in castSpellFromDiscord:', castError);
-        sendResponse({ success: false, error: castError.message });
-      }
-    } else if (request.action === 'useAbilityFromDiscord') {
-      try {
-        debug.log('✨ Received useAbilityFromDiscord:', request);
-      const abilityName = request.abilityName || 'Unknown Ability';
-      const abilityData = request.abilityData || {};
-      const charName = abilityData.character_name || 'Character';
-
-      // SECURITY: Only process if this character belongs to this tab's user
-      if (!isOurCharacter(charName)) {
-        debug.log(`⏭️ Ignoring Discord ability for ${charName} (not our character)`);
-        sendResponse({ success: true, ignored: true });
-        return true;
-      }
-
-      const action = abilityData.action_data || abilityData.action || {};
-      const notificationColor = abilityData.notification_color || '#3498db';
-
-      // Get color emoji banner (matches popup-sheet getColoredBanner)
-      const colorEmoji = getColorEmoji(notificationColor);
-
-      // Build action announcement (matches popup-sheet announceAction)
-      let announcement = `&{template:default} {{name=${colorEmoji} ${charName} uses ${action.name || abilityName}!}}`;
-
-      // Add action type
-      if (action.actionType) {
-        announcement += ` {{Type=${action.actionType}}}`;
-      }
-
-      // Add range if available
-      if (action.range) {
-        announcement += ` {{Range=${action.range}}}`;
-      }
-
-      // Add description if available
-      if (action.description) {
-        announcement += ` {{Description=${action.description}}}`;
-      }
-
-      // Post the announcement
-      postChatMessage(announcement);
-
-      // Roll attack if action has attack roll
-      if (action.attackRoll || action.attackBonus) {
-        setTimeout(() => {
-          try {
-            const attackFormula = action.attackRoll || `1d20+${action.attackBonus}`;
-            const attackMsg = formatRollForRoll20({
-              name: `${action.name || abilityName} - Attack`,
-              formula: attackFormula,
-              characterName: charName
-            });
-            postChatMessage(attackMsg);
-          } catch (attackError) {
-            debug.error(`❌ Failed to roll attack for ${action.name || abilityName}:`, attackError);
-            postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Attack roll for ${action.name || abilityName} failed: ${attackError.message}}}`);
-          }
-        }, 100);
-      }
-
-      // Roll damage if available
-      if (action.damageRoll || action.damage) {
-        setTimeout(() => {
-          try {
-            const damageFormula = action.damageRoll || action.damage;
-            const damageType = action.damageType || 'damage';
-            const isHealing = damageType.toLowerCase() === 'healing';
-            const rollName = isHealing ? `${action.name || abilityName} - Healing` : `${action.name || abilityName} - ${damageType}`;
-            const damageMsg = formatRollForRoll20({
-              name: rollName,
-              formula: damageFormula,
-              characterName: charName
-            });
-            postChatMessage(damageMsg);
-          } catch (damageError) {
-            debug.error(`❌ Failed to roll damage for ${action.name || abilityName}:`, damageError);
-            postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Damage roll for ${action.name || abilityName} failed: ${damageError.message}}}`);
-          }
-        }, 200);
-      }
-
-        sendResponse({ success: true });
-      } catch (abilityError) {
-        debug.error('❌ Error in useAbilityFromDiscord:', abilityError);
-        sendResponse({ success: false, error: abilityError.message });
-      }
-    } else if (request.action === 'healFromDiscord') {
-      try {
-        debug.log('💚 Received healFromDiscord:', request);
-        const amount = request.amount || 0;
-        const isTemp = request.isTemp || false;
-        const charName = request.characterName || 'Character';
-
-        // SECURITY: Only process if this character belongs to this tab's user
-        if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord heal for ${charName} (not our character)`);
-          sendResponse({ success: true, ignored: true });
-          return true;
-        }
-
-        // Post announcement to Roll20 chat
-        const healType = isTemp ? 'Temporary HP' : 'HP';
-        const emoji = isTemp ? '🛡️' : '💚';
-        const announcement = `&{template:default} {{name=${emoji} ${charName} ${isTemp ? 'gains' : 'is healed'}}} {{${healType}=+${amount}}}`;
-
-        postChatMessage(announcement);
-        sendResponse({ success: true });
-      } catch (healError) {
-        debug.error('❌ Error in healFromDiscord:', healError);
-        sendResponse({ success: false, error: healError.message });
-      }
-    } else if (request.action === 'takeDamageFromDiscord') {
-      try {
-        debug.log('💔 Received takeDamageFromDiscord:', request);
-        const amount = request.amount || 0;
-        const damageType = request.damageType || 'untyped';
-        const charName = request.characterName || 'Character';
-
-        // SECURITY: Only process if this character belongs to this tab's user
-        if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord damage for ${charName} (not our character)`);
-          sendResponse({ success: true, ignored: true });
-          return true;
-        }
-
-        // Post announcement to Roll20 chat
-        const damageTypeDisplay = damageType !== 'untyped' ? ` (${damageType})` : '';
-        const announcement = `&{template:default} {{name=💔 ${charName} takes damage}} {{Damage=${amount}${damageTypeDisplay}}}`;
-
-        postChatMessage(announcement);
-        sendResponse({ success: true });
-      } catch (damageError) {
-        debug.error('❌ Error in takeDamageFromDiscord:', damageError);
-        sendResponse({ success: false, error: damageError.message });
-      }
-    } else if (request.action === 'restFromDiscord') {
-      try {
-        debug.log('🛏️ Received restFromDiscord:', request);
-        const restType = request.restType || 'short';
-        const charName = request.characterName || 'Character';
-
-        // SECURITY: Only process if this character belongs to this tab's user
-        if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord rest for ${charName} (not our character)`);
-          sendResponse({ success: true, ignored: true });
-          return true;
-        }
-
-        // Post announcement to Roll20 chat
-        const emoji = restType === 'short' ? '☕' : '🛏️';
-        const restName = restType === 'short' ? 'Short Rest' : 'Long Rest';
-        const announcement = `&{template:default} {{name=${emoji} ${charName} takes a ${restName}}} {{Rest Type=${restName}}}`;
-
-        postChatMessage(announcement);
-        sendResponse({ success: true });
-      } catch (restError) {
-        debug.error('❌ Error in restFromDiscord:', restError);
-        sendResponse({ success: false, error: restError.message });
-      }
-    } else if (request.action === 'endTurnFromDiscord') {
-      try {
-        debug.log('⏭️ Received endTurnFromDiscord');
-        postChatMessage('/e ends their turn.');
-        sendResponse({ success: true });
-      } catch (endTurnError) {
-        debug.error('❌ Error in endTurnFromDiscord:', endTurnError);
-        sendResponse({ success: false, error: endTurnError.message });
-      }
     } else if (request.action === 'resetUIPositions') {
       try {
         debug.log('🔄 Resetting UI positions');
@@ -1829,52 +722,14 @@
     }
     
     if (event.data.action === 'postRollToChat') {
-      handleDiceCloudRoll(event.data.roll);
+      postRoll(event.data.roll);
     } else if (event.data.action === 'postChat') {
       // Handle general chat messages (like spell descriptions)
       postChatMessage(event.data.message);
     } else if (event.data.action === 'rollFromPopout') {
-      // Post roll directly to Roll20 - no DiceCloud needed!
-      debug.log('🎲 Received roll request from popup via postMessage:', event.data);
-
-      const rollData = {
-        name: event.data.name,
-        formula: event.data.formula,
-        characterName: event.data.characterName
-      };
-
-      // Check if silent rolls mode is enabled - if so, hide the roll instead of posting
-      if (silentRollsEnabled) {
-        debug.log('🔇 Silent rolls active - hiding roll instead of posting');
-        const hiddenRoll = {
-          id: Date.now() + Math.random(), // Unique ID
-          name: rollData.name,
-          formula: rollData.formula,
-          characterName: rollData.characterName,
-          timestamp: new Date().toLocaleTimeString(),
-          result: null // Will be filled when revealed
-        };
-        hiddenRolls.push(hiddenRoll);
-        updateHiddenRollsDisplay();
-
-        // Send confirmation back to popup
-        if (event.source) {
-          event.source.postMessage({
-            action: 'rollHidden',
-            roll: hiddenRoll
-          }, '*');
-        }
-      } else {
-        // Normal flow - post to Roll20 chat
-        const formattedMessage = formatRollForRoll20(rollData);
-        const success = postChatMessage(formattedMessage);
-
-        if (success) {
-          debug.log('✅ Roll posted directly to Roll20 (no DiceCloud!)');
-          // Observe Roll20's result for natural 1s/20s
-          observeNextRollResult(rollData);
-        }
-      }
+      postRoll(event.data).then((result) => {
+        if (result.hidden) event.source?.postMessage({ action: 'rollHidden', roll: result.roll }, '*');
+      });
     } else if (event.data.action === 'announceSpell') {
       // Check if silent rolls mode is enabled - if so, don't announce
       if (silentRollsEnabled) {
@@ -1892,7 +747,7 @@
         // Legacy pathway: pre-formatted message (for non-spell announcements like initiative, saves, etc.)
         postChatMessage(event.data.message);
       } else {
-        handleDiceCloudRoll(event.data);
+        postRoll(event.data);
       }
     }
   });
@@ -2212,42 +1067,6 @@
 
     // Load player data from storage
     loadPlayerDataFromStorage();
-    
-    // Test storage functionality immediately
-    debug.log('🧪 Testing storage functionality...');
-    
-    // Test 1: Promise-based API
-    if (browserAPI.storage.local.get instanceof Function) {
-      browserAPI.storage.local.get(['characterProfiles']).then(result => {
-        debug.log('🧪 Promise storage test result:', result);
-        if (result.characterProfiles) {
-          debug.log('🧪 Found characterProfiles:', Object.keys(result.characterProfiles));
-          Object.keys(result.characterProfiles).forEach(key => {
-            debug.log(`🧪 Profile ${key}:`, result.characterProfiles[key].type);
-          });
-        } else {
-          debug.log('🧪 No characterProfiles found in storage (Promise)');
-        }
-      }).catch(error => {
-        debug.error('🧪 Promise storage error:', error);
-      });
-    }
-    
-    // Test 2: Callback-based API (fallback)
-    try {
-      browserAPI.storage.local.get(['characterProfiles'], (result) => {
-        debug.log('🧪 Callback storage test result:', result);
-        if (browserAPI.runtime.lastError) {
-          debug.error('🧪 Callback storage error:', browserAPI.runtime.lastError);
-        } else if (result.characterProfiles) {
-          debug.log('🧪 Found characterProfiles (callback):', Object.keys(result.characterProfiles));
-        } else {
-          debug.log('🧪 No characterProfiles found in storage (callback)');
-        }
-      });
-    } catch (error) {
-      debug.error('🧪 Callback storage test failed:', error);
-    }
 
     // Attach event listeners
     attachGMPanelListeners();
@@ -3084,23 +1903,17 @@
   }
 
   /**
-   * Import player data from chrome storage
+   * Add this browser's own characters to the GM overview.
    */
-  function importPlayerData() {
-    debug.log('📥 Importing player data from storage...');
+  async function importPlayerData() {
+    try {
+      const { profiles } = await browserAPI.runtime.sendMessage({ action: 'getAllCharacterProfiles' });
+      const sheets = await Promise.all(Object.values(profiles || {}).map(({ id }) => (
+        browserAPI.runtime.sendMessage({ action: 'getCharacterData', characterId: id })
+      )));
+      const characters = sheets.filter((sheet) => sheet?.success && sheet.data?.name).map((sheet) => sheet.data);
 
-    chrome.storage.local.get(['characterProfiles'], (result) => {
-      if (chrome.runtime.lastError) {
-        debug.error('❌ Failed to import player data:', chrome.runtime.lastError);
-        postChatMessage('❌ Failed to import character data');
-        return;
-      }
-
-      const characterProfiles = result.characterProfiles || {};
-      const profileKeys = Object.keys(characterProfiles);
-
-      if (profileKeys.length === 0) {
-        debug.log('⚠️ No character profiles found in storage');
+      if (characters.length === 0) {
         postChatMessage('⚠️ No character data found. Please sync a character from Dice Cloud first.');
         return;
       }
@@ -3108,15 +1921,7 @@
       // Clear existing player data
       playerData = {};
 
-      // Import each character profile
-      profileKeys.forEach(profileId => {
-        const character = characterProfiles[profileId];
-
-        if (!character || !character.name) {
-          debug.warn(`⚠️ Skipping invalid character profile: ${profileId}`);
-          return;
-        }
-
+      characters.forEach((character) => {
         // Import complete character data
         playerData[character.name] = {
           // Basic stats
@@ -3170,7 +1975,10 @@
       const playerCount = Object.keys(playerData).length;
       debug.log(`✅ Successfully imported ${playerCount} player(s)`);
       postChatMessage(`✅ GM imported ${playerCount} character(s) to party overview`);
-    });
+    } catch (error) {
+      debug.error('❌ Failed to import player data:', error);
+      postChatMessage('❌ Failed to import character data');
+    }
   }
 
   /**
@@ -3575,8 +2383,6 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       document.getElementById('round-display').textContent = `Round ${initiativeTracker.round}`;
       // Announce new round
       postChatMessage(`⚔️ Round ${initiativeTracker.round} begins!`);
-      // Notify Discord of round change
-      postRoundChangeToDiscord(initiativeTracker.round);
     }
 
     updateInitiativeDisplay();
@@ -3795,7 +2601,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
   }
 
   /**
-   * Notify current turn to character sheet and Discord
+   * Tell the open character sheets whose turn it is
    */
   function notifyCurrentTurn() {
     const current = getCurrentCombatant();
@@ -3845,56 +2651,6 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         debug.warn(`⚠️ Error sending message to popup "${characterName}":`, error);
         delete characterPopups[characterName];
       }
-    });
-
-    // Post to Discord webhook
-    postTurnToDiscord(current);
-  }
-
-  /**
-   * Post turn notification to Discord webhook
-   */
-  function postTurnToDiscord(combatant) {
-    if (!combatant) return;
-
-    browserAPI.runtime.sendMessage({
-      action: 'postToDiscord',
-      payload: {
-        type: 'turnStart',
-        characterName: combatant.name,
-        combatant: combatant.name,
-        initiative: combatant.initiative,
-        round: initiativeTracker.round
-      }
-    }).then(response => {
-      if (response && response.success) {
-        debug.log(`🎮 Discord: Posted turn for ${combatant.name}`);
-      }
-    }).catch(err => {
-      // Webhook might not be configured - that's fine
-      debug.log('Discord webhook not configured or failed:', err.message);
-    });
-  }
-
-  /**
-   * Post round change to Discord webhook
-   */
-  function postRoundChangeToDiscord(round) {
-    const current = getCurrentCombatant();
-
-    browserAPI.runtime.sendMessage({
-      action: 'postToDiscord',
-      payload: {
-        type: 'roundChange',
-        round: round,
-        combatant: current ? current.name : null
-      }
-    }).then(response => {
-      if (response && response.success) {
-        debug.log(`🎮 Discord: Posted round ${round} change`);
-      }
-    }).catch(err => {
-      debug.log('Discord webhook not configured or failed:', err.message);
     });
   }
 
@@ -4283,20 +3039,6 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       if (event.data.characterName && event.data.data) {
         updatePlayerData(event.data.characterName, event.data.data);
       }
-    } else if (event.data && event.data.action === 'postToDiscordFromPopup') {
-      // Forward Discord webhook post from popup to background script
-      if (event.data.payload) {
-        browserAPI.runtime.sendMessage({
-          action: 'postToDiscord',
-          payload: event.data.payload
-        }).then(response => {
-          if (response && response.success) {
-            debug.log(`🎮 Discord: Forwarded action update from popup`);
-          }
-        }).catch(err => {
-          debug.log('Discord webhook not configured or failed:', err.message);
-        });
-      }
     }
   });
 
@@ -4307,134 +3049,6 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     }
 
   });
-
-  /**
-   * Start monitoring for character selection changes in Roll20
-   * This detects when a character is selected and marks them as active
-   */
-  function startCharacterSelectionMonitor() {
-    debug.log('🔍 Starting character selection monitor...');
-    
-    let lastSelectedCharacter = null;
-    
-    // Function to check for currently selected character
-    function checkSelectedCharacter() {
-      try {
-        // Try multiple methods to detect selected character
-        let selectedCharacter = null;
-        
-        // Method 1: Check for selected token in Roll20
-        const selectedTokens = document.querySelectorAll('.token.selected, .token.selected-token');
-        if (selectedTokens.length > 0) {
-          // Get character name from token
-          const token = selectedTokens[0];
-          const tokenName = token.getAttribute('data-name') || 
-                           token.getAttribute('title') || 
-                           token.querySelector('.token-name')?.textContent ||
-                           token.textContent;
-          
-          if (tokenName && tokenName.trim()) {
-            selectedCharacter = tokenName.trim();
-            debug.log(`🎯 Detected selected token: ${selectedCharacter}`);
-          }
-        }
-        
-        // Method 2: Check for active character in Roll20's UI
-        if (!selectedCharacter) {
-          const activeCharElement = document.querySelector('.character-item.active, .character.active, [data-character-id].active');
-          if (activeCharElement) {
-            selectedCharacter = activeCharElement.textContent?.trim() || 
-                               activeCharElement.getAttribute('data-character-name');
-            debug.log(`🎯 Detected active character in UI: ${selectedCharacter}`);
-          }
-        }
-        
-        // Method 3: Check Roll20's window object for current character
-        if (!selectedCharacter && typeof window !== 'undefined' && window.Campaign) {
-          try {
-            const activeCharacter = window.Campaign.activeCharacter();
-            if (activeCharacter && activeCharacter.attributes && activeCharacter.attributes.name) {
-              selectedCharacter = activeCharacter.attributes.name;
-              debug.log(`🎯 Detected active character from Campaign: ${selectedCharacter}`);
-            }
-          } catch (e) {
-            // Campaign API might not be available
-          }
-        }
-        
-        // If we found a selected character and it's different from last time
-        if (selectedCharacter && selectedCharacter !== lastSelectedCharacter) {
-          debug.log(`✅ Character selection changed: "${lastSelectedCharacter}" → "${selectedCharacter}"`);
-          lastSelectedCharacter = selectedCharacter;
-          
-          // Mark this character as active in Supabase
-          markCharacterAsActive(selectedCharacter);
-        }
-        
-      } catch (error) {
-        debug.warn('⚠️ Error checking selected character:', error);
-      }
-    }
-    
-    // Check immediately
-    checkSelectedCharacter();
-    
-    // Set up periodic checking (every 2 seconds)
-    const checkInterval = setInterval(checkSelectedCharacter, 2000);
-    
-    // Also check when user clicks on the page (likely to select a token)
-    document.addEventListener('click', () => {
-      setTimeout(checkSelectedCharacter, 100); // Small delay to allow UI to update
-    });
-    
-    // Clean up on page unload
-    window.addEventListener('beforeunload', () => {
-      clearInterval(checkInterval);
-    });
-    
-    debug.log('✅ Character selection monitor started');
-  }
-  
-  /**
-   * Mark a character as active in Supabase
-   */
-  async function markCharacterAsActive(characterName) {
-    try {
-      debug.log(`🎯 Marking character as active: ${characterName}`);
-      
-      // Get current character profiles from storage
-      const result = await browserAPI.storage.local.get(['characterProfiles']);
-      const characterProfiles = result.characterProfiles || {};
-      
-      // Find the character ID that matches this name
-      let characterId = null;
-      for (const [id, profile] of Object.entries(characterProfiles)) {
-        if (profile.name === characterName || profile.character_name === characterName) {
-          characterId = id;
-          break;
-        }
-      }
-      
-      if (characterId) {
-        // Send message to background script to update active status
-        const response = await browserAPI.runtime.sendMessage({
-          action: 'setActiveCharacter',
-          characterId: characterId
-        });
-        
-        if (response && response.success) {
-          debug.log(`✅ Successfully marked ${characterName} as active`);
-        } else {
-          debug.warn(`⚠️ Failed to mark ${characterName} as active:`, response);
-        }
-      } else {
-        debug.warn(`⚠️ Could not find character ID for ${characterName} in local storage`);
-      }
-      
-    } catch (error) {
-      debug.error(`❌ Error marking character as active:`, error);
-    }
-  }
 
   // Listen for openGMMode custom event from character-sheet-overlay.js
   document.addEventListener('openGMMode', () => {
@@ -4450,9 +3064,6 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
   // Load player data from storage on initialization to ensure it's available
   // for checks before GM panel is created
   loadPlayerDataFromStorage();
-
-  // Start monitoring for character selection changes
-  startCharacterSelectionMonitor();
 
   debug.log('✅ Roll20 script ready - listening for roll announcements and GM mode');
 
