@@ -70,6 +70,11 @@ export default function PrivacyPolicy() {
                 fields may contain whatever you type.
               </li>
               <li>
+                <strong>Play state</strong> — in the Owlbear Rodeo panel, your character&rsquo;s current
+                hit points, spell slots, resources and limited uses are saved with the character, so
+                another device can carry on where you left off. They are removed with the character.
+              </li>
+              <li>
                 <strong>A DiceCloud session token</strong> — stored so the extension can fetch your
                 characters on your behalf. It is kept encrypted at rest, is accessible only to your
                 own account, and is never shown to other users.

@@ -7,6 +7,10 @@
  * player levelled up or edited the sheet, then synced), the saved ones no longer
  * apply and DiceCloud wins.
  *
+ * The same record ({ base, state, savedAt }) is also kept with the character in
+ * the cloud, so another device picks up where this one left off. Whichever
+ * matching record was saved last wins.
+ *
  * Plain script: the popover loads it before popover.js as window.OwlLiveState.
  */
 (function (root) {
@@ -90,11 +94,14 @@
     }
   }
 
+  const savedAt = (record) => Number(record?.savedAt) || 0;
+
   /**
    * Put the saved values onto a character that just came from the cloud or cache.
-   * Returns the character. `fresh` starts over from DiceCloud's values.
+   * Returns the character. `fresh` starts over from DiceCloud's values. `cloud` is
+   * the record another device saved; it is used when it is newer than ours.
    */
-  function restore(storage, userId, character, { fresh = false } = {}) {
+  function restore(storage, userId, character, { fresh = false, cloud = null } = {}) {
     const id = idOf(character);
     if (!id || !userId) return character;
     normalizeUses(character);
@@ -108,28 +115,36 @@
         storage.removeItem(key);
         return character;
       }
-      const saved = JSON.parse(storage.getItem(key) || 'null');
-      if (saved?.base === character.liveStateBase) apply(character, saved.state);
-      else if (saved) storage.removeItem(key);
+      let saved = JSON.parse(storage.getItem(key) || 'null');
+      if (saved && saved.base !== character.liveStateBase) {
+        storage.removeItem(key);
+        saved = null;
+      }
+      if (cloud?.base === character.liveStateBase && cloud.state && savedAt(cloud) > savedAt(saved)) {
+        saved = cloud;
+        storage.setItem(key, JSON.stringify(cloud));
+      }
+      if (saved) apply(character, saved.state);
     } catch (error) {
       console.warn('Could not restore this character\'s HP and resources:', error);
     }
     return character;
   }
 
-  /** Save after every change. Ignores characters that are still loading. */
-  function save(storage, userId, character) {
+  /**
+   * Save after every change. Ignores characters that are still loading.
+   * Returns the saved record (to send to the cloud), or null.
+   */
+  function save(storage, userId, character, now = Date.now()) {
     const id = idOf(character);
-    if (!id || !userId || !character.liveStateBase) return false;
+    if (!id || !userId || !character.liveStateBase) return null;
+    const record = { base: character.liveStateBase, state: capture(character), savedAt: now };
     try {
-      storage.setItem(keyFor(userId, id), JSON.stringify({
-        base: character.liveStateBase, state: capture(character),
-      }));
-      return true;
+      storage.setItem(keyFor(userId, id), JSON.stringify(record));
     } catch (error) {
       console.warn('Could not save this character\'s HP and resources:', error);
-      return false;
     }
+    return record;
   }
 
   function forget(storage, userId, character) {

@@ -1796,6 +1796,10 @@ function buildCharacter(db) {
     characterData = parseRawDiceCloudData(db);
     console.log('⚠️ No parsed data available, parsed raw_dicecloud_data inline');
   }
+  // What another device saved during play. Not cached or sent with the character.
+  Object.defineProperty(characterData, 'cloudLiveState', {
+    value: db.live_state?.owlcloud || null, enumerable: false, configurable: true,
+  });
   return characterData;
 }
 
@@ -1803,14 +1807,56 @@ function buildCharacter(db) {
  * Show a character with its saved HP, spell slots and resources.
  * `fresh` starts over from DiceCloud's values.
  */
-function displaySavedCharacter(character, options) {
-  displayCharacter(OwlLiveState.restore(localStorage, currentUser?.id, character, options));
+function displaySavedCharacter(character, options = {}) {
+  displayCharacter(OwlLiveState.restore(localStorage, currentUser?.id, character, {
+    ...options, cloud: character?.cloudLiveState,
+  }));
+  // A fresh start replaces what other devices saved, too.
+  if (options.fresh) saveLiveState();
 }
 
 /** Save the current character's HP, spell slots and resources. Call after every change. */
 function saveLiveState() {
-  OwlLiveState.save(localStorage, currentUser?.id, currentCharacter);
+  const record = OwlLiveState.save(localStorage, currentUser?.id, currentCharacter);
+  if (record) queueCloudLiveState(currentCharacter.dicecloud_character_id || currentCharacter.id, record);
 }
+
+// Saves reach the cloud a moment after the last change, so a burst of clicks
+// is one request. Leaving the page sends what is still waiting.
+const LIVE_STATE_DELAY_MS = 2000;
+const pendingLiveStates = new Map(); // character id -> { record, headers }
+let liveStateTimer = null;
+
+function queueCloudLiveState(characterId, record) {
+  if (!currentUser || !characterId) return;
+  // Ask for the session now, so leaving the page doesn't have to wait for it.
+  pendingLiveStates.set(characterId, { record, headers: getAuthHeaders().catch(() => null) });
+  clearTimeout(liveStateTimer);
+  liveStateTimer = setTimeout(() => sendCloudLiveState(), LIVE_STATE_DELAY_MS);
+}
+
+async function sendCloudLiveState({ leaving = false } = {}) {
+  clearTimeout(liveStateTimer);
+  const pending = [...pendingLiveStates];
+  pendingLiveStates.clear();
+  await Promise.all(pending.map(async ([characterId, { record, headers }]) => {
+    try {
+      const auth = await headers;
+      if (!auth) return;
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_live_state`, {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify({ p_dicecloud_character_id: characterId, p_app: 'owlcloud', p_state: record }),
+        keepalive: leaving,
+      });
+      if (!response.ok) console.warn('Could not save HP and resources to the cloud:', response.status);
+    } catch (error) {
+      console.warn('Could not save HP and resources to the cloud:', error);
+    }
+  }));
+}
+
+window.addEventListener('pagehide', () => { sendCloudLiveState({ leaving: true }); });
 
 /**
  * Load the active character from the cloud. `fresh` drops what was saved during play.

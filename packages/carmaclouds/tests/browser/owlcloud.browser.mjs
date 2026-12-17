@@ -39,6 +39,8 @@ function stubs() {
   });
   const character = (id, name, hp, active) => ({
     dicecloud_character_id: id, character_name: name, level: 5, race: 'Elf', class: 'Warlock', is_active: active,
+    // The "cloud" outlives a reload in sessionStorage; localStorage is this device.
+    live_state: JSON.parse(sessionStorage.getItem(`cloud_${id}`) || 'null'),
     owlcloud_parsed_data: {
       name, level: Number(localStorage.testLevel || 5), race: 'Elf', class: 'Warlock',
       hitPoints: { current: hp, max: hp }, hitDice: { current: 5, max: 5, type: 'd8' },
@@ -55,6 +57,12 @@ function stubs() {
   window.fetch = async (url, options = {}) => {
     url = String(url);
     let body;
+    if (url.includes('/rpc/save_live_state')) {
+      const { p_dicecloud_character_id: id, p_app: app, p_state: state } = JSON.parse(options.body);
+      const saved = JSON.parse(sessionStorage.getItem(`cloud_${id}`) || '{}');
+      sessionStorage.setItem(`cloud_${id}`, JSON.stringify({ ...saved, [app]: state }));
+      return new Response('true', { status: 200 });
+    }
     if (options.method === 'POST') {
       const id = JSON.parse(options.body).characterId;
       body = { success: true, character: characters.find((c) => c.dicecloud_character_id === id) };
@@ -135,6 +143,14 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.evaluate(() => switchToCharacter('b1'));
   await wait(400);
   assert.deepEqual(await state(), hurt);
+  await page.reload();
+  await settle();
+  assert.deepEqual(await state(), hurt);
+
+  // Another device (nothing in localStorage) picks up the same state from the cloud.
+  await wait(2500); // saves reach the cloud 2 s after the last change
+  assert.ok(await page.evaluate(() => JSON.parse(sessionStorage.getItem('cloud_b1') || '{}').owlcloud), 'saved to the cloud');
+  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('owlcloud_')) localStorage.removeItem(key); });
   await page.reload();
   await settle();
   assert.deepEqual(await state(), hurt);

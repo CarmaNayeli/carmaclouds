@@ -34,7 +34,7 @@ test('HP, slots, resources and uses survive switching away and back', () => {
   const c = live.restore(store, 'u', warlock());
   c.hitPoints.current = 9; c.spellSlots.level1SpellSlots = 1; c.resources[2].current = 0; c.actions[0].uses.value = 0;
   c.hitDice.current = 2; c.temporaryHP = 6;
-  assert.equal(live.save(store, 'u', c), true);
+  assert.ok(live.save(store, 'u', c));
   live.restore(store, 'u', warlock({ id: 'other' }));
 
   const back = live.restore(store, 'u', warlock());
@@ -65,7 +65,7 @@ test('DiceCloud wins once its own values change, or when asked to start fresh', 
 
 test('a placeholder shown while loading is never saved', () => {
   const store = storage();
-  assert.equal(live.save(store, 'u', { id: 'w', hitPoints: { current: 0, max: 0 } }), false);
+  assert.equal(live.save(store, 'u', { id: 'w', hitPoints: { current: 0, max: 0 } }), null);
   assert.equal(store.map.size, 0);
 });
 
@@ -101,4 +101,32 @@ test('uses already spent on DiceCloud are respected', () => {
   const c = live.normalizeUses(warlock());
   assert.deepEqual([c.actions[1].uses.value, c.actions[1].uses.max], [1, 2]);
   assert.equal(c.actions[2].uses, 0);
+});
+
+test('the newer of this device and the cloud wins', () => {
+  // Another device played on and saved later.
+  const phone = storage();
+  const c = live.restore(phone, 'u', warlock()); c.hitPoints.current = 5;
+  const cloud = live.save(phone, 'u', c, 2000);
+
+  const laptop = storage();
+  const l = live.restore(laptop, 'u', warlock()); l.hitPoints.current = 30;
+  live.save(laptop, 'u', l, 1000);
+  assert.equal(live.restore(laptop, 'u', warlock(), { cloud }).hitPoints.current, 5);
+  // ...and it is now this device's copy too.
+  assert.equal(live.restore(laptop, 'u', warlock()).hitPoints.current, 5);
+
+  // This device saved after the cloud copy: it keeps its own.
+  l.hitPoints.current = 12;
+  live.save(laptop, 'u', l, 3000);
+  assert.equal(live.restore(laptop, 'u', warlock(), { cloud }).hitPoints.current, 12);
+});
+
+test('a cloud copy from before a level-up, or a fresh start, is not used', () => {
+  const phone = storage();
+  const c = live.restore(phone, 'u', warlock()); c.hitPoints.current = 5;
+  const cloud = live.save(phone, 'u', c, Date.now() + 1000);
+  const levelled = warlock({ level: 6, hitPoints: { current: 45, max: 45 } });
+  assert.equal(live.restore(storage(), 'u', levelled, { cloud }).hitPoints.current, 45);
+  assert.equal(live.restore(storage(), 'u', warlock(), { cloud, fresh: true }).hitPoints.current, 38);
 });

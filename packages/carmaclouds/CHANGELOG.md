@@ -4,6 +4,22 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.8] - 2026-12-17
+
+### Added
+- **Forgot your password?** The extension and OwlCloud link to a page on the website that emails you a reset link.
+- **OwlCloud carries your HP over to your other devices.** HP, spell slots, resources and limited uses are saved with the character when you're signed in, so the panel on another device picks up where you left off.
+- **Critical hits in Roll20.** An attack that rolls a critical (19–20 with Improved Critical, 18–20 with Superior Critical) doubles the dice of the next damage roll within 30 seconds, with advantage and disadvantage read correctly.
+- **Spell damage bonuses in Roll20.** When casting a damage spell, features like Arcane Firearm are offered as a checkbox that adds their dice.
+
+### Fixed
+- **Names and text from a character sheet are shown as text** everywhere in the Roll20 sheet, never as HTML.
+- Announcing an action in the Roll20 sheet no longer throws an error in the background.
+
+### Removed
+- The rest of the old Discord code, including FoundCloud's unused "Discord Integration" setting.
+- An Owlbear Rodeo script that did nothing.
+
 ## [2.8.7] - 2026-12-17
 
 ### Fixed

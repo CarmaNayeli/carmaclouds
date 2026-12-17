@@ -13,7 +13,7 @@ import { corsHeaders, getCaller, json, serverError, unauthorized } from '../_sha
 const FIELDS: Record<string, string> = {
   list: 'dicecloud_character_id,character_name,class,level,race,is_active,user_id_dicecloud,supabase_user_id',
   essential: 'dicecloud_character_id,character_name,class,level,race,is_active,user_id_dicecloud,supabase_user_id',
-  full: 'dicecloud_character_id,character_name,class,level,race,is_active,user_id_dicecloud,supabase_user_id,owlbear_player_id,updated_at,raw_dicecloud_data,foundcloud_parsed_data,owlcloud_parsed_data',
+  full: 'dicecloud_character_id,character_name,class,level,race,is_active,user_id_dicecloud,supabase_user_id,owlbear_player_id,updated_at,raw_dicecloud_data,foundcloud_parsed_data,owlcloud_parsed_data,live_state',
 }
 
 export async function handler(req: Request): Promise<Response> {
