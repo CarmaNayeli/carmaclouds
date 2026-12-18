@@ -329,3 +329,15 @@ test('temporary HP from equipment comes and goes with it, and is never below 0',
   assert.equal(buildSheet(raw, hurt, 'a').temporaryHP, 2, 'nothing changed, so play stands');
   assert.equal(edited(raw, hurt, { op: 'set', id: 'ward', fields: { equipped: false } }).temporaryHP, 0);
 });
+
+test('the setting to keep changes from Owlbear and Foundry goes with the edits, even after a level-up', () => {
+  const raw = diceCloud();
+  const sheet = { ...edited(raw, opened(raw), ...equip('chain')), shareChanges: false };
+  assert.equal(buildSheet(raw, sheet, 'a').shareChanges, false, 'working the sheet out again keeps it');
+  const record = stampPlay([{ id: 'a', rollcloud: { ...sheet, shareChanges: undefined } }], [{ id: 'a', rollcloud: sheet }], 'a').record;
+  assert.equal(record.state.lists.share, false);
+  const levelled = diceCloud((find, r) => { r.variables.level.value = 6; r.variables.hitPoints = { value: 30, total: 30 }; });
+  const other = mergePlay({ id: 'a', raw: levelled, rollcloud: opened(levelled) }, record, (e) => ({ ...e, rollcloud: buildSheet(levelled, e.rollcloud, 'a') }));
+  assert.equal(other.rollcloud.shareChanges, false);
+  assert.equal(edited(raw, { ...sheet, shareChanges: undefined }, ...equip('shield')).shareChanges, undefined, 'on is the default');
+});

@@ -340,6 +340,27 @@
   };
   window.getSheetView = () => view;
 
+  /** This character's setting: send the sheet's changes to Owlbear Rodeo and Foundry. */
+  window.getShareChanges = () => {
+    const now = sheet();
+    return now ? { name: now.name || 'this character', share: now.shareChanges !== false } : null;
+  };
+  window.setShareChanges = async (share) => {
+    const now = sheet();
+    const id = sheetId(now);
+    if (!id) return false;
+    const response = await api.runtime.sendMessage({ action: 'setShareChanges', characterId: id, share });
+    if (!response?.success) {
+      if (typeof showNotification === 'function') showNotification(`Could not save that setting: ${response?.error || 'no answer'}`, 'error');
+      return false;
+    }
+    if (sheetId(sheet()) === id) {
+      if (response.share) delete now.shareChanges;
+      else now.shareChanges = false;
+    }
+    return true;
+  };
+
   // Follow the legacy sheet: a rebuild or a save means new values, or a new character.
   function follow(name) {
     const original = window[name];

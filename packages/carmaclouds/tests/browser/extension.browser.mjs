@@ -289,6 +289,23 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   // Owlbear and Foundry get the change from the cloud a moment later.
   await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.rollModes?.stealth?.advantage === -1
     && p.foundcloud_parsed_data?.roll_modes?.stealth?.advantage === -1 && p.owlcloud_parsed_data.armorClass === 17), { what: 'sheet changes sent for Owlbear and Foundry', timeout: 15000 });
+  // Settings can keep this sheet's changes to Roll20: they get DiceCloud's character again.
+  await sheet.evaluate(() => window.showSettingsModal());
+  const shareBox = () => sheet.evaluate(() => document.querySelector('#share-changes-setting')?.checked);
+  assert.equal(await shareBox(), true, 'on to begin with');
+  if (process.env.CC_SHOT) { await sheet.evaluate(() => document.querySelector('#share-changes-setting').scrollIntoView({ block: 'center' })); await sheet.screenshot({ path: `${process.env.CC_SHOT}/settings.png` }); }
+  await sheet.evaluate(() => document.querySelector('#share-changes-setting').click());
+  state.published.length = 0;
+  await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.armorClass === 15
+    && !p.owlcloud_parsed_data.rollModes?.stealth), { what: 'DiceCloud character sent when sharing is off', timeout: 15000 });
+  assert.equal(await sheet.evaluate(() => characterData.shareChanges), false);
+  assert.equal(await sw.evaluate(async (id) => {
+    const { carmaclouds_characters: list } = await chrome.storage.local.get('carmaclouds_characters');
+    return list.find((c) => c.id === id).rollcloud.shareChanges;
+  }, after), false, 'kept on this device');
+  await sheet.evaluate(() => document.querySelector('#share-changes-setting').click());
+  await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.armorClass === 17), { what: 'changes sent again when back on', timeout: 15000 });
+  await sheet.evaluate(() => document.querySelector('#settings-close-btn').click());
 
   // Edit a spell in the dialog, add a language, then undo the spell.
   const spellNames = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].map((n) => n.textContent));

@@ -353,6 +353,16 @@ function showSettingsModal() {
               The older card layout. Off shows the standard sheet, laid out from your DiceCloud character.
             </p>
           </div>` : ''}
+          ${window.getShareChanges?.() ? `
+          <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-top: 12px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="share-changes-setting" style="width: 18px; height: 18px;" ${window.getShareChanges().share ? 'checked' : ''}>
+              <span style="color: var(--text-primary); font-weight: bold;">Send this sheet's changes to Owlbear Rodeo and Foundry</span>
+            </label>
+            <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
+              For ${escapeHTML(window.getShareChanges().name)} only. On, equipment and edits made here show there too. Off, they see the character as DiceCloud has it.
+            </p>
+          </div>` : ''}
         </div>
         
         <!-- Macros Tab -->
@@ -542,6 +552,14 @@ function showSettingsModal() {
       debug.log(`Custom macro buttons ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
       // Rebuild spells to show/hide gear buttons
       rebuildSpells();
+    });
+  }
+
+  const shareCheckbox = modal.querySelector('#share-changes-setting');
+  if (shareCheckbox) {
+    shareCheckbox.addEventListener('change', async (e) => {
+      const want = e.target.checked;
+      if (!(await window.setShareChanges(want))) e.target.checked = !want;
     });
   }
 

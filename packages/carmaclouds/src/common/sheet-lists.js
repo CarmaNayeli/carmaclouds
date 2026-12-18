@@ -54,6 +54,8 @@ export function listsOf(sheet) {
       .map((c) => [c.id, pick(c, ['name', 'hpCurrent', 'hpMax', 'removed', 'notes'])]),
     customCompanions: companions.filter((c) => c.custom),
     notes: sheet?.playerNotes || [],
+    // Off: Owlbear Rodeo and Foundry get the character as DiceCloud has it.
+    ...(sheet?.shareChanges === false ? { share: false } : {}),
   };
 }
 
@@ -80,6 +82,7 @@ function withoutLists(sheet) {
   }
   delete next.playerNotes;
   delete next.edits;
+  delete next.shareChanges;
   return next;
 }
 
@@ -109,6 +112,7 @@ export function applyLists(sheet, saved) {
   }
 
   if (lists.notes?.length) next.playerNotes = structuredClone(lists.notes);
+  if (lists.share === false) next.shareChanges = false;
   const edits = lists.edits || emptyEdits();
   if (Object.keys(edits.props || {}).length || edits.added?.length) next.edits = structuredClone(edits);
   return next;

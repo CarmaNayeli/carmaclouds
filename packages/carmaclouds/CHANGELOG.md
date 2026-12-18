@@ -4,6 +4,11 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.15] - 2026-12-18
+
+### Added
+- **A setting for each character: "Send this sheet's changes to Owlbear Rodeo and Foundry".** It is in the Roll20 sheet's Settings and is on to begin with. Turn it off and Owlbear and Foundry show the character as DiceCloud has it, while the Roll20 sheet keeps your equipment and edits. The setting goes to your other devices with the edits.
+
 ## [2.8.14] - 2026-12-18
 
 ### Added

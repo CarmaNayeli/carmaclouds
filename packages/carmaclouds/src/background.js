@@ -199,14 +199,15 @@ async function pullPlay(characterId) {
 
 // Owlbear Rodeo and Foundry read the character from the cloud row. These send
 // them the character with the Roll20 sheet's changes in (equipment, edited and
-// added spells, actions and items), a moment after the last change. The DiceCloud
-// copy itself stays as DiceCloud gave it: every device puts the changes on it.
+// added spells, actions and items), a moment after the last change, unless the
+// sheet's setting says not to. The DiceCloud copy itself stays as DiceCloud gave
+// it: every device puts the changes on it.
 const PUBLISH_DELAY_MS = 3000;
 const pendingPublish = new Set();
 let publishTimer = null;
 
-/** The DiceCloud copy with a sheet's changes in. */
-const withSheetChanges = (raw, sheet) => (raw && sheet ? patchedRaw(raw, sheet) : raw);
+/** What Owlbear and Foundry get: the DiceCloud copy, with the sheet's changes in if it shares them. */
+const withSheetChanges = (raw, sheet) => (raw && sheet && sheet.shareChanges !== false ? patchedRaw(raw, sheet) : raw);
 
 function queuePublish(characterId) {
   pendingPublish.add(characterId);
@@ -385,6 +386,13 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   // Handle action-based messages (from Roll20 content scripts)
+  if (message.action === 'setShareChanges') {
+    handleShareChanges(message.characterId, message.share !== false)
+      .then(sendResponse)
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.action === 'getCharacterData') {
     debugLog('Getting character data for Roll20...');
     handleGetCharacterData(message.characterId, { opening: message.opening === true })
@@ -639,6 +647,28 @@ async function handleEditSheet(characterId, edit, sheet) {
   if (record) queuePlay(characterId, record);
   queuePublish(characterId);
   return { success: true, data: result.built, raw: result.raw };
+}
+
+// Turn sharing the sheet's changes with Owlbear and Foundry on or off for one
+// character. It goes to other devices with the edits, and the cloud copy for
+// Owlbear and Foundry is sent again to match.
+async function handleShareChanges(characterId, share) {
+  let record = null;
+  let sheet = null;
+  await updateCharacters((characters) => {
+    const entry = findCharacter(characters, characterId);
+    if (!entry?.rollcloud) throw new Error('This character has no sheet on this device');
+    sheet = { ...entry.rollcloud };
+    if (share) delete sheet.shareChanges;
+    else sheet.shareChanges = false;
+    const list = characters.map((c) => (c === entry ? { ...entry, rollcloud: sheet } : c));
+    const stamped = stampPlay(characters, list, entry.id);
+    record = stamped.record;
+    return stamped.characters;
+  });
+  if (record) queuePlay(characterId, record);
+  queuePublish(characterId);
+  return { success: true, share: sheet.shareChanges !== false };
 }
 
 // Save a sheet, or a full character, to this device.
