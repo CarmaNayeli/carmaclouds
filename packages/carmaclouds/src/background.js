@@ -197,6 +197,48 @@ async function pullPlay(characterId) {
   }
 }
 
+// Owlbear Rodeo and Foundry read the character from the cloud row. These send
+// them the character with the Roll20 sheet's changes in (equipment, edited and
+// added spells, actions and items), a moment after the last change. The DiceCloud
+// copy itself stays as DiceCloud gave it: every device puts the changes on it.
+const PUBLISH_DELAY_MS = 3000;
+const pendingPublish = new Set();
+let publishTimer = null;
+
+/** The DiceCloud copy with a sheet's changes in. */
+const withSheetChanges = (raw, sheet) => (raw && sheet ? patchedRaw(raw, sheet) : raw);
+
+function queuePublish(characterId) {
+  pendingPublish.add(characterId);
+  clearTimeout(publishTimer);
+  publishTimer = setTimeout(publishSheetChanges, PUBLISH_DELAY_MS);
+}
+
+async function publishSheetChanges() {
+  const ids = [...pendingPublish];
+  pendingPublish.clear();
+  const { token, userId } = await getSupabaseAuth();
+  if (!token || !userId) return;
+  const characters = await updateCharacters(() => undefined);
+  for (const id of ids) {
+    const entry = findCharacter(characters, id);
+    if (!entry?.raw) continue;
+    try {
+      const raw = withSheetChanges(entry.raw, entry.rollcloud);
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${userId}`
+        + `&dicecloud_character_id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foundcloud_parsed_data: parseForFoundCloud(raw, id), owlcloud_parsed_data: parseForOwlCloud(raw, id) }),
+      });
+      if (!response.ok) console.warn('Could not send the sheet changes to Owlbear and Foundry:', response.status);
+      await upsertCharacterIR(raw, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, authToken: token, ownerId: userId });
+    } catch (error) {
+      console.warn('Could not send the sheet changes to Owlbear and Foundry:', error);
+    }
+  }
+}
+
 /** Take a character off this device. The cloud copy stays. */
 async function handleClearCharacterData(idOrSlot) {
   let removed = null;
@@ -595,6 +637,7 @@ async function handleEditSheet(characterId, edit, sheet) {
     return stamped.characters;
   });
   if (record) queuePlay(characterId, record);
+  queuePublish(characterId);
   return { success: true, data: result.built, raw: result.raw };
 }
 
@@ -860,6 +903,16 @@ async function handleSyncToCarmaClouds(characterData) {
     const { token: sbToken, userId: sbUserId } = await getSupabaseAuth();
     const sbAuthHeader = `Bearer ${sbToken || SUPABASE_ANON_KEY}`;
 
+    // Changes made on the Roll20 sheet, here or (once read) on another device.
+    let published = characterData.raw;
+    try {
+      if (characterData.id) await pullPlay(characterData.id);
+      const entry = findCharacter(await updateCharacters(() => undefined), characterData.id);
+      published = withSheetChanges(characterData.raw, entry?.rollcloud);
+    } catch (e) {
+      console.warn('Could not put the sheet changes in (non-fatal):', e);
+    }
+
     // Sync to Supabase database
     try {
       debugLog('Step 7: Syncing to Supabase database...');
@@ -872,10 +925,11 @@ async function handleSyncToCarmaClouds(characterData) {
       // imports). Without this the DB only had raw data plus whatever parsed data
       // an earlier manual sync left behind, so imports could be stale (e.g. a
       // level-6 character importing as level 5). Parsing is best-effort.
+      // Owlbear and Foundry get it with the Roll20 sheet's changes in.
       let parsed = null, owlParsed = null;
-      try { parsed = parseForFoundCloud(characterData.raw, characterData.id); }
+      try { parsed = parseForFoundCloud(published, characterData.id); }
       catch (e) { console.warn('parseForFoundCloud failed (non-fatal):', e); }
-      try { owlParsed = parseForOwlCloud(characterData.raw, characterData.id); }
+      try { owlParsed = parseForOwlCloud(published, characterData.id); }
       catch (e) { console.warn('parseForOwlCloud failed (non-fatal):', e); }
 
       const payload = {
@@ -963,7 +1017,7 @@ async function handleSyncToCarmaClouds(characterData) {
     // Step 7b: write the system-agnostic IR (rebuild) to its own table. This is
     // the central sync, so it covers every adapter. Non-fatal.
     try {
-      const ir = await upsertCharacterIR(characterData.raw || characterData, {
+      const ir = await upsertCharacterIR(published || characterData.raw || characterData, {
         url: SUPABASE_URL,
         anonKey: SUPABASE_ANON_KEY,
         authToken: sbToken || undefined,

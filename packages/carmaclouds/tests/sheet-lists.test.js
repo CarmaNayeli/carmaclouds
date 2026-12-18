@@ -282,3 +282,50 @@ test('a character nobody edited is left alone', () => {
   const raw = diceCloud();
   assert.equal(needsBuild(opened(raw), raw), false);
 });
+
+/** Items that change how a roll is made, and one that gives temporary HP. */
+function charmed() {
+  const raw = adventurer();
+  const gives = (id, item, operation, stats, rest = {}) => ({ _id: id, type: 'effect', operation, stats, ancestors: under(item), ...off, ...rest });
+  raw.properties.push(
+    { _id: 'plate', type: 'item', name: 'Plate', quantity: 1, equipped: false },
+    gives('d1', 'plate', 'disadvantage', ['stealth']),
+    { _id: 'eye', type: 'item', name: 'Eye Charm', quantity: 1, equipped: false },
+    gives('a1', 'eye', 'advantage', ['wisdom']),
+    gives('n1', 'eye', 'conditional', ['perception'], { text: { value: 'Not in darkness' } }),
+    { _id: 'tempHP', type: 'attribute', attributeType: 'healthBar', variableName: 'tempHP', name: 'Temp HP', baseValue: { calculation: '0', value: 0 }, value: 0, total: 0 },
+    { _id: 'ward', type: 'item', name: 'Ward Stone', quantity: 1, equipped: false },
+    { ...gives('w1', 'ward', 'add', ['tempHP']), amount: { calculation: '5', value: 5 } },
+  );
+  raw.variables.tempHP = raw.properties.find((p) => p._id === 'tempHP');
+  return raw;
+}
+const modeOf = (sheet, name) => sheet.rollModes?.[name]?.advantage || 0;
+
+test('armour that gives disadvantage, and a charm that gives advantage, change the rolls', () => {
+  const raw = charmed();
+  const start = opened(raw);
+  assert.equal(modeOf(start, 'stealth'), 0);
+  const heavy = edited(raw, start, ...equip('plate'));
+  assert.equal(modeOf(heavy, 'stealth'), -1);
+  const sharp = edited(raw, start, ...equip('eye'));
+  assert.equal(modeOf(sharp, 'wisdom'), 1);
+  assert.equal(modeOf(sharp, 'perception'), 1, 'a skill takes it from its ability');
+  assert.equal(modeOf(sharp, 'wisdomSave'), 0, 'a save does not');
+  assert.deepEqual(sharp.rollModes.perception.notes, ['Not in darkness']);
+  assert.equal(sharp.passivePerception, start.passivePerception + 5);
+  const off = edited(raw, sharp, { op: 'set', id: 'eye', fields: { equipped: false } });
+  assert.equal(modeOf(off, 'perception'), 0);
+  assert.equal(off.passivePerception, start.passivePerception);
+});
+
+test('temporary HP from equipment comes and goes with it, and is never below 0', () => {
+  const raw = charmed();
+  const start = opened(raw);
+  assert.equal(start.temporaryHP, 0);
+  const warded = edited(raw, start, ...equip('ward'));
+  assert.equal(warded.temporaryHP, 5);
+  const hurt = { ...warded, temporaryHP: 2 };
+  assert.equal(buildSheet(raw, hurt, 'a').temporaryHP, 2, 'nothing changed, so play stands');
+  assert.equal(edited(raw, hurt, { op: 'set', id: 'ward', fields: { equipped: false } }).temporaryHP, 0);
+});

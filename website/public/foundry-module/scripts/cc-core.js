@@ -199,10 +199,13 @@ function normalizeAttribute(p) {
   if (p.attributeType === "spellSlot" && has(p.spellSlotLevel)) {
     attr.spellSlotLevel = numOf(p.spellSlotLevel);
   }
+  if (Math.sign(numOf(p.advantage)))
+    attr.advantage = Math.sign(numOf(p.advantage));
   return attr;
 }
 function normalizeSkill(p) {
-  return {
+  const notes = (Array.isArray(p.conditionalBenefits) ? p.conditionalBenefits : []).map((n) => typeof n === "string" ? n : n?.value ?? n?.text).filter((n) => typeof n === "string" && n.trim() !== "");
+  const skill = {
     id: p._id,
     name: p.name ?? p.variableName ?? "",
     variableName: p.variableName ?? "",
@@ -213,6 +216,13 @@ function normalizeSkill(p) {
     active: activeOf(p),
     tags: Array.isArray(p.tags) ? p.tags : []
   };
+  if (Math.sign(numOf(p.advantage)))
+    skill.advantage = Math.sign(numOf(p.advantage));
+  if (numOf(p.fail) > 0)
+    skill.fail = true;
+  if (notes.length)
+    skill.notes = notes;
+  return skill;
 }
 function normalizeItem(p) {
   return {
@@ -607,6 +617,26 @@ function openActionModal(action, choices) {
 }
 var RESET_LABEL = { shortRest: "SR", longRest: "LR" };
 var signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
+function modeOf(source) {
+  if (!source || !(source.advantage || source.fail || source.notes?.length))
+    return void 0;
+  return { advantage: source.advantage || 0, fail: !!source.fail, notes: source.notes || [] };
+}
+function modeMarks(mode) {
+  if (!mode)
+    return [];
+  const marks = [];
+  if (mode.advantage === 1)
+    marks.push(h("span", { class: "cc-mode cc-mode-adv", text: "Adv", title: "Rolls with advantage" }));
+  if (mode.advantage === -1)
+    marks.push(h("span", { class: "cc-mode cc-mode-dis", text: "Dis", title: "Rolls with disadvantage" }));
+  if (mode.fail)
+    marks.push(h("span", { class: "cc-mode cc-mode-fail", text: "Fails", title: "Fails automatically" }));
+  if (mode.notes?.length)
+    marks.push(h("span", { class: "cc-mode cc-mode-note", text: "*", title: mode.notes.join("\n") }));
+  return marks;
+}
+var rollTitle = (text, mode) => [text, ...mode?.notes || []].join("\n");
 function sectionHeader(title) {
   return h("div", { class: "section-header", text: title });
 }
@@ -653,11 +683,12 @@ function skillsSection(ir, opts) {
     return null;
   const list = h("div", { class: "cc-skill-list" });
   for (const s of skills) {
+    const mode = modeOf(s);
     list.appendChild(h("div", {
       class: "cc-skill" + (s.proficiency > 0 ? " cc-proficient" : ""),
-      title: `Roll ${s.name}`,
-      onClick: () => opts.onRoll?.(s.name, s.value)
-    }, h("span", { class: "cc-skill-name", text: s.name }), h("span", { class: "cc-skill-bonus", text: signed(s.value) })));
+      title: rollTitle(`Roll ${s.name}`, mode),
+      onClick: () => opts.onRoll?.(s.name, s.value, mode)
+    }, h("span", { class: "cc-skill-name", text: s.name }), ...modeMarks(mode), h("span", { class: "cc-skill-bonus", text: signed(s.value) })));
   }
   return h("div", {}, sectionHeader("Skills"), list);
 }
@@ -672,12 +703,13 @@ function abilityGrid(ir, opts) {
       continue;
     const label = ab.slice(0, 3).toUpperCase();
     const save = dnd.saves[ab];
-    const rollCell = (kind, value) => h("div", {
+    const saveSkill = ir.skills.find((s) => s.skillType === "save" && s.active && (s.ability || s.variableName) === ab);
+    const rollCell = (kind, value, mode) => h("div", {
       class: "cc-ability-roll",
-      title: `Roll ${label} ${kind === "CHK" ? "check" : "save"}`,
-      onClick: () => opts.onRoll?.(`${label} ${kind === "CHK" ? "check" : "save"}`, value)
-    }, h("div", { class: "cc-roll-label", text: kind }), h("div", { class: "cc-roll-val", text: signed(value) }));
-    grid.appendChild(h("div", { class: "ability-box" }, h("div", { class: "ability-name", text: label }), h("div", { class: "ability-score", text: String(a.score) }), h("div", { class: "cc-ability-rolls" }, rollCell("CHK", a.modifier), save !== void 0 ? rollCell("SAV", save) : null)));
+      title: rollTitle(`Roll ${label} ${kind === "CHK" ? "check" : "save"}`, mode),
+      onClick: () => opts.onRoll?.(`${label} ${kind === "CHK" ? "check" : "save"}`, value, mode)
+    }, h("div", { class: "cc-roll-label", text: kind }), h("div", { class: "cc-roll-val", text: signed(value) }), ...modeMarks(mode));
+    grid.appendChild(h("div", { class: "ability-box" }, h("div", { class: "ability-name", text: label }), h("div", { class: "ability-score", text: String(a.score) }), h("div", { class: "cc-ability-rolls" }, rollCell("CHK", a.modifier, modeOf(ir.byVar[ab])), save !== void 0 ? rollCell("SAV", save, modeOf(saveSkill)) : null)));
   }
   return h("div", {}, sectionHeader("Abilities"), grid);
 }

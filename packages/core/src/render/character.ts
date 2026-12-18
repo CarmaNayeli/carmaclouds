@@ -11,9 +11,19 @@ import type { IRAction, IRAttribute, IRCharacter, IRSpellMeta } from '../ir/type
 import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
 
+/** What effects do to a roll: advantage 1, disadvantage -1, automatic failure, notes. */
+export interface RollMode {
+  advantage?: number;
+  fail?: boolean;
+  notes?: string[];
+}
+
 export interface RenderOpts {
-  /** A modifier-based roll (ability/save/skill/attack), e.g. ("STR check", +3). */
-  onRoll?: (label: string, modifier: number) => void;
+  /**
+   * A modifier-based roll (ability/save/skill/attack), e.g. ("STR check", +3).
+   * `mode` says what DiceCloud's effects do to it: advantage, failing, notes.
+   */
+  onRoll?: (label: string, modifier: number, mode?: RollMode) => void;
   /** A dice-formula roll (damage/healing), e.g. ("Fireball damage", "8d6"). */
   onRollFormula?: (label: string, formula: string) => void;
   /** "Use"/"Cast" without rolling. */
@@ -94,6 +104,26 @@ function openActionModal(action: IRAction, choices: ActionChoice[]): void {
 const RESET_LABEL: Record<string, string> = { shortRest: 'SR', longRest: 'LR' };
 const signed = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
 
+/** A roll's mode, or undefined when nothing changes it. */
+function modeOf(source?: { advantage?: number; fail?: boolean; notes?: string[] }): RollMode | undefined {
+  if (!source || !(source.advantage || source.fail || source.notes?.length)) return undefined;
+  return { advantage: source.advantage || 0, fail: !!source.fail, notes: source.notes || [] };
+}
+
+/** Small marks after a roll's bonus: Adv, Dis, Fails, and * when a note applies. */
+function modeMarks(mode?: RollMode): HTMLElement[] {
+  if (!mode) return [];
+  const marks: HTMLElement[] = [];
+  if (mode.advantage === 1) marks.push(h('span', { class: 'cc-mode cc-mode-adv', text: 'Adv', title: 'Rolls with advantage' }));
+  if (mode.advantage === -1) marks.push(h('span', { class: 'cc-mode cc-mode-dis', text: 'Dis', title: 'Rolls with disadvantage' }));
+  if (mode.fail) marks.push(h('span', { class: 'cc-mode cc-mode-fail', text: 'Fails', title: 'Fails automatically' }));
+  if (mode.notes?.length) marks.push(h('span', { class: 'cc-mode cc-mode-note', text: '*', title: mode.notes.join('\n') }));
+  return marks;
+}
+
+/** A roll's title, with its notes. */
+const rollTitle = (text: string, mode?: RollMode) => [text, ...(mode?.notes || [])].join('\n');
+
 function sectionHeader(title: string): HTMLElement {
   return h('div', { class: 'section-header', text: title });
 }
@@ -150,13 +180,15 @@ function skillsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
 
   const list = h('div', { class: 'cc-skill-list' });
   for (const s of skills) {
+    const mode = modeOf(s);
     list.appendChild(
       h('div', {
           class: 'cc-skill' + (s.proficiency > 0 ? ' cc-proficient' : ''),
-          title: `Roll ${s.name}`,
-          onClick: () => opts.onRoll?.(s.name, s.value),
+          title: rollTitle(`Roll ${s.name}`, mode),
+          onClick: () => opts.onRoll?.(s.name, s.value, mode),
         },
         h('span', { class: 'cc-skill-name', text: s.name }),
+        ...modeMarks(mode),
         h('span', { class: 'cc-skill-bonus', text: signed(s.value) })),
     );
   }
@@ -174,23 +206,25 @@ function abilityGrid(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
     if (!a) continue;
     const label = ab.slice(0, 3).toUpperCase();
     const save = dnd.saves[ab];
+    const saveSkill = ir.skills.find((s) => s.skillType === 'save' && s.active && (s.ability || s.variableName) === ab);
 
-    const rollCell = (kind: string, value: number) =>
+    const rollCell = (kind: string, value: number, mode?: RollMode) =>
       h('div', {
           class: 'cc-ability-roll',
-          title: `Roll ${label} ${kind === 'CHK' ? 'check' : 'save'}`,
-          onClick: () => opts.onRoll?.(`${label} ${kind === 'CHK' ? 'check' : 'save'}`, value),
+          title: rollTitle(`Roll ${label} ${kind === 'CHK' ? 'check' : 'save'}`, mode),
+          onClick: () => opts.onRoll?.(`${label} ${kind === 'CHK' ? 'check' : 'save'}`, value, mode),
         },
         h('div', { class: 'cc-roll-label', text: kind }),
-        h('div', { class: 'cc-roll-val', text: signed(value) }));
+        h('div', { class: 'cc-roll-val', text: signed(value) }),
+        ...modeMarks(mode));
 
     grid.appendChild(
       h('div', { class: 'ability-box' },
         h('div', { class: 'ability-name', text: label }),
         h('div', { class: 'ability-score', text: String(a.score) }),
         h('div', { class: 'cc-ability-rolls' },
-          rollCell('CHK', a.modifier),
-          save !== undefined ? rollCell('SAV', save) : null)),
+          rollCell('CHK', a.modifier, modeOf(ir.byVar[ab])),
+          save !== undefined ? rollCell('SAV', save, modeOf(saveSkill)) : null)),
     );
   }
   return h('div', {}, sectionHeader('Abilities'), grid);

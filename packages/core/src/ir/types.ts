@@ -46,6 +46,8 @@ export interface IRAttribute {
   hitDiceSize?: string;
   /** Slot level for spellSlot attributes. */
   spellSlotLevel?: number;
+  /** Checks with this ability: 1 advantage, -1 disadvantage. */
+  advantage?: number;
   tags: string[];
   description?: string;
 }
@@ -67,6 +69,12 @@ export interface IRSkill {
   ability?: string;
   /** Proficiency multiplier (0, 0.5, 1, 2). */
   proficiency: number;
+  /** 1 rolls with advantage, -1 with disadvantage. */
+  advantage?: number;
+  /** Fails automatically. */
+  fail?: boolean;
+  /** When something else applies, e.g. "Advantage on checks that rely on smell". */
+  notes?: string[];
   active: boolean;
   tags: string[];
 }

@@ -210,6 +210,14 @@
   width: 46px; text-align: center; padding: 2px; border-radius: 6px; font: inherit;
   border: 1px solid var(--theme-border, #444); background: var(--theme-bg-card, transparent); color: var(--theme-text-primary, inherit);
 }
+.cc-mode {
+  display: inline-block; margin: 0 3px; padding: 0 4px; border-radius: 4px;
+  font-size: 10px; font-weight: bold; line-height: 1.5; vertical-align: middle;
+}
+.cc-mode-adv { background: rgba(22, 163, 74, 0.25); color: #4ade80; }
+.cc-mode-dis { background: rgba(220, 38, 38, 0.25); color: #f87171; }
+.cc-mode-fail { background: rgba(220, 38, 38, 0.45); color: #fff; }
+.cc-mode-note { color: var(--theme-text-muted, #9ca3af); cursor: help; }
 .cc-toggle {
   background: none; border: 1px solid var(--theme-border, #444); border-radius: 6px; padding: 2px 6px;
   cursor: pointer; opacity: 0.6; font: inherit; font-size: 11px; color: inherit;

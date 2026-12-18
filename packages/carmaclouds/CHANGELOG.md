@@ -4,6 +4,15 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.14] - 2026-12-18
+
+### Added
+- **Advantage and disadvantage from items and features**, as DiceCloud works them out: heavy armor's disadvantage on Stealth, an item that gives advantage on Wisdom checks, and so on. Checks, saves and skills show "Adv", "Dis" or "Fails", and the roll uses them (an advantage and a disadvantage cancel out). Conditions such as "only in darkness" show as a note with an asterisk. This works on the Roll20 sheet (both views), in Owlbear Rodeo and in Foundry. Passive scores move by 5 to match.
+- **Temporary HP from equipment** comes and goes with the item.
+
+### Fixed
+- Changes made on the Roll20 sheet (equipment, edited spells, actions and items) now reach Owlbear Rodeo and Foundry too, a few seconds after the change. Before, only the Roll20 sheet showed them.
+
 ## [2.8.13] - 2026-12-18
 
 ### Added

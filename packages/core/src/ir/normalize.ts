@@ -216,11 +216,15 @@ function normalizeAttribute(p: any): IRAttribute {
   if (p.attributeType === 'spellSlot' && has(p.spellSlotLevel)) {
     attr.spellSlotLevel = numOf(p.spellSlotLevel);
   }
+  if (Math.sign(numOf(p.advantage))) attr.advantage = Math.sign(numOf(p.advantage));
   return attr;
 }
 
 function normalizeSkill(p: any): IRSkill {
-  return {
+  const notes = (Array.isArray(p.conditionalBenefits) ? p.conditionalBenefits : [])
+    .map((n: any) => (typeof n === 'string' ? n : n?.value ?? n?.text))
+    .filter((n: any): n is string => typeof n === 'string' && n.trim() !== '');
+  const skill: IRSkill = {
     id: p._id,
     name: p.name ?? p.variableName ?? '',
     variableName: p.variableName ?? '',
@@ -231,6 +235,10 @@ function normalizeSkill(p: any): IRSkill {
     active: activeOf(p),
     tags: Array.isArray(p.tags) ? p.tags : [],
   };
+  if (Math.sign(numOf(p.advantage))) skill.advantage = Math.sign(numOf(p.advantage));
+  if (numOf(p.fail) > 0) skill.fail = true;
+  if (notes.length) skill.notes = notes;
+  return skill;
 }
 
 function normalizeItem(p: any): IRItem {

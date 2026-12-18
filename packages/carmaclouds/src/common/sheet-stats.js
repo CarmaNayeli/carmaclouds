@@ -1,11 +1,15 @@
 /**
  * What the player's edits do to the character's numbers. Equipping an item (or
  * removing a feature) switches effects and proficiencies on or off; this carries
- * that through abilities, saves, skills, AC, speed, hit points, attack and
- * damage rolls and spell DCs, following DiceCloud's rules:
+ * that through abilities, saves, skills, AC, speed, hit points, temporary hit
+ * points, attack and damage rolls and spell DCs, and advantage, disadvantage,
+ * automatic failure and conditional notes on rolls, following DiceCloud's rules:
  *
  *   stat  = (highest base + adds) * muls, then min, max and set
  *   skill = the same, with the ability modifier and proficiency bonus added in
+ *   roll  = advantage if anything gives advantage and nothing disadvantage, and
+ *           the other way round; skills other than saves also take these from
+ *           their ability
  *
  * DiceCloud has already worked out every number for the character as it was. Each
  * stat is worked out twice here, before and after the edits, and only the
@@ -122,8 +126,8 @@ const FIELDS = {
 };
 /** The field a tag-aimed effect changes when it doesn't say. */
 const DEFAULT_FIELD = { action: 'attackRoll', damage: 'amount', savingThrow: 'dc', spellList: 'attackRollBonus', roll: 'roll' };
-/** Temporary hit points come and go in play; equipment doesn't reset them. */
-const LEAVE_ALONE = new Set(['tempHP', 'temporaryHitPoints', 'tempHPBar']);
+/** Effects that change how a roll is made rather than its number. */
+const ROLL_OPERATIONS = ['advantage', 'disadvantage', 'fail', 'conditional'];
 
 function tagsOf(p) {
   if (!p.tags) return [];
@@ -266,6 +270,25 @@ function statValue(v, name) {
   return { value: definitions.some((p) => p.decimal) ? result : Math.floor(result), proficiency, passive };
 }
 
+/**
+ * How a stat is rolled: { advantage: 1 | 0 | -1, fail: count, notes: [conditional texts] }.
+ * DiceCloud keeps only advantage on an ability score; its skills carry the rest.
+ */
+function rollState(v, name) {
+  const skill = v.defining.get(name)?.find((p) => p.type === 'skill');
+  const fromAbility = skill && skill.skillType !== 'save' ? v.targets.get(skill.ability) || [] : [];
+  const effects = [...(v.targets.get(name) || []), ...fromAbility]
+    .filter((e, i, all) => e.type === 'effect' && ROLL_OPERATIONS.includes(e.operation) && all.indexOf(e) === i);
+  const count = (op) => effects.filter((e) => e.operation === op).length;
+  const adv = count('advantage');
+  const dis = count('disadvantage');
+  return {
+    advantage: adv && !dis ? 1 : dis && !adv ? -1 : 0,
+    fail: skill ? count('fail') : 0,
+    notes: !skill ? [] : effects.filter((e) => e.operation === 'conditional').map((e) => e.text?.value ?? e.text ?? '').filter(Boolean),
+  };
+}
+
 /** Put a change onto a formula's answer: a number, or dice with a fixed part. */
 function shift(calc, change) {
   if (typeof calc.value === 'number') return { ...calc, value: calc.value + change };
@@ -294,7 +317,6 @@ export function withStats(before, after) {
 
   const names = new Set([...old.targets.keys(), ...now.targets.keys()].filter((key) => !key.includes('.')));
   for (const v of [old, now]) for (const name of v.defining.keys()) names.add(name);
-  for (const name of LEAVE_ALONE) names.delete(name);
   const start = new Map([...names].map((name) => [name, statValue(old, name)]));
 
   // One stat can feed another (Strength, then Athletics), so go round until it settles.
@@ -344,6 +366,28 @@ export function withStats(before, after) {
     const target = old0 && typeof old0 === 'object' ? old0 : { ...(definition || {}) };
     variables[name] = write(target, result, kindOf(definition || target));
   }
+  // Advantage and the like: only where the edits changed what applies.
+  const rolls = new Map();
+  for (const name of names) {
+    const was = rollState(old, name);
+    const is = rollState(now, name);
+    if (JSON.stringify(was) !== JSON.stringify(is)) rolls.set(name, { was, is });
+  }
+  const withRoll = (target, name) => {
+    const { was, is } = rolls.get(name);
+    const next = { ...target, advantage: is.advantage, fail: is.fail, conditionalBenefits: is.notes };
+    // Advantage is worth 5 on a passive check, disadvantage -5.
+    const passive = (is.advantage - was.advantage) * 5;
+    const skill = target.type === 'skill' || now.defining.get(name)?.some((p) => p.type === 'skill');
+    if (passive && skill) {
+      next.passiveBonus = (num(target.passiveBonus) ?? 0) + passive;
+    }
+    return next;
+  };
+  for (const name of rolls.keys()) {
+    if (variables[name] && typeof variables[name] === 'object') variables[name] = withRoll(variables[name], name);
+  }
+
   // Some sheets keep AC under a second name.
   if (changed.has('armor') && !changed.has('armorClass') && num(variables.armorClass) !== null) {
     const change = changed.get('armor').value - (old.values.get('armor')?.value ?? 0);
@@ -352,7 +396,11 @@ export function withStats(before, after) {
   }
 
   const properties = after.properties.map((p) => {
-    if (STATS.includes(p.type)) return changed.has(p.variableName) && isActive(p) ? write(p, changed.get(p.variableName), kindOf(p)) : p;
+    if (STATS.includes(p.type)) {
+      if (!isActive(p)) return p;
+      const next = changed.has(p.variableName) ? write(p, changed.get(p.variableName), kindOf(p)) : p;
+      return rolls.has(p.variableName) ? withRoll(next, p.variableName) : next;
+    }
     let next = p;
     for (const field of FIELDS[p.type] || []) {
       if (!p[field] || typeof p[field] !== 'object') continue;
@@ -368,4 +416,16 @@ export function withStats(before, after) {
 export function compareWithDiceCloud(raw) {
   const v = version(raw.properties, raw.variables);
   return [...v.defining.keys()].map((name) => ({ name, here: statValue(v, name).value, there: v.values.get(name)?.value }));
+}
+
+/** For checking these rules against DiceCloud: how each stat is rolled here and there. */
+export function compareRolls(raw) {
+  const v = version(raw.properties, raw.variables);
+  return [...v.defining.keys()].flatMap((name) => {
+    const stored = raw.variables?.[name];
+    if (!stored || typeof stored !== 'object' || !('advantage' in stored)) return [];
+    const here = rollState(v, name);
+    const there = { advantage: num(stored.advantage) ?? 0, fail: num(stored.fail) ?? 0, notes: (stored.conditionalBenefits || []).length };
+    return [{ name, same: here.advantage === there.advantage && here.fail === there.fail && here.notes.length === there.notes }];
+  });
 }

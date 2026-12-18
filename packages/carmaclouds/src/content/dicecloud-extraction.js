@@ -1148,6 +1148,20 @@ export function parseForRollCloud(rawData) {
     }
   });
 
+  // How DiceCloud says a check, save or skill is rolled: with advantage (1) or
+  // disadvantage (-1), failing automatically, and notes on when something else applies.
+  const rollModes = {};
+  [...STANDARD_VARS.abilities, ...STANDARD_VARS.saves, ...STANDARD_VARS.skills].forEach(name => {
+    const v = variables[name];
+    if (!v || typeof v !== 'object') return;
+    const advantage = Math.sign(numberOf(v.advantage) ?? 0);
+    const fail = numberOf(v.fail) ?? 0;
+    const notes = (Array.isArray(v.conditionalBenefits) ? v.conditionalBenefits : [])
+      .map(n => (typeof n === 'string' ? n : n?.value ?? n?.text ?? ''))
+      .filter(n => typeof n === 'string' && n.trim());
+    if (advantage || fail || notes.length) rollModes[name] = { advantage, fail, notes };
+  });
+
   // Calculate AC using the comprehensive logic
   const calculateAC = () => {
     const extractNumeric = (val) => {
@@ -1708,6 +1722,7 @@ export function parseForRollCloud(rawData) {
     attributeMods,
     saves,
     skills,
+    rollModes,
     hitPoints: {
       current: variables.hitPoints?.currentValue ?? variables.hitPoints?.value ?? 0,
       max: variables.hitPoints?.total ?? variables.hitPoints?.max ?? 0
@@ -1968,6 +1983,7 @@ export function parseForOwlCloud(rawData, characterId = null) {
     attributeMods: base.attributeMods,
     savingThrows,
     skills: base.skills,
+    rollModes: base.rollModes || {},
     spells: base.spells || [],
     spellSlots: base.spellSlots || {},
     actions: base.actions || [],
@@ -2035,6 +2051,9 @@ export function parseForFoundCloud(rawData, characterId = null) {
 
     // Saves
     saves: rollCloudData.saves || {},
+
+    // Advantage, disadvantage and automatic failure on checks, saves and skills
+    roll_modes: rollCloudData.rollModes || {},
 
     // Death saves
     death_saves: rollCloudData.deathSaves || { successes: 0, failures: 0 },

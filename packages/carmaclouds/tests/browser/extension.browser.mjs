@@ -23,7 +23,7 @@ const rawCharacter = (id, name, cls, hp) => ({
   creature: { _id: id, name },
   variables: {
     strength: v(14), dexterity: v(12), constitution: v(13), intelligence: v(10), wisdom: v(10), charisma: v(16),
-    hitPoints: v(hp, hp), armor: v(15), proficiencyBonus: v(3), speed: v(30), level: v(5),
+    hitPoints: v(hp, hp), armor: v(15), proficiencyBonus: v(3), speed: v(30), level: v(5), stealth: v(1),
   },
   properties: [
     { _id: `${id}c`, type: 'class', name: cls, level: 5 },
@@ -42,6 +42,11 @@ const rawCharacter = (id, name, cls, hp) => ({
       _id: `${id}ae`, type: 'effect', operation: 'add', stats: ['armor'], amount: { calculation: '2', value: 2 },
       ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true,
     },
+    { _id: `${id}st`, type: 'skill', skillType: 'skill', variableName: 'stealth', name: 'Stealth', ability: 'dexterity', value: 1, proficiency: 0 },
+    {
+      _id: `${id}ad`, type: 'effect', operation: 'disadvantage', stats: ['stealth'],
+      ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true,
+    },
     { _id: `${id}ab`, type: 'action', name: 'Shield Bash', actionType: 'action', attackRoll: { calculation: '5', value: 5 }, ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true },
   ],
 });
@@ -53,6 +58,7 @@ function fakeSupabase() {
       updated_at: `2026-01-0${i + 1}T00:00:00Z`, raw_dicecloud_data: rawCharacter(id, name, cls, hp), supabase_user_id: 'bob',
     })),
     deleted: false,
+    published: [],
   };
   const server = http.createServer((req, res) => {
     let body = '';
@@ -78,6 +84,8 @@ function fakeSupabase() {
         out = !!row;
       } else if (req.url.includes('clouds_characters') && req.method === 'GET' && req.url.includes('dicecloud_character_id=eq.')) {
         out = signedIn ? state.rows.filter((r) => req.url.includes(`dicecloud_character_id=eq.${r.dicecloud_character_id}&`)) : [];
+      } else if (req.url.includes('clouds_characters?') && req.method === 'PATCH') {
+        if (signedIn) state.published.push(JSON.parse(body));
       } else if (req.url.includes('clouds_characters') && req.method === 'GET') {
         out = signedIn ? state.rows : [];
       }
@@ -274,6 +282,13 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await equip();
   await waitFor(async () => (await ac()) === '17' && (await actionNames()).includes('Shield Bash'), { what: 'AC and attack from the shield' });
   assert.equal(await sheet.evaluate(() => characterData.hitPoints.current), 12, 'HP is untouched');
+  // It also gives disadvantage on Stealth, which the sheet marks and the roll uses.
+  const stealthMark = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-mode-dis')]
+    .some((m) => /Stealth/.test(m.closest('.cc-skill, li, div')?.textContent || '')));
+  await waitFor(stealthMark, { what: 'Stealth marked Dis' });
+  // Owlbear and Foundry get the change from the cloud a moment later.
+  await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.rollModes?.stealth?.advantage === -1
+    && p.foundcloud_parsed_data?.roll_modes?.stealth?.advantage === -1 && p.owlcloud_parsed_data.armorClass === 17), { what: 'sheet changes sent for Owlbear and Foundry', timeout: 15000 });
 
   // Edit a spell in the dialog, add a language, then undo the spell.
   const spellNames = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].map((n) => n.textContent));

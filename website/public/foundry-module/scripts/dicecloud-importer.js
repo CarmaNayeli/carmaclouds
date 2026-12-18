@@ -183,13 +183,22 @@ export class DiceCloudImporter {
     const wisVal = attrs.wisdom || attrs.WIS || 10;
     const chaVal = attrs.charisma || attrs.CHA || 10;
 
+    // Advantage (1) or disadvantage (-1) from DiceCloud, as dnd5e's roll mode
+    const modes = parsed.roll_modes || {};
+    const ability = (name, value) => ({
+      value,
+      proficient: getSaveProficiency(name, value),
+      check: { roll: { mode: modes[name]?.advantage || 0 } },
+      save: { roll: { mode: modes[`${name}Save`]?.advantage || 0 } },
+    });
+
     return {
-      str: { value: strVal, proficient: getSaveProficiency('strength', strVal) },
-      dex: { value: dexVal, proficient: getSaveProficiency('dexterity', dexVal) },
-      con: { value: conVal, proficient: getSaveProficiency('constitution', conVal) },
-      int: { value: intVal, proficient: getSaveProficiency('intelligence', intVal) },
-      wis: { value: wisVal, proficient: getSaveProficiency('wisdom', wisVal) },
-      cha: { value: chaVal, proficient: getSaveProficiency('charisma', chaVal) }
+      str: ability('strength', strVal),
+      dex: ability('dexterity', dexVal),
+      con: ability('constitution', conVal),
+      int: ability('intelligence', intVal),
+      wis: ability('wisdom', wisVal),
+      cha: ability('charisma', chaVal)
     };
   }
 
@@ -470,7 +479,8 @@ export class DiceCloudImporter {
 
       skills[abbr] = {
         value: profValue,
-        ability: this.getSkillAbility(abbr)
+        ability: this.getSkillAbility(abbr),
+        roll: { mode: parsed.roll_modes?.[fullName]?.advantage || 0 }
       };
     }
 

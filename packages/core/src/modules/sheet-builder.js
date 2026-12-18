@@ -464,7 +464,7 @@
 
           sendToRoll20(messageData);
 
-          roll(`${ability.charAt(0).toUpperCase() + ability.slice(1)} Check`, `1d20${checkMod >= 0 ? '+' : ''}${checkMod}`);
+          roll(`${ability.charAt(0).toUpperCase() + ability.slice(1)} Check`, `1d20${checkMod >= 0 ? '+' : ''}${checkMod}`, null, data.rollModes?.[ability]);
         });
 
         // Save button click handler
@@ -480,7 +480,7 @@
 
           sendToRoll20(messageData);
 
-          roll(`${abilityShort} Save`, `1d20${saveMod >= 0 ? '+' : ''}${saveMod}`);
+          roll(`${abilityShort} Save`, `1d20${saveMod >= 0 ? '+' : ''}${saveMod}`, null, data.rollModes?.[`${ability}Save`]);
         });
 
         abilitiesSavesGrid.appendChild(card);
@@ -509,7 +509,9 @@
 
     sortedSkills.forEach(({ skill, bonus }) => {
       const displayName = skill.charAt(0).toUpperCase() + skill.slice(1).replace(/-/g, ' ');
-      const card = createCard(displayName, `${bonus >= 0 ? '+' : ''}${bonus}`, '', () => {
+      const mode = data.rollModes?.[skill];
+      const mark = mode?.advantage === 1 ? ' Adv' : mode?.advantage === -1 ? ' Dis' : '';
+      const card = createCard(displayName, `${bonus >= 0 ? '+' : ''}${bonus}${mark}${mode?.fail ? ' Fails' : ''}`, '', () => {
         // Announce skill check
         const announcement = `&{template:default} {{name=${data.name} makes a ${displayName} check!}} {{Type=Skill Check}} {{Bonus=${bonus >= 0 ? '+' : ''}${bonus}}}`;
         const messageData = {
@@ -520,7 +522,7 @@
 
         sendToRoll20(messageData);
 
-        roll(displayName, `1d20${bonus >= 0 ? '+' : ''}${bonus}`);
+        roll(displayName, `1d20${bonus >= 0 ? '+' : ''}${bonus}`, null, mode);
       });
         skillsGrid.appendChild(card);
       });

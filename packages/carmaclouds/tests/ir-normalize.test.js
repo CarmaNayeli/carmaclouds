@@ -66,3 +66,20 @@ test('formula arithmetic is worked out without running code', () => {
   assert.match(resolveDamageFormula('1d6 + (globalThis.ran = true)', 1), /globalThis/);
   assert.equal(globalThis.ran, false);
 });
+
+test('advantage, disadvantage, failing and conditions reach the standard sheet', () => {
+  const ir = normalize({
+    creature: { _id: 'c2', name: 'Test' },
+    variables: { wisdom: { value: 14, total: 14, advantage: 1 } },
+    properties: [
+      { _id: 'w', type: 'attribute', attributeType: 'ability', variableName: 'wisdom', name: 'Wisdom', value: 14, total: 14, modifier: 2, advantage: 1 },
+      { _id: 'p', type: 'skill', skillType: 'skill', variableName: 'perception', name: 'Perception', ability: 'wisdom', value: 2, advantage: 1, conditionalBenefits: [{ text: 'Not in darkness' }] },
+      { _id: 's', type: 'skill', skillType: 'skill', variableName: 'stealth', name: 'Stealth', ability: 'dexterity', value: 0, advantage: -1, fail: 1 },
+    ],
+  });
+  const skill = (name) => (ir.skills || []).find((s) => s.name === name);
+  assert.equal(skill('Perception').advantage, 1);
+  assert.deepEqual(skill('Perception').notes, ['Not in darkness']);
+  assert.deepEqual([skill('Stealth').advantage, skill('Stealth').fail], [-1, true]);
+  assert.equal(ir.byVar.wisdom.advantage, 1);
+});

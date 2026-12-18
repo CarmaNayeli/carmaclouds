@@ -157,9 +157,10 @@
     }
   }
 
-  function rollModifier(label, modifier) {
+  // `mode`: advantage, disadvantage or failing that the character's effects give this roll.
+  function rollModifier(label, modifier, mode) {
     const full = label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITY_NAMES[m]);
-    if (typeof roll === 'function') roll(full, `1d20${modifier >= 0 ? '+' : ''}${modifier}`);
+    if (typeof roll === 'function') roll(full, `1d20${modifier >= 0 ? '+' : ''}${modifier}`, null, mode || null);
   }
 
   // ---- showing it ----

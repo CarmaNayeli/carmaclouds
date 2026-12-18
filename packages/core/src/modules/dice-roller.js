@@ -12,8 +12,8 @@
  * - applyEffectModifiers(rollName, formula)
  * - checkOptionalEffects(rollName, formula, onApply)
  * - showOptionalEffectPopup(effects, rollName, formula, onApply)
- * - roll(name, formula, prerolledResult)
- * - applyAdvantageToFormula(formula, effectNotes)
+ * - roll(name, formula, prerolledResult, mode)
+ * - applyAdvantageToFormula(formula, effectNotes, mode)
  * - executeRoll(name, formula, effectNotes, prerolledResult)
  */
 
@@ -509,7 +509,11 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
   debug.log('Optional effect popup displayed');
 }
 
-function roll(name, formula, prerolledResult = null) {
+/**
+ * `mode` is what the character's own effects do to this roll, from DiceCloud:
+ * { advantage: 1 | -1, fail, notes }.
+ */
+function roll(name, formula, prerolledResult = null, mode = null) {
   debug.log('Rolling:', name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : '');
 
   // Resolve any variables in the formula
@@ -594,7 +598,7 @@ function roll(name, formula, prerolledResult = null) {
       updateEffectsDisplay();
 
       // Apply advantage/disadvantage state
-      const formulaWithAdvantage = applyAdvantageToFormula(finalFormula, effectNotes);
+      const formulaWithAdvantage = applyAdvantageToFormula(finalFormula, effectNotes, mode);
 
       // Proceed with the roll
       executeRoll(name, formulaWithAdvantage, effectNotes, prerolledResult);
@@ -607,44 +611,33 @@ function roll(name, formula, prerolledResult = null) {
   const { modifiedFormula, effectNotes } = applyEffectModifiers(name, resolvedFormula);
 
   // Apply advantage/disadvantage state
-  const formulaWithAdvantage = applyAdvantageToFormula(modifiedFormula, effectNotes);
+  const formulaWithAdvantage = applyAdvantageToFormula(modifiedFormula, effectNotes, mode);
 
   executeRoll(name, formulaWithAdvantage, effectNotes, prerolledResult);
 }
 
 /**
- * Apply advantage/disadvantage state to dice formula
+ * Apply advantage/disadvantage to a dice formula: what the player picked for
+ * this roll, and what the character's effects give it (`mode`). As in 5e, any
+ * advantage and any disadvantage together cancel out.
  */
-function applyAdvantageToFormula(formula, effectNotes) {
-  if (advantageState === 'normal') {
+function applyAdvantageToFormula(formula, effectNotes, mode = null) {
+  const picked = advantageState === 'advantage' ? 1 : advantageState === 'disadvantage' ? -1 : 0;
+  const own = Math.sign(Number(mode?.advantage) || 0);
+  if (mode?.fail) effectNotes.push('[Fails automatically]');
+  if (mode?.notes?.length && typeof showNotification === 'function') showNotification(mode.notes.join(' '), 'info');
+
+  if (!/d20/.test(formula) || (picked === 0 && own === 0)) return formula;
+  if (picked !== 0) setTimeout(() => setAdvantageState('normal'), 100); // the choice is for one d20 roll
+  if (picked && own && picked !== own) {
+    effectNotes.push('[Advantage and disadvantage cancel out]');
     return formula;
   }
-
-  // Check if this is a d20 roll
-  if (!formula.includes('1d20') && !formula.includes('d20')) {
-    return formula; // Not a d20 roll, don't modify
-  }
-
-  let modifiedFormula = formula;
-
-  if (advantageState === 'advantage') {
-    // Replace 1d20 with 2d20kh1 (keep highest)
-    modifiedFormula = modifiedFormula.replace(/1d20/g, '2d20kh1');
-    modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, '2d20kh1');
-    effectNotes.push('[Advantage]');
-    debug.log('Applied advantage to roll');
-  } else if (advantageState === 'disadvantage') {
-    // Replace 1d20 with 2d20kl1 (keep lowest)
-    modifiedFormula = modifiedFormula.replace(/1d20/g, '2d20kl1');
-    modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, '2d20kl1');
-    effectNotes.push('[Disadvantage]');
-    debug.log('Applied disadvantage to roll');
-  }
-
-  // Reset advantage state after use
-  setTimeout(() => setAdvantageState('normal'), 100);
-
-  return modifiedFormula;
+  const result = picked || own;
+  const dice = result === 1 ? '2d20kh1' : '2d20kl1';
+  effectNotes.push(result === 1 ? '[Advantage]' : '[Disadvantage]');
+  debug.log(`Applied ${result === 1 ? 'advantage' : 'disadvantage'} to roll`);
+  return formula.replace(/1d20/g, dice).replace(/(?<!\d)d20(?!\d)/g, dice);
 }
 
 /**

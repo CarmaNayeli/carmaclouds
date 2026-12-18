@@ -2263,8 +2263,8 @@ function renderIRPreview(character) {
     if (!core || !core.mountIRToggle || irToggleMounted) return;
 
     const opts = {
-      onRoll: (label, modifier) => {
-        if (typeof rollAbilityCheck === 'function') rollAbilityCheck(label, modifier);
+      onRoll: (label, modifier, mode) => {
+        if (typeof rollAbilityCheck === 'function') rollAbilityCheck(label, modifier, mode?.advantage || 0);
       },
       onUse: async (action) => {
         try {
@@ -2676,6 +2676,8 @@ function populateAbilitiesTab(character) {
     const saveMod = character.savingThrows?.[abilityName] || modifier;
     const isProficient = saveMod !== modifier;
     const abilityLabel = abilityShortNames[abilityName];
+    const checkOwn = character.rollModes?.[abilityName]?.advantage || 0;
+    const saveOwn = character.rollModes?.[`${abilityName}Save`]?.advantage || 0;
 
     html += `
       <div class="ability-box ${isProficient ? 'save-proficient' : ''}">
@@ -2684,13 +2686,13 @@ function populateAbilitiesTab(character) {
           <div class="ability-score" style="font-size: 18px; font-weight: bold;">${score}</div>
         </div>
         <div style="display: flex; border-top: 1px solid var(--theme-border);">
-          <div style="flex: 1; padding: 6px; cursor: pointer; text-align: center; border-right: 1px solid var(--theme-border);" onclick="event.stopPropagation(); event.preventDefault(); rollAbilityCheck('${abilityLabel}', ${modifier})" title="Roll ${abilityLabel} check">
+          <div style="flex: 1; padding: 6px; cursor: pointer; text-align: center; border-right: 1px solid var(--theme-border);" onclick="event.stopPropagation(); event.preventDefault(); rollAbilityCheck('${abilityLabel}', ${modifier}, ${checkOwn})" title="Roll ${abilityLabel} check">
             <div style="font-size: 11px; color: var(--theme-primary-light); pointer-events: none;">Check</div>
-            <div style="font-weight: bold; pointer-events: none;">${modifier >= 0 ? '+' : ''}${modifier}</div>
+            <div style="font-weight: bold; pointer-events: none;">${modifier >= 0 ? '+' : ''}${modifier}${modeMark(checkOwn)}</div>
           </div>
-          <div style="flex: 1; padding: 6px; cursor: pointer; text-align: center;" onclick="event.stopPropagation(); event.preventDefault(); rollSavingThrow('${abilityLabel}', ${saveMod})" title="Roll ${abilityLabel} save">
+          <div style="flex: 1; padding: 6px; cursor: pointer; text-align: center;" onclick="event.stopPropagation(); event.preventDefault(); rollSavingThrow('${abilityLabel}', ${saveMod}, ${saveOwn})" title="Roll ${abilityLabel} save">
             <div style="font-size: 11px; color: ${isProficient ? '#10B981' : 'var(--theme-primary-light)'}; pointer-events: none;">Save</div>
-            <div style="font-weight: bold; color: ${isProficient ? '#10B981' : 'inherit'}; pointer-events: none;">${saveMod >= 0 ? '+' : ''}${saveMod}</div>
+            <div style="font-weight: bold; color: ${isProficient ? '#10B981' : 'inherit'}; pointer-events: none;">${saveMod >= 0 ? '+' : ''}${saveMod}${modeMark(saveOwn)}</div>
           </div>
         </div>
       </div>
@@ -2727,6 +2729,7 @@ function populateAbilitiesTab(character) {
       };
 
       const baseAbility = skillAbilityMap[skillKey] || 'strength';
+      const own = character.rollModes?.[skillKey] || {};
       const baseMod = character.attributeMods?.[baseAbility] || 0;
       const profBonus = character.proficiencyBonus || 2;
 
@@ -2738,9 +2741,9 @@ function populateAbilitiesTab(character) {
       }
 
       html += `
-        <div class="skill-item ${proficiencyClass}" onclick="rollSkillCheck('${skillName}', ${bonus})" title="Click to roll ${skillName}">
-          <span class="skill-name">${skillName}</span>
-          <span class="skill-bonus">${bonus >= 0 ? '+' : ''}${bonus}</span>
+        <div class="skill-item ${proficiencyClass}" onclick="rollSkillCheck('${skillName}', ${bonus}, ${own.advantage || 0}, ${own.fail || 0})" title="${escapeAttr(['Click to roll ' + skillName, ...(own.notes || [])].join('\n'))}">
+          <span class="skill-name">${skillName}${own.notes?.length ? ' *' : ''}</span>
+          <span class="skill-bonus">${bonus >= 0 ? '+' : ''}${bonus}${modeMark(own.advantage || 0)}${own.fail ? ' <span class="roll-mode-mark dis">Fails</span>' : ''}</span>
         </div>
       `;
     });
@@ -3540,15 +3543,34 @@ window.setRollMode = async function(mode) {
 };
 
 /**
- * Roll a d20 with advantage/disadvantage based on current roll mode
+ * The mode a d20 is rolled with: what the player picked, and `own`, what the
+ * character's effects give this roll (1 advantage, -1 disadvantage). As in 5e,
+ * any advantage and any disadvantage together cancel out.
+ */
+function modeFor(own = 0) {
+  const picked = rollMode === 'advantage' ? 1 : rollMode === 'disadvantage' ? -1 : 0;
+  const sign = Math.sign(Number(own) || 0);
+  const result = picked && sign && picked !== sign ? 0 : picked || sign;
+  return result === 1 ? 'advantage' : result === -1 ? 'disadvantage' : 'normal';
+}
+
+/** Text from DiceCloud made safe inside an HTML attribute. */
+const escapeAttr = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** "Adv" or "Dis" after a bonus when the character's effects give it. */
+const modeMark = (own) => (own > 0 ? ' <span class="roll-mode-mark adv">Adv</span>' : own < 0 ? ' <span class="roll-mode-mark dis">Dis</span>' : '');
+
+/**
+ * Roll a d20 with advantage/disadvantage based on current roll mode and `own`
  * Uses Dice+ if available, falls back to local rolling
  */
-async function rollD20(name, modifier = 0) {
+async function rollD20(name, modifier = 0, own = 0) {
+  const mode = modeFor(own);
   // Prepare dice notation for Dice+
   let diceNotation;
-  if (rollMode === 'advantage') {
+  if (mode === 'advantage') {
     diceNotation = '2d20kh1'; // Keep highest
-  } else if (rollMode === 'disadvantage') {
+  } else if (mode === 'disadvantage') {
     diceNotation = '2d20kl1'; // Keep lowest
   } else {
     diceNotation = '1d20';
@@ -3563,7 +3585,7 @@ async function rollD20(name, modifier = 0) {
     name,
     modifier,
     type: 'd20',
-    mode: rollMode
+    mode
   };
 
   // Try Dice+ first
@@ -3574,19 +3596,19 @@ async function rollD20(name, modifier = 0) {
   }
 
   // Fall back to local roll
-  return rollD20Local();
+  return rollD20Local(mode);
 }
 
 /**
  * Local d20 roll (fallback when Dice+ unavailable)
  */
-function rollD20Local() {
-  if (rollMode === 'advantage') {
+function rollD20Local(mode = rollMode) {
+  if (mode === 'advantage') {
     const roll1 = Math.floor(Math.random() * 20) + 1;
     const roll2 = Math.floor(Math.random() * 20) + 1;
     const total = Math.max(roll1, roll2);
     return {total, rolls: [roll1, roll2], modifier: 0, formula: '2d20 (advantage)', count: 2, sides: 20, mode: 'advantage'};
-  } else if (rollMode === 'disadvantage') {
+  } else if (mode === 'disadvantage') {
     const roll1 = Math.floor(Math.random() * 20) + 1;
     const roll2 = Math.floor(Math.random() * 20) + 1;
     const total = Math.min(roll1, roll2);
@@ -3720,10 +3742,10 @@ async function showRollResult(name, result) {
 /**
  * Roll ability check
  */
-window.rollAbilityCheck = async function(abilityName, modifier) {
+window.rollAbilityCheck = async function(abilityName, modifier, own = 0) {
   debugLog('rollAbilityCheck called:', abilityName, modifier);
   const name = `${abilityName} Check (${modifier >= 0 ? '+' : ''}${modifier})`;
-  const result = await rollD20(name, modifier);
+  const result = await rollD20(name, modifier, own);
 
   // If using Dice+, result will be handled by listener
   if (result.pending) return;
@@ -3736,10 +3758,10 @@ window.rollAbilityCheck = async function(abilityName, modifier) {
 /**
  * Roll saving throw
  */
-window.rollSavingThrow = async function(abilityName, modifier) {
+window.rollSavingThrow = async function(abilityName, modifier, own = 0) {
   debugLog('rollSavingThrow called:', abilityName, modifier);
   const name = `${abilityName} Save (${modifier >= 0 ? '+' : ''}${modifier})`;
-  const result = await rollD20(name, modifier);
+  const result = await rollD20(name, modifier, own);
 
   if (result.pending) return;
 
@@ -3750,9 +3772,9 @@ window.rollSavingThrow = async function(abilityName, modifier) {
 /**
  * Roll skill check
  */
-window.rollSkillCheck = async function(skillName, bonus) {
-  const name = `${skillName} (${bonus >= 0 ? '+' : ''}${bonus})`;
-  const result = await rollD20(name, bonus);
+window.rollSkillCheck = async function(skillName, bonus, own = 0, fail = 0) {
+  const name = `${skillName} (${bonus >= 0 ? '+' : ''}${bonus})${fail ? ' (fails automatically)' : ''}`;
+  const result = await rollD20(name, bonus, own);
 
   if (result.pending) return;
 
