@@ -1,20 +1,20 @@
 # FoundCloud Setup & Testing Guide
 
-## 🎉 Implementation Complete!
+## Implementation Complete!
 
 FoundCloud is now **fully implemented** and ready for testing. This guide will walk you through setup and verification.
 
 ---
 
-## 📋 What Was Implemented
+## What Was Implemented
 
-### ✅ Browser Extension (CarmaClouds)
+### Browser Extension (CarmaClouds)
 1. **FoundCloud Tab** - Fully functional UI in unified popup
 2. **Character Sync** - Syncs DiceCloud characters to Supabase
 3. **Data Parser** - `parseForFoundCloud()` maps to Foundry D&D 5e structure
 4. **Supabase Integration** - Complete cloud sync via `foundcloud_characters` table
 
-### ✅ Foundry VTT Module
+### Foundry VTT Module
 1. **Supabase Bridge** (324 lines) - Fetches characters from cloud
 2. **Character Importer** (389 lines) - Maps Supabase → Foundry actors
 3. **Custom Character Sheet** (1048 lines) - Full D&D 5e sheet with:
@@ -27,14 +27,14 @@ FoundCloud is now **fully implemented** and ready for testing. This guide will w
    - Death saves
    - And more!
 
-### ✅ Database
+### Database
 1. **Migration SQL** - Ready to create `foundcloud_characters` table
 2. **RLS Policies** - Secure anonymous read/write for extension & module
 3. **Indexes** - Optimized for fast lookups
 
 ---
 
-## 🚀 Setup Instructions
+## Setup Instructions
 
 ### Step 1: Create Supabase Table
 
@@ -67,7 +67,7 @@ supabase db push
 3. **Sync a Character**
    - Make sure you have characters in DiceCloud
    - Click "Sync All" or individual "Sync to Cloud" button
-   - Check console for: `✅ Synced to cloud`
+   - Check console for: `Synced to cloud`
 
 4. **Verify in Supabase**
    - Go to Supabase Dashboard → Table Editor → `foundcloud_characters`
@@ -112,7 +112,7 @@ supabase db push
 
 ---
 
-## 🧪 Testing Checklist
+## Testing Checklist
 
 ### Extension Tests
 - [ ] FoundCloud tab loads without errors
@@ -149,7 +149,7 @@ supabase db push
 
 ---
 
-## 📊 Data Flow
+## Data Flow
 
 ```
 DiceCloud API
@@ -171,7 +171,7 @@ Foundry VTT (D&D 5e System)
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Extension Issues
 
@@ -216,7 +216,7 @@ Foundry VTT (D&D 5e System)
 
 ---
 
-## 🔧 Advanced Configuration
+## Advanced Configuration
 
 ### Module Settings (Foundry)
 
@@ -237,7 +237,7 @@ Foundry VTT (D&D 5e System)
 
 ---
 
-## 📝 Console Commands (Foundry)
+## Console Commands (Foundry)
 
 ```javascript
 // Check if Supabase connected
@@ -258,9 +258,9 @@ game.modules.get('foundcloud').version
 
 ---
 
-## 🎯 What's Working
+## What's Working
 
-### ✅ Fully Functional
+### Fully Functional
 - Extension → Supabase sync
 - Supabase → Foundry import
 - Character data mapping
@@ -270,14 +270,14 @@ game.modules.get('foundcloud').version
 - Spell management UI
 - Inventory UI
 
-### ⚠️ Needs Testing
+### Needs Testing
 - Roll integration (posting to Foundry chat)
 - Combat tracker hooks
 - Real-time sync updates
 - Resource tracking (spell slots, Ki, etc.)
 
-### 🚧 Future Enhancements
-- Direct extension ↔ Foundry communication (bypass Supabase)
+### Future Enhancements
+- Direct extension to Foundry communication (bypass Supabase)
 - Automatic sync on character update
 - Two-way sync (Foundry → DiceCloud)
 - Advanced combat features
@@ -285,7 +285,7 @@ game.modules.get('foundcloud').version
 
 ---
 
-## 📚 File Reference
+## File Reference
 
 ### Extension Files
 - `packages/carmaclouds/src/popup/adapters/foundcloud/adapter.js` - Tab loader
@@ -306,20 +306,20 @@ game.modules.get('foundcloud').version
 
 ---
 
-## 🎉 Success Criteria
+## Success Criteria
 
 FoundCloud is working correctly when:
 
-1. ✅ Extension syncs characters to Supabase
-2. ✅ Foundry module connects to Supabase
-3. ✅ Characters import into Foundry as actors
-4. ✅ Custom character sheet displays correctly
-5. ✅ All character data is accurate (HP, AC, spells, etc.)
-6. ✅ No console errors in extension or Foundry
+1. Extension syncs characters to Supabase
+2. Foundry module connects to Supabase
+3. Characters import into Foundry as actors
+4. Custom character sheet displays correctly
+5. All character data is accurate (HP, AC, spells, etc.)
+6. No console errors in extension or Foundry
 
 ---
 
-## 🆘 Need Help?
+## Need Help?
 
 - **GitHub Issues**: [Report bugs](https://github.com/CarmaNayeli/foundCloud/issues)
 - **Discord**: Message @Carmabella
@@ -327,7 +327,7 @@ FoundCloud is working correctly when:
 
 ---
 
-**Made with ❤️ for the D&D community**
+**Made for the D&D community**
 
 *Version: 2.2.1*
 *Last Updated: February 4, 2026*

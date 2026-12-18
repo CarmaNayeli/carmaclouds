@@ -83,7 +83,7 @@ class SupabaseTokenManager {
       await browserAPI.storage.local.set({ persistentBrowserUserId: newId });
       this._cachedUserId = newId;
 
-      debug.log('🔑 Created persistent browser user ID:', newId);
+      debug.log('Created persistent browser user ID:', newId);
       return newId;
     } catch (error) {
       debug.error('Failed to get/create persistent user ID:', error);
@@ -101,18 +101,18 @@ class SupabaseTokenManager {
     try {
       const date = new Date(dateValue);
       if (isNaN(date.getTime())) {
-        debug.warn('⚠️ Invalid date value:', dateValue);
+        debug.warn('Invalid date value:', dateValue);
         return null;
       }
       return date.toISOString();
     } catch (e) {
-      debug.warn('⚠️ Failed to normalize date:', dateValue, e);
+      debug.warn('Failed to normalize date:', dateValue, e);
       return null;
     }
   }
 
   /**
-   * GDPR Phase 2.5 helpers — encrypted, owner-scoped token storage.
+   * GDPR Phase 2.5 helpers: encrypted, owner-scoped token storage.
    * The token is encrypted at rest (Vault key, server-side) and only ever
    * read/written for the row where owner_id = auth.uid(), via SECURITY DEFINER
    * RPCs. The client never sees the encryption key.
@@ -144,12 +144,12 @@ class SupabaseTokenManager {
         p_token_expires: this.normalizeDate(tokenData.tokenExpires),
       });
       if (error) {
-        debug.warn('⚠️ Encrypted token store unavailable, falling back:', error.message);
+        debug.warn('Encrypted token store unavailable, falling back:', error.message);
         return { ok: false };
       }
       return { ok: true };
     } catch (err) {
-      debug.warn('⚠️ storeTokenEncrypted failed, falling back:', err?.message || err);
+      debug.warn('storeTokenEncrypted failed, falling back:', err?.message || err);
       return { ok: false };
     }
   }
@@ -167,16 +167,16 @@ class SupabaseTokenManager {
       await this._ensureAuthSession(client);
       const { data, error } = await client.rpc('get_my_dicecloud_token');
       if (error) {
-        debug.warn('⚠️ Encrypted token retrieve unavailable, falling back:', error.message);
+        debug.warn('Encrypted token retrieve unavailable, falling back:', error.message);
         return null;
       }
       if (!data || data.length === 0) return null;
       const row = data[0];
       if (row.token_expires && new Date() >= new Date(row.token_expires)) {
-        debug.log('⚠️ Encrypted token expired');
+        debug.log('Encrypted token expired');
         return { success: false, error: 'Token expired' };
       }
-      debug.log('✅ Token retrieved from Supabase (encrypted RPC)');
+      debug.log('Token retrieved from Supabase (encrypted RPC)');
       return {
         success: true,
         token: row.token,
@@ -185,7 +185,7 @@ class SupabaseTokenManager {
         tokenExpires: row.token_expires,
       };
     } catch (err) {
-      debug.warn('⚠️ retrieveTokenEncrypted failed, falling back:', err?.message || err);
+      debug.warn('retrieveTokenEncrypted failed, falling back:', err?.message || err);
       return null;
     }
   }
@@ -195,23 +195,23 @@ class SupabaseTokenManager {
    */
   async storeToken(tokenData) {
     try {
-      debug.log('🌐 Storing token in Supabase...');
+      debug.log('Storing token in Supabase...');
 
       // Clear any previous invalidation/conflict info FIRST when logging in
       // This prevents stale data from causing login failures
       await browserAPI.storage.local.remove(['sessionInvalidated', 'sessionConflict']);
 
       // The token is stored encrypted at rest via the owner-scoped RPC (Vault
-      // key); auth_tokens is RPC-only — there is no plaintext fallback.
+      // key); auth_tokens is RPC-only; there is no plaintext fallback.
       const enc = await this.storeTokenEncrypted(tokenData);
       if (enc.ok) {
-        debug.log('✅ Token stored in Supabase (encrypted RPC)');
+        debug.log('Token stored in Supabase (encrypted RPC)');
         return { success: true };
       }
-      debug.error('❌ storeToken: encrypted RPC unavailable (no Supabase session yet)');
-      return { success: false, error: 'No Supabase session — cannot store token' };
+      debug.error('storeToken: encrypted RPC unavailable (no Supabase session yet)');
+      return { success: false, error: 'No Supabase session, so cannot store token' };
     } catch (error) {
-      debug.error('❌ Failed to store token in Supabase:', error);
+      debug.error('Failed to store token in Supabase:', error);
       return { success: false, error: error.message };
     }
   }
@@ -221,14 +221,14 @@ class SupabaseTokenManager {
    */
   async retrieveToken() {
     try {
-      debug.log('🌐 Retrieving token from Supabase...');
+      debug.log('Retrieving token from Supabase...');
 
       // The token is read (and decrypted) only via the owner-scoped RPC.
       const enc = await this.retrieveTokenEncrypted();
       if (enc) return enc;
       return { success: false, error: 'No token found' };
     } catch (error) {
-      debug.error('❌ Failed to retrieve token from Supabase:', error);
+      debug.error('Failed to retrieve token from Supabase:', error);
       return { success: false, error: error.message };
     }
   }
@@ -261,7 +261,7 @@ class SupabaseTokenManager {
    * full erasure is delete_my_account_data(). Nothing to do for a plain logout.
    */
   async deleteToken() {
-    debug.log('ℹ️ deleteToken: no-op (auth_tokens is RPC-only; tokens self-expire)');
+    debug.log('deleteToken: no-op (auth_tokens is RPC-only; tokens self-expire)');
     return { success: true };
   }
 
@@ -271,7 +271,7 @@ class SupabaseTokenManager {
    */
   async storeCharacterData(characterSyncData) {
     try {
-      debug.log('🎭 Storing character data in cloud:', characterSyncData.characterId);
+      debug.log('Storing character data in cloud:', characterSyncData.characterId);
       
       // Extract character data from the sync payload
       const characterData = characterSyncData.characterData;
@@ -280,14 +280,14 @@ class SupabaseTokenManager {
       const result = await this.storeCharacter(characterData);
       
       if (result.success) {
-        debug.log('✅ Character data stored in cloud successfully');
+        debug.log('Character data stored in cloud successfully');
       } else {
-        debug.error('❌ Failed to store character data in cloud:', result.error);
+        debug.error('Failed to store character data in cloud:', result.error);
       }
       
       return result;
     } catch (error) {
-      debug.error('❌ Error in storeCharacterData:', error);
+      debug.error('Error in storeCharacterData:', error);
       return { success: false, error: error.message };
     }
   }
@@ -305,7 +305,7 @@ class SupabaseTokenManager {
       if (!forceRefresh) {
         const cached = this.characterCache.get(cacheKey);
         if (cached && (Date.now() - cached.timestamp < this.cacheExpiryMs)) {
-          debug.log('📦 Using cached character data (cache hit)');
+          debug.log('Using cached character data (cache hit)');
           return {
             success: true,
             characters: cached.characters,
@@ -315,7 +315,7 @@ class SupabaseTokenManager {
         }
       }
 
-      debug.log('🎭 Retrieving character data from cloud for user:', diceCloudUserId);
+      debug.log('Retrieving character data from cloud for user:', diceCloudUserId);
 
       // Get all characters for this user
       const response = await fetch(
@@ -353,7 +353,7 @@ class SupabaseTokenManager {
       // Save to persistent storage for 24h caching
       await this.savePersistentCache();
 
-      debug.log(`📦 Retrieved ${data.length} characters from cloud (cached for 1h memory + 24h storage)`);
+      debug.log(`Retrieved ${data.length} characters from cloud (cached for 1h memory + 24h storage)`);
       return {
         success: true,
         characters: characters,
@@ -361,7 +361,7 @@ class SupabaseTokenManager {
         fromCache: false
       };
     } catch (error) {
-      debug.error('❌ Failed to get character data:', error);
+      debug.error('Failed to get character data:', error);
       return { success: false, error: error.message };
     }
   }
@@ -378,7 +378,7 @@ class SupabaseTokenManager {
       if (!forceRefresh) {
         const cached = this.characterCache.get(cacheKey);
         if (cached && (Date.now() - cached.timestamp < this.cacheExpiryMs)) {
-          debug.log('📦 Using cached character (cache hit)');
+          debug.log('Using cached character (cache hit)');
           return { success: true, character: cached.character, fromCache: true };
         }
       }
@@ -412,7 +412,7 @@ class SupabaseTokenManager {
       }
       return { success: false, error: 'Character not found' };
     } catch (error) {
-      debug.error('❌ Failed to get character:', error);
+      debug.error('Failed to get character:', error);
       return { success: false, error: error.message };
     }
   }
@@ -438,7 +438,7 @@ class SupabaseTokenManager {
 
       return await response.json();
     } catch (error) {
-      debug.error('❌ Failed to get auth tokens:', error);
+      debug.error('Failed to get auth tokens:', error);
       throw error;
     }
   }
@@ -458,9 +458,9 @@ class SupabaseTokenManager {
   async clearConflictInfo() {
     try {
       await browserAPI.storage.local.remove(['sessionConflict']);
-      debug.log('🗑️ Cleared conflict information');
+      debug.log('Cleared conflict information');
     } catch (error) {
-      debug.error('❌ Failed to clear conflict info:', error);
+      debug.error('Failed to clear conflict info:', error);
     }
   }
 
@@ -481,7 +481,7 @@ class SupabaseTokenManager {
     keysToInvalidate.forEach(key => {
       if (this.characterCache.has(key)) {
         this.characterCache.delete(key);
-        debug.log('🗑️ Invalidated cache:', key);
+        debug.log('Invalidated cache:', key);
       }
     });
 
@@ -500,7 +500,7 @@ class SupabaseTokenManager {
       await browserAPI.storage.local.remove([this.cacheStorageKey]);
     }
 
-    debug.log('🗑️ Cleared all character cache (memory + storage)');
+    debug.log('Cleared all character cache (memory + storage)');
   }
 
   /**
@@ -522,13 +522,13 @@ class SupabaseTokenManager {
   async loadPersistentCache() {
     try {
       if (typeof browserAPI === 'undefined') {
-        debug.log('⚠️ browserAPI not available yet, skipping cache load');
+        debug.log('browserAPI not available yet, skipping cache load');
         return;
       }
 
       const stored = await browserAPI.storage.local.get([this.cacheStorageKey]);
       if (!stored || !stored[this.cacheStorageKey]) {
-        debug.log('📦 No persistent cache found');
+        debug.log('No persistent cache found');
         return;
       }
 
@@ -544,9 +544,9 @@ class SupabaseTokenManager {
         }
       }
 
-      debug.log(`📦 Loaded ${loadedCount} entries from persistent cache`);
+      debug.log(`Loaded ${loadedCount} entries from persistent cache`);
     } catch (error) {
-      debug.error('❌ Failed to load persistent cache:', error);
+      debug.error('Failed to load persistent cache:', error);
     }
   }
 
@@ -568,15 +568,15 @@ class SupabaseTokenManager {
         [this.cacheStorageKey]: cacheObject
       });
 
-      debug.log('💾 Saved cache to persistent storage');
+      debug.log('Saved cache to persistent storage');
     } catch (error) {
-      debug.error('❌ Failed to save persistent cache:', error);
+      debug.error('Failed to save persistent cache:', error);
     }
   }
 }
 
 /**
- * GDPR migration — Phase 1 foundation.
+ * GDPR migration: Phase 1 foundation.
  *
  * Guarantee that a Supabase session (real JWT) exists, so that Phase 2 can send
  * `auth.uid()`-bearing requests and Phase 3 can enforce per-user RLS. If the
@@ -598,19 +598,19 @@ async function ensureSupabaseSession(client) {
       return session.access_token;
     }
     if (typeof client.auth.signInAnonymously !== 'function') {
-      // Older supabase-js without anonymous auth — nothing to do.
+      // Older supabase-js without anonymous auth; nothing to do.
       return null;
     }
     const { data, error } = await client.auth.signInAnonymously();
     if (error) {
       // Most likely: anonymous sign-ins not enabled yet (Phase 0 pending).
-      debug.warn('⚠️ ensureSupabaseSession: anonymous sign-in unavailable —', error.message);
+      debug.warn('ensureSupabaseSession: anonymous sign-in unavailable:', error.message);
       return null;
     }
-    debug.log('✅ ensureSupabaseSession: established anonymous session');
+    debug.log('ensureSupabaseSession: established anonymous session');
     return data?.session?.access_token || null;
   } catch (err) {
-    debug.error('❌ ensureSupabaseSession failed:', err);
+    debug.error('ensureSupabaseSession failed:', err);
     return null;
   }
 }
@@ -638,7 +638,7 @@ async function _ccAuthGetFromSW() {
   try {
     return await api.runtime.sendMessage({ type: 'CC_AUTH_GET' });
   } catch (e) {
-    debug.warn('⚠️ CC_AUTH_GET failed:', e?.message || e);
+    debug.warn('CC_AUTH_GET failed:', e?.message || e);
     return null;
   }
 }
@@ -649,13 +649,13 @@ async function adoptSessionFromSW(client) {
     const resp = await _ccAuthGetFromSW();
     if (resp && resp.access_token && resp.refresh_token) {
       await client.auth.setSession({ access_token: resp.access_token, refresh_token: resp.refresh_token });
-      debug.log('✅ adopted SW session', resp.isAnonymous ? '(anonymous)' : '(account)');
+      debug.log('adopted SW session', resp.isAnonymous ? '(anonymous)' : '(account)');
       return resp.access_token;
     }
     // No SW reachable (e.g. standalone/dev): fall back to local sign-in.
     return await ensureSupabaseSession(client);
   } catch (e) {
-    debug.warn('⚠️ adoptSessionFromSW failed, local fallback:', e?.message || e);
+    debug.warn('adoptSessionFromSW failed, local fallback:', e?.message || e);
     return await ensureSupabaseSession(client);
   }
 }
@@ -672,7 +672,7 @@ async function getSupabaseAccessToken() {
     const { data: { session } } = await client.auth.getSession();
     return session?.access_token || null;
   } catch (err) {
-    debug.warn('⚠️ getSupabaseAccessToken failed:', err?.message || err);
+    debug.warn('getSupabaseAccessToken failed:', err?.message || err);
     return null;
   }
 }
@@ -710,7 +710,7 @@ if (typeof window !== 'undefined') {
     try {
       // CRITICAL: the popup must share ONE session with the background service
       // worker, or they get different auth.uid()s and write characters under
-      // different owners — which the owner-only RLS then rejects on upsert. Back
+      // different owners, which the owner-only RLS then rejects on upsert. Back
       // the auth session with chrome.storage.local under the same storageKey the
       // SW uses ('cc-sb-auth'). See gdpr-auth-migration.
       const ccApi = (typeof browserAPI !== 'undefined' && browserAPI && browserAPI.storage) ? browserAPI
@@ -730,25 +730,25 @@ if (typeof window !== 'undefined') {
         },
       } : undefined;
       window.supabaseClient = window.createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
-      debug.log(`✅ [Supabase Client] Created global Supabase auth client${origin}`);
-      debug.log('✅ Created global Supabase auth client');
+      debug.log(`[Supabase Client] Created global Supabase auth client${origin}`);
+      debug.log('Created global Supabase auth client');
       // Adopt the service worker's session so the popup shares one auth.uid()
       // with the SW (the single auth authority). Non-blocking.
       adoptSessionFromSW(window.supabaseClient);
     } catch (error) {
-      console.error('❌ [Supabase Client] Failed to create Supabase client:', error);
-      debug.error('❌ Failed to create Supabase client:', error);
+      console.error('[Supabase Client] Failed to create Supabase client:', error);
+      debug.error('Failed to create Supabase client:', error);
     }
   };
 
-  debug.log('🔍 [Supabase Client] Checking for createSupabaseClient function...', typeof window.createSupabaseClient);
+  debug.log('[Supabase Client] Checking for createSupabaseClient function...', typeof window.createSupabaseClient);
   if (typeof window.createSupabaseClient === 'function') {
     initSupabaseAuthClient('');
   } else {
-    console.warn('⚠️ [Supabase Client] createSupabaseClient function not available yet - will retry on DOMContentLoaded');
+    console.warn('[Supabase Client] createSupabaseClient function not available yet - will retry on DOMContentLoaded');
     // Retry after DOM loads (when module scripts have finished)
     window.addEventListener('DOMContentLoaded', () => {
-      debug.log('🔍 [Supabase Client] DOMContentLoaded - retrying createSupabaseClient check...', typeof window.createSupabaseClient);
+      debug.log('[Supabase Client] DOMContentLoaded - retrying createSupabaseClient check...', typeof window.createSupabaseClient);
       if (typeof window.createSupabaseClient === 'function' && !window.supabaseClient) {
         initSupabaseAuthClient(' (after DOMContentLoaded)');
       }

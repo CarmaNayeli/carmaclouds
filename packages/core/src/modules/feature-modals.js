@@ -74,7 +74,7 @@
   function getLuckyResource() {
     // Requires characterData to be available from global scope
     if (typeof characterData === 'undefined' || !characterData || !characterData.resources) {
-      debug.log('🎖️ No characterData or resources for Lucky detection');
+      debug.log('No characterData or resources for Lucky detection');
       return null;
     }
 
@@ -90,9 +90,9 @@
     });
 
     if (luckyResource) {
-      debug.log(`🎖️ Found Lucky resource: ${luckyResource.name} (${luckyResource.current}/${luckyResource.max})`);
+      debug.log(`Found Lucky resource: ${luckyResource.name} (${luckyResource.current}/${luckyResource.max})`);
     } else {
-      debug.log('🎖️ No Lucky resource found in character data');
+      debug.log('No Lucky resource found in character data');
     }
 
     return luckyResource;
@@ -102,24 +102,24 @@
    * Use a Lucky point
    */
   function useLuckyPoint() {
-    debug.log('🎖️ useLuckyPoint called');
+    debug.log('useLuckyPoint called');
     const luckyResource = getLuckyResource();
-    debug.log('🎖️ Lucky resource found:', luckyResource);
+    debug.log('Lucky resource found:', luckyResource);
 
     if (!luckyResource) {
-      debug.error('❌ No Lucky resource found');
+      debug.error('No Lucky resource found');
       return false;
     }
 
     if (luckyResource.current <= 0) {
-      debug.error(`❌ No Lucky points available (current: ${luckyResource.current})`);
+      debug.error(`No Lucky points available (current: ${luckyResource.current})`);
       return false;
     }
 
     // Decrement Lucky points
     const oldCurrent = luckyResource.current;
     luckyResource.current--;
-    debug.log(`🎖️ Used Lucky point. ${oldCurrent} → ${luckyResource.current}/${luckyResource.max}`);
+    debug.log(`Used Lucky point. ${oldCurrent} → ${luckyResource.current}/${luckyResource.max}`);
 
     // Save character data to preserve state when switching characters
     if (typeof saveCharacterData !== 'undefined') {
@@ -134,7 +134,7 @@
       updateLuckyButtonText();
     }
 
-    debug.log('🎖️ Lucky button updated and character data saved');
+    debug.log('Lucky button updated and character data saved');
 
     return true;
   }
@@ -173,21 +173,21 @@
     modalContent.style.cssText = 'background: var(--bg-secondary); color: var(--text-primary); padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 350px; max-width: 450px;';
 
     modalContent.innerHTML = `
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">⭐ Gain Inspiration</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">Gain Inspiration</h3>
       <p style="text-align: center; margin-bottom: 25px; color: var(--text-secondary);">
         You're about to gain Inspiration! This can be used for:
       </p>
       <div style="margin-bottom: 25px; padding: 15px; background: var(--bg-tertiary); border-radius: 8px;">
         <div style="margin-bottom: 12px;">
-          <strong style="color: #3498db;">📖 D&D 2014:</strong> Gain advantage on an attack roll, saving throw, or ability check
+          <strong style="color: #3498db;">D&D 2014:</strong> Gain advantage on an attack roll, saving throw, or ability check
         </div>
         <div>
-          <strong style="color: #e74c3c;">📖 D&D 2024:</strong> Reroll any die immediately after rolling it
+          <strong style="color: #e74c3c;">D&D 2024:</strong> Reroll any die immediately after rolling it
         </div>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
         <button id="gain-inspiration" style="padding: 15px; background: #27ae60; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-          ⭐ Gain It
+          Gain It
         </button>
         <button id="cancel-modal" style="padding: 15px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
           Cancel
@@ -201,11 +201,10 @@
     // Gain inspiration button
     document.getElementById('gain-inspiration').addEventListener('click', () => {
       characterData.inspiration = true;
-      const emoji = '⭐';
 
-      debug.log(`${emoji} Inspiration gained`);
+      debug.log(`Inspiration gained`);
       if (typeof showNotification !== 'undefined') {
-        showNotification(`${emoji} Inspiration gained!`);
+        showNotification(`Inspiration gained!`);
       }
 
       // TODO: Add Owlbear Rodeo integration for inspiration announcements
@@ -248,22 +247,22 @@
            <strong style="color: var(--text-primary);">Last Roll:</strong> <span style="color: var(--text-secondary);">${escapeHTML(characterData.lastRoll.name)}</span>
          </div>`
       : `<div style="margin-bottom: 20px; padding: 12px; background: var(--bg-tertiary); border-left: 4px solid #e74c3c; border-radius: 4px;">
-           <strong style="color: var(--text-primary);">⚠️ No previous roll to reroll</strong>
+           <strong style="color: var(--text-primary);">No previous roll to reroll</strong>
          </div>`;
 
     modalContent.innerHTML = `
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">✨ Use Inspiration</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary); text-align: center;">Use Inspiration</h3>
       <p style="text-align: center; margin-bottom: 20px; color: var(--text-secondary);">
         How do you want to use your Inspiration?
       </p>
       ${lastRollInfo}
       <div style="display: grid; gap: 12px; margin-bottom: 20px;">
         <button id="use-2014" style="padding: 18px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; text-align: left;">
-          <div style="font-size: 1.1em; margin-bottom: 5px;">📖 D&D 2014 - Advantage</div>
+          <div style="font-size: 1.1em; margin-bottom: 5px;">D&D 2014 - Advantage</div>
           <div style="font-size: 0.85em; opacity: 0.9;">Gain advantage on your next attack roll, saving throw, or ability check</div>
         </button>
         <button id="use-2024" ${!characterData.lastRoll ? 'disabled' : ''} style="padding: 18px; background: ${!characterData.lastRoll ? '#95a5a6' : '#e74c3c'}; color: white; border: none; border-radius: 8px; cursor: ${!characterData.lastRoll ? 'not-allowed' : 'pointer'}; font-weight: bold; text-align: left;">
-          <div style="font-size: 1.1em; margin-bottom: 5px;">📖 D&D 2024 - Reroll</div>
+          <div style="font-size: 1.1em; margin-bottom: 5px;">D&D 2024 - Reroll</div>
           <div style="font-size: 0.85em; opacity: 0.9;">Reroll your last roll and use the new result</div>
         </button>
       </div>
@@ -278,11 +277,10 @@
     // 2014 Advantage button
     document.getElementById('use-2014').addEventListener('click', () => {
       characterData.inspiration = false;
-      const emoji = '✨';
 
-      debug.log(`${emoji} Inspiration spent (2014 - Advantage)`);
+      debug.log(`Inspiration spent (2014 - Advantage)`);
       if (typeof showNotification !== 'undefined') {
-        showNotification(`${emoji} Inspiration used! Gain advantage on your next roll.`);
+        showNotification(`Inspiration used! Gain advantage on your next roll.`);
       }
 
       // TODO: Add Owlbear Rodeo integration for inspiration usage announcements
@@ -296,11 +294,10 @@
     if (characterData.lastRoll) {
       document.getElementById('use-2024').addEventListener('click', () => {
         characterData.inspiration = false;
-        const emoji = '✨';
 
-        debug.log(`${emoji} Inspiration spent (2024 - Reroll): ${characterData.lastRoll.name}`);
+        debug.log(`Inspiration spent (2024 - Reroll): ${characterData.lastRoll.name}`);
         if (typeof showNotification !== 'undefined') {
-          showNotification(`${emoji} Inspiration used! Rerolling ${characterData.lastRoll.name}...`);
+          showNotification(`Inspiration used! Rerolling ${characterData.lastRoll.name}...`);
         }
 
         // TODO: Add Owlbear Rodeo integration for inspiration reroll announcements
@@ -367,7 +364,7 @@
     const pactMagicSlotsMax = extractNum(rawPactSlotsMax);
     const effectivePactLevel = extractNum(rawPactLevel) || (pactMagicSlotsMax > 0 ? 5 : 0);
 
-    debug.log('🔮 Pact Magic detection for Divine Smite:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
+    debug.log('Pact Magic detection for Divine Smite:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
 
     // Add Pact Magic slots first if available
     if (pactMagicSlotsMax > 0) {
@@ -380,7 +377,7 @@
         isPactMagic: true,
         label: `Level ${effectivePactLevel} - Pact Magic (${pactMagicSlots}/${pactMagicSlotsMax})`
       });
-      debug.log(`🔮 Added Pact Magic to Divine Smite options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+      debug.log(`Added Pact Magic to Divine Smite options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
     }
 
     // Then check regular spell slots - Divine Smite only works up to 5th level
@@ -406,11 +403,11 @@
           isPactMagic: false,
           label: `Level ${level} (${current}/${max})`
         });
-        debug.log(`🔮 Added Level ${level} to Divine Smite options: ${current}/${max}`);
+        debug.log(`Added Level ${level} to Divine Smite options: ${current}/${max}`);
       }
     }
 
-    debug.log('🔮 Available slots for Divine Smite:', availableSlots);
+    debug.log('Available slots for Divine Smite:', availableSlots);
 
     // Sort by level (lowest first)
     availableSlots.sort((a, b) => a.level - b.level);
@@ -426,7 +423,7 @@
     ).join('');
 
     modalContent.innerHTML = `
-      <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">⚡ Divine Smite</h2>
+      <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">Divine Smite</h2>
       <p style="margin: 0 0 20px 0; font-size: 0.95em;">
         Expend a spell slot to deal extra radiant damage on a melee weapon hit
       </p>
@@ -507,7 +504,7 @@
       }
 
       // Update confirm button
-      let buttonText = '⚡ ';
+      let buttonText = '';
       let modifiers = [];
 
       if (damageFormula.includes('* 2')) {
@@ -542,7 +539,7 @@
 
       if (slot.current <= 0) {
         if (typeof showNotification !== 'undefined') {
-          showNotification(`❌ No Level ${slot.level} spell slot available!`, 'error');
+          showNotification(`No Level ${slot.level} spell slot available!`, 'error');
         }
         return;
       }
@@ -593,7 +590,7 @@
         characterData.spellSlots[slot.slotVar] :
         characterData.spellSlots[slot.slotVar];
       if (typeof showNotification !== 'undefined') {
-        showNotification(`⚡ Divine Smite! Used Level ${slot.level} slot (${remaining}/${slot.max} left)`);
+        showNotification(`Divine Smite! Used Level ${slot.level} slot (${remaining}/${slot.max} left)`);
       }
 
       // Remove modal and refresh display
@@ -632,7 +629,7 @@
     const { modal, modalContent, isDarkTheme } = createThemedModal();
 
     modalContent.innerHTML = `
-      <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">💚 Lay on Hands</h2>
+      <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">Lay on Hands</h2>
       <p style="margin: 0 0 15px 0; font-size: 1.1em;">
         Available Points: <strong>${layOnHandsPool.current}/${layOnHandsPool.max}</strong>
       </p>
@@ -678,7 +675,7 @@
 
       if (isNaN(amount) || amount < 1 || amount > layOnHandsPool.current) {
         if (typeof showNotification !== 'undefined') {
-          showNotification(`❌ Please enter a number between 1 and ${layOnHandsPool.current}`, 'error');
+          showNotification(`Please enter a number between 1 and ${layOnHandsPool.current}`, 'error');
         }
         return;
       }
@@ -688,7 +685,7 @@
       if (typeof saveCharacterData !== 'undefined') saveCharacterData();
 
       // Announce the healing
-      debug.log(`💚 Used ${amount} Lay on Hands points. Remaining: ${layOnHandsPool.current}/${layOnHandsPool.max}`);
+      debug.log(`Used ${amount} Lay on Hands points. Remaining: ${layOnHandsPool.current}/${layOnHandsPool.max}`);
 
       if (amount === 5) {
         if (typeof announceAction !== 'undefined') {
@@ -698,7 +695,7 @@
           });
         }
         if (typeof showNotification !== 'undefined') {
-          showNotification(`💚 Lay on Hands: Cured disease/poison (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
+          showNotification(`Lay on Hands: Cured disease/poison (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
         }
       } else {
         if (typeof announceAction !== 'undefined') {
@@ -708,7 +705,7 @@
           });
         }
         if (typeof showNotification !== 'undefined') {
-          showNotification(`💚 Lay on Hands: Restored ${amount} HP (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
+          showNotification(`Lay on Hands: Restored ${amount} HP (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
         }
       }
 
@@ -767,23 +764,23 @@
     const wsRes = getWildShapeResource();
 
     const constellations = [
-      { key: 'Archer', icon: '🏹', color: 'var(--accent-info)',
+      { key: 'Archer', color: 'var(--accent-info)',
         effect: `As a bonus action now and on later turns, make a ranged spell attack (120 ft) for 1d8 ${fmtMod(wis)} radiant. (Use the Archer Attack action.)` },
-      { key: 'Chalice', icon: '🍷', color: 'var(--accent-success)',
+      { key: 'Chalice', color: 'var(--accent-success)',
         effect: `Whenever you cast a spell using a spell slot to restore hit points, you or a creature within 30 ft regains 1d8 ${fmtMod(wis)} hit points.` },
-      { key: 'Dragon', icon: '🐉', color: 'var(--accent-warning)',
+      { key: 'Dragon', color: 'var(--accent-warning)',
         effect: `When you make an Intelligence or Wisdom check, or a Constitution save to maintain concentration, treat a d20 roll of 9 or lower as 10.` },
     ];
 
     const { modal, modalContent } = createThemedModal();
     modalContent.innerHTML = `
-      <h2 style="margin:0 0 8px;font-size:1.5em;">✨ Starry Form</h2>
+      <h2 style="margin:0 0 8px;font-size:1.5em;">Starry Form</h2>
       <p style="margin:0 0 4px;font-size:0.95em;">Assume a Starry Form (expends one Wild Shape). Choose a constellation:</p>
       <p style="margin:0 0 16px;font-size:0.85em;opacity:0.8;">${wsRes ? `Wild Shape: ${wsRes.current}/${wsRes.max}` : 'Lasts 10 minutes'}</p>
       <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
         ${constellations.map((c, i) => `
           <button class="starry-choice" data-index="${i}" style="display:block;width:100%;padding:12px 14px;border:none;border-radius:8px;background:${c.color};color:#fff;cursor:pointer;text-align:left;">
-            <div style="font-weight:bold;font-size:1.05em;">${c.icon} ${c.key}</div>
+            <div style="font-weight:bold;font-size:1.05em;">${c.key}</div>
             <div style="font-size:0.82em;opacity:0.95;margin-top:4px;line-height:1.35;">${c.effect}</div>
           </button>`).join('')}
       </div>
@@ -809,7 +806,7 @@
         // Spend one Wild Shape use, if tracked.
         if (wsRes) {
           if (wsRes.current <= 0) {
-            if (typeof showNotification !== 'undefined') showNotification('❌ No Wild Shape uses remaining!', 'error');
+            if (typeof showNotification !== 'undefined') showNotification('No Wild Shape uses remaining!', 'error');
             return;
           }
           wsRes.current -= 1;
@@ -827,7 +824,7 @@
           announceAction({ name: `Starry Form: ${c.key}`, description: c.effect });
         }
         if (typeof showNotification !== 'undefined') {
-          showNotification(`✨ Starry Form: ${c.key}${wsRes ? ` (Wild Shape ${wsRes.current}/${wsRes.max})` : ''}`);
+          showNotification(`Starry Form: ${c.key}${wsRes ? ` (Wild Shape ${wsRes.current}/${wsRes.max})` : ''}`);
         }
 
         close();
@@ -852,7 +849,7 @@
 
     const { modal, modalContent } = createThemedModal();
     modalContent.innerHTML = `
-      <h2 style="margin:0 0 8px;font-size:1.5em;">🐾 Wild Shape</h2>
+      <h2 style="margin:0 0 8px;font-size:1.5em;">Wild Shape</h2>
       <p style="margin:0 0 12px;font-size:0.95em;">
         Transform into a beast for up to ${durationHours} hour${durationHours === 1 ? '' : 's'}${wsRes ? ` (Wild Shape: ${wsRes.current}/${wsRes.max})` : ''}.
       </p>
@@ -883,7 +880,7 @@
 
       if (wsRes) {
         if (wsRes.current <= 0) {
-          if (typeof showNotification !== 'undefined') showNotification('❌ No Wild Shape uses remaining!', 'error');
+          if (typeof showNotification !== 'undefined') showNotification('No Wild Shape uses remaining!', 'error');
           return;
         }
         wsRes.current -= 1;
@@ -897,7 +894,7 @@
         announceAction({ name: 'Wild Shape', description: `Transforms into ${beast} for up to ${durationHours} hour${durationHours === 1 ? '' : 's'}.` });
       }
       if (typeof showNotification !== 'undefined') {
-        showNotification(`🐾 Wild Shape: ${beast}${wsRes ? ` (${wsRes.current}/${wsRes.max})` : ''}`);
+        showNotification(`Wild Shape: ${beast}${wsRes ? ` (${wsRes.current}/${wsRes.max})` : ''}`);
       }
 
       close();
@@ -913,12 +910,12 @@
    * Show Lucky feat modal for using luck points
    */
   function showLuckyModal() {
-    debug.log('🎖️ Lucky modal called');
+    debug.log('Lucky modal called');
 
     const luckyResource = getLuckyResource();
     if (!luckyResource || luckyResource.current <= 0) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ No luck points available!', 'error');
+        showNotification('No luck points available!', 'error');
       }
       return;
     }
@@ -932,14 +929,14 @@
     modalContent.style.cssText = 'background: var(--bg-secondary); color: var(--text-primary); border-radius: 8px; padding: 20px; max-width: 400px; width: 90%; box-shadow: 0 4px 20px rgba(0,0,0,0.3);';
 
     modalContent.innerHTML = `
-      <h3 style="margin: 0 0 15px 0; color: #f39c12;">🎖️ Use Lucky Point</h3>
+      <h3 style="margin: 0 0 15px 0; color: #f39c12;">Use Lucky Point</h3>
       <p style="margin: 0 0 15px 0; color: #666;">Choose what to use Lucky for:</p>
       <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
         <strong>Luck Points:</strong> ${luckyResource.current}/${luckyResource.max}
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px;">
-        <button id="luckyOffensive" style="padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">⚔️ Attack/Check/Saving Throw</button>
-        <button id="luckyDefensive" style="padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">🛡️ Against Attack on You</button>
+        <button id="luckyOffensive" style="padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Attack/Check/Saving Throw</button>
+        <button id="luckyDefensive" style="padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Against Attack on You</button>
         <button id="luckyCancel" style="padding: 10px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
       </div>
     `;
@@ -973,7 +970,7 @@
       if (e.target === modal) modal.remove();
     });
 
-    debug.log('🎖️ Lucky modal displayed');
+    debug.log('Lucky modal displayed');
   }
 
   /**
@@ -983,7 +980,7 @@
     // Requires characterData to be available from global scope
     if (typeof characterData === 'undefined' || !characterData) return;
 
-    debug.log(`🎖️ Rolling Lucky d20 for ${type}`);
+    debug.log(`Rolling Lucky d20 for ${type}`);
 
     // Roll a d20
     const luckyRoll = Math.floor(Math.random() * 20) + 1;
@@ -992,15 +989,15 @@
 
     if (type === 'offensive') {
       if (typeof showNotification !== 'undefined') {
-        showNotification(`🎖️ Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, 'success');
+        showNotification(`Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, 'success');
       }
     } else {
       if (typeof showNotification !== 'undefined') {
-        showNotification(`🎖️ Lucky defense roll: ${luckyRoll}! Compare against attacker's roll.`, 'success');
+        showNotification(`Lucky defense roll: ${luckyRoll}! Compare against attacker's roll.`, 'success');
       }
     }
 
-    debug.log(`🎖️ Lucky d20 result: ${luckyRoll} - sent to chat`);
+    debug.log(`Lucky d20 result: ${luckyRoll} - sent to chat`);
   }
 
   // ===== DIVINE SPARK (CLERIC CHANNEL DIVINITY) =====
@@ -1048,7 +1045,7 @@
 
     modalContent.innerHTML = `
       <h3 style="margin-top: 0; margin-bottom: 16px; color: #ffd700; text-align: center;">
-        ✨ Divine Spark
+        Divine Spark
       </h3>
       <p style="margin-bottom: 8px; text-align: center; color: #ccc;">
         Roll: ${numDice}d8 + ${wisdomMod}
@@ -1070,7 +1067,7 @@
           cursor: pointer;
           font-weight: bold;
           transition: all 0.2s;
-        ">💚 Heal Target</button>
+        ">Heal Target</button>
         <button id="divine-spark-necrotic" style="
           padding: 12px 20px;
           font-size: 16px;
@@ -1081,7 +1078,7 @@
           cursor: pointer;
           font-weight: bold;
           transition: all 0.2s;
-        ">🖤 Necrotic Damage</button>
+        ">Necrotic Damage</button>
         <button id="divine-spark-radiant" style="
           padding: 12px 20px;
           font-size: 16px;
@@ -1092,7 +1089,7 @@
           cursor: pointer;
           font-weight: bold;
           transition: all 0.2s;
-        ">✨ Radiant Damage</button>
+        ">Radiant Damage</button>
         <button id="divine-spark-cancel" style="
           padding: 10px 20px;
           font-size: 14px;
@@ -1145,9 +1142,9 @@
 
       // Show notification
       if (typeof showNotification !== 'undefined') {
-        showNotification(`✨ Divine Spark (${effectText})! Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`, 'success');
+        showNotification(`Divine Spark (${effectText})! Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`, 'success');
       }
-      debug.log(`✨ Divine Spark used: ${effectText}`);
+      debug.log(`Divine Spark used: ${effectText}`);
 
       // Rebuild sheet to show updated Channel Divinity count
       if (typeof buildSheet !== 'undefined') {

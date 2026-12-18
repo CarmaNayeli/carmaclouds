@@ -195,12 +195,12 @@ function evaluateMathInFormula(formula) {
       try {
         const result = safeMathEval(processedFormula);
         if (typeof result === 'number' && !isNaN(result)) {
-          debug.log(`✅ Evaluated simple math: ${currentFormula} = ${result} (iteration ${iterations})`);
+          debug.log(`Evaluated simple math: ${currentFormula} = ${result} (iteration ${iterations})`);
           currentFormula = String(result);
           continue;
         }
       } catch (e) {
-        debug.log(`⚠️ Could not evaluate math expression: ${currentFormula}`, e);
+        debug.log(`Could not evaluate math expression: ${currentFormula}`, e);
       }
     }
 
@@ -219,19 +219,19 @@ function evaluateMathInFormula(formula) {
         try {
           const result = safeMathEval(mathPart);
           if (typeof result === 'number' && !isNaN(result)) {
-            debug.log(`✅ Evaluated dice formula math: ${mathPart} = ${result} (iteration ${iterations})`);
+            debug.log(`Evaluated dice formula math: ${mathPart} = ${result} (iteration ${iterations})`);
             currentFormula = String(result) + dicePart;
             continue;
           }
         } catch (e) {
-          debug.log(`⚠️ Could not evaluate dice formula math: ${mathPart}`, e);
+          debug.log(`Could not evaluate dice formula math: ${mathPart}`, e);
         }
       }
     }
   }
 
   if (iterations > 1) {
-    debug.log(`🔄 Formula simplified in ${iterations} iterations: "${formula}" -> "${currentFormula}"`);
+    debug.log(`Formula simplified in ${iterations} iterations: "${formula}" -> "${currentFormula}"`);
   }
 
   return currentFormula;
@@ -254,7 +254,7 @@ function applyEffectModifiers(rollName, formula) {
     ...activeConditions.map(name => ({ ...NEGATIVE_EFFECTS.find(e => e.name === name), type: 'debuff' }))
   ].filter(e => e && e.autoApply);
 
-  debug.log(`🎲 Checking effects for roll: ${rollName}`, allEffects);
+  debug.log(`Checking effects for roll: ${rollName}`, allEffects);
 
   for (const effect of allEffects) {
     if (!effect.modifier) continue;
@@ -265,14 +265,14 @@ function applyEffectModifiers(rollName, formula) {
     if (rollLower.includes('attack') && effect.modifier.attack) {
       const mod = effect.modifier.attack;
       if (mod === 'advantage') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Advantage]`);
+        effectNotes.push(`[${effect.name}: Advantage]`);
         applied = true;
       } else if (mod === 'disadvantage') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Disadvantage]`);
+        effectNotes.push(`[${effect.name}: Disadvantage]`);
         applied = true;
       } else {
         modifiedFormula += ` + ${mod}`;
-        effectNotes.push(`[${effect.icon} ${effect.name}: ${mod}]`);
+        effectNotes.push(`[${effect.name}: ${mod}]`);
         applied = true;
       }
     }
@@ -284,17 +284,17 @@ function applyEffectModifiers(rollName, formula) {
                  (rollLower.includes('dexterity') && effect.modifier.dexSave);
 
       if (mod === 'advantage') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Advantage]`);
+        effectNotes.push(`[${effect.name}: Advantage]`);
         applied = true;
       } else if (mod === 'disadvantage') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Disadvantage]`);
+        effectNotes.push(`[${effect.name}: Disadvantage]`);
         applied = true;
       } else if (mod === 'fail') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Auto-fail]`);
+        effectNotes.push(`[${effect.name}: Auto-fail]`);
         applied = true;
       } else if (mod) {
         modifiedFormula += ` + ${mod}`;
-        effectNotes.push(`[${effect.icon} ${effect.name}: ${mod}]`);
+        effectNotes.push(`[${effect.name}: ${mod}]`);
         applied = true;
       }
     }
@@ -308,14 +308,14 @@ function applyEffectModifiers(rollName, formula) {
         effect.modifier.skill) {
       const mod = effect.modifier.skill;
       if (mod === 'advantage') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Advantage]`);
+        effectNotes.push(`[${effect.name}: Advantage]`);
         applied = true;
       } else if (mod === 'disadvantage') {
-        effectNotes.push(`[${effect.icon} ${effect.name}: Disadvantage]`);
+        effectNotes.push(`[${effect.name}: Disadvantage]`);
         applied = true;
       } else {
         modifiedFormula += ` + ${mod}`;
-        effectNotes.push(`[${effect.icon} ${effect.name}: ${mod}]`);
+        effectNotes.push(`[${effect.name}: ${mod}]`);
         applied = true;
       }
     }
@@ -323,12 +323,12 @@ function applyEffectModifiers(rollName, formula) {
     // Check for damage modifiers
     if (rollLower.includes('damage') && effect.modifier.damage) {
       modifiedFormula += ` + ${effect.modifier.damage}`;
-      effectNotes.push(`[${effect.icon} ${effect.name}: +${effect.modifier.damage}]`);
+      effectNotes.push(`[${effect.name}: +${effect.modifier.damage}]`);
       applied = true;
     }
 
     if (applied) {
-      debug.log(`✅ Applied ${effect.name} (${effect.type}) to ${rollName}`);
+      debug.log(`Applied ${effect.name} (${effect.type}) to ${rollName}`);
     }
   }
 
@@ -352,7 +352,7 @@ function checkOptionalEffects(rollName, formula, onApply) {
 
   if (optionalEffects.length === 0) return;
 
-  debug.log(`🎲 Checking optional effects for roll: ${rollName}`, optionalEffects);
+  debug.log(`Checking optional effects for roll: ${rollName}`, optionalEffects);
 
   const applicableEffects = [];
 
@@ -411,10 +411,10 @@ function checkOptionalEffects(rollName, formula, onApply) {
  * Show popup for optional effects
  */
 function showOptionalEffectPopup(effects, rollName, formula, onApply) {
-  debug.log('🎯 Showing optional effect popup for:', effects);
+  debug.log('Showing optional effect popup for:', effects);
 
   if (!document.body) {
-    debug.error('❌ document.body not available for optional effect popup');
+    debug.error('document.body not available for optional effect popup');
     return;
   }
 
@@ -455,7 +455,6 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
     <div class="cc-lift" style="margin: 12px 0; padding: 12px; background: ${effect.color}20; border: 2px solid ${effect.color}; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
          data-effect="${effect.name}" data-type="${effect.type}">
       <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-size: 1.2em;">${effect.icon}</span>
         <div style="flex: 1; text-align: left;">
           <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
           <div style="font-size: 0.85em; color: var(--text-secondary); margin-top: 2px;">${escapeHTML(effect.description)}</div>
@@ -465,7 +464,6 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
   `).join('');
 
   popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">🎯</div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Optional Effect Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You can apply an optional effect to your <strong>${escapeHTML(rollName)}</strong> roll:
@@ -508,11 +506,11 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
     }
   });
 
-  debug.log('🎯 Optional effect popup displayed');
+  debug.log('Optional effect popup displayed');
 }
 
 function roll(name, formula, prerolledResult = null) {
-  debug.log('🎲 Rolling:', name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : '');
+  debug.log('Rolling:', name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : '');
 
   // Resolve any variables in the formula
   let resolvedFormula = resolveVariablesInFormula(formula);
@@ -543,7 +541,7 @@ function roll(name, formula, prerolledResult = null) {
 
   // If there are applicable optional effects, show popup and wait for user choice
   if (hasApplicableOptionalEffects) {
-    debug.log('🎯 Found applicable optional effects, showing popup...');
+    debug.log('Found applicable optional effects, showing popup...');
     checkOptionalEffects(name, resolvedFormula, (chosenEffect) => {
       // Apply the chosen effect and then roll
       const { modifiedFormula, effectNotes } = applyEffectModifiers(name, resolvedFormula);
@@ -564,7 +562,7 @@ function roll(name, formula, prerolledResult = null) {
                         rollLower.includes('constitution') || rollLower.includes('intelligence') ||
                         rollLower.includes('wisdom') || rollLower.includes('charisma');
 
-      debug.log(`🎯 Applying chosen effect: ${chosenEffect.name}`, {
+      debug.log(`Applying chosen effect: ${chosenEffect.name}`, {
         modifier: chosenEffect.modifier,
         rollLower: rollLower,
         hasSkillMod: !!chosenEffect.modifier?.skill,
@@ -575,23 +573,23 @@ function roll(name, formula, prerolledResult = null) {
       // Add the chosen effect's modifier
       if (chosenEffect.modifier?.skill && isSkillOrAbilityCheck) {
         finalFormula += ` + ${chosenEffect.modifier.skill}`;
-        effectNotes.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.skill}]`);
-        debug.log(`✅ Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
+        effectNotes.push(`[${chosenEffect.name}: ${chosenEffect.modifier.skill}]`);
+        debug.log(`Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
       } else if (chosenEffect.modifier?.attack && rollLower.includes('attack')) {
         finalFormula += ` + ${chosenEffect.modifier.attack}`;
-        effectNotes.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.attack}]`);
-        debug.log(`✅ Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
+        effectNotes.push(`[${chosenEffect.name}: ${chosenEffect.modifier.attack}]`);
+        debug.log(`Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
       } else {
-        debug.log(`⚠️ No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes('check')}, attack: ${chosenEffect.modifier?.attack}`);
+        debug.log(`No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes('check')}, attack: ${chosenEffect.modifier?.attack}`);
       }
       
       // Remove the chosen effect from active effects since it's been used
       if (chosenEffect.type === 'buff') {
         activeBuffs = activeBuffs.filter(e => e !== chosenEffect.name);
-        debug.log(`🗑️ Removed buff: ${chosenEffect.name}`);
+        debug.log(`Removed buff: ${chosenEffect.name}`);
       } else if (chosenEffect.type === 'debuff') {
         activeConditions = activeConditions.filter(e => e !== chosenEffect.name);
-        debug.log(`🗑️ Removed debuff: ${chosenEffect.name}`);
+        debug.log(`Removed debuff: ${chosenEffect.name}`);
       }
       updateEffectsDisplay();
 
@@ -633,14 +631,14 @@ function applyAdvantageToFormula(formula, effectNotes) {
     // Replace 1d20 with 2d20kh1 (keep highest)
     modifiedFormula = modifiedFormula.replace(/1d20/g, '2d20kh1');
     modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, '2d20kh1');
-    effectNotes.push('[⚡ Advantage]');
-    debug.log('⚡ Applied advantage to roll');
+    effectNotes.push('[Advantage]');
+    debug.log('Applied advantage to roll');
   } else if (advantageState === 'disadvantage') {
     // Replace 1d20 with 2d20kl1 (keep lowest)
     modifiedFormula = modifiedFormula.replace(/1d20/g, '2d20kl1');
     modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, '2d20kl1');
-    effectNotes.push('[⚠️ Disadvantage]');
-    debug.log('⚠️ Applied disadvantage to roll');
+    effectNotes.push('[Disadvantage]');
+    debug.log('Applied disadvantage to roll');
   }
 
   // Reset advantage state after use
@@ -692,17 +690,17 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null) {
   // Send roll to Roll20 content script
   if (typeof sendToRoll20 === 'function') {
     sendToRoll20(messageData);
-    debug.log('🎲 Roll sent to Roll20:', messageData);
+    debug.log('Roll sent to Roll20:', messageData);
   } else {
-    debug.warn('⚠️ sendToRoll20 not available, trying window.opener directly');
+    debug.warn('sendToRoll20 not available, trying window.opener directly');
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage(messageData, '*');
     }
   }
 
   // TODO: Add Owlbear Rodeo integration for dice rolls
-  showNotification(`🎲 Rolling ${name}...`);
-  debug.log('✅ Roll executed');
+  showNotification(`Rolling ${name}...`);
+  debug.log('Roll executed');
 }
 
   // ===== EXPORTS =====
@@ -717,6 +715,6 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null) {
   globalThis.applyAdvantageToFormula = applyAdvantageToFormula;
   globalThis.executeRoll = executeRoll;
 
-  debug.log('✅ Dice Roller module loaded');
+  debug.log('Dice Roller module loaded');
 
 })();

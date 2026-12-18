@@ -30,15 +30,14 @@
 
       options.push({
         type: 'attack',
-        label: '🎯 Attack Roll',
+        label: 'Attack Roll',
         formula: formula,
-        icon: '🎯',
         color: '#e74c3c'
       });
     }
 
     // Check for damage/healing rolls
-    debug.log(`🎲 Action "${action.name}" damage check:`, {
+    debug.log(`Action "${action.name}" damage check:`, {
       damage: action.damage,
       damageType: typeof action.damage,
       damageValue: action.damage,
@@ -49,11 +48,11 @@
     let damageFormula = action.damage;
     if (typeof action.damage === 'object' && action.damage !== null) {
       damageFormula = action.damage.value || action.damage.calculation || action.damage.formula || '';
-      debug.log(`🔍 Extracted damage from object: "${damageFormula}"`);
+      debug.log(`Extracted damage from object: "${damageFormula}"`);
     }
     
     const isValidDiceFormula = damageFormula && typeof damageFormula === 'string' && (/\d*d\d+/.test(damageFormula) || /\d*d\d+/.test(damageFormula.replace(/\s*\+\s*/g, '+')));
-    debug.log(`✅ Damage validation result: isValid=${isValidDiceFormula}, formula="${damageFormula}"`);
+    debug.log(`Damage validation result: isValid=${isValidDiceFormula}, formula="${damageFormula}"`);
     if (isValidDiceFormula) {
       const isHealing = action.damageType && action.damageType.toLowerCase().includes('heal');
       const isTempHP = action.damageType && (
@@ -65,18 +64,17 @@
       // Use different text for healing vs damage vs features
       let btnText;
       if (isHealing) {
-        btnText = '💚 Heal';
+        btnText = 'Heal';
       } else if (action.actionType === 'feature' || !action.attackRoll) {
-        btnText = '🎲 Roll';
+        btnText = 'Roll';
       } else {
-        btnText = '💥 Damage Roll';
+        btnText = 'Damage Roll';
       }
 
       options.push({
         type: isHealing ? 'healing' : (isTempHP ? 'temphp' : 'damage'),
         label: btnText,
         formula: damageFormula,
-        icon: isTempHP ? '🛡️' : (isHealing ? '💚' : '💥'),
         color: isTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
       });
     }
@@ -87,22 +85,22 @@
     // Check class feature edge cases first
     if (isClassFeatureEdgeCase(action.name)) {
       edgeCaseResult = applyClassFeatureEdgeCaseModifications(action, options);
-      debug.log(`🔍 Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+      debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
     }
     // Check racial feature edge cases
     else if (isRacialFeatureEdgeCase(action.name)) {
       edgeCaseResult = applyRacialFeatureEdgeCaseModifications(action, options);
-      debug.log(`🔍 Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+      debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
     }
     // Check combat maneuver edge cases
     else if (isCombatManeuverEdgeCase(action.name)) {
       edgeCaseResult = applyCombatManeuverEdgeCaseModifications(action, options);
-      debug.log(`🔍 Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+      debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
     }
     // Default - no edge cases
     else {
       edgeCaseResult = { options, skipNormalButtons: false };
-      debug.log(`🔍 No edge case for "${action.name}": skipNormalButtons = false`);
+      debug.log(`No edge case for "${action.name}": skipNormalButtons = false`);
     }
 
     return edgeCaseResult;
@@ -112,6 +110,6 @@
 
   globalThis.getActionOptions = getActionOptions;
 
-  debug.log('✅ Action Options module loaded');
+  debug.log('Action Options module loaded');
 
 })();

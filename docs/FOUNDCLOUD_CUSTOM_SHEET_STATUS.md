@@ -2,7 +2,7 @@
 
 ## Current Implementation Status
 
-### ✅ Fully Functional Features
+### Fully Functional Features
 
 #### Template Structure (`foundcloud-sheet.hbs`)
 - **Systems Bar**: Theme switcher (light/dark), character name, settings, close button
@@ -58,7 +58,7 @@ All event handlers are fully implemented:
 - Hover effects
 - Color-coded sections (spells, actions, resources)
 
-### 🎯 Enhancement Opportunities
+### Enhancement Opportunities
 
 #### 1. Visual Polish
 - [ ] Add character portrait display
@@ -136,8 +136,8 @@ All event handlers are fully implemented:
 - Theme support
 
 ### FoundCloud Features (Current)
-✅ All RollCloud core features
-✅ Plus additional Foundry-specific features:
+All RollCloud core features
+Plus additional Foundry-specific features:
   - Native Foundry integration
   - D&D 5e system compatibility
   - Drag-and-drop support

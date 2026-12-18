@@ -64,7 +64,7 @@ export class CacheManager<T = any> {
       this.cache.delete(key);
       this.stats.misses++;
       if (this.debug) {
-        console.log(`⏰ [Cache] Expired: ${key}`);
+        console.log(`[Cache] Expired: ${key}`);
       }
       return null;
     }
@@ -72,7 +72,7 @@ export class CacheManager<T = any> {
     this.stats.hits++;
     if (this.debug) {
       const age = Math.floor((now - entry.timestamp) / 1000);
-      console.log(`✅ [Cache] Hit: ${key} (age: ${age}s)`);
+      console.log(`[Cache] Hit: ${key} (age: ${age}s)`);
     }
     return entry.data;
   }
@@ -88,7 +88,7 @@ export class CacheManager<T = any> {
     this.stats.stores++;
 
     if (this.debug) {
-      console.log(`📦 [Cache] Stored: ${key}`);
+      console.log(`[Cache] Stored: ${key}`);
     }
   }
 
@@ -107,7 +107,7 @@ export class CacheManager<T = any> {
     if (deleted) {
       this.stats.invalidations++;
       if (this.debug) {
-        console.log(`🗑️ [Cache] Invalidated: ${key}`);
+        console.log(`[Cache] Invalidated: ${key}`);
       }
     }
     return deleted;
@@ -120,7 +120,7 @@ export class CacheManager<T = any> {
     const size = this.cache.size;
     this.cache.clear();
     if (this.debug) {
-      console.log(`🗑️ [Cache] Cleared ${size} entries`);
+      console.log(`[Cache] Cleared ${size} entries`);
     }
   }
 
@@ -158,7 +158,7 @@ export class CacheManager<T = any> {
     }
 
     if (cleaned > 0 && this.debug) {
-      console.log(`🧹 [Cache] Cleaned up ${cleaned} expired entries`);
+      console.log(`[Cache] Cleaned up ${cleaned} expired entries`);
     }
   }
 

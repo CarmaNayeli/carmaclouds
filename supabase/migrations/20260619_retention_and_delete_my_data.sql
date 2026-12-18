@@ -1,4 +1,4 @@
--- GDPR remediation — retention + right-to-erasure self-service.
+-- GDPR remediation: retention + right-to-erasure self-service.
 
 -- 1. delete_my_account_data(): erases everything owned by the caller. Owner-scoped
 --    (auth.uid()), SECURITY DEFINER so it can clear auth_tokens (which is otherwise
@@ -38,6 +38,6 @@ BEGIN
                AND token_expires < now() - interval '7 days' $cron$
     );
   ELSE
-    RAISE NOTICE 'pg_cron not enabled — enable it (Database > Extensions) to auto-purge expired tokens.';
+    RAISE NOTICE 'pg_cron not enabled; enable it (Database > Extensions) to auto-purge expired tokens.';
   END IF;
 END $$;

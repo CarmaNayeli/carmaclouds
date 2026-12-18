@@ -25,8 +25,8 @@ function buildActionsDisplay(container, actions) {
   let elementalWeaponDamage = null;
 
   // DEBUG: Log all actions to see what we have
-  debug.log('🔍 buildActionsDisplay called with actions:', actions.map(a => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
-  debug.log('🔍 Total actions received:', actions.length);
+  debug.log('buildActionsDisplay called with actions:', actions.map(a => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
+  debug.log('Total actions received:', actions.length);
 
   /**
    * Normalize action name by removing common suffixes that indicate variants
@@ -80,7 +80,7 @@ function buildActionsDisplay(container, actions) {
     const normalizedName = normalizeActionName(actionName);
 
     if (!normalizedName) {
-      debug.log('⚠️ Skipping action with no name');
+      debug.log('Skipping action with no name');
       return;
     }
 
@@ -88,7 +88,7 @@ function buildActionsDisplay(container, actions) {
       // First occurrence of this action (by normalized name)
       actionsByNormalizedName[normalizedName] = action;
       deduplicatedActions.push(action);
-      debug.log(`📝 First occurrence of action: "${actionName}" (normalized: "${normalizedName}")`);
+      debug.log(`First occurrence of action: "${actionName}" (normalized: "${normalizedName}")`);
     } else {
       // Duplicate action - combine sources and other properties
       const existingAction = actionsByNormalizedName[normalizedName];
@@ -98,7 +98,7 @@ function buildActionsDisplay(container, actions) {
         existingAction.source = existingAction.source 
           ? existingAction.source + '; ' + action.source 
           : action.source;
-        debug.log(`📝 Combined duplicate action "${actionName}": ${existingAction.source}`);
+        debug.log(`Combined duplicate action "${actionName}": ${existingAction.source}`);
       }
       
       // Combine descriptions if they exist and are different
@@ -106,30 +106,30 @@ function buildActionsDisplay(container, actions) {
         existingAction.description = existingAction.description 
           ? existingAction.description + '\n\n' + action.description 
           : action.description;
-        debug.log(`📝 Combined descriptions for "${actionName}"`);
+        debug.log(`Combined descriptions for "${actionName}"`);
       }
       
       // Merge other useful properties
       if (action.uses && !existingAction.uses) {
         existingAction.uses = action.uses;
-        debug.log(`📝 Added uses to "${actionName}"`);
+        debug.log(`Added uses to "${actionName}"`);
       }
       
       if (action.damage && !existingAction.damage) {
         existingAction.damage = action.damage;
-        debug.log(`📝 Added damage to "${actionName}"`);
+        debug.log(`Added damage to "${actionName}"`);
       }
       
       if (action.attackRoll && !existingAction.attackRoll) {
         existingAction.attackRoll = action.attackRoll;
-        debug.log(`📝 Added attackRoll to "${actionName}"`);
+        debug.log(`Added attackRoll to "${actionName}"`);
       }
       
-      debug.log(`🔄 Merged duplicate action: "${actionName}"`);
+      debug.log(`Merged duplicate action: "${actionName}"`);
     }
   });
 
-  debug.log(`📊 Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
+  debug.log(`Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
 
   // Apply filters
   let filteredActions = deduplicatedActions.filter(action => {
@@ -140,10 +140,10 @@ function buildActionsDisplay(container, actions) {
       // Skip variants like "Divine Smite Level 1", "Divine Smite (Against Fiends, Critical) Level 1", etc.
       // Keep only the base "Divine Smite" entry
       if (actionName !== 'divine smite' && !actionName.match(/^divine smite$/)) {
-        debug.log(`⏭️ Filtering out duplicate Divine Smite entry: ${action.name}`);
+        debug.log(`Filtering out duplicate Divine Smite entry: ${action.name}`);
         return false;
       } else {
-        debug.log(`✅ Keeping main Divine Smite entry: ${action.name}`);
+        debug.log(`Keeping main Divine Smite entry: ${action.name}`);
       }
     }
     
@@ -155,11 +155,11 @@ function buildActionsDisplay(container, actions) {
         .trim();
       const normalizedSearch = 'lay on hands: heal';
       
-      debug.log(`🔍 Found Lay on Hands action: "${action.name}"`);
-      debug.log(`🔍 Normalized action name: "${normalizedActionName}"`);
-      debug.log(`🔍 Normalized search term: "${normalizedSearch}"`);
-      debug.log(`🔍 Do they match? ${normalizedActionName === normalizedSearch}`);
-      debug.log(`🔍 Action object:`, action);
+      debug.log(`Found Lay on Hands action: "${action.name}"`);
+      debug.log(`Normalized action name: "${normalizedActionName}"`);
+      debug.log(`Normalized search term: "${normalizedSearch}"`);
+      debug.log(`Do they match? ${normalizedActionName === normalizedSearch}`);
+      debug.log(`Action object:`, action);
     }
     
     // Filter by action type
@@ -191,7 +191,7 @@ function buildActionsDisplay(container, actions) {
     return true;
   });
 
-  debug.log(`🔍 Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
+  debug.log(`Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
 
   // Check if character has Sneak Attack available (from DiceCloud)
   // We only check if it EXISTS, not whether it's enabled on DiceCloud
@@ -201,13 +201,13 @@ function buildActionsDisplay(container, actions) {
     a.name === 'Sneak Attack' ||
     a.name.toLowerCase().includes('sneak attack')
   );
-  debug.log('🎯 Sneak Attack search result:', sneakAttackAction);
+  debug.log('Sneak Attack search result:', sneakAttackAction);
   if (sneakAttackAction && sneakAttackAction.damage) {
     sneakAttackDamage = sneakAttackAction.damage;
 
     // Resolve variables in the damage formula for display
     const resolvedDamage = resolveVariablesInFormula(sneakAttackDamage);
-    debug.log(`🎯 Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
+    debug.log(`Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
 
     // Add toggle section at the top of actions
     const toggleSection = document.createElement('div');
@@ -223,7 +223,7 @@ function buildActionsDisplay(container, actions) {
     checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
     checkbox.addEventListener('change', (e) => {
       sneakAttackEnabled = e.target.checked;
-      debug.log(`🎯 Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? 'ON' : 'OFF'} (independent of DiceCloud)`);
+      debug.log(`Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? 'ON' : 'OFF'} (independent of DiceCloud)`);
     });
 
     const labelText = document.createElement('span');
@@ -242,7 +242,7 @@ function buildActionsDisplay(container, actions) {
   );
 
   if (hasElementalWeapon) {
-    debug.log(`⚔️ Elemental Weapon spell found, adding toggle`);
+    debug.log(`Elemental Weapon spell found, adding toggle`);
     // Set default elemental weapon damage (typically 1d4, but can vary by spell slot)
     elementalWeaponDamage = '1d4';
 
@@ -260,7 +260,7 @@ function buildActionsDisplay(container, actions) {
     elementalCheckbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
     elementalCheckbox.addEventListener('change', (e) => {
       elementalWeaponEnabled = e.target.checked;
-      debug.log(`⚔️ Elemental Weapon toggle: ${elementalWeaponEnabled ? 'ON' : 'OFF'}`);
+      debug.log(`Elemental Weapon toggle: ${elementalWeaponEnabled ? 'ON' : 'OFF'}`);
     });
 
     const elementalLabelText = document.createElement('span');
@@ -293,7 +293,7 @@ function buildActionsDisplay(container, actions) {
   );
 
   if (hasLuckyFeat) {
-    debug.log(`🎖️ Lucky feat found, adding action button`);
+    debug.log(`Lucky feat found, adding action button`);
 
     // Add action button for Lucky feat
     const luckyActionSection = document.createElement('div');
@@ -324,14 +324,13 @@ function buildActionsDisplay(container, actions) {
     const luckyResource = getLuckyResource();
     const luckPointsAvailable = luckyResource ? luckyResource.current : 0;
     luckyButton.innerHTML = `
-      <span style="font-size: 16px;">🎖️</span>
       <span>Use Lucky Point (${luckPointsAvailable}/3)</span>
     `;
 
     luckyButton.addEventListener('click', () => {
       const currentLuckyResource = getLuckyResource();
       if (!currentLuckyResource || currentLuckyResource.current <= 0) {
-        showNotification('❌ No luck points available!', 'error');
+        showNotification('No luck points available!', 'error');
         return;
       }
 
@@ -346,7 +345,7 @@ function buildActionsDisplay(container, actions) {
   filteredActions.forEach((action, index) => {
     // Skip rendering standalone Sneak Attack button if it exists
     if ((action.name === 'Sneak Attack' || action.name.toLowerCase().includes('sneak attack')) && action.actionType === 'feature') {
-      debug.log('⏭️ Skipping standalone Sneak Attack button (using toggle instead)');
+      debug.log('Skipping standalone Sneak Attack button (using toggle instead)');
       return;
     }
 
@@ -357,7 +356,7 @@ function buildActionsDisplay(container, actions) {
       const sneakPattern = new RegExp(`\\+?${sneakAttackDamage.replace(/[+\-]/g, '')}`, 'g');
       const cleanedDamage = action.damage.replace(sneakPattern, '');
       if (cleanedDamage !== action.damage) {
-        debug.log(`🧹 Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
+        debug.log(`Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
         action.damage = cleanedDamage;
       }
     }
@@ -401,7 +400,7 @@ function buildActionsDisplay(container, actions) {
       // Create simple action button for utility-only actions
       const actionBtn = document.createElement('button');
       actionBtn.className = 'action-btn';
-      actionBtn.textContent = '✨ Use';
+      actionBtn.textContent = 'Use';
       actionBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -427,27 +426,27 @@ function buildActionsDisplay(container, actions) {
         const normalizedSearch = 'lay on hands: heal';
         
         if (normalizedActionName === normalizedSearch) {
-          debug.log(`💚 Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-          debug.log(`💚 Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+          debug.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+          debug.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
           const layOnHandsPool = getLayOnHandsResource();
           if (layOnHandsPool) {
             showLayOnHandsModal(layOnHandsPool);
           } else {
-            showNotification('❌ No Lay on Hands pool resource found', 'error');
+            showNotification('No Lay on Hands pool resource found', 'error');
           }
           return;
         }
         
         // Fallback: Catch ANY Lay on Hands action for debugging
         if (action.name.toLowerCase().includes('lay on hands')) {
-          debug.log(`🚨 FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-          debug.log(`🚨 This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-          debug.log(`🚨 Showing modal anyway for debugging`);
+          debug.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+          debug.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+          debug.log(`Showing modal anyway for debugging`);
           const layOnHandsPool = getLayOnHandsResource();
           if (layOnHandsPool) {
             showLayOnHandsModal(layOnHandsPool);
           } else {
-            showNotification('❌ No Lay on Hands pool resource found', 'error');
+            showNotification('No Lay on Hands pool resource found', 'error');
           }
           return;
         }
@@ -505,27 +504,27 @@ function buildActionsDisplay(container, actions) {
           const normalizedSearch = 'lay on hands: heal';
           
           if (normalizedActionName === normalizedSearch) {
-            debug.log(`💚 Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-            debug.log(`💚 Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+            debug.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+            debug.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
             const layOnHandsPool = getLayOnHandsResource();
             if (layOnHandsPool) {
               showLayOnHandsModal(layOnHandsPool);
             } else {
-              showNotification('❌ No Lay on Hands pool resource found', 'error');
+              showNotification('No Lay on Hands pool resource found', 'error');
             }
             return;
           }
           
           // Fallback: Catch ANY Lay on Hands action for debugging
           if (action.name.toLowerCase().includes('lay on hands')) {
-            debug.log(`🚨 FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-            debug.log(`🚨 This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-            debug.log(`🚨 Showing modal anyway for debugging`);
+            debug.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+            debug.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+            debug.log(`Showing modal anyway for debugging`);
             const layOnHandsPool = getLayOnHandsResource();
             if (layOnHandsPool) {
               showLayOnHandsModal(layOnHandsPool);
             } else {
-              showNotification('❌ No Lay on Hands pool resource found', 'error');
+              showNotification('No Lay on Hands pool resource found', 'error');
             }
             return;
           }
@@ -545,16 +544,16 @@ function buildActionsDisplay(container, actions) {
             }
 
             // Attack roll is just the d20 + modifiers, no damage dice
-            debug.log(`🎯 Attack button clicked for "${action.name}", formula: "${option.formula}"`);
-            debug.log(`🎯 ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
+            debug.log(`Attack button clicked for "${action.name}", formula: "${option.formula}"`);
+            debug.log(`ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
 
             try {
               roll(`${action.name} Attack`, option.formula);
-              debug.log(`✅ Attack roll called successfully for "${action.name}"`);
+              debug.log(`Attack roll called successfully for "${action.name}"`);
             } catch (error) {
-              debug.error(`❌ Error rolling attack for "${action.name}":`, error);
-              console.error('❌ ATTACK ERROR:', error);
-              showNotification(`❌ Error rolling attack: ${error.message}`, 'error');
+              debug.error(`Error rolling attack for "${action.name}":`, error);
+              console.error('ATTACK ERROR:', error);
+              showNotification(`Error rolling attack: ${error.message}`, 'error');
             }
           } else if (option.type === 'healing' || option.type === 'temphp' || option.type === 'damage') {
             // Check and decrement uses before rolling
@@ -567,17 +566,17 @@ function buildActionsDisplay(container, actions) {
             if (kiCost > 0) {
               const kiResource = getKiPointsResource();
               if (!kiResource) {
-                showNotification(`❌ No Ki Points resource found`, 'error');
+                showNotification(`No Ki Points resource found`, 'error');
                 return;
               }
               if (kiResource.current < kiCost) {
-                showNotification(`❌ Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
+                showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
                 return;
               }
               kiResource.current -= kiCost;
               saveCharacterData();
-              debug.log(`✨ Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-              showNotification(`✨ ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+              debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+              showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
               buildSheet(characterData); // Refresh display
             }
 
@@ -586,17 +585,17 @@ function buildActionsDisplay(container, actions) {
             if (sorceryCost > 0) {
               const sorceryResource = getSorceryPointsResource();
               if (!sorceryResource) {
-                showNotification(`❌ No Sorcery Points resource found`, 'error');
+                showNotification(`No Sorcery Points resource found`, 'error');
                 return;
               }
               if (sorceryResource.current < sorceryCost) {
-                showNotification(`❌ Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
+                showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
                 return;
               }
               sorceryResource.current -= sorceryCost;
               saveCharacterData();
-              debug.log(`✨ Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-              showNotification(`✨ ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+              debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+              showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
               buildSheet(characterData); // Refresh display
             }
 
@@ -612,13 +611,13 @@ function buildActionsDisplay(container, actions) {
             // Add Sneak Attack if toggle is enabled and this is a damage roll (not healing/temphp)
             if (option.type === 'damage' && sneakAttackEnabled && sneakAttackDamage && action.attackRoll) {
               damageFormula += `+${sneakAttackDamage}`;
-              debug.log(`🎯 Adding Sneak Attack to ${action.name} damage: ${damageFormula}`);
+              debug.log(`Adding Sneak Attack to ${action.name} damage: ${damageFormula}`);
             }
 
             // Add Elemental Weapon if toggle is enabled and this is a damage roll
             if (option.type === 'damage' && elementalWeaponEnabled && elementalWeaponDamage && action.attackRoll) {
               damageFormula += `+${elementalWeaponDamage}`;
-              debug.log(`⚔️ Adding Elemental Weapon to ${action.name} damage: ${damageFormula}`);
+              debug.log(`Adding Elemental Weapon to ${action.name} damage: ${damageFormula}`);
             }
 
             if (option.type === 'damage' && action.attackRoll && RollRules.isMelee(action)) {
@@ -638,7 +637,7 @@ function buildActionsDisplay(container, actions) {
     if (actionOptions.length === 0 && !actionOptionsResult.skipNormalButtons) {
       const useBtn = document.createElement('button');
       useBtn.className = 'use-btn';
-      useBtn.textContent = '✨ Use';
+      useBtn.textContent = 'Use';
       useBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -661,12 +660,12 @@ function buildActionsDisplay(container, actions) {
           );
 
           if (!channelDivinityResource) {
-            showNotification('❌ No Channel Divinity resource found', 'error');
+            showNotification('No Channel Divinity resource found', 'error');
             return;
           }
 
           if (channelDivinityResource.current <= 0) {
-            showNotification('❌ No Channel Divinity uses remaining!', 'error');
+            showNotification('No Channel Divinity uses remaining!', 'error');
             return;
           }
 
@@ -686,12 +685,12 @@ function buildActionsDisplay(container, actions) {
           );
 
           if (!channelDivinityResource) {
-            showNotification('❌ No Channel Divinity resource found', 'error');
+            showNotification('No Channel Divinity resource found', 'error');
             return;
           }
 
           if (channelDivinityResource.current <= 0) {
-            showNotification('❌ No Channel Divinity uses remaining!', 'error');
+            showNotification('No Channel Divinity uses remaining!', 'error');
             return;
           }
 
@@ -1399,17 +1398,17 @@ function buildActionsDisplay(container, actions) {
         if (kiCost > 0) {
           const kiResource = getKiPointsResource();
           if (!kiResource) {
-            showNotification(`❌ No Ki Points resource found`, 'error');
+            showNotification(`No Ki Points resource found`, 'error');
             return;
           }
           if (kiResource.current < kiCost) {
-            showNotification(`❌ Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
+            showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
             return;
           }
           kiResource.current -= kiCost;
           saveCharacterData();
-          debug.log(`✨ Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-          showNotification(`✨ ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+          debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+          showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
           buildSheet(characterData); // Refresh display
         }
 
@@ -1418,17 +1417,17 @@ function buildActionsDisplay(container, actions) {
         if (sorceryCost > 0) {
           const sorceryResource = getSorceryPointsResource();
           if (!sorceryResource) {
-            showNotification(`❌ No Sorcery Points resource found`, 'error');
+            showNotification(`No Sorcery Points resource found`, 'error');
             return;
           }
           if (sorceryResource.current < sorceryCost) {
-            showNotification(`❌ Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
+            showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
             return;
           }
           sorceryResource.current -= sorceryCost;
           saveCharacterData();
-          debug.log(`✨ Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-          showNotification(`✨ ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+          debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+          showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
           buildSheet(characterData); // Refresh display
         }
 
@@ -1442,7 +1441,7 @@ function buildActionsDisplay(container, actions) {
 
         // Mark action as used based on action type (auto-tracking during combat)
         const actionType = action.actionType || 'action';
-        debug.log(`🎯 Action type for "${action.name}": "${actionType}"`);
+        debug.log(`Action type for "${action.name}": "${actionType}"`);
 
         // Call global markActionEconomyUsed if available (from popup-sheet.js)
         if (typeof window.markActionEconomyUsed === 'function') {
@@ -1544,7 +1543,7 @@ function decrementActionUses(action) {
   const usesRemaining = action.usesLeft !== undefined ? action.usesLeft : (usesTotal - usesUsed);
 
   if (usesRemaining <= 0) {
-    showNotification(`❌ No uses remaining for ${action.name}`, 'error');
+    showNotification(`No uses remaining for ${action.name}`, 'error');
     return false;
   }
 
@@ -1559,7 +1558,7 @@ function decrementActionUses(action) {
   saveCharacterData();
 
   // Show notification
-  showNotification(`✅ Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
+  showNotification(`Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
 
   // Rebuild the actions display to show updated count
   const actionsContainer = document.getElementById('actions-container');
@@ -1573,6 +1572,6 @@ function decrementActionUses(action) {
   window.buildActionsDisplay = buildActionsDisplay;
   window.decrementActionUses = decrementActionUses;
 
-  debug.log('✅ Action Display module loaded');
+  debug.log('Action Display module loaded');
 
 })();

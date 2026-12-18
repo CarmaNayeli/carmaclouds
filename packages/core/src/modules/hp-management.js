@@ -23,7 +23,7 @@
     // characterData should be available from global scope
     if (typeof characterData === 'undefined' || !characterData) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ Character data not available', 'error');
+        showNotification('Character data not available', 'error');
       }
       return;
     }
@@ -55,13 +55,13 @@
         <label style="display: block; margin-bottom: 10px; font-weight: bold; color: var(--text-primary);">Action:</label>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
           <button id="hp-toggle-heal" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #27ae60; background: #27ae60; color: white; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-            💚 Heal
+            Heal
           </button>
           <button id="hp-toggle-damage" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-            💔 Damage
+            Damage
           </button>
           <button id="hp-toggle-temp" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-            🛡️ Temp HP
+            Temp HP
           </button>
         </div>
       </div>
@@ -89,7 +89,7 @@
 
     // Return early if modal elements don't exist
     if (!healBtn || !damageBtn || !tempBtn || !amountInput) {
-      debug.warn('⚠️ HP modal elements not found');
+      debug.warn('HP modal elements not found');
       return;
     }
 
@@ -142,14 +142,13 @@
 
       if (isNaN(amount) || amount <= 0) {
         if (typeof showNotification !== 'undefined') {
-          showNotification('❌ Please enter a valid amount', 'error');
+          showNotification('Please enter a valid amount', 'error');
         }
         return;
       }
 
       const oldHP = characterData.hitPoints.current;
       const oldTempHP = characterData.temporaryHP || 0;
-      const colorBanner = typeof getColoredBanner !== 'undefined' ? getColoredBanner(characterData) : '';
       let messageData;
 
       if (actionType === 'heal') {
@@ -161,16 +160,16 @@
         if (actualHealing > 0 && characterData.deathSaves && (characterData.deathSaves.successes > 0 || characterData.deathSaves.failures > 0)) {
           characterData.deathSaves.successes = 0;
           characterData.deathSaves.failures = 0;
-          debug.log('♻️ Death saves reset due to healing');
+          debug.log('Death saves reset due to healing');
         }
 
         if (typeof showNotification !== 'undefined') {
-          showNotification(`💚 Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
+          showNotification(`Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
         }
 
         messageData = {
           action: 'announceSpell',
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} regains HP}} {{💚 Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
+          message: `&{template:default} {{name=${characterData.name} regains HP}} {{Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
           color: characterData.notificationColor
         };
       } else if (actionType === 'damage') {
@@ -191,8 +190,8 @@
         }
 
         const damageMsg = tempHPLost > 0
-          ? `💔 Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ''})`
-          : `💔 Took ${actualDamage} damage!`;
+          ? `Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ''})`
+          : `Took ${actualDamage} damage!`;
 
         if (typeof showNotification !== 'undefined') {
           showNotification(`${damageMsg} (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
@@ -204,7 +203,7 @@
 
         messageData = {
           action: 'announceSpell',
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} takes damage}} {{💔 Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
+          message: `&{template:default} {{name=${characterData.name} takes damage}} {{Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
           color: characterData.notificationColor
         };
       } else if (actionType === 'temp') {
@@ -213,17 +212,17 @@
         if (newTempHP > oldTempHP) {
           characterData.temporaryHP = newTempHP;
           if (typeof showNotification !== 'undefined') {
-            showNotification(`🛡️ Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
+            showNotification(`Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
           }
 
           messageData = {
             action: 'announceSpell',
-            message: `&{template:default} {{name=${colorBanner}${characterData.name} gains temp HP}} {{🛡️ Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
+            message: `&{template:default} {{name=${characterData.name} gains temp HP}} {{Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
             color: characterData.notificationColor
           };
         } else {
           if (typeof showNotification !== 'undefined') {
-            showNotification(`⚠️ Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
+            showNotification(`Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
           }
           modal.remove();
           return; // Don't send message if temp HP wasn't gained
@@ -362,20 +361,19 @@
       const actualHealing = characterData.hitPoints.current - oldHP;
       totalHealed += actualHealing;
 
-      debug.log(`🎲 Rolled ${hitDie}: ${roll} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
+      debug.log(`Rolled ${hitDie}: ${roll} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
 
       // Announce the roll with fancy formatting
-      const colorBanner = typeof getColoredBanner !== 'undefined' ? getColoredBanner(characterData) : '';
       sendToRoll20({
         action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} spends hit dice}} {{Roll=🎲 ${hitDie}: ${roll} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
+        message: `&{template:default} {{name=${characterData.name} spends hit dice}} {{Roll=${hitDie}: ${roll} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
         color: characterData.notificationColor
       });
     }
 
     if (diceSpent > 0) {
       if (typeof showNotification !== 'undefined') {
-        showNotification(`🎲 Spent ${diceSpent} Hit Dice and restored ${totalHealed} HP!`);
+        showNotification(`Spent ${diceSpent} Hit Dice and restored ${totalHealed} HP!`);
       }
     } else {
       if (typeof showNotification !== 'undefined') {
@@ -384,8 +382,7 @@
     }
 
     // Announce short rest completion to Roll20
-    const colorBanner = typeof getColoredBanner !== 'undefined' ? getColoredBanner(characterData) : '';
-    const announcement = `&{template:default} {{name=${colorBanner}${characterData.name} takes a Short Rest!}} {{Type=Short Rest}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`;
+    const announcement = `&{template:default} {{name=${characterData.name} takes a Short Rest!}} {{Type=Short Rest}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`;
     const messageData = {
       action: 'announceSpell',
       message: announcement,
@@ -401,7 +398,7 @@
   function takeShortRest() {
     if (typeof characterData === 'undefined' || !characterData) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ Character data not available', 'error');
+        showNotification('Character data not available', 'error');
       }
       return;
     }
@@ -410,36 +407,36 @@
 
     if (!confirmed) return;
 
-    debug.log('☕ Taking short rest...');
+    debug.log('Taking short rest...');
 
     // Clear temporary HP (RAW: temp HP doesn't persist through rest)
     if (characterData.temporaryHP > 0) {
       characterData.temporaryHP = 0;
-      debug.log('✅ Cleared temporary HP');
+      debug.log('Cleared temporary HP');
     }
 
     // Note: Inspiration is NOT restored on short rest (DM grants it)
-    debug.log(`ℹ️ Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
+    debug.log(`Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
     // Restore Warlock Pact Magic slots (they recharge on short rest)
     // Check both spellSlots and otherVariables for Pact Magic
     if (characterData.spellSlots && characterData.spellSlots.pactMagicSlotsMax !== undefined) {
       characterData.spellSlots.pactMagicSlots = characterData.spellSlots.pactMagicSlotsMax;
-      debug.log(`✅ Restored Pact Magic slots (spellSlots): ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
+      debug.log(`Restored Pact Magic slots (spellSlots): ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
     }
     if (characterData.otherVariables) {
       if (characterData.otherVariables.pactMagicSlotsMax !== undefined) {
         characterData.otherVariables.pactMagicSlots = characterData.otherVariables.pactMagicSlotsMax;
-        debug.log('✅ Restored Pact Magic slots (otherVariables)');
+        debug.log('Restored Pact Magic slots (otherVariables)');
       }
 
       // Restore Ki points for Monk (short rest feature)
       if (characterData.otherVariables.kiMax !== undefined) {
         characterData.otherVariables.ki = characterData.otherVariables.kiMax;
-        debug.log('✅ Restored Ki points');
+        debug.log('Restored Ki points');
       } else if (characterData.otherVariables.kiPointsMax !== undefined) {
         characterData.otherVariables.kiPoints = characterData.otherVariables.kiPointsMax;
-        debug.log('✅ Restored Ki points');
+        debug.log('Restored Ki points');
       }
 
       // Restore Action Surge, Second Wind (short rest features)
@@ -464,7 +461,7 @@
         // Long rest only resources
         const longRestOnly = /^long[ _]?rest$/i.test(resource.reset || '');
         if (longRestOnly || lowerName.includes('sorcery') || lowerName.includes('rage')) {
-          debug.log(`⏭️ Skipping ${resource.name} (long rest only)`);
+          debug.log(`Skipping ${resource.name} (long rest only)`);
           return;
         }
 
@@ -476,7 +473,7 @@
           characterData.otherVariables[resource.varName] = resource.current;
         }
 
-        debug.log(`✅ Restored ${resource.name} (${resource.current}/${resource.max})`);
+        debug.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
       });
     }
 
@@ -494,21 +491,21 @@
             resetType === 'shortOrLongRest';
 
           if (!resetsOnShortRest) {
-            debug.log(`⏭️ Skipping ${action.name} (does not reset on short rest, reset=${resetType})`);
+            debug.log(`Skipping ${action.name} (does not reset on short rest, reset=${resetType})`);
             return;
           }
 
           // Handle usesUsed pattern (older/local data)
           if (action.usesUsed !== undefined && action.usesUsed > 0) {
             action.usesUsed = 0;
-            debug.log(`✅ Reset uses for ${action.name}`);
+            debug.log(`Reset uses for ${action.name}`);
           }
 
           // Handle usesLeft pattern (2024 D&D features, database data)
           if (action.usesLeft !== undefined) {
             const usesTotal = action.uses.total || action.uses.value || action.uses;
             action.usesLeft = usesTotal;
-            debug.log(`✅ Restored ${action.name} (${action.usesLeft}/${usesTotal} uses)`);
+            debug.log(`Restored ${action.name} (${action.usesLeft}/${usesTotal} uses)`);
           }
         }
       });
@@ -523,15 +520,14 @@
     }
 
     if (typeof showNotification !== 'undefined') {
-      showNotification('☕ Short Rest complete! Resources recharged.');
+      showNotification('Short Rest complete! Resources recharged.');
     }
-    debug.log('✅ Short rest complete');
+    debug.log('Short rest complete');
 
     // Announce to Roll20 with fancy formatting
-    const colorBanner = typeof getColoredBanner !== 'undefined' ? getColoredBanner(characterData) : '';
     const messageData = {
       action: 'announceSpell',
-      message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a short rest}} {{=☕ Short rest complete. Resources recharged!}}`,
+      message: `&{template:default} {{name=${characterData.name} takes a short rest}} {{=Short rest complete. Resources recharged!}}`,
       color: characterData.notificationColor
     };
 
@@ -544,7 +540,7 @@
   function takeLongRest() {
     if (typeof characterData === 'undefined' || !characterData) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ Character data not available', 'error');
+        showNotification('Character data not available', 'error');
       }
       return;
     }
@@ -553,24 +549,24 @@
 
     if (!confirmed) return;
 
-    debug.log('🌙 Taking long rest...');
+    debug.log('Taking long rest...');
 
     // Initialize hit dice if needed
     initializeHitDice();
 
     // Restore all HP
     characterData.hitPoints.current = characterData.hitPoints.max;
-    debug.log('✅ Restored HP to max');
+    debug.log('Restored HP to max');
 
     // Clear temporary HP (RAW: temp HP doesn't persist through rest)
     if (characterData.temporaryHP > 0) {
       characterData.temporaryHP = 0;
-      debug.log('✅ Cleared temporary HP');
+      debug.log('Cleared temporary HP');
     }
 
     // Note: Inspiration is NOT automatically restored on long rest
     // It must be granted by the DM, so we don't touch it here
-    debug.log(`ℹ️ Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
+    debug.log(`Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
     // Restore hit dice (half of max, minimum 1)
     const hitDiceRestored = Math.max(1, Math.floor(characterData.hitDice.max / 2));
@@ -579,7 +575,7 @@
       characterData.hitDice.current + hitDiceRestored,
       characterData.hitDice.max
     );
-    debug.log(`✅ Restored ${characterData.hitDice.current - oldHitDice} hit dice (${characterData.hitDice.current}/${characterData.hitDice.max})`);
+    debug.log(`Restored ${characterData.hitDice.current - oldHitDice} hit dice (${characterData.hitDice.current}/${characterData.hitDice.max})`);
 
     // Restore all spell slots
     if (characterData.spellSlots) {
@@ -599,19 +595,19 @@
         }
         if (characterData.spellSlots[slotMaxVar] !== undefined) {
           characterData.spellSlots[slotVar] = characterData.spellSlots[slotMaxVar];
-          debug.log(`✅ Restored level ${level} spell slots`);
+          debug.log(`Restored level ${level} spell slots`);
         } else if (nested && nested.max !== undefined) {
-          // No flat max key yet — derive flat from nested so the display updates.
+          // No flat max key yet; derive flat from nested so the display updates.
           characterData.spellSlots[slotVar] = nested.max;
           characterData.spellSlots[slotMaxVar] = nested.max;
-          debug.log(`✅ Restored level ${level} spell slots (from nested)`);
+          debug.log(`Restored level ${level} spell slots (from nested)`);
         }
       }
 
       // Also restore Pact Magic slots (Warlock)
       if (characterData.spellSlots.pactMagicSlotsMax !== undefined) {
         characterData.spellSlots.pactMagicSlots = characterData.spellSlots.pactMagicSlotsMax;
-        debug.log(`✅ Restored Pact Magic slots: ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
+        debug.log(`Restored Pact Magic slots: ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
       }
     }
 
@@ -625,7 +621,7 @@
           characterData.otherVariables[resource.varName] = resource.current;
         }
 
-        debug.log(`✅ Restored ${resource.name} (${resource.current}/${resource.max})`);
+        debug.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
       });
     }
 
@@ -637,7 +633,7 @@
           const baseKey = key.replace('Max', '');
           if (characterData.otherVariables[baseKey] !== undefined) {
             characterData.otherVariables[baseKey] = characterData.otherVariables[key];
-            debug.log(`✅ Restored ${baseKey}`);
+            debug.log(`Restored ${baseKey}`);
           }
         }
       });
@@ -692,26 +688,26 @@
             (typeof resetType === 'string' && resetType.toLowerCase().includes('agility'));
 
           if (isSpecialReset) {
-            debug.log(`⏭️ Skipping ${action.name} (special reset condition, reset=${resetType})`);
+            debug.log(`Skipping ${action.name} (special reset condition, reset=${resetType})`);
             return;
           }
 
           if (!resetsOnLongRest) {
-            debug.log(`⏭️ Skipping ${action.name} (does not reset on long rest, reset=${resetType})`);
+            debug.log(`Skipping ${action.name} (does not reset on long rest, reset=${resetType})`);
             return;
           }
 
           // Handle usesUsed pattern (older/local data)
           if (action.usesUsed !== undefined && action.usesUsed > 0) {
             action.usesUsed = 0;
-            debug.log(`✅ Reset uses for ${action.name}`);
+            debug.log(`Reset uses for ${action.name}`);
           }
 
           // Handle usesLeft pattern (2024 D&D features, database data)
           if (action.usesLeft !== undefined) {
             const usesTotal = action.uses.total || action.uses.value || action.uses;
             action.usesLeft = usesTotal;
-            debug.log(`✅ Restored ${action.name} (${action.usesLeft}/${usesTotal} uses)`);
+            debug.log(`Restored ${action.name} (${action.usesLeft}/${usesTotal} uses)`);
           }
         }
       });
@@ -726,15 +722,14 @@
     }
 
     if (typeof showNotification !== 'undefined') {
-      showNotification('🌙 Long Rest complete! All resources restored.');
+      showNotification('Long Rest complete! All resources restored.');
     }
-    debug.log('✅ Long rest complete');
+    debug.log('Long rest complete');
 
     // Announce to Roll20 with fancy formatting
-    const colorBanner = typeof getColoredBanner !== 'undefined' ? getColoredBanner(characterData) : '';
     const messageData = {
       action: 'announceSpell',
-      message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a long rest}} {{=🌙 Long rest complete!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max} (Fully Restored)}} {{=All spell slots and resources restored!}}`,
+      message: `&{template:default} {{name=${characterData.name} takes a long rest}} {{=Long rest complete!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max} (Fully Restored)}} {{=All spell slots and resources restored!}}`,
       color: characterData.notificationColor
     };
 

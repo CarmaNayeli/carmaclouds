@@ -62,7 +62,7 @@ function showLoginRequired(contentEl, tabName) {
         id="open-auth-from-tab"
         style="background: #16a75a; color: #000; font-weight: 700; border: none; padding: 12px 24px; border-radius: 6px; font-size: 14px; cursor: pointer; transition: background 0.2s ease;"
       >
-        🔐 Open Login Modal
+        Open Login Modal
       </button>
     </div>
   `;
@@ -147,7 +147,7 @@ function closeSettingsModal() {
 // Clear local character data
 async function handleClearLocalData() {
   const confirmed = confirm(
-    '⚠️ Clear Local Data?\n\n' +
+    'Clear Local Data?\n\n' +
     'This will delete all character data stored locally in this browser.\n' +
     'Cloud data will NOT be affected.\n\n' +
     'Are you sure you want to continue?'
@@ -159,20 +159,20 @@ async function handleClearLocalData() {
     // Clear local storage
     await browserAPI.storage.local.remove(['carmaclouds_characters', 'characterProfiles', 'activeCharacterId', 'carmaclouds_removed_ids']);
     
-    alert('✅ Local data cleared successfully!\n\nThe popup will now reload.');
+    alert('Local data cleared successfully!\n\nThe popup will now reload.');
     
     // Reload the popup to show empty state
     window.location.reload();
   } catch (error) {
     console.error('Error clearing local data:', error);
-    alert('❌ Failed to clear local data: ' + error.message);
+    alert('Failed to clear local data: ' + error.message);
   }
 }
 
 // Reset UI positions to default
 async function handleResetPositions() {
   const confirmed = confirm(
-    '🔄 Reset UI Positions?\n\n' +
+    'Reset UI Positions?\n\n' +
     'This will reset the positions of:\n' +
     '• DiceCloud sync button\n' +
     '• Roll20 character sheet button\n' +
@@ -200,17 +200,17 @@ async function handleResetPositions() {
       }
     }
 
-    alert('✅ UI positions reset successfully!\n\nPlease reload any open Roll20 or DiceCloud pages to see the changes.');
+    alert('UI positions reset successfully!\n\nPlease reload any open Roll20 or DiceCloud pages to see the changes.');
   } catch (error) {
     console.error('Error resetting positions:', error);
-    alert('❌ Failed to reset positions: ' + error.message);
+    alert('Failed to reset positions: ' + error.message);
   }
 }
 
 // Clear cloud character data
 async function handleClearCloudData() {
   const confirmed = confirm(
-    '⚠️ Clear Cloud Data?\n\n' +
+    'Clear Cloud Data?\n\n' +
     'This will delete ALL character data from the cloud (Supabase).\n' +
     'Local data will NOT be affected.\n\n' +
     'This action CANNOT be undone!\n\n' +
@@ -220,7 +220,7 @@ async function handleClearCloudData() {
   if (!confirmed) return;
 
   const doubleConfirm = confirm(
-    '🚨 FINAL WARNING 🚨\n\n' +
+    'FINAL WARNING\n\n' +
     'You are about to permanently delete all cloud character data.\n\n' +
     'Type your confirmation by clicking OK.'
   );
@@ -234,13 +234,13 @@ async function handleClearCloudData() {
     });
 
     if (response && response.success) {
-      alert('✅ Cloud data cleared successfully!\n\n' + (response.message || ''));
+      alert('Cloud data cleared successfully!\n\n' + (response.message || ''));
     } else {
       throw new Error(response?.error || 'Unknown error');
     }
   } catch (error) {
     console.error('Error clearing cloud data:', error);
-    alert('❌ Failed to clear cloud data: ' + error.message);
+    alert('Failed to clear cloud data: ' + error.message);
   }
 }
 
@@ -265,7 +265,7 @@ async function getAuthToken() {
 
 // Save auth token to storage
 async function saveAuthToken(token, userId = null, username = null) {
-  debugLog('💾 Saving auth token with userId:', userId || 'not provided', 'username:', username || 'not provided');
+  debugLog('Saving auth token with userId:', userId || 'not provided', 'username:', username || 'not provided');
 
   // Store token, user ID, and username
   const storageData = { dicecloud_auth_token: token };
@@ -288,7 +288,7 @@ async function saveAuthToken(token, userId = null, username = null) {
       // Get user info for the token
       const result = await browserAPI.storage.local.get(['username', 'diceCloudUserId']);
 
-      debugLog('📤 Syncing to database with data:', {
+      debugLog('Syncing to database with data:', {
         hasToken: !!token,
         userId: userId || result.diceCloudUserId || 'none',
         username: username || result.username || 'none'
@@ -303,13 +303,13 @@ async function saveAuthToken(token, userId = null, username = null) {
       });
 
       if (dbResult.success) {
-        debugLog('✅ Auth token synced to database');
+        debugLog('Auth token synced to database');
       } else {
-        debugLog('⚠️ Failed to sync auth token to database:', dbResult.error);
+        debugLog('Failed to sync auth token to database:', dbResult.error);
       }
     }
   } catch (dbError) {
-    debugLog('⚠️ Database sync not available:', dbError);
+    debugLog('Database sync not available:', dbError);
     // Don't show error to user as this is non-critical
   }
 
@@ -374,7 +374,7 @@ async function autoConnect() {
 
   try {
     btn.disabled = true;
-    btn.textContent = '⏳ Checking...';
+    btn.textContent = 'Checking...';
     errorDiv.classList.add('hidden');
 
     // Check if user has a DiceCloud tab open
@@ -385,14 +385,14 @@ async function autoConnect() {
       errorDiv.innerHTML = '<div style="background: #0d4a30; color: #16a75a; padding: 12px; border-radius: 6px; border: 1px solid #16a75a;"><strong>Navigate to DiceCloud First</strong><br>Open <a href="https://dicecloud.com" target="_blank" style="color: #1bc76b; text-decoration: underline;">dicecloud.com</a> in a tab, log in, then click this button to connect.</div>';
       errorDiv.classList.remove('hidden');
       btn.disabled = false;
-      btn.textContent = '🔐 Connect with DiceCloud';
+      btn.textContent = 'Connect with DiceCloud';
       return;
     }
 
     // First, try to get auth data from content script via message (more reliable in Chrome 144+)
-    debugLog('🔍 Requesting auth data from DiceCloud content script...');
-    debugLog('📍 Tab URL:', tabs[0].url);
-    debugLog('📍 Tab ID:', tabs[0].id);
+    debugLog('Requesting auth data from DiceCloud content script...');
+    debugLog('Tab URL:', tabs[0].url);
+    debugLog('Tab ID:', tabs[0].id);
     let authData = null;
     
     try {
@@ -409,11 +409,11 @@ async function autoConnect() {
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error('getAuthData timed out')), 3000))
       ]);
-      debugLog('✅ Auth data received from content script:', authData);
+      debugLog('Auth data received from content script:', authData);
     } catch (messageError) {
-      console.warn('⚠️ Could not get auth data from content script:', messageError);
-      console.warn('⚠️ Error details:', messageError.message, messageError.stack);
-      debugLog('🔄 Trying script injection fallback...');
+      console.warn('Could not get auth data from content script:', messageError);
+      console.warn('Error details:', messageError.message, messageError.stack);
+      debugLog('Trying script injection fallback...');
       
       // Fallback: Try to inject a script to get auth data from the page
       try {
@@ -537,7 +537,7 @@ async function autoConnect() {
           : results[0];
         debugLog('Auth data from script injection:', authData);
       } catch (scriptError) {
-        console.warn('❌ Script injection also failed:', scriptError);
+        console.warn('Script injection also failed:', scriptError);
       }
     }
 
@@ -562,7 +562,7 @@ async function autoConnect() {
         }
       }
 
-      debugLog('🔑 Extracted from DiceCloud:', {
+      debugLog('Extracted from DiceCloud:', {
         hasToken: !!token,
         userId: userId || 'not found',
         username: username || 'not found',
@@ -647,7 +647,7 @@ async function autoConnect() {
       
       errorDiv.classList.remove('hidden');
       btn.disabled = false;
-      btn.textContent = '🔐 Connect with DiceCloud';
+      btn.textContent = 'Connect with DiceCloud';
     }
 
   } catch (error) {
@@ -655,7 +655,7 @@ async function autoConnect() {
     errorDiv.innerHTML = `<div style="color: #ff6b6b;">Error: ${escapeText(error.message)}</div>`;
     errorDiv.classList.remove('hidden');
     btn.disabled = false;
-    btn.textContent = '🔐 Connect with DiceCloud';
+    btn.textContent = 'Connect with DiceCloud';
   }
 }
 
@@ -666,7 +666,7 @@ async function manualLogin(username, password) {
 
   try {
     btn.disabled = true;
-    btn.textContent = '⏳ Logging in...';
+    btn.textContent = 'Logging in...';
     errorDiv.classList.add('hidden');
 
     // Try multiple possible DiceCloud API endpoints
@@ -726,7 +726,7 @@ async function manualLogin(username, password) {
     errorDiv.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = '🔐 Login to DiceCloud';
+    btn.textContent = 'Login to DiceCloud';
   }
 }
 
@@ -744,7 +744,7 @@ async function checkAndUpdateAuthToken() {
   try {
     // Check if SupabaseTokenManager is available
     if (typeof SupabaseTokenManager === 'undefined') {
-      debugLog('⚠️ SupabaseTokenManager not available, skipping auth token check');
+      debugLog('SupabaseTokenManager not available, skipping auth token check');
       return;
     }
 
@@ -753,7 +753,7 @@ async function checkAndUpdateAuthToken() {
     // Get current token from storage (check both old and new key names)
     const result = await browserAPI.storage.local.get(['diceCloudToken', 'dicecloud_auth_token', 'username', 'tokenExpires', 'diceCloudUserId', 'authId']);
 
-    debugLog('🔍 Storage contents:', {
+    debugLog('Storage contents:', {
       diceCloudToken: result.diceCloudToken ? '***found***' : 'NOT FOUND',
       dicecloud_auth_token: result.dicecloud_auth_token ? '***found***' : 'NOT FOUND',
       username: result.username,
@@ -763,12 +763,12 @@ async function checkAndUpdateAuthToken() {
     const token = result.diceCloudToken || result.dicecloud_auth_token;
 
     if (!token) {
-      debugLog('⚠️ No auth token found, skipping auth token check');
+      debugLog('No auth token found, skipping auth token check');
       return;
     }
 
-    debugLog('🔍 Checking auth token validity...');
-    debugLog('🔑 Using token:', token ? '***found***' : 'NOT FOUND');
+    debugLog('Checking auth token validity...');
+    debugLog('Using token:', token ? '***found***' : 'NOT FOUND');
 
     // Always try to sync the current token to database to ensure it's up to date
     try {
@@ -780,25 +780,25 @@ async function checkAndUpdateAuthToken() {
       });
       
       if (syncResult.success) {
-        debugLog('✅ Auth token synced to database');
+        debugLog('Auth token synced to database');
       } else {
-        debugLog('⚠️ Failed to sync auth token to database:', syncResult.error);
+        debugLog('Failed to sync auth token to database:', syncResult.error);
       }
     } catch (syncError) {
-      debugLog('⚠️ Database sync failed:', syncError);
+      debugLog('Database sync failed:', syncError);
     }
     
     // Check session validity
     const sessionCheck = await supabaseManager.checkSessionValidity();
     
     if (!sessionCheck.valid) {
-      debugLog('⚠️ Auth token session is invalid, attempting to refresh...');
+      debugLog('Auth token session is invalid, attempting to refresh...');
       
       // Try to refresh the token
       const refreshResult = await supabaseManager.refreshToken();
       
       if (refreshResult.success) {
-        debugLog('✅ Auth token refreshed successfully');
+        debugLog('Auth token refreshed successfully');
         
         // Update local storage with new token
         await browserAPI.storage.local.set({
@@ -815,38 +815,38 @@ async function checkAndUpdateAuthToken() {
             expires: refreshResult.expires,
             lastChecked: new Date().toISOString()
           });
-          debugLog('✅ Refreshed token synced to database');
+          debugLog('Refreshed token synced to database');
         } catch (refreshSyncError) {
-          debugLog('⚠️ Failed to sync refreshed token:', refreshSyncError);
+          debugLog('Failed to sync refreshed token:', refreshSyncError);
         }
         
         // Update auth status display
         await updateAuthStatus();
         
-        showNotification('✅ Authentication refreshed', 'success');
+        showNotification('Authentication refreshed', 'success');
       } else {
-        debugLog('❌ Failed to refresh auth token');
-        showNotification('❌ Authentication expired. Please log in again.', 'error');
+        debugLog('Failed to refresh auth token');
+        showNotification('Authentication expired. Please log in again.', 'error');
       }
     } else {
-      debugLog('✅ Auth token is valid and synced');
+      debugLog('Auth token is valid and synced');
     }
   } catch (error) {
-    console.error('❌ Error checking auth token:', error);
+    console.error('Error checking auth token:', error);
     // Don't show error to user as this is non-critical functionality
   }
 }
 
 // Update Supabase auth UI based on user state
 function updateSupabaseAuthUI(user) {
-  debugLog('🔄 Updating Supabase auth UI, user:', user);
+  debugLog('Updating Supabase auth UI, user:', user);
   const loginView = document.getElementById('supabase-login-view');
   const loggedInView = document.getElementById('supabase-logged-in-view');
   const emailDisplay = document.getElementById('supabase-user-email');
 
   if (user) {
     // User is signed in
-    debugLog('✅ User signed in, showing logged in view');
+    debugLog('User signed in, showing logged in view');
     loginView.classList.add('hidden');
     loggedInView.classList.remove('hidden');
     if (emailDisplay) {
@@ -854,7 +854,7 @@ function updateSupabaseAuthUI(user) {
     }
   } else {
     // User is not signed in
-    debugLog('❌ No user, showing login view');
+    debugLog('No user, showing login view');
     loginView.classList.remove('hidden');
     loggedInView.classList.add('hidden');
   }
@@ -1073,9 +1073,9 @@ async function init() {
       }
 
       try {
-        debugLog('🔐 Attempting sign in...');
+        debugLog('Attempting sign in...');
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        debugLog('🔐 Sign in:', error ? error.message : 'ok');
+        debugLog('Sign in:', error ? error.message : 'ok');
         if (error) throw error;
         errorDiv.classList.add('hidden');
         // Forward the account session to the service worker (the auth authority)
@@ -1087,10 +1087,10 @@ async function init() {
             refresh_token: data?.session?.refresh_token,
           });
         } catch (e) { console.warn('CC_AUTH_SET failed:', e); }
-        debugLog('✅ Sign in successful, showing success message');
-        showSuccessMessage('✅ Signed in successfully!');
+        debugLog('Sign in successful, showing success message');
+        showSuccessMessage('Signed in successfully!');
       } catch (error) {
-        console.error('❌ Sign in error:', error);
+        console.error('Sign in error:', error);
         errorDiv.textContent = formatAuthError(error);
         errorDiv.classList.remove('hidden');
       } finally {
@@ -1104,14 +1104,14 @@ async function init() {
 
     // Sign up button
     document.getElementById('supabase-signup-btn').addEventListener('click', async () => {
-      debugLog('🔐 Sign up button clicked');
+      debugLog('Sign up button clicked');
       const email = document.getElementById('supabase-email').value.trim();
       const password = document.getElementById('supabase-password').value;
       const errorDiv = document.getElementById('supabase-auth-error');
       const signUpBtn = document.getElementById('supabase-signup-btn');
 
       if (!email || !password) {
-        debugLog('❌ Missing email or password');
+        debugLog('Missing email or password');
         errorDiv.textContent = 'Please enter email and password';
         errorDiv.classList.remove('hidden');
         return;
@@ -1120,14 +1120,14 @@ async function init() {
       // Validate email format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email)) {
-        debugLog('❌ Invalid email format');
+        debugLog('Invalid email format');
         errorDiv.textContent = 'Please enter a valid email address';
         errorDiv.classList.remove('hidden');
         return;
       }
 
       if (password.length < 6) {
-        debugLog('❌ Password too short');
+        debugLog('Password too short');
         errorDiv.textContent = 'Password must be at least 6 characters long';
         errorDiv.classList.remove('hidden');
         return;
@@ -1140,9 +1140,9 @@ async function init() {
       }
 
       try {
-        debugLog('🔐 Attempting sign up...');
+        debugLog('Attempting sign up...');
         const { data, error } = await supabase.auth.signUp({ email, password });
-        debugLog('🔐 Sign up:', error ? error.message : 'ok');
+        debugLog('Sign up:', error ? error.message : 'ok');
         if (error) throw error;
         errorDiv.classList.add('hidden');
         // If sign-up returned a session (no email confirmation required), share it
@@ -1156,10 +1156,10 @@ async function init() {
             });
           } catch (e) { console.warn('CC_AUTH_SET failed:', e); }
         }
-        debugLog('✅ Sign up successful, user:', data?.user);
-        showSuccessMessage('✅ Account created successfully!');
+        debugLog('Sign up successful, user:', data?.user);
+        showSuccessMessage('Account created successfully!');
       } catch (error) {
-        console.error('❌ Sign up error:', error);
+        console.error('Sign up error:', error);
         errorDiv.textContent = formatAuthError(error);
         errorDiv.classList.remove('hidden');
       } finally {
@@ -1192,14 +1192,14 @@ async function init() {
         }
         deleteDataBtn.disabled = true;
         const original = deleteDataBtn.textContent;
-        deleteDataBtn.textContent = '⏳ Deleting…';
+        deleteDataBtn.textContent = 'Deleting…';
         try {
           const result = await browserAPI.runtime.sendMessage({ action: 'deleteAllMyData' });
           if (!result?.success) throw new Error(result?.error || 'Unknown error');
           // Sign out locally + in the SW now that the data is gone.
           try { await supabase.auth.signOut(); } catch (_) {}
           try { await browserAPI.runtime.sendMessage({ type: 'CC_AUTH_SET' }); } catch (_) {}
-          showSuccessMessage('✅ All your data has been deleted.');
+          showSuccessMessage('All your data has been deleted.');
         } catch (error) {
           console.error('Delete data failed:', error);
           alert('Failed to delete data: ' + (error.message || error));

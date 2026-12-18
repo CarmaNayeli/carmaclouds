@@ -140,7 +140,7 @@
       return true;
     });
 
-    debug.log(`🔍 Filtered actions: ${filteredActions.length}/${characterData.actions.length} (type=${actionFilters.actionType}, category=${actionFilters.category}, search="${actionFilters.search}")`);
+    debug.log(`Filtered actions: ${filteredActions.length}/${characterData.actions.length} (type=${actionFilters.actionType}, category=${actionFilters.category}, search="${actionFilters.search}")`);
 
     const container = document.getElementById('actions-container');
     buildActionsDisplay(container, filteredActions);
@@ -162,6 +162,6 @@
     }
   });
 
-  debug.log('✅ Action Filters module loaded');
+  debug.log('Action Filters module loaded');
 
 })();

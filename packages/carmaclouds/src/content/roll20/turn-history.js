@@ -22,7 +22,7 @@ export function logTurnAction(action) {
   }
 
   updateTurnHistoryDisplay();
-  debug.log('📜 Logged turn action:', historyEntry);
+  debug.log('Logged turn action:', historyEntry);
 }
 
 /**
@@ -44,12 +44,7 @@ function updateTurnHistoryDisplay() {
   if (emptyState) emptyState.style.display = 'none';
 
   turnHistoryList.innerHTML = state.turnHistory.map((entry, index) => {
-    const actionIcon = entry.action === 'attack' ? '⚔️' :
-                      entry.action === 'spell' ? '✨' :
-                      entry.action === 'damage' ? '💔' :
-                      entry.action === 'healing' ? '💚' :
-                      entry.action === 'condition' ? '🎯' :
-                      entry.action === 'turn' ? '🔄' : '📝';
+    const actionLabel = { attack: 'Attack', spell: 'Spell', damage: 'Damage', healing: 'Healing', condition: 'Condition', turn: 'Turn' }[entry.action] || 'Note';
 
     return `
       <div style="background: #34495e; padding: 10px; border-radius: 6px; border-left: 4px solid #3498db;">
@@ -61,7 +56,7 @@ function updateTurnHistoryDisplay() {
           <span style="font-size: 0.75em; color: #888;">${esc(entry.timestamp)}</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; font-size: 0.9em;">
-          <span style="font-size: 1.2em;">${actionIcon}</span>
+          <span style="font-weight: bold; color: #888;">${actionLabel}</span>
           <span style="color: #ccc;">${esc(entry.description)}</span>
         </div>
         ${entry.damage ? `<div style="margin-top: 4px; font-size: 0.85em; color: #e74c3c;">Damage: ${esc(entry.damage)}</div>` : ''}
@@ -71,7 +66,7 @@ function updateTurnHistoryDisplay() {
     `;
   }).join('');
 
-  debug.log(`📜 Updated turn history: ${state.turnHistory.length} entries`);
+  debug.log(`Updated turn history: ${state.turnHistory.length} entries`);
 }
 
 /**
@@ -87,9 +82,9 @@ export function exportTurnHistory() {
   }).join('\n');
 
   navigator.clipboard.writeText(historyText).then(() => {
-    postChatMessage('📋 Turn history copied to clipboard');
-    debug.log('📋 Turn history exported to clipboard');
+    postChatMessage('Turn history copied to clipboard');
+    debug.log('Turn history exported to clipboard');
   }).catch(err => {
-    debug.error('❌ Failed to copy turn history:', err);
+    debug.error('Failed to copy turn history:', err);
   });
 }

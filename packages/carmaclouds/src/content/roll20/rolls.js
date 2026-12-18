@@ -11,7 +11,7 @@ import { updateHiddenRollsDisplay } from './hidden-rolls.js';
  */
 export async function postRoll(request) {
   if (!request?.formula && !request?.message) {
-    debug.error('❌ Roll without a formula:', request);
+    debug.error('Roll without a formula:', request);
     return { success: false, error: 'No roll data provided' };
   }
   let rollData = request;
@@ -21,7 +21,7 @@ export async function postRoll(request) {
       rollData = applyPendingCrit(rollData, criticalHitPending);
       if (criticalHitPending) await browserAPI.storage.local.remove('criticalHitPending');
     } catch (error) {
-      debug.warn('⚠️ Could not check for a critical hit:', error);
+      debug.warn('Could not check for a critical hit:', error);
     }
   }
 
@@ -54,7 +54,7 @@ export async function postRoll(request) {
 function observeNextRollResult(rollData) {
   const chatLog = document.querySelector('#textchat .content');
   if (!chatLog) {
-    debug.error('❌ Could not find Roll20 chat log');
+    debug.error('Could not find Roll20 chat log');
     return;
   }
 
@@ -67,7 +67,7 @@ function observeNextRollResult(rollData) {
       const d20 = keptD20(inlineRoll.getAttribute('title') || inlineRoll.getAttribute('original-title'));
       if (!d20) return;
       if (isCriticalHit(rollData, d20)) {
-        debug.log(`💥 Critical hit (${d20}): the next damage roll gets double dice`);
+        debug.log(`Critical hit (${d20}): the next damage roll gets double dice`);
         browserAPI.storage.local.set({
           criticalHitPending: {
             timestamp: Date.now(), attackName: rollData.name, critRoll: d20, extraDice: rollData.critExtraDice || 0,
@@ -95,7 +95,7 @@ function observeNextRollResult(rollData) {
 
 // Forward a roll result to every open character pop-out window so their trait
 // checks (Bardic Inspiration, Halfling Luck, racial traits, etc.) can react.
-// The chat-roll observer detects the d20 result and calls this directly — the
+// The chat-roll observer detects the d20 result and calls this directly; the
 // pop-out is a separate window only reachable via postMessage, and nothing
 // consumes the old runtime 'rollResult' message, so without this the trait
 // popups never appear. Also shared by the forwardToPopup message handler.
@@ -105,12 +105,12 @@ export function forwardRollResultToPopups(payload) {
     try {
       if (popup && !popup.closed) {
         popup.postMessage({ action: 'rollResult', ...payload }, '*');
-        debug.log(`📤 Forwarded rollResult to popup for ${characterName}`);
+        debug.log(`Forwarded rollResult to popup for ${characterName}`);
       } else {
         delete characterPopups[characterName];
       }
     } catch (error) {
-      debug.warn(`⚠️ Error forwarding rollResult to popup "${characterName}":`, error);
+      debug.warn(`Error forwarding rollResult to popup "${characterName}":`, error);
       delete characterPopups[characterName];
     }
   });

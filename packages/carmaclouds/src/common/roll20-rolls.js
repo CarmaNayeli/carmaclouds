@@ -65,5 +65,5 @@ function addWeaponDice(formula, extra) {
  */
 export function applyPendingCrit(roll, pending, now = Date.now()) {
   if (!pending || now - pending.timestamp >= CRIT_LASTS_MS || !isDamageRoll(roll)) return roll;
-  return { ...roll, name: `💥 CRITICAL HIT! ${roll.name}`, formula: addWeaponDice(doubleDice(roll.formula), pending.extraDice) };
+  return { ...roll, name: `CRITICAL HIT! ${roll.name}`, formula: addWeaponDice(doubleDice(roll.formula), pending.extraDice) };
 }

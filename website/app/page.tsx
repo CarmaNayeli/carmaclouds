@@ -136,7 +136,7 @@ export default function Home() {
         {/* Footer */}
         <footer className="text-center mt-12 text-gray-400 text-sm">
           <p>
-            Built with ❤️ by{' '}
+            Built by{' '}
             <a
               href="https://carmabella.carrd.co"
               target="_blank"

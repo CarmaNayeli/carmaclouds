@@ -1,11 +1,11 @@
--- GDPR remediation — data minimisation: drop dead legacy columns on auth_tokens.
+-- GDPR remediation: data minimisation: drop dead legacy columns on auth_tokens.
 --
 -- After Phase 2.5/3 the token is stored encrypted (dicecloud_token_enc) and read
 -- via the owner-scoped RPCs. These columns are no longer written or read:
---   * dicecloud_token       — old PLAINTEXT token (superseded by ciphertext)
---   * user_id               — old browser-fingerprint hash (pseudonymous personal data)
---   * browser_info          — userAgent etc. (kept "for debugging")
---   * discord_user_id/username/global_name — Discord bot is cut
+--   * dicecloud_token: old PLAINTEXT token (superseded by ciphertext)
+--   * user_id: old browser-fingerprint hash (pseudonymous personal data)
+--   * browser_info: userAgent etc. (kept "for debugging")
+--   * discord_user_id/username/global_name: Discord bot is cut
 -- Removing them deletes the last plaintext credential + the fingerprint data.
 
 ALTER TABLE public.auth_tokens

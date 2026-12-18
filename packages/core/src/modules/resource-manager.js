@@ -32,13 +32,13 @@
     const container = document.getElementById('resources-container');
 
     if (!container) {
-      debug.warn('⚠️ Resources container not found in DOM');
+      debug.warn('Resources container not found in DOM');
       return;
     }
 
     if (!characterData || !characterData.resources || characterData.resources.length === 0) {
       container.innerHTML = '<p style="text-align: center; color: #666;">No class resources available</p>';
-      debug.log('⚠️ No resources in character data');
+      debug.log('No resources in character data');
       // Collapse the section when empty
       if (typeof collapseSectionByContainerId !== 'undefined') {
         collapseSectionByContainerId('resources-container');
@@ -51,7 +51,7 @@
       expandSectionByContainerId('resources-container');
     }
 
-    debug.log(`📊 Building resources display with ${characterData.resources.length} resources:`,
+    debug.log(`Building resources display with ${characterData.resources.length} resources:`,
       characterData.resources.map(r => `${r.name} (${r.current}/${r.max})`));
 
     const resourcesGrid = document.createElement('div');
@@ -60,30 +60,30 @@
     characterData.resources.forEach(resource => {
       // Skip resources with MAX = 0 (useless paladin amount resources)
       if (resource.max === 0) {
-        debug.log(`⏭️ Skipping resource with MAX = 0: ${resource.name}`);
+        debug.log(`Skipping resource with MAX = 0: ${resource.name}`);
         return;
       }
 
       // Skip Lucky resources since they have their own action button
       const lowerName = resource.name.toLowerCase().trim();
       if (lowerName.includes('lucky point') || lowerName.includes('luck point') || lowerName === 'lucky points' || lowerName === 'lucky') {
-        debug.log(`⏭️ Skipping Lucky resource from display: ${resource.name}`);
+        debug.log(`Skipping Lucky resource from display: ${resource.name}`);
         return;
       }
 
       // Skip HP resources since HP has its own dedicated UI section
       if (lowerName.includes('hit point') || lowerName === 'hp' || lowerName === 'health' || lowerName.includes('hitpoint')) {
-        debug.log(`⏭️ Skipping HP resource from display: ${resource.name}`);
+        debug.log(`Skipping HP resource from display: ${resource.name}`);
         return;
       }
 
       // Skip "Spell Level" resource - this is metadata, not an actual resource
       if (lowerName === 'spell level' || lowerName === 'spelllevel') {
-        debug.log(`⏭️ Skipping Spell Level resource from display: ${resource.name}`);
+        debug.log(`Skipping Spell Level resource from display: ${resource.name}`);
         return;
       }
 
-      debug.log(`📊 Displaying resource: ${resource.name} (${resource.current}/${resource.max})`);
+      debug.log(`Displaying resource: ${resource.name} (${resource.current}/${resource.max})`);
 
       const resourceCard = document.createElement('div');
       resourceCard.className = resource.current > 0 ? 'spell-slot-card' : 'spell-slot-card empty';
@@ -139,7 +139,7 @@
     }
 
     if (typeof showNotification !== 'undefined') {
-      showNotification(`✅ ${resource.name} updated to ${resource.current}/${resource.max}`);
+      showNotification(`${resource.name} updated to ${resource.current}/${resource.max}`);
     }
   }
 
@@ -217,10 +217,10 @@
     });
 
     if (costs.length > 0) {
-      debug.log(`💰 Resource costs for ${action.name}:`, costs);
+      debug.log(`Resource costs for ${action.name}:`, costs);
       // Debug: Log each cost with its variableName
       costs.forEach(cost => {
-        debug.log(`   📋 Cost: ${cost.name || 'unnamed'}, variableName: "${cost.variableName}", quantity: ${cost.quantity}`);
+        debug.log(`   Cost: ${cost.name || 'unnamed'}, variableName: "${cost.variableName}", quantity: ${cost.quantity}`);
       });
     }
 
@@ -238,7 +238,7 @@
     );
 
     if (kiCost) {
-      debug.log(`💨 Ki cost for ${action.name}: ${kiCost.quantity} ki points`);
+      debug.log(`Ki cost for ${action.name}: ${kiCost.quantity} ki points`);
       return kiCost.quantity;
     }
 
@@ -256,7 +256,7 @@
     );
 
     if (sorceryCost) {
-      debug.log(`✨ Sorcery Point cost for ${action.name}: ${sorceryCost.quantity} SP`);
+      debug.log(`Sorcery Point cost for ${action.name}: ${sorceryCost.quantity} SP`);
       return sorceryCost.quantity;
     }
 
@@ -284,7 +284,7 @@
       }
 
       if (!cost.variableName) {
-        debug.log(`⚠️ Resource cost missing variableName for ${action.name}:`, cost);
+        debug.log(`Resource cost missing variableName for ${action.name}:`, cost);
         continue;
       }
 
@@ -292,13 +292,13 @@
       const resource = findResourceByVariableName(cost.variableName);
 
       if (!resource) {
-        debug.log(`⚠️ Resource not found: ${cost.variableName} for ${action.name}`);
+        debug.log(`Resource not found: ${cost.variableName} for ${action.name}`);
         continue;
       }
 
       if (resource.current < cost.quantity) {
         if (typeof showNotification !== 'undefined') {
-          showNotification(`❌ Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, 'error');
+          showNotification(`Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, 'error');
         }
         return false;
       }
@@ -326,9 +326,9 @@
           characterData.otherVariables[resource.varName] = resource.current;
         }
 
-        debug.log(`✅ Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
+        debug.log(`Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
         if (typeof showNotification !== 'undefined') {
-          showNotification(`✅ Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
+          showNotification(`Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
         }
       }
     }
@@ -352,7 +352,7 @@
 
     if (!sorceryPoints) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ No Sorcery Points resource found', 'error');
+        showNotification('No Sorcery Points resource found', 'error');
       }
       return;
     }
@@ -372,7 +372,7 @@
 
     if (availableSlots.length === 0) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ No spell slots available to convert!', 'error');
+        showNotification('No spell slots available to convert!', 'error');
       }
       return;
     }
@@ -430,7 +430,7 @@
 
       if (currentSlots <= 0) {
         if (typeof showNotification !== 'undefined') {
-          showNotification(`❌ No Level ${selectedLevel} spell slots available!`, 'error');
+          showNotification(`No Level ${selectedLevel} spell slots available!`, 'error');
         }
         return;
       }
@@ -450,21 +450,18 @@
       const newSlotCount = characterData.spellSlots[slotVar];
       const maxSlots = characterData.spellSlots[maxSlotVar];
       if (typeof showNotification !== 'undefined') {
-        showNotification(`✨ Gained ${pointsGained} Sorcery Points! (${sorceryPoints.current}/${sorceryPoints.max} SP, ${newSlotCount}/${maxSlots} slots)`);
+        showNotification(`Gained ${pointsGained} Sorcery Points! (${sorceryPoints.current}/${sorceryPoints.max} SP, ${newSlotCount}/${maxSlots} slots)`);
       }
 
       // Announce to Roll20
-      if (typeof getColoredBanner !== 'undefined') {
-        const colorBanner = getColoredBanner(characterData);
-        const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic⚡}} {{Action=Convert Spell Slot to Sorcery Points}} {{Result=Expended Level ${selectedLevel} spell slot for ${pointsGained} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
+      const message = `&{template:default} {{name=${characterData.name} uses Font of Magic}} {{Action=Convert Spell Slot to Sorcery Points}} {{Result=Expended Level ${selectedLevel} spell slot for ${pointsGained} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
 
-        sendToRoll20({
-          action: 'roll',
-          characterName: characterData.name,
-          message: message,
-          color: characterData.notificationColor
-        });
-      }
+      sendToRoll20({
+        action: 'roll',
+        characterName: characterData.name,
+        message: message,
+        color: characterData.notificationColor
+      });
 
       document.body.removeChild(modal);
       if (typeof buildSheet !== 'undefined') {
@@ -481,7 +478,7 @@
 
     if (!sorceryPoints) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ No Sorcery Points resource found', 'error');
+        showNotification('No Sorcery Points resource found', 'error');
       }
       return;
     }
@@ -558,7 +555,7 @@
 
       if (sorceryPoints.current < cost) {
         if (typeof showNotification !== 'undefined') {
-          showNotification(`❌ Not enough Sorcery Points! Need ${cost}, have ${sorceryPoints.current}`, 'error');
+          showNotification(`Not enough Sorcery Points! Need ${cost}, have ${sorceryPoints.current}`, 'error');
         }
         return;
       }
@@ -579,21 +576,18 @@
 
       const currentSlots = characterData.spellSlots[slotVar];
       if (typeof showNotification !== 'undefined') {
-        showNotification(`✨ Created Level ${selectedLevel} spell slot! (${sorceryPoints.current}/${sorceryPoints.max} SP left, ${currentSlots}/${maxSlots} slots)`);
+        showNotification(`Created Level ${selectedLevel} spell slot! (${sorceryPoints.current}/${sorceryPoints.max} SP left, ${currentSlots}/${maxSlots} slots)`);
       }
 
       // Announce to Roll20
-      if (typeof getColoredBanner !== 'undefined') {
-        const colorBanner = getColoredBanner(characterData);
-        const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic⚡}} {{Action=Convert Sorcery Points to Spell Slot}} {{Result=Created Level ${selectedLevel} spell slot for ${cost} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
+      const message = `&{template:default} {{name=${characterData.name} uses Font of Magic}} {{Action=Convert Sorcery Points to Spell Slot}} {{Result=Created Level ${selectedLevel} spell slot for ${cost} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
 
-        sendToRoll20({
-          action: 'roll',
-          characterName: characterData.name,
-          message: message,
-          color: characterData.notificationColor
-        });
-      }
+      sendToRoll20({
+        action: 'roll',
+        characterName: characterData.name,
+        message: message,
+        color: characterData.notificationColor
+      });
 
       document.body.removeChild(modal);
       if (typeof buildSheet !== 'undefined') {
@@ -647,7 +641,7 @@
     }
 
     modalContent.innerHTML = `
-      <h3 style="margin: 0 0 15px 0; color: var(--text-primary); text-align: center;">🔮 Harness Divine Power</h3>
+      <h3 style="margin: 0 0 15px 0; color: var(--text-primary); text-align: center;">Harness Divine Power</h3>
       <p style="text-align: center; margin-bottom: 20px; color: #555; font-size: 0.95em;">
         Choose which spell slot to restore (max level ${maxSlotLevel})
       </p>
@@ -694,7 +688,7 @@
 
     if (!characterData.spellSlots) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ No spell slots available!', 'error');
+        showNotification('No spell slots available!', 'error');
       }
       return;
     }
@@ -704,14 +698,14 @@
 
     if (max === 0) {
       if (typeof showNotification !== 'undefined') {
-        showNotification('❌ No spell slots at that level!', 'error');
+        showNotification('No spell slots at that level!', 'error');
       }
       return;
     }
 
     if (current >= max) {
       if (typeof showNotification !== 'undefined') {
-        showNotification(`❌ Level ${level} spell slots already full!`, 'error');
+        showNotification(`Level ${level} spell slots already full!`, 'error');
       }
       return;
     }
@@ -737,23 +731,20 @@
     }
 
     // Announce to Roll20
-    if (typeof getColoredBanner !== 'undefined') {
-      const colorBanner = getColoredBanner(characterData);
-      const newCurrent = characterData.spellSlots[slotVar];
-      const messageData = {
-        action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} uses Harness Divine Power}} {{🔮=Restored a Level ${level} spell slot! (${newCurrent}/${max})}}`,
-        color: characterData.notificationColor
-      };
+    const newCurrent = characterData.spellSlots[slotVar];
+    const messageData = {
+      action: 'announceSpell',
+      message: `&{template:default} {{name=${characterData.name} uses Harness Divine Power}} {{Result=Restored a Level ${level} spell slot! (${newCurrent}/${max})}}`,
+      color: characterData.notificationColor
+    };
 
-      // Send to Roll20
-      sendToRoll20(messageData);
-    }
+    // Send to Roll20
+    sendToRoll20(messageData);
 
     if (typeof showNotification !== 'undefined') {
-      showNotification(`🔮 Harness Divine Power! Restored Level ${level} spell slot. Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`);
+      showNotification(`Harness Divine Power! Restored Level ${level} spell slot. Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`);
     }
-    debug.log(`✨ Harness Divine Power used to restore Level ${level} spell slot`);
+    debug.log(`Harness Divine Power used to restore Level ${level} spell slot`);
   }
 
   // ===== EXPORTS =====

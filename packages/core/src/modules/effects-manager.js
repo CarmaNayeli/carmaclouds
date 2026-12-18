@@ -32,7 +32,6 @@
   const POSITIVE_EFFECTS = [
     {
       name: 'Bless',
-      icon: '✨',
       color: '#f39c12',
       description: '+1d4 to attack rolls and saving throws',
       modifier: { attack: '1d4', save: '1d4' },
@@ -40,7 +39,6 @@
     },
     {
       name: 'Guidance',
-      icon: '🙏',
       color: '#3498db',
       description: '+1d4 to one ability check',
       modifier: { skill: '1d4' },
@@ -48,7 +46,6 @@
     },
     {
       name: 'Bardic Inspiration (d6)',
-      icon: '🎵',
       color: '#9b59b6',
       description: 'Bard levels 1-4: +d6 to ability check, attack, or save',
       modifier: { attack: 'd6', skill: 'd6', save: 'd6' },
@@ -56,7 +53,6 @@
     },
     {
       name: 'Bardic Inspiration (d8)',
-      icon: '🎵',
       color: '#9b59b6',
       description: 'Bard levels 5-9: +d8 to ability check, attack, or save',
       modifier: { attack: 'd8', skill: 'd8', save: 'd8' },
@@ -64,7 +60,6 @@
     },
     {
       name: 'Bardic Inspiration (d10)',
-      icon: '🎵',
       color: '#9b59b6',
       description: 'Bard levels 10-14: +d10 to ability check, attack, or save',
       modifier: { attack: 'd10', skill: 'd10', save: 'd10' },
@@ -72,7 +67,6 @@
     },
     {
       name: 'Bardic Inspiration (d12)',
-      icon: '🎵',
       color: '#9b59b6',
       description: 'Bard levels 15-20: +d12 to ability check, attack, or save',
       modifier: { attack: 'd12', skill: 'd12', save: 'd12' },
@@ -80,7 +74,6 @@
     },
     {
       name: 'Haste',
-      icon: '⚡',
       color: '#3498db',
       description: '+2 AC, advantage on DEX saves, extra action',
       modifier: { ac: 2, dexSave: 'advantage' },
@@ -88,7 +81,6 @@
     },
     {
       name: 'Enlarge',
-      icon: '⬆️',
       color: '#27ae60',
       description: '+1d4 weapon damage, advantage on STR checks/saves',
       modifier: { damage: '1d4', strCheck: 'advantage', strSave: 'advantage' },
@@ -96,7 +88,6 @@
     },
     {
       name: 'Invisibility',
-      icon: '👻',
       color: '#ecf0f1',
       description: 'Advantage on attack rolls, enemies have disadvantage',
       modifier: { attack: 'advantage' },
@@ -104,7 +95,6 @@
     },
     {
       name: 'Shield of Faith',
-      icon: '🛡️',
       color: '#f39c12',
       description: '+2 AC',
       modifier: { ac: 2 },
@@ -112,7 +102,6 @@
     },
     {
       name: 'Heroism',
-      icon: '🦸',
       color: '#e67e22',
       description: 'Immune to frightened, temp HP each turn',
       modifier: { frightened: 'immune' },
@@ -120,7 +109,6 @@
     },
     {
       name: 'Enhance Ability',
-      icon: '💪',
       color: '#27ae60',
       description: 'Advantage on ability checks with chosen ability',
       modifier: { skill: 'advantage' },
@@ -128,7 +116,6 @@
     },
     {
       name: 'Rage',
-      icon: '😡',
       color: '#e74c3c',
       description: '+2 damage on melee attacks, advantage on STR checks/saves, resistance to physical damage',
       modifier: { damage: 2, strCheck: 'advantage', strSave: 'advantage', physicalResistance: true },
@@ -136,7 +123,6 @@
     },
     {
       name: 'Rage (+3)',
-      icon: '😤',
       color: '#c0392b',
       description: 'Level 9-15: +3 damage on melee attacks, advantage on STR checks/saves, resistance to physical damage',
       modifier: { damage: 3, strCheck: 'advantage', strSave: 'advantage', physicalResistance: true },
@@ -144,7 +130,6 @@
     },
     {
       name: 'Rage (+4)',
-      icon: '🔥',
       color: '#8b0000',
       description: 'Level 16+: +4 damage on melee attacks, advantage on STR checks/saves, resistance to physical damage',
       modifier: { damage: 4, strCheck: 'advantage', strSave: 'advantage', physicalResistance: true },
@@ -152,7 +137,6 @@
     },
     {
       name: 'Aid',
-      icon: '❤️',
       color: '#e74c3c',
       description: 'Max HP increased by 5',
       modifier: { maxHp: 5 },
@@ -160,7 +144,6 @@
     },
     {
       name: 'True Strike',
-      icon: '🎯',
       color: '#3498db',
       description: 'Advantage on next attack roll',
       modifier: { attack: 'advantage' },
@@ -168,7 +151,6 @@
     },
     {
       name: 'Faerie Fire',
-      icon: '✨',
       color: '#9b59b6',
       description: 'Attackers have advantage against target',
       modifier: {},
@@ -180,7 +162,6 @@
   const NEGATIVE_EFFECTS = [
     {
       name: 'Bane',
-      icon: '💀',
       color: '#e74c3c',
       description: '-1d4 to attack rolls and saving throws',
       modifier: { attack: '-1d4', save: '-1d4' },
@@ -188,7 +169,6 @@
     },
     {
       name: 'Poisoned',
-      icon: '☠️',
       color: '#27ae60',
       description: 'Disadvantage on attack rolls and ability checks',
       modifier: { attack: 'disadvantage', skill: 'disadvantage' },
@@ -196,7 +176,6 @@
     },
     {
       name: 'Frightened',
-      icon: '😱',
       color: '#e67e22',
       description: 'Disadvantage on ability checks and attack rolls',
       modifier: { attack: 'disadvantage', skill: 'disadvantage' },
@@ -204,7 +183,6 @@
     },
     {
       name: 'Stunned',
-      icon: '💫',
       color: '#9b59b6',
       description: 'Incapacitated, auto-fail STR/DEX saves, attackers have advantage',
       modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -212,7 +190,6 @@
     },
     {
       name: 'Paralyzed',
-      icon: '🧊',
       color: '#34495e',
       description: 'Incapacitated, auto-fail STR/DEX saves, attacks within 5ft are crits',
       modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -220,7 +197,6 @@
     },
     {
       name: 'Restrained',
-      icon: '⛓️',
       color: '#7f8c8d',
       description: 'Disadvantage on DEX saves and attack rolls',
       modifier: { attack: 'disadvantage', dexSave: 'disadvantage' },
@@ -228,7 +204,6 @@
     },
     {
       name: 'Blinded',
-      icon: '🙈',
       color: '#34495e',
       description: 'Auto-fail sight checks, disadvantage on attacks',
       modifier: { attack: 'disadvantage', perception: 'disadvantage' },
@@ -236,7 +211,6 @@
     },
     {
       name: 'Deafened',
-      icon: '🙉',
       color: '#7f8c8d',
       description: 'Auto-fail hearing checks',
       modifier: { perception: 'disadvantage' },
@@ -244,7 +218,6 @@
     },
     {
       name: 'Charmed',
-      icon: '💖',
       color: '#e91e63',
       description: 'Cannot attack charmer, charmer has advantage on social checks',
       modifier: {},
@@ -252,7 +225,6 @@
     },
     {
       name: 'Grappled',
-      icon: '🤼',
       color: '#f39c12',
       description: 'Speed becomes 0',
       modifier: { speed: 0 },
@@ -260,7 +232,6 @@
     },
     {
       name: 'Prone',
-      icon: '⬇️',
       color: '#95a5a6',
       description: 'Disadvantage on attack rolls, melee attacks against you have advantage',
       modifier: { attack: 'disadvantage' },
@@ -268,7 +239,6 @@
     },
     {
       name: 'Incapacitated',
-      icon: '😵',
       color: '#c0392b',
       description: 'Cannot take actions or reactions',
       modifier: {},
@@ -276,7 +246,6 @@
     },
     {
       name: 'Unconscious',
-      icon: '😴',
       color: '#34495e',
       description: 'Incapacitated, drop everything, auto-fail STR/DEX saves',
       modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -284,7 +253,6 @@
     },
     {
       name: 'Petrified',
-      icon: '🗿',
       color: '#95a5a6',
       description: 'Incapacitated, auto-fail STR/DEX saves, resistance to all damage',
       modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -292,7 +260,6 @@
     },
     {
       name: 'Slowed',
-      icon: '🐌',
       color: '#95a5a6',
       description: 'Speed halved, -2 AC and DEX saves, no reactions',
       modifier: { ac: -2, dexSave: '-2' },
@@ -300,7 +267,6 @@
     },
     {
       name: 'Hexed',
-      icon: '🔮',
       color: '#9b59b6',
       description: 'Disadvantage on ability checks with chosen ability, extra damage to caster',
       modifier: { skill: 'disadvantage' },
@@ -308,7 +274,6 @@
     },
     {
       name: 'Cursed',
-      icon: '😈',
       color: '#c0392b',
       description: 'Disadvantage on attacks and saves against caster',
       modifier: { attack: 'disadvantage', save: 'disadvantage' },
@@ -337,7 +302,7 @@
       });
     }
 
-    debug.log('✅ Effects manager initialized (buffs + debuffs)');
+    debug.log('Effects manager initialized (buffs + debuffs)');
   }
 
   /**
@@ -357,8 +322,8 @@
     header.style.cssText = 'padding: 20px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa;';
     header.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="margin: 0; color: var(--text-primary);">🎭 Effects & Conditions</h3>
-        <button id="effects-modal-close" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;">✕</button>
+        <h3 style="margin: 0; color: var(--text-primary);">Effects & Conditions</h3>
+        <button id="effects-modal-close" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;">×</button>
       </div>
     `;
 
@@ -366,8 +331,8 @@
     const tabNav = document.createElement('div');
     tabNav.style.cssText = 'display: flex; background: #ecf0f1; border-bottom: 2px solid #bdc3c7;';
     tabNav.innerHTML = `
-      <button class="effects-tab-btn" data-tab="buffs" style="flex: 1; padding: 15px; background: var(--bg-tertiary); border: none; border-bottom: 3px solid #27ae60; cursor: pointer; font-weight: bold; font-size: 1em; color: #27ae60; transition: all 0.2s;">✨ Buffs</button>
-      <button class="effects-tab-btn" data-tab="debuffs" style="flex: 1; padding: 15px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 1em; color: var(--text-secondary); transition: all 0.2s;">💀 Debuffs</button>
+      <button class="effects-tab-btn" data-tab="buffs" style="flex: 1; padding: 15px; background: var(--bg-tertiary); border: none; border-bottom: 3px solid #27ae60; cursor: pointer; font-weight: bold; font-size: 1em; color: #27ae60; transition: all 0.2s;">Buffs</button>
+      <button class="effects-tab-btn" data-tab="debuffs" style="flex: 1; padding: 15px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 1em; color: var(--text-secondary); transition: all 0.2s;">Debuffs</button>
     `;
 
     // Tab content container
@@ -382,7 +347,6 @@
     buffsTab.innerHTML = POSITIVE_EFFECTS.map(effect => `
       <div class="effect-option" data-effect="${escapeHTML(effect.name)}" data-type="positive" style="padding: 12px; margin-bottom: 10px; border: 2px solid ${effect.color}40; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg-secondary);">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <span class="effect-icon" style="font-size: 1.5em;">${effect.icon}</span>
           <div style="flex: 1;">
             <div class="effect-name" style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">${escapeHTML(effect.name)}</div>
             <div class="effect-description" style="font-size: 0.85em; color: var(--text-secondary);">${escapeHTML(effect.description)}</div>
@@ -399,7 +363,6 @@
     debuffsTab.innerHTML = NEGATIVE_EFFECTS.map(effect => `
       <div class="effect-option" data-effect="${escapeHTML(effect.name)}" data-type="negative" style="padding: 12px; margin-bottom: 10px; border: 2px solid ${effect.color}40; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg-secondary);">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <span class="effect-icon" style="font-size: 1.5em;">${effect.icon}</span>
           <div style="flex: 1;">
             <div class="effect-name" style="font-weight: bold; color: var(--text-primary); margin-bottom: 4px;">${escapeHTML(effect.name)}</div>
             <div class="effect-description" style="font-size: 0.85em; color: var(--text-secondary);">${escapeHTML(effect.description)}</div>
@@ -486,7 +449,7 @@
   function addEffect(effectName, type) {
     // characterData should be available from global scope
     if (typeof characterData === 'undefined') {
-      debug.warn('⚠️ characterData not available');
+      debug.warn('characterData not available');
       return;
     }
 
@@ -496,7 +459,7 @@
     // Don't add if already active
     if (activeList.includes(effectName)) {
       if (typeof showNotification !== 'undefined') {
-        showNotification(`⚠️ ${effectName} already active`);
+        showNotification(`${effectName} already active`);
       }
       return;
     }
@@ -513,9 +476,9 @@
 
     updateEffectsDisplay();
     if (typeof showNotification !== 'undefined') {
-      showNotification(`${effect.icon} ${effectName} applied!`);
+      showNotification(`${effectName} applied!`);
     }
-    debug.log(`✅ Effect added: ${effectName} (${type})`);
+    debug.log(`Effect added: ${effectName} (${type})`);
 
     // TODO: Add Owlbear Rodeo integration for effect announcements
 
@@ -539,7 +502,7 @@
   function removeEffect(effectName, type) {
     // characterData should be available from global scope
     if (typeof characterData === 'undefined') {
-      debug.warn('⚠️ characterData not available');
+      debug.warn('characterData not available');
       return;
     }
 
@@ -554,9 +517,9 @@
 
     updateEffectsDisplay();
     if (typeof showNotification !== 'undefined') {
-      showNotification(`✅ ${effectName} removed`);
+      showNotification(`${effectName} removed`);
     }
-    debug.log(`🗑️ Effect removed: ${effectName} (${type})`);
+    debug.log(`Effect removed: ${effectName} (${type})`);
 
     // TODO: Add Owlbear Rodeo integration for effect removal announcements
 
@@ -600,18 +563,17 @@
     // Show buffs section
     if (activeBuffs.length > 0) {
       html += '<div style="margin-bottom: 15px;">';
-      html += '<div style="font-size: 0.85em; font-weight: bold; color: #27ae60; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span>✨</span> BUFFS</div>';
+      html += '<div style="font-size: 0.85em; font-weight: bold; color: #27ae60; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">BUFFS</div>';
       html += activeBuffs.map(effectName => {
         const effect = POSITIVE_EFFECTS.find(e => e.name === effectName);
         return `
           <div class="effect-badge" data-effect="${escapeHTML(effectName)}" data-type="positive" title="${escapeHTML(effect.description)} - Click to remove" style="background: ${effect.color}20; border: 2px solid ${effect.color}; cursor: pointer; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; transition: all 0.2s;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span class="effect-badge-icon" style="font-size: 1.2em;">${effect.icon}</span>
               <div style="flex: 1;">
                 <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
                 <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${escapeHTML(effect.description)}</div>
               </div>
-              <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">✕</span>
+              <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">×</span>
             </div>
           </div>
         `;
@@ -622,18 +584,17 @@
     // Show debuffs section
     if (activeConditions.length > 0) {
       html += '<div style="margin-bottom: 15px;">';
-      html += '<div style="font-size: 0.85em; font-weight: bold; color: #e74c3c; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span>💀</span> DEBUFFS</div>';
+      html += '<div style="font-size: 0.85em; font-weight: bold; color: #e74c3c; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">DEBUFFS</div>';
       html += activeConditions.map(effectName => {
         const effect = NEGATIVE_EFFECTS.find(e => e.name === effectName);
         return `
           <div class="effect-badge" data-effect="${escapeHTML(effectName)}" data-type="negative" title="${escapeHTML(effect.description)} - Click to remove" style="background: ${effect.color}20; border: 2px solid ${effect.color}; cursor: pointer; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; transition: all 0.2s;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span class="effect-badge-icon" style="font-size: 1.2em;">${effect.icon}</span>
               <div style="flex: 1;">
                 <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
                 <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${escapeHTML(effect.description)}</div>
               </div>
-              <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">✕</span>
+              <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">×</span>
             </div>
           </div>
         `;
@@ -705,11 +666,11 @@
       const acMod = effect.modifier.ac;
       if (typeof acMod === 'number') {
         totalAC += acMod;
-        debug.log(`🛡️ Applied AC modifier: ${acMod} from ${effect.name} (${effect.type})`);
+        debug.log(`Applied AC modifier: ${acMod} from ${effect.name} (${effect.type})`);
       }
     }
 
-    debug.log(`🛡️ Total AC calculation: ${baseAC} (base) + modifiers = ${totalAC}`);
+    debug.log(`Total AC calculation: ${baseAC} (base) + modifiers = ${totalAC}`);
     return totalAC;
   }
 

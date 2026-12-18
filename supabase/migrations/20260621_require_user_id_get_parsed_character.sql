@@ -8,7 +8,7 @@
 --
 -- Import is the "by user id" trust boundary (the player pastes their DiceCloud
 -- user id; the picker is list_user_characters(user_id)), so user id is always
--- available here. Make it mandatory and filter strictly by it — no bare-id path.
+-- available here. Make it mandatory and filter strictly by it; no bare-id path.
 
 -- Must DROP first: the existing function has a parameter default, and
 -- CREATE OR REPLACE cannot remove defaults ("cannot remove parameter defaults").

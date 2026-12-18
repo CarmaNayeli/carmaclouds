@@ -20,7 +20,7 @@ debug.log('RollCloud: Roll20 content script loaded');
  */
 browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
   try {
-    debug.log('📨 Roll20 content script received message:', request.action, request);
+    debug.log('Roll20 content script received message:', request.action, request);
 
     if (request.action === 'postRollToChat' || request.action === 'sendRollToRoll20') {
       postRoll(request.roll).then(sendResponse);
@@ -28,7 +28,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
   } else if (request.action === 'rollFromPopout') {
     // Check if this is actually an announcement wrapped in rollFromPopout (Firefox relay path)
     if (request.roll && request.roll.action === 'announceSpell') {
-      debug.log('✨ Detected announceSpell wrapped in rollFromPopout, routing to announcement handler');
+      debug.log('Detected announceSpell wrapped in rollFromPopout, routing to announcement handler');
       if (request.roll.message) {
         postChatMessage(request.roll.message);
         sendResponse({ success: true });
@@ -46,7 +46,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // Handle spell announcements relayed from background script (Firefox)
     if (request.spellData) {
       // New pathway: structured spell data from popup-sheet
-      debug.log('🔮 Received structured spell data from background script:', request);
+      debug.log('Received structured spell data from background script:', request);
       const normalizedSpellData = normalizePopupSpellData(request);
       postSpellToRoll20(normalizedSpellData);
     } else if (request.message) {
@@ -59,11 +59,11 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
   } else if (request.action === 'postChatMessageFromPopup') {
     // Handle character broadcast messages from popup
     if (request.message) {
-      debug.log('📨 Received postChatMessageFromPopup:', request.message);
+      debug.log('Received postChatMessageFromPopup:', request.message);
       const success = postChatMessage(request.message);
       sendResponse({ success: success });
     } else {
-      debug.warn('⚠️ postChatMessageFromPopup missing message');
+      debug.warn('postChatMessageFromPopup missing message');
       sendResponse({ success: false, error: 'No message provided' });
     }
   } else if (request.action === 'testRoll20Connection') {
@@ -74,12 +74,12 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
       message: chatInput ? 'Roll20 chat accessible' : 'Roll20 chat not found'
     });
   } else if (request.action === 'showCharacterSheet') {
-    debug.log('🔍 showCharacterSheet called, checking playerData:', state.playerData);
-    debug.log('🔍 playerData keys:', Object.keys(state.playerData || {}));
+    debug.log('showCharacterSheet called, checking playerData:', state.playerData);
+    debug.log('playerData keys:', Object.keys(state.playerData || {}));
 
     // Check if there's any character data synced
     if (!state.playerData || Object.keys(state.playerData).length === 0) {
-      debug.log('⚠️ No character data found - asking user about GM mode');
+      debug.log('No character data found - asking user about GM mode');
 
       // Ask user if they want to open GM mode
       const userConfirmed = confirm('No character data found.\n\nWould you like to open GM mode instead?');
@@ -87,23 +87,23 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (userConfirmed) {
         // User clicked "Yes" - open GM panel
         try {
-          postChatMessage('👑 Opening GM mode...');
-          debug.log('✅ Chat message posted successfully');
+          postChatMessage('Opening GM mode...');
+          debug.log('Chat message posted successfully');
         } catch (error) {
-          debug.error('❌ Error posting chat message:', error);
+          debug.error('Error posting chat message:', error);
         }
 
         try {
           toggleGMMode(true);
-          debug.log('✅ GM panel opened successfully');
+          debug.log('GM panel opened successfully');
         } catch (error) {
-          debug.error('❌ Error opening GM panel:', error);
+          debug.error('Error opening GM panel:', error);
         }
 
         sendResponse({ success: true, message: 'GM mode opened' });
       } else {
         // User clicked "Cancel" - do nothing
-        debug.log('ℹ️ User cancelled GM mode opening');
+        debug.log('User cancelled GM mode opening');
         sendResponse({ success: false, error: 'No character data found' });
       }
       return;
@@ -129,7 +129,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
   } else if (request.action === 'forwardToPopup') {
     // Forward roll result to popup for racial traits checking
-    debug.log('🧬 Forwarding roll result to popup:', request);
+    debug.log('Forwarding roll result to popup:', request);
     forwardRollResultToPopups({
       rollResult: request.rollResult,
       baseRoll: request.baseRoll,
@@ -140,25 +140,25 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({ success: true });
   } else if (request.action === 'setAutoBackwardsSync') {
     // Handle auto backwards sync toggle from popup
-    debug.log('🔄 Setting auto backwards sync:', request.enabled);
+    debug.log('Setting auto backwards sync:', request.enabled);
 
     // Check if diceCloudSync exists (experimental build)
     if (window.diceCloudSync) {
       if (request.enabled) {
         window.diceCloudSync.enable();
-        debug.log('✅ Auto backwards sync enabled');
+        debug.log('Auto backwards sync enabled');
       } else {
         window.diceCloudSync.disable();
-        debug.log('❌ Auto backwards sync disabled');
+        debug.log('Auto backwards sync disabled');
       }
       sendResponse({ success: true });
     } else {
-      debug.warn('⚠️ diceCloudSync not available (not experimental build?)');
+      debug.warn('diceCloudSync not available (not experimental build?)');
       sendResponse({ success: false, error: 'Sync not available' });
     }
   } else if (request.action === 'resetUIPositions') {
     try {
-      debug.log('🔄 Resetting UI positions');
+      debug.log('Resetting UI positions');
 
       // Clear all position-related localStorage keys
       const positionKeys = [
@@ -187,19 +187,19 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
         statusBar.style.transform = 'translate(0px, 0px)';
         statusBar.style.width = ''; // Reset width
         statusBar.style.height = ''; // Reset height
-        debug.log('✅ Reset status bar visual position');
+        debug.log('Reset status bar visual position');
       }
 
       const sheetToggle = document.querySelector('#rollcloud-sheet-toggle');
       if (sheetToggle) {
         sheetToggle.style.transform = 'translate(0px, 0px)';
-        debug.log('✅ Reset sheet toggle visual position');
+        debug.log('Reset sheet toggle visual position');
       }
 
       const gmModeButton = document.querySelector('#rollcloud-gm-mode-button');
       if (gmModeButton) {
         gmModeButton.style.transform = 'translate(0px, 0px)';
-        debug.log('✅ Reset GM mode button visual position');
+        debug.log('Reset GM mode button visual position');
       }
 
       // Reset any character sheet overlays
@@ -208,19 +208,19 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sheet.style.transform = 'translate(0px, 0px)';
       });
       if (characterSheets.length > 0) {
-        debug.log(`✅ Reset ${characterSheets.length} character sheet position(s)`);
+        debug.log(`Reset ${characterSheets.length} character sheet position(s)`);
       }
 
-      debug.log('✅ Reset all positions:', positionKeys);
+      debug.log('Reset all positions:', positionKeys);
       sendResponse({ success: true, message: 'UI positions reset' });
     } catch (resetError) {
-      debug.error('❌ Error resetting positions:', resetError);
+      debug.error('Error resetting positions:', resetError);
       sendResponse({ success: false, error: resetError.message });
     }
   }
   } catch (outerError) {
     // Catch any unexpected errors to prevent breaking the message listener
-    debug.error('❌ Unexpected error in message listener:', outerError);
+    debug.error('Unexpected error in message listener:', outerError);
     try {
       sendResponse({ success: false, error: 'Unexpected error: ' + outerError.message });
     } catch (e) {
@@ -237,7 +237,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 window.addEventListener('message', (event) => {
   // Log ALL incoming messages to debug why rollFromPopout isn't being received
   if (event.data && event.data.action) {
-    debug.log('📨 [Roll20] Received message with action:', event.data.action, event.data);
+    debug.log('[Roll20] Received message with action:', event.data.action, event.data);
   }
   
   if (event.data.action === 'postRollToChat') {
@@ -252,14 +252,14 @@ window.addEventListener('message', (event) => {
   } else if (event.data.action === 'announceSpell') {
     // Check if silent rolls mode is enabled - if so, don't announce
     if (state.silentRollsEnabled) {
-      debug.log('🔇 Silent rolls active - suppressing spell/action announcement');
+      debug.log('Silent rolls active - suppressing spell/action announcement');
       return;
     }
 
     // Handle spell announcements - check if we have structured spell data or just a message
     if (event.data.spellData) {
       // New pathway: structured spell data from popup-sheet
-      debug.log('🔮 Received structured spell data from popup:', event.data);
+      debug.log('Received structured spell data from popup:', event.data);
       const normalizedSpellData = normalizePopupSpellData(event.data);
       postSpellToRoll20(normalizedSpellData);
     } else if (event.data.message) {
@@ -273,30 +273,30 @@ window.addEventListener('message', (event) => {
 
 // Listen for messages to toggle GM mode and post chat messages
 window.addEventListener('message', (event) => {
-  debug.log('📨 Received message:', event.data);
+  debug.log('Received message:', event.data);
 
   if (event.data && event.data.action === 'toggleGMMode') {
-    debug.log('👑 Processing toggleGMMode message:', event.data.enabled);
+    debug.log('Processing toggleGMMode message:', event.data.enabled);
     toggleGMMode(event.data.enabled);
   } else if (event.data && event.data.action === 'shareCharacterWithGM') {
-    debug.log('👑 Processing shareCharacterWithGM message');
+    debug.log('Processing shareCharacterWithGM message');
     try {
       postChatMessage(event.data.message);
-      debug.log('✅ Character broadcast posted to chat');
+      debug.log('Character broadcast posted to chat');
       
       // Also parse the broadcast directly if GM panel is open
       if (state.gmPanel && event.data.message) {
-        debug.log('👑 GM panel is open, parsing broadcast directly');
+        debug.log('GM panel is open, parsing broadcast directly');
         parseCharacterBroadcast(event.data.message);
       }
     } catch (error) {
-      debug.error('❌ Error posting character broadcast:', error);
+      debug.error('Error posting character broadcast:', error);
     }
   } else if (event.data && event.data.action === 'registerPopup') {
     // Register popup window for turn notifications
     if (event.data.characterName && event.source) {
       registerPopup(event.data.characterName, event.source);
-      debug.log(`✅ Registered popup via message for: ${event.data.characterName}`);
+      debug.log(`Registered popup via message for: ${event.data.characterName}`);
     }
   } else if (event.data && event.data.action === 'postChatMessageFromPopup') {
     // Post message from character sheet popup to Roll20 chat
@@ -324,9 +324,9 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // Listen for openGMMode custom event from character-sheet-overlay.js
 document.addEventListener('openGMMode', () => {
-  debug.log('✅ Received openGMMode event - opening GM panel');
+  debug.log('Received openGMMode event - opening GM panel');
   try {
-    postChatMessage('👑 Opening GM mode...');
+    postChatMessage('Opening GM mode...');
   } catch (error) {
     debug.error(' Error posting chat message:', error);
   }
@@ -337,4 +337,4 @@ document.addEventListener('openGMMode', () => {
 // for checks before GM panel is created
 loadPlayerDataFromStorage();
 
-debug.log('✅ Roll20 script ready - listening for roll announcements and GM mode');
+debug.log('Roll20 script ready - listening for roll announcements and GM mode');

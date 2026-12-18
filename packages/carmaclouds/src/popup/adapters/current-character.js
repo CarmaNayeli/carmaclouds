@@ -3,7 +3,7 @@
  *
  * `carmaclouds_characters` is insertion-ordered and the background updates
  * entries in place, so positional picks (`chars[0]`, `chars[chars.length - 1]`)
- * resolve to "whichever character was first added earliest/latest, ever" — they
+ * resolve to "whichever character was first added earliest/latest, ever"; they
  * never follow the DiceCloud sheet you have open, and stick on one character no
  * matter how many times you re-sync a different one. Adapters should resolve by
  * identity instead, via the helpers here.

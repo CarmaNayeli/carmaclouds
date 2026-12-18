@@ -94,15 +94,15 @@
    */
   function createColorPalette(selectedColor) {
     const colors = [
-      { name: 'Blue', value: '#3498db', emoji: '🔵' },
-      { name: 'Red', value: '#e74c3c', emoji: '🔴' },
-      { name: 'Green', value: '#27ae60', emoji: '🟢' },
-      { name: 'Purple', value: '#9b59b6', emoji: '🟣' },
-      { name: 'Orange', value: '#e67e22', emoji: '🟠' },
-      { name: 'Yellow', value: '#f1c40f', emoji: '🟡' },
-      { name: 'Grey', value: '#95a5a6', emoji: '⚪' },
-      { name: 'Black', value: '#34495e', emoji: '⚫' },
-      { name: 'Brown', value: '#8b4513', emoji: '🟤' }
+      { name: 'Blue', value: '#3498db' },
+      { name: 'Red', value: '#e74c3c' },
+      { name: 'Green', value: '#27ae60' },
+      { name: 'Purple', value: '#9b59b6' },
+      { name: 'Orange', value: '#e67e22' },
+      { name: 'Yellow', value: '#f1c40f' },
+      { name: 'Grey', value: '#95a5a6' },
+      { name: 'Black', value: '#34495e' },
+      { name: 'Brown', value: '#8b4513' }
     ];
 
     return colors.map(color => {
@@ -110,8 +110,8 @@
       return `
       <div class="color-swatch"
            data-color="${color.value}"
-           style="font-size: 1.5em; cursor: pointer; transition: all 0.2s; opacity: ${isSelected ? '1' : '0.85'}; transform: ${isSelected ? 'scale(1.15)' : 'scale(1)'}; filter: ${isSelected ? 'drop-shadow(0 0 4px white)' : 'none'}; text-align: center;"
-           title="${color.name}">${color.emoji}</div>
+           style="width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.4); background: ${color.value}; cursor: pointer; transition: all 0.2s; opacity: ${isSelected ? '1' : '0.85'}; transform: ${isSelected ? 'scale(1.15)' : 'scale(1)'}; filter: ${isSelected ? 'drop-shadow(0 0 4px white)' : 'none'};"
+           title="${color.name}"></div>
     `;
     }).join('');
   }
@@ -126,7 +126,7 @@
   function initColorPalette() {
     // Check if characterData is available
     if (typeof characterData === 'undefined' || !characterData) {
-      debug.warn('⚠️ characterData not available for color palette initialization');
+      debug.warn('characterData not available for color palette initialization');
       return;
     }
 
@@ -164,7 +164,7 @@
         }
       });
       colorPaletteDocumentListenerAdded = true;
-      debug.log('🎨 Added document-level color palette click listener');
+      debug.log('Added document-level color palette click listener');
     }
 
     // Add click handlers to color swatches
@@ -182,11 +182,10 @@
           s.style.filter = isSelected ? 'drop-shadow(0 0 4px white)' : 'none';
         });
 
-        // Update the toggle button emoji (using current element in DOM)
-        const newEmoji = getColorEmoji(newColor);
-        const colorEmojiEl = document.getElementById('color-emoji');
-        if (colorEmojiEl) {
-          colorEmojiEl.textContent = newEmoji;
+        // Update the toggle button's swatch (using current element in DOM)
+        const colorDot = document.getElementById('color-dot');
+        if (colorDot) {
+          colorDot.style.background = newColor;
         }
 
         // Close the palette
@@ -203,7 +202,7 @@
         // Sync to Supabase if available
         syncColorToSupabase(newColor);
 
-        showNotification(`🎨 Notification color changed to ${e.target.title}!`);
+        showNotification(`Notification color changed to ${e.target.title}!`);
       });
     });
   }
@@ -216,7 +215,7 @@
     try {
       // Check if browserAPI is available
       if (typeof browserAPI === 'undefined' || !browserAPI) {
-        debug.warn('⚠️ browserAPI not available, cannot sync color to Supabase');
+        debug.warn('browserAPI not available, cannot sync color to Supabase');
         return;
       }
 
@@ -228,12 +227,12 @@
       });
 
       if (response && response.success) {
-        debug.log('🎨 Color synced to Supabase successfully');
+        debug.log('Color synced to Supabase successfully');
       } else {
-        debug.warn('⚠️ Failed to sync color to Supabase:', response?.error);
+        debug.warn('Failed to sync color to Supabase:', response?.error);
       }
     } catch (error) {
-      debug.warn('⚠️ Error syncing color to Supabase:', error);
+      debug.warn('Error syncing color to Supabase:', error);
     }
   }
 
@@ -263,7 +262,7 @@
   globalThis.syncColorToSupabase = syncColorToSupabase;
   globalThis.initCloseButton = initCloseButton;
 
-  debug.log('✅ UI Utilities module loaded');
+  debug.log('UI Utilities module loaded');
 
   // ===== AUTO-INITIALIZATION =====
 

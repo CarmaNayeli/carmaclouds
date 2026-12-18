@@ -4,6 +4,19 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.13] - 2026-12-18
+
+### Added
+- **Equipping an item updates everything it changes**, not only AC and attacks: ability scores, saves, skills, speed, maximum HP, spell save DC, proficiencies, and bonuses that apply to certain weapons or spells, such as a +1 weapon. Anything worked out from those follows, as it does in DiceCloud. Unequipping gives the old numbers back.
+
+### Changed
+- **No more emojis, em dashes or en dashes**, in the extension, the Roll20 chat messages, the Owlbear Rodeo and Foundry sheets, the website and the documentation. Buttons that were only a picture now say what they do. Chat messages no longer start with a colored dot, and the color picker shows the colors themselves.
+- "Show to GM" needs version 2.8.13 on the GM's side too. Characters shared from older versions can still be read.
+
+### Fixed
+- Bonuses that belong to a weapon's action no longer count while the weapon is only equipped, and an equipped item with none left gives nothing.
+- Current HP reaches your other devices when equipment has changed your maximum.
+
 ## [2.8.12] - 2026-12-18
 
 ### Added
@@ -62,7 +75,7 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 ### Added
 - **Forgot your password?** The extension and OwlCloud link to a page on the website that emails you a reset link.
 - **OwlCloud carries your HP over to your other devices.** HP, spell slots, resources and limited uses are saved with the character when you're signed in, so the panel on another device picks up where you left off.
-- **Critical hits in Roll20.** An attack that rolls a critical (19–20 with Improved Critical, 18–20 with Superior Critical) doubles the dice of the next damage roll within 30 seconds, with advantage and disadvantage read correctly.
+- **Critical hits in Roll20.** An attack that rolls a critical (19 to 20 with Improved Critical, 18 to 20 with Superior Critical) doubles the dice of the next damage roll within 30 seconds, with advantage and disadvantage read correctly.
 - **Spell damage bonuses in Roll20.** When casting a damage spell, features like Arcane Firearm are offered as a checkbox that adds their dice.
 
 ### Fixed
@@ -113,14 +126,14 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [2.4.0] - 2025-02-12
 
-### 🎯 Major Features
+### Major Features
 
 #### DiceCloud Trigger Support
 - **Expanded Critical Hit Range**: Automatically detects and applies Champion Fighter's Improved Critical (19-20) and Superior Critical (18-20) features
 - **Spell Damage Bonuses**: Detects Artillerist's Arcane Firearm (+1d8 to spell damage) and similar trigger-based bonuses
 - **Generic Trigger Parsing**: Unknown triggers are parsed via pattern matching in descriptions, detecting crit ranges like "19 or 20" and damage bonuses like "1d8"
 - **Edge Case System**: New edge case database for handling special class features that use DiceCloud's trigger system
-- Added comprehensive console logging for debugging trigger detection (`⚡` emoji markers)
+- Added comprehensive console logging for debugging trigger detection
 
 #### Automatic Roll Modifiers
 - **Ability Modifiers**: Automatically adds appropriate ability modifier (STR/DEX) to damage rolls that are missing them
@@ -128,7 +141,7 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 - **Attack Roll Modifiers**: Applies proficiency bonus and ability modifiers to attack rolls when missing
 - **Finesse Weapon Detection**: Automatically uses the higher of STR or DEX for finesse weapons
 
-### ✨ Enhancements
+### Enhancements
 
 #### Spell Improvements
 - **Description-Based Attack Detection**: Spells like Scorching Ray that only mention "ranged spell attack" in their description (not as a child property) now properly generate attack roll buttons
@@ -139,7 +152,7 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 - Resets both localStorage data AND visual transform styles for complete position reset
 - Confirmation dialog shows exactly which elements will be reset
 
-### 🔧 Technical Improvements
+### Technical Improvements
 
 #### Data Parsing
 - Added trigger property extraction to `parseForRollCloud()` function
@@ -157,24 +170,24 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 - Enhanced Fighter edge cases with Improved Critical and Superior Critical
 - `processTriggers()` function handles both known edge cases and generic pattern matching
 
-### 📝 Code Quality
+### Code Quality
 - Added `hasProficiencyToDamageFeature()` helper function to check for special damage features
-- Improved debug logging throughout with emoji indicators for easy console filtering
+- Improved debug logging throughout with indicators for easy console filtering
 - Better error handling for missing character data during roll processing
 
-### 🐛 Bug Fixes
+### Bug Fixes
 - Fixed Scorching Ray and similar spells not showing attack roll buttons
 - Fixed UI position reset only clearing localStorage but not visually moving elements back
 - Fixed damage rolls missing ability modifiers when formulas don't include them
 - Fixed critical hits not being detected for expanded crit ranges
 
-### 📦 Version Updates
+### Version Updates
 - CarmaClouds Chrome Extension (MV3): 2.3.1 → 2.4.0
 - CarmaClouds Firefox Extension (MV2): 2.3.1 → 2.4.0
 - FoundCloud Foundry Module: 2.3.2 → 2.4.0
 - OwlCloud Owlbear Extension: 2.1.0 → 2.4.0
 
-### 🔍 Known Limitations
+### Known Limitations
 - Spell damage bonuses (Arcane Firearm) are detected but not yet automatically applied to damage formulas (TODO)
 - Generic trigger parsing relies on pattern matching and may not catch all edge cases
 - Requires character re-sync from DiceCloud to pick up trigger properties

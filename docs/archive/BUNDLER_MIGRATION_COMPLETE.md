@@ -1,10 +1,10 @@
-# Bundler Migration Complete! 🎉
+# Bundler Migration Complete!
 
 **Date:** 2026-01-31
 
 ## What's Been Done
 
-### ✅ Build System
+### Build System
 
 1. **Created `build-tools/` workspace**
    - Shared `buildExtension()` function
@@ -13,18 +13,18 @@
    - Custom file copying
 
 2. **OwlCloud Build System**
-   - ✅ Build script created and tested
-   - ✅ Builds successfully in 27ms
-   - ✅ Manifest updated to use bundled files
-   - ✅ Duplicated files removed
+   - Build script created and tested
+   - Builds successfully in 27ms
+   - Manifest updated to use bundled files
+   - Duplicated files removed
    - Ready to use!
 
 3. **RollCloud Build System**
-   - ✅ Build script created and fixed
-   - ✅ Entry points match actual files
+   - Build script created and fixed
+   - Entry points match actual files
    - Ready to test!
 
-### 📦 OwlCloud Changes
+### OwlCloud Changes
 
 **Modified:**
 - [manifest.json](packages/owlcloud/manifest.json) - Updated to use bundled content scripts
@@ -33,30 +33,30 @@
 - [src/content/dicecloud.js:1789](packages/owlcloud/src/content/dicecloud.js#L1789) - Fixed const → let bug
 
 **Removed (now bundled from @carmaclouds/core):**
-- ❌ `src/common/browser-polyfill.js`
-- ❌ `src/common/debug.js`
-- ❌ `src/common/html-utils.js`
-- ❌ `src/common/theme-manager.js`
-- ❌ `src/lib/indexeddb-cache.js`
-- ❌ `src/lib/supabase-client.js`
-- ❌ `src/modules/` (all 37 D&D modules)
+- `src/common/browser-polyfill.js`
+- `src/common/debug.js`
+- `src/common/html-utils.js`
+- `src/common/theme-manager.js`
+- `src/lib/indexeddb-cache.js`
+- `src/lib/supabase-client.js`
+- `src/modules/` (all 37 D&D modules)
 
 **Kept (OwlCloud-specific):**
-- ✅ `src/common/getDetails.ts`
-- ✅ `src/common/normalize.ts`
-- ✅ `src/common/number.ts`
+- `src/common/getDetails.ts`
+- `src/common/normalize.ts`
+- `src/common/number.ts`
 
-### 📦 RollCloud Changes
+### RollCloud Changes
 
 **Modified:**
 - [build.js](rollcloud/build.js) - Created and fixed build configuration
 - [package.json](rollcloud/package.json) - Added build scripts
 
 **Entry points fixed:**
-- ✅ `src/content/dicecloud.js` (was dicecloud-content.js)
-- ✅ `src/content/roll20.js` (was roll20-content.js)
-- ✅ `src/content/character-sheet-overlay.js` (added)
-- ❌ Removed `src/options/options.js` (doesn't exist)
+- `src/content/dicecloud.js` (was dicecloud-content.js)
+- `src/content/roll20.js` (was roll20-content.js)
+- `src/content/character-sheet-overlay.js` (added)
+- Removed `src/options/options.js` (doesn't exist)
 
 ---
 
@@ -157,17 +157,17 @@ dist/
 
 ## Benefits
 
-### 🚀 Performance
+### Performance
 - **27ms builds** (OwlCloud)
 - Smaller file sizes (tree-shaking removes unused code)
 - Faster extension loading (fewer HTTP requests)
 
-### 📦 Code Sharing
+### Code Sharing
 - Can now `import { CacheManager } from '@carmaclouds/core'`
 - No more duplicate files across packages
 - Single source of truth for shared code
 
-### 🔧 Developer Experience
+### Developer Experience
 - Watch mode for auto-rebuilds
 - Source maps for debugging
 - Minification for production
@@ -177,14 +177,14 @@ dist/
 
 ## Next Steps
 
-### For OwlCloud ✅
-1. ✅ Build system working
-2. ✅ Manifest updated
-3. ✅ Duplicates removed
+### For OwlCloud
+1. Build system working
+2. Manifest updated
+3. Duplicates removed
 4. **Test in browser** - Load dist/ in Firefox/Chrome
 
 ### For RollCloud
-1. ✅ Build script fixed
+1. Build script fixed
 2. **Test build** - `npm run build` in rollcloud/
 3. **Update manifest** - Similar to OwlCloud changes
 4. **Remove duplicates** - Clean up src/common, src/lib, src/modules
@@ -242,10 +242,10 @@ dist/
 
 ## Summary
 
-✅ **OwlCloud** - Fully migrated, builds in 27ms, ready to test
-✅ **RollCloud** - Build script fixed, ready to test
-✅ **Build Tools** - Shared utilities for all extensions
-✅ **Documentation** - Complete guides created
+**OwlCloud** - Fully migrated, builds in 27ms, ready to test
+**RollCloud** - Build script fixed, ready to test
+**Build Tools** - Shared utilities for all extensions
+**Documentation** - Complete guides created
 
 **All browser extensions can now use modern JavaScript modules and import from @carmaclouds/core!**
 

@@ -31,7 +31,7 @@
       if (/superior critical/.test(name)) lowest = Math.min(lowest, 18);
       else if (/improved critical/.test(name)) lowest = Math.min(lowest, 19);
       else {
-        const range = /\b(1[89])\s*(?:-|–|to|or)\s*(?:a\s+)?20\b/.exec(textOf(item));
+        const range = /\b(1[89])\s*(?:-|\u2013|to|or)\s*(?:a\s+)?20\b/.exec(textOf(item));
         if (range) lowest = Math.min(lowest, Number(range[1]));
       }
     }

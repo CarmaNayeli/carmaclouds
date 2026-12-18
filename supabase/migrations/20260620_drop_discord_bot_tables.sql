@@ -25,6 +25,6 @@ BEGIN
   END IF;
 END $$;
 
--- NOTE: clouds_pairings (Discord pairing data) is intentionally NOT dropped here —
+-- NOTE: clouds_pairings (Discord pairing data) is intentionally NOT dropped here;
 -- it was already locked to owner-only RLS in the Phase 3 cutover and is FK-referenced
 -- by the character tables. Drop it separately if you want it gone too.

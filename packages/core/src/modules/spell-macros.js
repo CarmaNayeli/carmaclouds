@@ -41,7 +41,7 @@
     localStorage.setItem(key, JSON.stringify(allMacros));
 
     const debug = window.debug || console;
-    debug.log(`💾 Saved custom macros for "${spellName}":`, macros);
+    debug.log(`Saved custom macros for "${spellName}":`, macros);
   }
 
   /**
@@ -80,18 +80,18 @@
       </div>
 
       <button id="add-macro-btn" style="padding: 8px 16px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-bottom: 16px;">
-        ➕ Add Macro Button
+        Add Macro Button
       </button>
 
       <div style="margin-top: 24px; padding-top: 16px; border-top: 2px solid #eee; display: flex; gap: 12px; justify-content: flex-end;">
         <button id="clear-macros-btn" style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-          🗑️ Clear All
+          Clear All
         </button>
         <button id="cancel-macros-btn" style="padding: 10px 20px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
           Cancel
         </button>
         <button id="save-macros-btn" style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-          💾 Save
+          Save
         </button>
       </div>
     `;
@@ -116,14 +116,14 @@
       macroDiv.innerHTML = `
         <div style="margin-bottom: 8px;">
           <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Button Label:</label>
-          <input type="text" class="macro-label" value="${escapeHTML(label)}" placeholder="e.g., ⚔️ Attack, 💥 Damage, ✨ Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+          <input type="text" class="macro-label" value="${escapeHTML(label)}" placeholder="e.g., Attack, Damage, Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
         </div>
         <div style="margin-bottom: 8px;">
           <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Macro Text:</label>
           <textarea class="macro-text" placeholder="&{template:default} {{name=My Spell}} {{effect=Custom effect}}" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 13px; font-family: monospace; min-height: 80px;">${escapeHTML(macro)}</textarea>
         </div>
         <button class="remove-macro-btn" style="padding: 6px 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
-          ❌ Remove
+          Remove
         </button>
       `;
 
@@ -151,7 +151,7 @@
         saveCustomMacros(spell.name, null);
         document.body.removeChild(overlay);
         if (typeof showNotification === 'function') {
-          showNotification(`🗑️ Cleared custom macros for ${spell.name}`, 'success');
+          showNotification(`Cleared custom macros for ${spell.name}`, 'success');
         }
       }
     });
@@ -177,7 +177,7 @@
 
       document.body.removeChild(overlay);
       if (typeof showNotification === 'function') {
-        showNotification(`💾 Saved custom macros for ${spell.name}`, 'success');
+        showNotification(`Saved custom macros for ${spell.name}`, 'success');
       }
     });
 
@@ -196,6 +196,6 @@
     showCustomMacroModal
   });
 
-  debug.log('✅ Spell Macros module loaded');
+  debug.log('Spell Macros module loaded');
 
 })();

@@ -38,15 +38,15 @@
     description: 'When you roll a 1 on an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🧬 Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
-      debug.log(`🧬 Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes('d20')}, rollResult === 1: ${parseInt(rollResult) === 1}`);
+      debug.log(`Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes('d20')}, rollResult === 1: ${parseInt(rollResult) === 1}`);
 
       // Convert rollResult to number for comparison
       const numericRollResult = parseInt(rollResult);
 
       // Check if it's a d20 roll and the result is 1
       if (rollType && rollType.includes('d20') && numericRollResult === 1) {
-        debug.log(`🧬 Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
+        debug.log(`Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
 
         // Show the popup with error handling
         try {
@@ -57,15 +57,15 @@
             rollName: rollName
           });
         } catch (error) {
-          debug.error('❌ Error showing Halfling Luck popup:', error);
+          debug.error('Error showing Halfling Luck popup:', error);
           // Fallback notification
-          showNotification('🍀 Halfling Luck triggered! Check console for details.', 'info');
+          showNotification('Halfling Luck triggered! Check console for details.', 'info');
         }
 
         return true; // Trait triggered
       }
 
-      debug.log(`🧬 Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+      debug.log(`Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
       return false; // No trigger
     }
   };
@@ -76,28 +76,28 @@
     description: 'You have 3 luck points. When you make an attack roll, ability check, or saving throw, you can spend one luck point to roll an additional d20. You can then choose which of the d20 rolls to use.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🎖️ Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // Convert rollResult to number for comparison
       const numericRollResult = parseInt(rollResult);
 
       // Check if it's a d20 roll (attack, ability check, or saving throw)
       if (rollType && rollType.includes('d20')) {
-        debug.log(`🎖️ Lucky: Checking if we should offer reroll for ${numericRollResult}`);
+        debug.log(`Lucky: Checking if we should offer reroll for ${numericRollResult}`);
 
         // Check if character has luck points available
         const luckyResource = getLuckyResource();
         if (!luckyResource || luckyResource.current <= 0) {
-          debug.log(`🎖️ Lucky: No luck points available (${luckyResource?.current || 0})`);
+          debug.log(`Lucky: No luck points available (${luckyResource?.current || 0})`);
           return false;
         }
 
-        debug.log(`🎖️ Lucky: Has ${luckyResource.current} luck points available`);
+        debug.log(`Lucky: Has ${luckyResource.current} luck points available`);
 
         // For Lucky feat, we offer reroll on any roll (not just 1s)
         // But we should prioritize low rolls
         if (numericRollResult <= 10) { // Offer reroll on rolls of 10 or less
-          debug.log(`🎖️ Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
+          debug.log(`Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
 
           // Show the Lucky popup with error handling
           try {
@@ -109,16 +109,16 @@
               luckPointsRemaining: luckyResource.current
             });
           } catch (error) {
-            debug.error('❌ Error showing Lucky popup:', error);
+            debug.error('Error showing Lucky popup:', error);
             // Fallback notification
-            showNotification('🎖️ Lucky triggered! Check console for details.', 'info');
+            showNotification('Lucky triggered! Check console for details.', 'info');
           }
 
           return true; // Trait triggered
         }
       }
 
-      debug.log(`🎖️ Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+      debug.log(`Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
       return false; // No trigger
     }
   };
@@ -129,12 +129,12 @@
     description: 'Whenever you have advantage on an attack roll using Dexterity, Intelligence, Wisdom, or Charisma, you can reroll one of the dice once.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🧝 Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // Check if it's an attack roll with advantage using DEX/INT/WIS/CHA
       // The rollType should contain "advantage" and the roll should be an attack
       if (rollType && rollType.includes('advantage') && rollType.includes('attack')) {
-        debug.log(`🧝 Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
+        debug.log(`Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
 
         // Show popup asking if they want to reroll
         showElvenAccuracyPopup({
@@ -156,13 +156,13 @@
     description: 'You have advantage on saving throws against poison.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`⛏️ Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // Check if it's a poison save
       const lowerRollName = rollName.toLowerCase();
       if (rollType && rollType.includes('save') && lowerRollName.includes('poison')) {
-        debug.log(`⛏️ Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
-        showNotification('⛏️ Dwarven Resilience: Advantage on poison saves!', 'success');
+        debug.log(`Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
+        showNotification('Dwarven Resilience: Advantage on poison saves!', 'success');
         return true;
       }
 
@@ -176,7 +176,7 @@
     description: 'You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🎩 Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // Check if it's an INT/WIS/CHA save against magic
       const lowerRollName = rollName.toLowerCase();
@@ -193,8 +193,8 @@
                       lowerRollName.includes('illusion');
 
       if (rollType && rollType.includes('save') && isMentalSave && isMagic) {
-        debug.log(`🎩 Gnome Cunning: TRIGGERED! Auto-applying advantage`);
-        showNotification('🎩 Gnome Cunning: Advantage on mental saves vs magic!', 'success');
+        debug.log(`Gnome Cunning: TRIGGERED! Auto-applying advantage`);
+        showNotification('Gnome Cunning: Advantage on mental saves vs magic!', 'success');
         return true;
       }
 
@@ -208,14 +208,14 @@
     description: 'Whenever you make an ability check that lets you add your proficiency bonus, you treat a d20 roll of 9 or lower as a 10.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🎯 Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       const numericRollResult = parseInt(rollResult);
 
       // Check if it's a skill check (proficient skills would be marked somehow)
       if (rollType && rollType.includes('skill') && numericRollResult < 10) {
-        debug.log(`🎯 Reliable Talent: TRIGGERED! Minimum roll is 10`);
-        showNotification(`🎯 Reliable Talent: ${numericRollResult} becomes 10!`, 'success');
+        debug.log(`Reliable Talent: TRIGGERED! Minimum roll is 10`);
+        showNotification(`Reliable Talent: ${numericRollResult} becomes 10!`, 'success');
         return true;
       }
 
@@ -229,15 +229,15 @@
     description: 'You can add half your proficiency bonus (rounded down) to any ability check you make that doesn\'t already include your proficiency bonus.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🎵 Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // This would need to check if the skill is non-proficient
       // For now, we'll show a reminder
       if (rollType && rollType.includes('skill')) {
         const profBonus = characterData.proficiencyBonus || 2;
         const halfProf = Math.floor(profBonus / 2);
-        debug.log(`🎵 Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
-        showNotification(`🎵 Jack: Add +${halfProf} if non-proficient`, 'info');
+        debug.log(`Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
+        showNotification(`Jack: Add +${halfProf} if non-proficient`, 'info');
         return true;
       }
 
@@ -251,7 +251,7 @@
     description: 'While raging, you gain bonus damage on melee weapon attacks using Strength.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`😡 Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // Check if character is raging (would need rage tracking)
       const isRaging = characterData.conditions && characterData.conditions.some(c =>
@@ -261,8 +261,8 @@
       if (isRaging && rollType && rollType.includes('attack')) {
         const level = characterData.level || 1;
         const rageDamage = level < 9 ? 2 : level < 16 ? 3 : 4;
-        debug.log(`😡 Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
-        showNotification(`😡 Rage: Add +${rageDamage} damage!`, 'success');
+        debug.log(`Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
+        showNotification(`Rage: Add +${rageDamage} damage!`, 'success');
         return true;
       }
 
@@ -276,7 +276,7 @@
     description: 'You can roll one additional weapon damage die when determining the extra damage for a critical hit with a melee attack.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`💥 Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       const numericRollResult = parseInt(rollResult);
 
@@ -285,7 +285,7 @@
         // The dice themselves are added to the damage roll that follows.
         const extraDice = RollRules.critExtraDice(characterData, rollName);
         if (extraDice === 0) return false;
-        showNotification(`💥 Critical hit: ${extraDice} extra weapon ${extraDice === 1 ? 'die' : 'dice'} on your next damage roll!`, 'success');
+        showNotification(`Critical hit: ${extraDice} extra weapon ${extraDice === 1 ? 'die' : 'dice'} on your next damage roll!`, 'success');
         return true;
       }
 
@@ -304,16 +304,16 @@
       const roll1 = Math.floor(Math.random() * 20) + 1;
       const roll2 = Math.floor(Math.random() * 20) + 1;
       this.portentRolls = [roll1, roll2];
-      debug.log(`🔮 Portent: Rolled ${roll1} and ${roll2}`);
-      showNotification(`🔮 Portent: You rolled ${roll1} and ${roll2}`, 'info');
+      debug.log(`Portent: Rolled ${roll1} and ${roll2}`);
+      showNotification(`Portent: You rolled ${roll1} and ${roll2}`, 'info');
       return this.portentRolls;
     },
 
     usePortentRoll: function(index) {
       if (index >= 0 && index < this.portentRolls.length) {
         const roll = this.portentRolls.splice(index, 1)[0];
-        debug.log(`🔮 Portent: Used portent roll ${roll}`);
-        showNotification(`🔮 Portent: Applied roll of ${roll}`, 'success');
+        debug.log(`Portent: Used portent roll ${roll}`);
+        showNotification(`Portent: Applied roll of ${roll}`, 'success');
         return roll;
       }
       return null;
@@ -322,7 +322,7 @@
     onRoll: function(rollResult, rollType, rollName) {
       // Portent is applied manually, not automatically triggered
       if (this.portentRolls.length > 0) {
-        showNotification(`🔮 ${this.portentRolls.length} Portent dice available`, 'info');
+        showNotification(`${this.portentRolls.length} Portent dice available`, 'info');
       }
       return false;
     }
@@ -440,16 +440,16 @@
     onSpellCast: function(spellLevel) {
       if (spellLevel >= 1) {
         const surgeRoll = Math.floor(Math.random() * 20) + 1;
-        debug.log(`🌀 Wild Magic: Rolled ${surgeRoll} for surge check`);
+        debug.log(`Wild Magic: Rolled ${surgeRoll} for surge check`);
 
         if (surgeRoll === 1) {
           const surgeTableRoll = Math.floor(Math.random() * 100) + 1;
           const effect = WILD_MAGIC_EFFECTS[surgeTableRoll - 1];
-          debug.log(`🌀 Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
+          debug.log(`Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
           showWildMagicSurgePopup(surgeTableRoll, effect);
           return true;
         } else {
-          showNotification(`🌀 Wild Magic check: ${surgeRoll} (no surge)`, 'info');
+          showNotification(`Wild Magic check: ${surgeRoll} (no surge)`, 'info');
         }
       }
       return false;
@@ -467,27 +467,27 @@
     description: 'You can inspire others through stirring words or music. As a bonus action, grant an ally a Bardic Inspiration die they can add to an ability check, attack roll, or saving throw.',
 
     onRoll: function(rollResult, rollType, rollName) {
-      debug.log(`🎵 Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug.log(`Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
       // Check if it's a d20 roll (ability check, attack, or save)
       if (rollType && rollType.includes('d20')) {
-        debug.log(`🎵 Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
+        debug.log(`Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
 
         // Check if character has Bardic Inspiration uses available
         const inspirationResource = getBardicInspirationResource();
         if (!inspirationResource || inspirationResource.current <= 0) {
-          debug.log(`🎵 Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
+          debug.log(`Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
           return false;
         }
 
-        debug.log(`🎵 Bardic Inspiration: Has ${inspirationResource.current} uses available`);
+        debug.log(`Bardic Inspiration: Has ${inspirationResource.current} uses available`);
 
         // Get the inspiration die size based on bard level
         const level = characterData.level || 1;
         const inspirationDie = level < 5 ? 'd6' : level < 10 ? 'd8' : level < 15 ? 'd10' : 'd12';
 
         // Offer Bardic Inspiration on any d20 roll
-        debug.log(`🎵 Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
+        debug.log(`Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
 
         // Show the Bardic Inspiration popup with error handling
         try {
@@ -500,15 +500,15 @@
             usesRemaining: inspirationResource.current
           });
         } catch (error) {
-          debug.error('❌ Error showing Bardic Inspiration popup:', error);
+          debug.error('Error showing Bardic Inspiration popup:', error);
           // Fallback notification
-          showNotification(`🎵 Bardic Inspiration available! (${inspirationDie})`, 'info');
+          showNotification(`Bardic Inspiration available! (${inspirationDie})`, 'info');
         }
 
         return true; // Trait triggered
       }
 
-      debug.log(`🎵 Bardic Inspiration: No trigger - Type: ${rollType}`);
+      debug.log(`Bardic Inspiration: No trigger - Type: ${rollType}`);
       return false; // No trigger
     }
   };
@@ -519,15 +519,15 @@
    * Initialize racial traits based on character race
    */
   function initRacialTraits() {
-    debug.log('🧬 Initializing racial traits...');
-    debug.log('🧬 Character data:', characterData);
-    debug.log('🧬 Character race:', characterData?.race);
+    debug.log('Initializing racial traits...');
+    debug.log('Character data:', characterData);
+    debug.log('Character race:', characterData?.race);
 
     // Reset racial traits
     activeRacialTraits = [];
 
     if (!characterData || !characterData.race) {
-      debug.log('🧬 No race data available');
+      debug.log('No race data available');
       return;
     }
 
@@ -535,7 +535,7 @@
 
     // Halfling Luck
     if (race.includes('halfling')) {
-      debug.log('🧬 Halfling detected, adding Halfling Luck trait');
+      debug.log('Halfling detected, adding Halfling Luck trait');
       activeRacialTraits.push(HalflingLuck);
     }
 
@@ -543,56 +543,56 @@
     if (characterData.features && characterData.features.some(f =>
       f.name && f.name.toLowerCase().includes('elven accuracy')
     )) {
-      debug.log('🧝 Elven Accuracy feat detected');
+      debug.log('Elven Accuracy feat detected');
       activeRacialTraits.push(ElvenAccuracy);
     }
 
     // Dwarven Resilience
     if (race.includes('dwarf')) {
-      debug.log('⛏️ Dwarf detected, adding Dwarven Resilience trait');
+      debug.log('Dwarf detected, adding Dwarven Resilience trait');
       activeRacialTraits.push(DwarvenResilience);
     }
 
     // Gnome Cunning
     if (race.includes('gnome')) {
-      debug.log('🎩 Gnome detected, adding Gnome Cunning trait');
+      debug.log('Gnome detected, adding Gnome Cunning trait');
       activeRacialTraits.push(GnomeCunning);
     }
 
-    debug.log(`🧬 Initialized ${activeRacialTraits.length} racial traits`);
+    debug.log(`Initialized ${activeRacialTraits.length} racial traits`);
   }
 
   /**
    * Initialize feat traits based on character features
    */
   function initFeatTraits() {
-    debug.log('🎖️ Initializing feat traits...');
-    debug.log('🎖️ Character features:', characterData?.features);
+    debug.log('Initializing feat traits...');
+    debug.log('Character features:', characterData?.features);
 
     // Reset feat traits
     activeFeatTraits = [];
 
     if (!characterData || !characterData.features) {
-      debug.log('🎖️ No features data available');
+      debug.log('No features data available');
       return;
     }
 
     // Lucky feat is now handled as an action, not a trait
-    debug.log('🎖️ Lucky feat will be available as an action button');
+    debug.log('Lucky feat will be available as an action button');
 
-    debug.log(`🎖️ Initialized ${activeFeatTraits.length} feat traits`);
+    debug.log(`Initialized ${activeFeatTraits.length} feat traits`);
   }
 
   /**
    * Initialize class features based on character class and level
    */
   function initClassFeatures() {
-    debug.log('⚔️ Initializing class features...');
-    debug.log('⚔️ Character class:', characterData?.class);
-    debug.log('⚔️ Character level:', characterData?.level);
+    debug.log('Initializing class features...');
+    debug.log('Character class:', characterData?.class);
+    debug.log('Character level:', characterData?.level);
 
     if (!characterData) {
-      debug.log('⚔️ No character data available');
+      debug.log('No character data available');
       return;
     }
 
@@ -601,31 +601,31 @@
 
     // Reliable Talent (Rogue 11+)
     if (characterClass.includes('rogue') && level >= 11) {
-      debug.log('🎯 Rogue 11+ detected, adding Reliable Talent');
+      debug.log('Rogue 11+ detected, adding Reliable Talent');
       activeFeatTraits.push(ReliableTalent);
     }
 
     // Bardic Inspiration (Bard)
     if (characterClass.includes('bard') && level >= 1) {
-      debug.log('🎵 Bard detected, adding Bardic Inspiration');
+      debug.log('Bard detected, adding Bardic Inspiration');
       activeFeatTraits.push(BardicInspiration);
     }
 
     // Jack of All Trades (Bard)
     if (characterClass.includes('bard') && level >= 2) {
-      debug.log('🎵 Bard detected, adding Jack of All Trades');
+      debug.log('Bard detected, adding Jack of All Trades');
       activeFeatTraits.push(JackOfAllTrades);
     }
 
     // Rage Damage Bonus (Barbarian)
     if (characterClass.includes('barbarian')) {
-      debug.log('😡 Barbarian detected, adding Rage Damage Bonus');
+      debug.log('Barbarian detected, adding Rage Damage Bonus');
       activeFeatTraits.push(RageDamageBonus);
     }
 
     // Brutal Critical (Barbarian 9+)
     if (RollRules.brutalCriticalDice(characterData) > 0) {
-      debug.log('💥 Barbarian 9+ detected, adding Brutal Critical');
+      debug.log('Barbarian 9+ detected, adding Brutal Critical');
       activeFeatTraits.push(BrutalCritical);
     }
 
@@ -636,7 +636,7 @@
         f.name && (f.name.toLowerCase().includes('divination') || f.name.toLowerCase().includes('portent'))
       );
       if (isDivination) {
-        debug.log('🔮 Divination Wizard detected, adding Portent');
+        debug.log('Divination Wizard detected, adding Portent');
         activeFeatTraits.push(PortentDice);
         // Auto-roll portent dice
         PortentDice.rollPortentDice();
@@ -650,12 +650,12 @@
         f.name && f.name.toLowerCase().includes('wild magic')
       );
       if (isWildMagic) {
-        debug.log('🌀 Wild Magic Sorcerer detected, adding Wild Magic Surge');
+        debug.log('Wild Magic Sorcerer detected, adding Wild Magic Surge');
         activeFeatTraits.push(WildMagicSurge);
       }
     }
 
-    debug.log(`⚔️ Initialized ${activeFeatTraits.length} class feature traits`);
+    debug.log(`Initialized ${activeFeatTraits.length} class feature traits`);
   }
 
   // ===== CHECKING FUNCTIONS =====
@@ -668,8 +668,8 @@
    * @returns {boolean} Whether any trait was triggered
    */
   function checkRacialTraits(rollResult, rollType, rollName) {
-    debug.log(`🧬 Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-    debug.log(`🧬 Active racial traits count: ${activeRacialTraits.length}`);
+    debug.log(`Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+    debug.log(`Active racial traits count: ${activeRacialTraits.length}`);
 
     let traitTriggered = false;
 
@@ -678,7 +678,7 @@
         const result = trait.onRoll(rollResult, rollType, rollName);
         if (result) {
           traitTriggered = true;
-          debug.log(`🧬 ${trait.name} triggered!`);
+          debug.log(`${trait.name} triggered!`);
         }
       }
     }
@@ -694,8 +694,8 @@
    * @returns {boolean} Whether any trait was triggered
    */
   function checkFeatTraits(rollResult, rollType, rollName) {
-    debug.log(`🎖️ Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-    debug.log(`🎖️ Active feat traits count: ${activeFeatTraits.length}`);
+    debug.log(`Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+    debug.log(`Active feat traits count: ${activeFeatTraits.length}`);
 
     let traitTriggered = false;
 
@@ -704,7 +704,7 @@
         const result = trait.onRoll(rollResult, rollType, rollName);
         if (result) {
           traitTriggered = true;
-          debug.log(`🎖️ ${trait.name} triggered!`);
+          debug.log(`${trait.name} triggered!`);
         }
       }
     }
@@ -720,7 +720,7 @@
    */
   function getBardicInspirationResource() {
     if (!characterData || !characterData.resources) {
-      debug.log('🎵 No characterData or resources for Bardic Inspiration detection');
+      debug.log('No characterData or resources for Bardic Inspiration detection');
       return null;
     }
 
@@ -737,9 +737,9 @@
     });
 
     if (inspirationResource) {
-      debug.log(`🎵 Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
+      debug.log(`Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
     } else {
-      debug.log('🎵 No Bardic Inspiration resource found in character data');
+      debug.log('No Bardic Inspiration resource found in character data');
     }
 
     return inspirationResource;
@@ -750,17 +750,17 @@
    * @returns {boolean} Whether the use was successful
    */
   function useBardicInspiration() {
-    debug.log('🎵 useBardicInspiration called');
+    debug.log('useBardicInspiration called');
     const inspirationResource = getBardicInspirationResource();
-    debug.log('🎵 Bardic Inspiration resource found:', inspirationResource);
+    debug.log('Bardic Inspiration resource found:', inspirationResource);
 
     if (!inspirationResource) {
-      debug.error('❌ No Bardic Inspiration resource found');
+      debug.error('No Bardic Inspiration resource found');
       return false;
     }
 
     if (inspirationResource.current <= 0) {
-      debug.error(`❌ No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
+      debug.error(`No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
       return false;
     }
 
@@ -768,7 +768,7 @@
     const oldCurrent = inspirationResource.current;
     inspirationResource.current--;
 
-    debug.log(`✅ Used Bardic Inspiration (${oldCurrent} → ${inspirationResource.current})`);
+    debug.log(`Used Bardic Inspiration (${oldCurrent} → ${inspirationResource.current})`);
 
     // Save to storage
     browserAPI.storage.local.set({ characterData: characterData });
@@ -788,7 +788,7 @@
       const luckyResource = getLuckyResource();
       if (luckyResource) {
         const pointsText = luckyResource.current > 0 ? ` (${luckyResource.current}/3)` : ' (0/3)';
-        luckyButton.textContent = `🎖️ Lucky${pointsText}`;
+        luckyButton.textContent = `Lucky${pointsText}`;
       }
     }
   }
@@ -809,6 +809,6 @@
   globalThis.activeRacialTraits = activeRacialTraits;
   globalThis.activeFeatTraits = activeFeatTraits;
 
-  debug.log('✅ Character Traits module loaded');
+  debug.log('Character Traits module loaded');
 
 })();

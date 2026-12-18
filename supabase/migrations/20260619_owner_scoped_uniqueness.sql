@@ -1,4 +1,4 @@
--- GDPR remediation — owner-scoped uniqueness (robustness hardening).
+-- GDPR remediation: owner-scoped uniqueness (robustness hardening).
 --
 -- The uniqueness keys were owner-AGNOSTIC, so once owner-only RLS is enforced an
 -- ownership change (anon -> account) or two users syncing the same DiceCloud

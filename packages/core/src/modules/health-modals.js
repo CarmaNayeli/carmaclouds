@@ -44,13 +44,13 @@ function showHPModal() {
       <label style="display: block; margin-bottom: 10px; font-weight: bold; color: var(--text-primary);">Action:</label>
       <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
         <button id="hp-toggle-heal" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #27ae60; background: #27ae60; color: white; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          💚 Heal
+          Heal
         </button>
         <button id="hp-toggle-damage" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          💔 Damage
+          Damage
         </button>
         <button id="hp-toggle-temp" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          🛡️ Temp HP
+          Temp HP
         </button>
       </div>
     </div>
@@ -124,13 +124,12 @@ function showHPModal() {
     const amount = parseInt(amountInput.value);
 
     if (isNaN(amount) || amount <= 0) {
-      showNotification('❌ Please enter a valid amount', 'error');
+      showNotification('Please enter a valid amount', 'error');
       return;
     }
 
     const oldHP = characterData.hitPoints.current;
     const oldTempHP = characterData.temporaryHP || 0;
-    const colorBanner = getColoredBanner(characterData);
     let messageData;
 
     if (actionType === 'heal') {
@@ -142,14 +141,14 @@ function showHPModal() {
       if (actualHealing > 0 && characterData.deathSaves && (characterData.deathSaves.successes > 0 || characterData.deathSaves.failures > 0)) {
         characterData.deathSaves.successes = 0;
         characterData.deathSaves.failures = 0;
-        debug.log('♻️ Death saves reset due to healing');
+        debug.log('Death saves reset due to healing');
       }
 
-      showNotification(`💚 Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
+      showNotification(`Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
 
       messageData = {
         action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} regains HP}} {{💚 Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
+        message: `&{template:default} {{name=${characterData.name} regains HP}} {{Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
         color: characterData.notificationColor
       };
     } else if (actionType === 'damage') {
@@ -170,8 +169,8 @@ function showHPModal() {
       }
 
       const damageMsg = tempHPLost > 0
-        ? `💔 Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ''})`
-        : `💔 Took ${actualDamage} damage!`;
+        ? `Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ''})`
+        : `Took ${actualDamage} damage!`;
 
       showNotification(`${damageMsg} (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
 
@@ -181,7 +180,7 @@ function showHPModal() {
 
       messageData = {
         action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} takes damage}} {{💔 Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
+        message: `&{template:default} {{name=${characterData.name} takes damage}} {{Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
         color: characterData.notificationColor
       };
     } else if (actionType === 'temp') {
@@ -189,15 +188,15 @@ function showHPModal() {
       const newTempHP = amount;
       if (newTempHP > oldTempHP) {
         characterData.temporaryHP = newTempHP;
-        showNotification(`🛡️ Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
+        showNotification(`Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
 
         messageData = {
           action: 'announceSpell',
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} gains temp HP}} {{🛡️ Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
+          message: `&{template:default} {{name=${characterData.name} gains temp HP}} {{Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
           color: characterData.notificationColor
         };
       } else {
-        showNotification(`⚠️ Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
+        showNotification(`Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
         modal.remove();
         return; // Don't send message if temp HP wasn't gained
       }
@@ -259,7 +258,7 @@ function showDeathSavesModal() {
 
     <div style="margin-bottom: 20px;">
       <button id="roll-death-save" style="width: 100%; padding: 15px; font-size: 1.1em; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 15px;">
-        🎲 Roll Death Save
+        Roll Death Save
       </button>
     </div>
 
@@ -290,7 +289,7 @@ function showDeathSavesModal() {
   document.getElementById('roll-death-save').addEventListener('click', () => {
     // Roll 1d20 locally to determine outcome
     const rollResult = Math.floor(Math.random() * 20) + 1;
-    debug.log(`🎲 Death Save rolled: ${rollResult}`);
+    debug.log(`Death Save rolled: ${rollResult}`);
 
     // Determine outcome based on D&D 5e rules
     let message = '';
@@ -303,7 +302,7 @@ function showDeathSavesModal() {
         characterData.deathSaves.successes += 2;
         if (characterData.deathSaves.successes > 3) characterData.deathSaves.successes = 3;
       }
-      message = `💚 NAT 20! Death Save Success x2 (${characterData.deathSaves.successes}/3)`;
+      message = `NAT 20! Death Save Success x2 (${characterData.deathSaves.successes}/3)`;
       isSuccess = true;
     } else if (rollResult === 1) {
       // Natural 1: counts as 2 failures
@@ -312,14 +311,14 @@ function showDeathSavesModal() {
         characterData.deathSaves.failures += 2;
         if (characterData.deathSaves.failures > 3) characterData.deathSaves.failures = 3;
       }
-      message = `💀 NAT 1! Death Save Failure x2 (${characterData.deathSaves.failures}/3)`;
+      message = `NAT 1! Death Save Failure x2 (${characterData.deathSaves.failures}/3)`;
     } else if (rollResult >= 10) {
       // Success
       if (!characterData.deathSaves) characterData.deathSaves = { successes: 0, failures: 0 };
       if (characterData.deathSaves.successes < 3) {
         characterData.deathSaves.successes++;
       }
-      message = `✓ Death Save Success (${characterData.deathSaves.successes}/3)`;
+      message = `Death Save Success (${characterData.deathSaves.successes}/3)`;
       isSuccess = true;
     } else {
       // Failure
@@ -327,7 +326,7 @@ function showDeathSavesModal() {
       if (characterData.deathSaves.failures < 3) {
         characterData.deathSaves.failures++;
       }
-      message = `✗ Death Save Failure (${characterData.deathSaves.failures}/3)`;
+      message = `Death Save Failure (${characterData.deathSaves.failures}/3)`;
     }
 
     // Save updated death saves
@@ -348,7 +347,7 @@ function showDeathSavesModal() {
     if (characterData.deathSaves.successes < 3) {
       characterData.deathSaves.successes++;
       saveCharacterData();
-      showNotification(`✓ Death Save Success (${characterData.deathSaves.successes}/3)`);
+      showNotification(`Death Save Success (${characterData.deathSaves.successes}/3)`);
       buildSheet(characterData);
       modal.remove();
     }
@@ -360,7 +359,7 @@ function showDeathSavesModal() {
     if (characterData.deathSaves.failures < 3) {
       characterData.deathSaves.failures++;
       saveCharacterData();
-      showNotification(`✗ Death Save Failure (${characterData.deathSaves.failures}/3)`);
+      showNotification(`Death Save Failure (${characterData.deathSaves.failures}/3)`);
       buildSheet(characterData);
       modal.remove();
     }
@@ -370,7 +369,7 @@ function showDeathSavesModal() {
   document.getElementById('reset-death-saves').addEventListener('click', () => {
     characterData.deathSaves = { successes: 0, failures: 0 };
     saveCharacterData();
-    showNotification('♻️ Death saves reset');
+    showNotification('Death saves reset');
     buildSheet(characterData);
     modal.remove();
   });
@@ -394,6 +393,6 @@ function showDeathSavesModal() {
   globalThis.showHPModal = showHPModal;
   globalThis.showDeathSavesModal = showDeathSavesModal;
 
-  debug.log('✅ Health Modals module loaded');
+  debug.log('Health Modals module loaded');
 
 })();

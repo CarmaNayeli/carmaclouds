@@ -194,7 +194,7 @@ export class FoundCloudUI {
         <h2>Supabase Connection Failed</h2>
         <p>FoundCloud could not connect to the Supabase database.</p>
         <div style="background: rgba(255, 100, 0, 0.1); border: 1px solid rgba(255, 100, 0, 0.3); border-radius: 8px; padding: 12px; margin: 16px 0;">
-          <h3 style="margin-top: 0;">📦 Browser Extension Required</h3>
+          <h3 style="margin-top: 0;">Browser Extension Required</h3>
           <p style="text-align: left;">FoundCloud is not standalone. You need the CarmaClouds browser extension to sync your DiceCloud characters.</p>
           <p><a href="https://github.com/CarmaNayeli/carmaclouds/releases/latest" target="_blank" style="color: #ff6400; font-weight: bold;">Download CarmaClouds Extension →</a></p>
         </div>
@@ -209,7 +209,7 @@ export class FoundCloudUI {
         <ol style="text-align: left;">
           <li>Install the CarmaClouds browser extension</li>
           <li>Open the FoundCloud tab in the extension</li>
-          <li>Click "☁️ Sync to Cloud" on your characters</li>
+          <li>Click "Sync to Cloud" on your characters</li>
           <li>Import them here in Foundry</li>
         </ol>
         <p><strong>Help:</strong> <a href="https://carmaclouds.vercel.app" target="_blank">CarmaClouds Website</a></p>

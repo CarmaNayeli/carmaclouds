@@ -132,7 +132,7 @@ test('Roll20: rolls, critical hits and hidden rolls', { skip: skipReason() ?? fa
   await game.evaluate(() => {
     const summary = { name: 'Zoë “Ash”', class: 'Bard', level: 3, hp: 7, maxHp: 20, ac: 15, initiative: 2, conditions: ['Poisoned'] };
     const json = JSON.stringify({ type: 'ROLLCLOUD_CHARACTER_BROADCAST', character: summary });
-    window.addMessage(`👑[ROLLCLOUD:CHARACTER:${btoa(unescape(encodeURIComponent(json)))}]👑`, []);
+    window.addMessage(`[ROLLCLOUD:CHARACTER:${btoa(unescape(encodeURIComponent(json)))}]`, []);
   });
   await waitFor(() => game.evaluate(() => document.getElementById('player-overview-list')?.textContent.includes('Zoë “Ash”')), { what: 'the shared character' });
   const card = await game.evaluate(() => document.getElementById('player-overview-list').textContent.replace(/\s+/g, ' '));

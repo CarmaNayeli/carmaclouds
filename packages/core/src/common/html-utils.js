@@ -28,7 +28,7 @@ function escapeHTML(value) {
  */
 function validateMessageOrigin(event, allowedOrigins) {
   if (!event || !event.origin) {
-    debug.warn('❌ Invalid message event or missing origin');
+    debug.warn('Invalid message event or missing origin');
     return false;
   }
 
@@ -44,19 +44,19 @@ function validateMessageOrigin(event, allowedOrigins) {
       const regex = new RegExp('^' + pattern + '$');
 
       if (regex.test(origin)) {
-        debug.log('✅ Message origin validated:', origin);
+        debug.log('Message origin validated:', origin);
         return true;
       }
     } else {
       // Exact match
       if (origin === allowed) {
-        debug.log('✅ Message origin validated:', origin);
+        debug.log('Message origin validated:', origin);
         return true;
       }
     }
   }
 
-  debug.warn('❌ Rejected message from untrusted origin:', origin);
+  debug.warn('Rejected message from untrusted origin:', origin);
   return false;
 }
 
@@ -87,16 +87,16 @@ function createHTMLUtils(config = {}) {
      */
     safePostMessage(target, message, origin = defaultOrigin) {
       if (!target || target.closed) {
-        debug.warn('⚠️ Target window is closed or invalid');
+        debug.warn('Target window is closed or invalid');
         return false;
       }
 
       try {
         target.postMessage(message, origin);
-        debug.log('📤 Message sent to:', origin);
+        debug.log('Message sent to:', origin);
         return true;
       } catch (error) {
-        debug.error('❌ Failed to send message:', error);
+        debug.error('Failed to send message:', error);
         return false;
       }
     },

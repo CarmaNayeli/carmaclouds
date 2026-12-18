@@ -12,7 +12,7 @@ async function createZip(sourceDir, outputPath, name) {
     const archive = archiver('zip', { zlib: { level: 9 } });
 
     output.on('close', () => {
-      console.log(`✅ ${name}: ${(archive.pointer() / 1024 / 1024).toFixed(2)} MB`);
+      console.log(`${name}: ${(archive.pointer() / 1024 / 1024).toFixed(2)} MB`);
       resolve();
     });
 
@@ -32,7 +32,7 @@ async function createZip(sourceDir, outputPath, name) {
 }
 
 (async () => {
-  console.log('📦 Creating distribution ZIP files with correct path separators...\n');
+  console.log('Creating distribution ZIP files with correct path separators...\n');
 
   await createZip(
     join(__dirname, 'dist'),
@@ -52,5 +52,5 @@ async function createZip(sourceDir, outputPath, name) {
     'Foundry Module'
   );
 
-  console.log('\n✅ All ZIP files created successfully!');
+  console.log('\nAll ZIP files created successfully!');
 })();

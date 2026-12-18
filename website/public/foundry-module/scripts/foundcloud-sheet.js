@@ -349,7 +349,6 @@ export class FoundCloudSheet extends BaseSheet {
         name: item.name,
         img: item.img,
         actionType,
-        actionTypeIcon: this._getActionTypeIcon(actionType),
         category,
         hasAttack: item.hasAttack,
         hasDamage: item.hasDamage,
@@ -387,19 +386,6 @@ export class FoundCloudSheet extends BaseSheet {
   }
 
   /**
-   * Get action type icon
-   */
-  _getActionTypeIcon(type) {
-    const icons = {
-      action: '&#x2694;&#xFE0F;',
-      bonus: '&#x26A1;',
-      reaction: '&#x1F6E1;&#xFE0F;',
-      free: '&#x1F193;'
-    };
-    return icons[type] || icons.action;
-  }
-
-  /**
    * Prepare spells organized by level
    */
   _prepareSpells(actor) {
@@ -432,7 +418,6 @@ export class FoundCloudSheet extends BaseSheet {
         ritual: spell.system.components?.ritual || false,
         category,
         castingTime,
-        castingTimeIcon: this._getActionTypeIcon(castingTime),
         description: spell.system.description?.value || '',
         hasAttack: spell.hasAttack,
         hasDamage: spell.hasDamage,
@@ -511,29 +496,29 @@ export class FoundCloudSheet extends BaseSheet {
    */
   _getConditionsList() {
     return [
-      { id: 'blinded', name: 'Blinded', icon: '&#x1F441;' },
-      { id: 'charmed', name: 'Charmed', icon: '&#x1F496;' },
-      { id: 'deafened', name: 'Deafened', icon: '&#x1F442;' },
-      { id: 'frightened', name: 'Frightened', icon: '&#x1F628;' },
-      { id: 'grappled', name: 'Grappled', icon: '&#x270B;' },
-      { id: 'incapacitated', name: 'Incapacitated', icon: '&#x1F635;' },
-      { id: 'invisible', name: 'Invisible', icon: '&#x1F47B;' },
-      { id: 'paralyzed', name: 'Paralyzed', icon: '&#x26A1;' },
-      { id: 'petrified', name: 'Petrified', icon: '&#x1FAA8;' },
-      { id: 'poisoned', name: 'Poisoned', icon: '&#x2620;' },
-      { id: 'prone', name: 'Prone', icon: '&#x1F6B6;' },
-      { id: 'restrained', name: 'Restrained', icon: '&#x26D3;' },
-      { id: 'stunned', name: 'Stunned', icon: '&#x2B50;' },
-      { id: 'unconscious', name: 'Unconscious', icon: '&#x1F4A4;' },
-      { id: 'exhaustion', name: 'Exhaustion', icon: '&#x1F62B;' },
+      { id: 'blinded', name: 'Blinded' },
+      { id: 'charmed', name: 'Charmed' },
+      { id: 'deafened', name: 'Deafened' },
+      { id: 'frightened', name: 'Frightened' },
+      { id: 'grappled', name: 'Grappled' },
+      { id: 'incapacitated', name: 'Incapacitated' },
+      { id: 'invisible', name: 'Invisible' },
+      { id: 'paralyzed', name: 'Paralyzed' },
+      { id: 'petrified', name: 'Petrified' },
+      { id: 'poisoned', name: 'Poisoned' },
+      { id: 'prone', name: 'Prone' },
+      { id: 'restrained', name: 'Restrained' },
+      { id: 'stunned', name: 'Stunned' },
+      { id: 'unconscious', name: 'Unconscious' },
+      { id: 'exhaustion', name: 'Exhaustion' },
       // Buffs
-      { id: 'blessed', name: 'Blessed', icon: '&#x2728;' },
-      { id: 'hasted', name: 'Hasted', icon: '&#x1F3C3;' },
-      { id: 'enlarged', name: 'Enlarged', icon: '&#x2195;' },
-      { id: 'invisible_buff', name: 'Greater Invisibility', icon: '&#x1F47B;' },
-      { id: 'flying', name: 'Flying', icon: '&#x1F985;' },
-      { id: 'raging', name: 'Raging', icon: '&#x1F4A2;' },
-      { id: 'concentrating', name: 'Concentrating', icon: '&#x1F9E0;' }
+      { id: 'blessed', name: 'Blessed' },
+      { id: 'hasted', name: 'Hasted' },
+      { id: 'enlarged', name: 'Enlarged' },
+      { id: 'invisible_buff', name: 'Greater Invisibility' },
+      { id: 'flying', name: 'Flying' },
+      { id: 'raging', name: 'Raging' },
+      { id: 'concentrating', name: 'Concentrating' }
     ];
   }
 

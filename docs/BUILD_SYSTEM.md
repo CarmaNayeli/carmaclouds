@@ -8,12 +8,12 @@ All browser extensions in the CarmaClouds monorepo now use **esbuild** for bundl
 
 ## Features
 
-✅ **Fast builds** - esbuild is written in Go and extremely fast
-✅ **Module bundling** - Import from `@carmaclouds/core` in your extension code
-✅ **Watch mode** - Auto-rebuild on file changes during development
-✅ **Minification** - Production builds are minified for smaller file size
-✅ **Source maps** - Debugging support in development mode
-✅ **Static asset copying** - HTML, CSS, icons, and manifest files copied automatically
+**Fast builds** - esbuild is written in Go and extremely fast
+**Module bundling** - Import from `@carmaclouds/core` in your extension code
+**Watch mode** - Auto-rebuild on file changes during development
+**Minification** - Production builds are minified for smaller file size
+**Source maps** - Debugging support in development mode
+**Static asset copying** - HTML, CSS, icons, and manifest files copied automatically
 
 ---
 
@@ -341,12 +341,12 @@ The bundled file includes all dependencies, so you only need one reference.
 
 ## Next Steps
 
-1. ✅ OwlCloud builds successfully
-2. ✅ RollCloud build script ready
-3. ⬜ Test RollCloud build
-4. ⬜ Update manifests to use bundled files
-5. ⬜ Convert extension code to use `@carmaclouds/core` imports
-6. ⬜ Remove duplicated files from extension packages
+1. OwlCloud builds successfully
+2. RollCloud build script ready
+3. Test RollCloud build
+4. Update manifests to use bundled files
+5. Convert extension code to use `@carmaclouds/core` imports
+6. Remove duplicated files from extension packages
 
 ---
 

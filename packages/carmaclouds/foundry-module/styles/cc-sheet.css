@@ -51,7 +51,7 @@
 
 /* Generic rows: resources, attributes, actions, items */
 .cc-action-list, .cc-item-list { display: flex; flex-direction: column; gap: 4px; }
-/* Resources + custom attributes are short — two columns to save vertical space. */
+/* Resources + custom attributes are short: two columns to save vertical space. */
 .cc-resource-list, .cc-attr-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .cc-resource, .cc-attr, .cc-action, .cc-item {
   display: flex; align-items: center; gap: 8px; padding: 5px 8px;
@@ -211,10 +211,10 @@
   border: 1px solid var(--theme-border, #444); background: var(--theme-bg-card, transparent); color: var(--theme-text-primary, inherit);
 }
 .cc-toggle {
-  background: none; border: 1px solid var(--theme-border, #444); border-radius: 6px; padding: 1px 4px;
-  cursor: pointer; opacity: 0.4; filter: grayscale(1);
+  background: none; border: 1px solid var(--theme-border, #444); border-radius: 6px; padding: 2px 6px;
+  cursor: pointer; opacity: 0.6; font: inherit; font-size: 11px; color: inherit;
 }
-.cc-toggle.cc-on { opacity: 1; filter: none; background: var(--theme-bg-accent, rgba(255,255,255,0.08)); }
+.cc-toggle.cc-on { opacity: 1; background: var(--theme-bg-accent, rgba(255,255,255,0.08)); }
 .cc-form-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
 .cc-btn-remove { color: #dc2626; }
 .cc-btn-add { width: 100%; margin-top: 4px; }

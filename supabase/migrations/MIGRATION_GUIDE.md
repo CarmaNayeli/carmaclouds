@@ -199,8 +199,8 @@ Check the following files for reference:
 After successful migration, consider:
 
 1. **Implement Caching** (from the caching plan):
-   - HTTP caching headers in edge functions ✅ (already implemented)
-   - IndexedDB caching in browser extension ✅ (already implemented)
+   - HTTP caching headers in edge functions (already implemented)
+   - IndexedDB caching in browser extension (already implemented)
    - Token image blob caching
    - localStorage caching in Owlbear popover
 

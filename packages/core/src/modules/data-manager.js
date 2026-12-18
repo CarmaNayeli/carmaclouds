@@ -37,13 +37,13 @@
   function saveCharacterData() {
     // Requires characterData to be available from global scope
     if (typeof characterData === 'undefined' || !characterData) {
-      debug.warn('⚠️ No character data to save');
+      debug.warn('No character data to save');
       return;
     }
 
     // CRITICAL: Save to browser storage to persist through refresh/close
     if (typeof browserAPI !== 'undefined') {
-      debug.log('💾 saveCharacterData called with:', {
+      debug.log('saveCharacterData called with:', {
         hasId: !!characterData.id,
         id: characterData.id,
         hasDicecloudCharacterId: !!characterData.dicecloud_character_id,
@@ -57,9 +57,9 @@
         data: characterData,
         slotId: currentSlotId  // CRITICAL: Pass slotId for proper persistence
       }).then(() => {
-        debug.log(`💾 Saved character data to browser storage (slotId: ${currentSlotId})`);
+        debug.log(`Saved character data to browser storage (slotId: ${currentSlotId})`);
       }).catch(err => {
-        debug.error('❌ Failed to save character data:', err);
+        debug.error('Failed to save character data:', err);
       });
     }
 
@@ -82,12 +82,12 @@
   function sendSyncMessage() {
     // Requires characterData to be available from global scope
     if (typeof characterData === 'undefined' || !characterData) {
-      debug.warn('⚠️ No character data to sync');
+      debug.warn('No character data to sync');
       return;
     }
 
     // Send sync message to DiceCloud if experimental sync is available
-    debug.log('🔄 Sending character data update to DiceCloud sync...');
+    debug.log('Sending character data update to DiceCloud sync...');
 
     // Extract Channel Divinity from characterData.resources array (this has the current values after use)
     let channelDivinityForSync = null;
@@ -151,7 +151,7 @@
       data: characterData,
       characterId: characterData.id || characterData.dicecloud_character_id || currentSlotId
     });
-    debug.log('💾 Sent character data update to Roll20');
+    debug.log('Sent character data update to Roll20');
   }
 
   /**
@@ -178,7 +178,7 @@
    */
   async function getActiveCharacterId() {
     if (typeof browserAPI === 'undefined') {
-      debug.warn('⚠️ browserAPI not available');
+      debug.warn('browserAPI not available');
       return null;
     }
 
@@ -192,7 +192,7 @@
    */
   async function setActiveCharacter(characterId) {
     if (typeof browserAPI === 'undefined') {
-      debug.warn('⚠️ browserAPI not available');
+      debug.warn('browserAPI not available');
       return;
     }
 
@@ -200,9 +200,9 @@
       await browserAPI.storage.local.set({
         activeCharacterId: characterId
       });
-      debug.log(`✅ Set active character: ${characterId}`);
+      debug.log(`Set active character: ${characterId}`);
     } catch (error) {
-      console.error('❌ Failed to set active character:', error);
+      console.error('Failed to set active character:', error);
     }
   }
 
@@ -211,26 +211,26 @@
    */
   async function loadAndBuildTabs() {
     if (typeof browserAPI === 'undefined') {
-      debug.warn('⚠️ browserAPI not available');
+      debug.warn('browserAPI not available');
       return;
     }
 
     try {
-      debug.log('📋 Loading character profiles for tabs...');
+      debug.log('Loading character profiles for tabs...');
 
       // Get all character profiles
       const profilesResponse = await browserAPI.runtime.sendMessage({ action: 'getAllCharacterProfiles' });
       const profiles = profilesResponse.success ? profilesResponse.profiles : {};
-      debug.log('📋 Profiles loaded:', Object.keys(profiles));
+      debug.log('Profiles loaded:', Object.keys(profiles));
 
       // Get active character ID (this is the slotId like "slot-1")
       const activeCharacterId = await getActiveCharacterId();
-      debug.log('📋 Active character ID:', activeCharacterId);
+      debug.log('Active character ID:', activeCharacterId);
 
       // Build character tabs
       buildCharacterTabs(profiles, activeCharacterId);
     } catch (error) {
-      debug.error('❌ Failed to load and build tabs:', error);
+      debug.error('Failed to load and build tabs:', error);
     }
   }
 
@@ -239,13 +239,13 @@
    */
   async function loadCharacterWithTabs() {
     if (typeof browserAPI === 'undefined') {
-      debug.warn('⚠️ browserAPI not available');
+      debug.warn('browserAPI not available');
       return;
     }
 
     // Check if DOM is ready (domReady should be available from global scope)
     if (typeof domReady !== 'undefined' && !domReady) {
-      debug.log('⏳ DOM not ready, queuing loadCharacterWithTabs...');
+      debug.log('DOM not ready, queuing loadCharacterWithTabs...');
       if (typeof pendingOperations !== 'undefined') {
         pendingOperations.push(loadCharacterWithTabs);
       }
@@ -258,7 +258,7 @@
 
       // Get and store current slot ID for persistence
       currentSlotId = await getActiveCharacterId();
-      debug.log('📋 Current slot ID set to:', currentSlotId);
+      debug.log('Current slot ID set to:', currentSlotId);
 
       // Get active character data
       let activeCharacter = null;
@@ -274,10 +274,10 @@
           });
           if (dbResponse.success) {
             activeCharacter = dbResponse.data;
-            debug.log('✅ Loaded character from database:', activeCharacter.name);
+            debug.log('Loaded character from database:', activeCharacter.name);
           }
         } catch (dbError) {
-          debug.warn('⚠️ Failed to load database character:', dbError);
+          debug.warn('Failed to load database character:', dbError);
         }
       } else {
         // Load from local storage
@@ -291,7 +291,7 @@
         const validation = validateCharacterData(activeCharacter);
 
         if (!validation.valid) {
-          debug.warn('⚠️ Character data is incomplete or outdated');
+          debug.warn('Character data is incomplete or outdated');
           debug.warn(`Missing data: ${validation.missing.join(', ')}`);
 
           // Show error message to user
@@ -301,7 +301,7 @@
           if (errorContainer) {
             errorContainer.innerHTML = `
               <div style="padding: 40px; text-align: center; color: var(--text-primary);">
-                <h2 style="color: #e74c3c; margin-bottom: 20px;">⚠️ Incomplete Character Data</h2>
+                <h2 style="color: #e74c3c; margin-bottom: 20px;">Incomplete Character Data</h2>
                 <p style="margin-bottom: 15px; font-size: 1.1em;">
                   The character data for <strong>${escapeHTML(characterName)}</strong> is missing ${validation.missing.join(' and ')}.
                 </p>
@@ -343,10 +343,10 @@
         if (typeof initFeatTraits !== 'undefined') initFeatTraits();
         if (typeof initClassFeatures !== 'undefined') initClassFeatures();
       } else {
-        debug.error('❌ No character data found');
+        debug.error('No character data found');
       }
     } catch (error) {
-      debug.error('❌ Failed to load characters:', error);
+      debug.error('Failed to load characters:', error);
     }
   }
 
@@ -356,12 +356,12 @@
   function buildCharacterTabs(profiles, activeCharacterId) {
     const tabsContainer = document.getElementById('character-tabs');
     if (!tabsContainer) {
-      debug.warn('⚠️ character-tabs container not found!');
+      debug.warn('character-tabs container not found!');
       return;
     }
 
-    debug.log(`🏷️ Building character tabs. Active: ${activeCharacterId}`);
-    debug.log(`📋 Profiles:`, Object.keys(profiles));
+    debug.log(`Building character tabs. Active: ${activeCharacterId}`);
+    debug.log(`Profiles:`, Object.keys(profiles));
 
     tabsContainer.innerHTML = '';
     const tabText = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -381,7 +381,7 @@
       const isActive = slotId === activeCharacterId;
 
       const displayName = charInSlot.name || charInSlot.character_name || (charInSlot._fullData && (charInSlot._fullData.character_name || charInSlot._fullData.name)) || 'Unknown';
-      debug.log(`🌐 DB Character: ${displayName} (active: ${isActive})`);
+      debug.log(`DB Character: ${displayName} (active: ${isActive})`);
 
       const tab = document.createElement('div');
       tab.className = 'character-tab database-tab';
@@ -392,14 +392,14 @@
 
       // Create special styling for database characters
       tab.innerHTML = `
-        <span class="slot-number">🌐</span>
+        <span class="slot-number">Cloud</span>
         <span class="char-name">${tabText(displayName)}</span>
         <span class="char-details">${tabText(charInSlot.level || 1)} ${tabText(charInSlot.class || 'Unknown')}</span>
       `;
 
       // Add click handler
       tab.addEventListener('click', (e) => {
-        debug.log(`🖱️ Database tab clicked for ${slotId}`, charInSlot.name);
+        debug.log(`Database tab clicked for ${slotId}`, charInSlot.name);
         if (typeof switchToCharacter === 'function') {
           switchToCharacter(slotId);
         }
@@ -424,12 +424,12 @@
 
       // Skip if this character was already shown in the database section
       if (charInSlot && (charInSlot.source === 'database' || charInSlot.hasCloudVersion === true)) {
-        debug.log(`  ⏭️ Slot ${slotNum}: ${charInSlot.name} (skipped - shown in cloud section)`);
+        debug.log(`  Slot ${slotNum}: ${charInSlot.name} (skipped - shown in cloud section)`);
         continue;
       }
 
       if (charInSlot) {
-        debug.log(`  📌 Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
+        debug.log(`  Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
       }
 
       const tab = document.createElement('div');
@@ -447,12 +447,12 @@
         tab.innerHTML = `
           <span class="slot-number">${slotNum}</span>
           <span class="char-name">${tabText(charInSlot.name || 'Unknown')}</span>
-          <span class="close-tab" title="Clear slot">✕</span>
+          <span class="close-tab" title="Clear slot">×</span>
         `;
 
         // Click to switch character
         tab.addEventListener('click', (e) => {
-          debug.log(`🖱️ Tab clicked for ${slotId}`, charInSlot.name);
+          debug.log(`Tab clicked for ${slotId}`, charInSlot.name);
           if (!e.target.classList.contains('close-tab')) {
             if (typeof switchToCharacter === 'function') {
               switchToCharacter(characterId);
@@ -495,11 +495,11 @@
   // Export state variables with getters and setters
   Object.defineProperty(globalThis, 'currentSlotId', {
     get: () => {
-      debug.log(`📍 currentSlotId getter called, returning: ${currentSlotId}`);
+      debug.log(`currentSlotId getter called, returning: ${currentSlotId}`);
       return currentSlotId;
     },
     set: (value) => {
-      debug.log(`📍 currentSlotId setter called with value: ${value}`);
+      debug.log(`currentSlotId setter called with value: ${value}`);
       currentSlotId = value;
     }
   });

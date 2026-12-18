@@ -2,7 +2,7 @@
 
 Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT.
 
-**Version:** 2.8.12
+**Version:** 2.8.13
 **Compatibility:** Foundry VTT v11-v13. v14 can install it, but it has not been tested there yet.
 **System:** D&D 5e
 
@@ -15,14 +15,14 @@ FoundCloud uses **cloud sync** to bring your DiceCloud characters into Foundry V
 
 ## Features
 
-- ✅ **Cloud Sync**: Characters synced from DiceCloud via Supabase
-- ✅ **One-Click Import**: Import characters directly into Foundry
-- ✅ **Complete Character Data**: Abilities, skills, saves, HP, AC, initiative, and more
-- ✅ **Spell Import**: Automatically import all spells with full details
-- ✅ **Equipment Import**: Import weapons, armor, and items with quantities
-- ✅ **Class Features**: Import actions and special abilities
-- ✅ **Portrait Support**: Character images imported automatically
-- ✅ **Race/Species**: Character race information preserved
+- **Cloud Sync**: Characters synced from DiceCloud via Supabase
+- **One-Click Import**: Import characters directly into Foundry
+- **Complete Character Data**: Abilities, skills, saves, HP, AC, initiative, and more
+- **Spell Import**: Automatically import all spells with full details
+- **Equipment Import**: Import weapons, armor, and items with quantities
+- **Class Features**: Import actions and special abilities
+- **Portrait Support**: Character images imported automatically
+- **Race/Species**: Character race information preserved
 
 ## Installation
 
@@ -68,14 +68,14 @@ FoundCloud uses **cloud sync** to bring your DiceCloud characters into Foundry V
 
 ### Importing Characters
 
-1. **Sync in Extension**: Open CarmaClouds extension → FoundCloud tab → Click "☁️ Sync to Cloud" on your character
+1. **Sync in Extension**: Open CarmaClouds extension → FoundCloud tab → Click "Sync to Cloud" on your character
 2. **Import in Foundry**: Open the **Actors** sidebar
 3. Click the orange **"Import from DiceCloud"** button
 4. Select your character from the list
 5. Choose import options:
-   - ☑️ Import Spells
-   - ☑️ Import Equipment  
-   - ☑️ Import Class Features
+   - Import Spells
+   - Import Equipment  
+   - Import Class Features
 6. Click **Import**
 
 Your character will be created as a Foundry actor with stats, skills, spells, features, and inventory!
@@ -252,4 +252,4 @@ See main repository for license information.
 
 ---
 
-Made with ❤️ for the D&D community
+Made for the D&D community

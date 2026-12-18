@@ -20,13 +20,13 @@
     const debug = window.debug || console;
 
     if (!container) {
-      debug.warn('⚠️ Spell slots container not found in DOM');
+      debug.warn('Spell slots container not found in DOM');
       return;
     }
 
     if (!characterData || !characterData.spellSlots) {
       container.innerHTML = '<p style="text-align: center; color: #666;">No spell slots available</p>';
-      debug.log('⚠️ No spell slots in character data');
+      debug.log('No spell slots in character data');
       // Collapse the section when empty
       if (typeof collapseSectionByContainerId === 'function') {
         collapseSectionByContainerId('spell-slots-container');
@@ -57,7 +57,7 @@
     // Default slot level to 5 (max pact level) if we have slots but couldn't detect level
     const effectivePactLevel = pactMagicSlotLevel || (hasPactMagic ? 5 : 0);
 
-    debug.log(`🔮 Spell slots display - Pact Magic: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
+    debug.log(`Spell slots display - Pact Magic: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
 
     // Add Pact Magic slots first if present
     if (hasPactMagic) {
@@ -154,14 +154,14 @@
       note.textContent = 'Click a slot to manually adjust';
       container.appendChild(note);
 
-      debug.log(`✨ Spell slots display: ${totalCurrentSlots}/${totalMaxSlots} total slots`);
+      debug.log(`Spell slots display: ${totalCurrentSlots}/${totalMaxSlots} total slots`);
       // Expand the section when it has content
       if (typeof expandSectionByContainerId === 'function') {
         expandSectionByContainerId('spell-slots-container');
       }
     } else {
       container.innerHTML = '<p style="text-align: center; color: #666;">No spell slots available</p>';
-      debug.log('⚠️ Character has 0 max slots for all levels');
+      debug.log('Character has 0 max slots for all levels');
       // Collapse the section when empty
       if (typeof collapseSectionByContainerId === 'function') {
         collapseSectionByContainerId('spell-slots-container');
@@ -189,7 +189,7 @@
     const parsed = parseInt(newValue);
     if (isNaN(parsed) || parsed < 0 || parsed > max) {
       if (typeof showNotification === 'function') {
-        showNotification('❌ Invalid value', 'error');
+        showNotification('Invalid value', 'error');
       }
       return;
     }
@@ -209,7 +209,7 @@
     }
 
     if (typeof showNotification === 'function') {
-      showNotification(`✅ ${slotLabel} slots set to ${parsed}/${max}`);
+      showNotification(`${slotLabel} slots set to ${parsed}/${max}`);
     }
   }
 
@@ -219,6 +219,6 @@
     adjustSpellSlot
   });
 
-  debug.log('✅ Spell Slots module loaded');
+  debug.log('Spell Slots module loaded');
 
 })();

@@ -27,11 +27,11 @@
    */
   function buildSheet(data) {
     debug.log('Building character sheet...');
-    debug.log('📊 Character data received:', data);
-    debug.log('✨ Spell slots data:', data.spellSlots);
+    debug.log('Character data received:', data);
+    debug.log('Spell slots data:', data.spellSlots);
 
     // Normalize snake_case fields to camelCase (database uses snake_case, UI expects camelCase)
-    debug.log('🔄 HP normalization check:', {
+    debug.log('HP normalization check:', {
       has_hit_points: !!data.hit_points,
       has_hitPoints: !!data.hitPoints,
       hit_points_value: data.hit_points,
@@ -42,9 +42,9 @@
 
     if (data.hit_points && !data.hitPoints) {
       data.hitPoints = data.hit_points;
-      debug.log('✅ Normalized hit_points to hitPoints:', data.hitPoints);
+      debug.log('Normalized hit_points to hitPoints:', data.hitPoints);
     } else if (!data.hit_points && !data.hitPoints) {
-      debug.warn('⚠️ No HP data found in character data! Keys available:', Object.keys(data));
+      debug.warn('No HP data found in character data! Keys available:', Object.keys(data));
     }
     if (data.character_name && !data.name) {
       data.name = data.character_name;
@@ -70,7 +70,7 @@
     // Normalize nested spell-slot format ({ level1: { current, max } }) into the
     // flat keys (level1SpellSlots / level1SpellSlotsMax) that the cast, upcast,
     // and Divine Smite modals read. Some parsers emit nested, others flat; the
-    // slot *display* tolerates both, but those modals read flat only — so with
+    // slot *display* tolerates both, but those modals read flat only; so with
     // nested data the slots render yet never decrement on cast and Divine Smite
     // lists no levels. Flat is authoritative (casting decrements the flat key),
     // so we only fill flat keys that are missing and never clobber them.
@@ -97,13 +97,13 @@
     }
 
     // DEBUG: Log actions and spells arrays
-    debug.log('🔍 Actions array check:', {
+    debug.log('Actions array check:', {
       has_actions: !!data.actions,
       is_array: Array.isArray(data.actions),
       length: data.actions?.length,
       first_action: data.actions?.[0]?.name
     });
-    debug.log('🔍 Spells array check:', {
+    debug.log('Spells array check:', {
       has_spells: !!data.spells,
       is_array: Array.isArray(data.spells),
       length: data.spells?.length,
@@ -113,15 +113,15 @@
     // Safety check: Ensure critical DOM elements exist before building
     const charNameEl = document.getElementById('char-name');
     if (!charNameEl) {
-      debug.error('❌ Critical DOM elements not found! DOM may not be ready yet.');
-      debug.log('⏳ Queuing buildSheet for when DOM is ready...');
+      debug.error('Critical DOM elements not found! DOM may not be ready yet.');
+      debug.log('Queuing buildSheet for when DOM is ready...');
       if (typeof domReady !== 'undefined' && !domReady) {
         if (typeof pendingOperations !== 'undefined') {
           pendingOperations.push(() => buildSheet(data));
         }
       } else {
         // DOM claims to be ready but elements aren't there - retry after a short delay
-        debug.log('⏱️ DOM ready but elements missing - retrying in 100ms...');
+        debug.log('DOM ready but elements missing - retrying in 100ms...');
         setTimeout(() => buildSheet(data), 100);
       }
       return;
@@ -145,7 +145,7 @@
       if (typeof updateConcentrationDisplay === 'function') {
         updateConcentrationDisplay();
       }
-      debug.log(`🧠 Restored concentration: ${data.concentration}`);
+      debug.log(`Restored concentration: ${data.concentration}`);
     } else {
       if (typeof window.concentratingSpell !== 'undefined') {
         window.concentratingSpell = null;
@@ -159,11 +159,10 @@
     const characterName = data.name || 'Character';
     charNameEl.textContent = characterName;
 
-    // Update color picker emoji in systems bar
-    const currentColorEmoji = getColorEmoji(data.notificationColor || '#3498db');
-    const colorEmojiEl = document.getElementById('color-emoji');
-    if (colorEmojiEl) {
-      colorEmojiEl.textContent = currentColorEmoji;
+    // Update the color picker's swatch in the systems bar
+    const colorDot = document.getElementById('color-dot');
+    if (colorDot) {
+      colorDot.style.background = data.notificationColor || '#3498db';
     }
 
     // Populate color palette in systems bar (but keep it hidden initially)
@@ -266,8 +265,8 @@
 
     if (deathSavesValue) {
       deathSavesValue.innerHTML = `
-        <span style="color: var(--accent-success);">✓${data.deathSaves.successes || 0}</span> /
-        <span style="color: var(--accent-danger);">✗${data.deathSaves.failures || 0}</span>
+        <span style="color: var(--accent-success);">Pass ${data.deathSaves.successes || 0}</span> /
+        <span style="color: var(--accent-danger);">Fail ${data.deathSaves.failures || 0}</span>
       `;
     }
     if (deathSavesDisplay) {
@@ -283,13 +282,13 @@
     const inspirationValue = document.getElementById('inspiration-value');
     if (inspirationValue) {
       if (data.inspiration) {
-        inspirationValue.textContent = '⭐ Active';
+        inspirationValue.textContent = 'Active';
         inspirationValue.style.color = '#f57f17';
         if (inspirationDisplay) {
           inspirationDisplay.style.background = '#fff9c4';
         }
       } else {
-        inspirationValue.textContent = '☆ None';
+        inspirationValue.textContent = 'None';
         inspirationValue.style.color = 'var(--text-muted)';
         if (inspirationDisplay) {
           inspirationDisplay.style.background = 'var(--bg-tertiary)';
@@ -301,22 +300,22 @@
     const hpValue = document.getElementById('hp-value');
 
     // Defensive initialization for hitPoints - ensure proper structure
-    debug.log('🔍 HP before defensive init:', { hitPoints: data.hitPoints, type: typeof data.hitPoints });
+    debug.log('HP before defensive init:', { hitPoints: data.hitPoints, type: typeof data.hitPoints });
     if (!data.hitPoints || typeof data.hitPoints !== 'object') {
-      debug.warn('⚠️ DEFENSIVE INIT TRIGGERED! Setting HP to 0/0. Original value:', data.hitPoints);
+      debug.warn('DEFENSIVE INIT TRIGGERED! Setting HP to 0/0. Original value:', data.hitPoints);
       data.hitPoints = { current: 0, max: 0 };
     }
     // Ensure current and max exist (hitPoints might be an object but missing these)
     if (data.hitPoints.current === undefined) {
-      debug.warn('⚠️ HP current is undefined, setting to 0');
+      debug.warn('HP current is undefined, setting to 0');
       data.hitPoints.current = 0;
     }
     if (data.hitPoints.max === undefined) {
-      debug.warn('⚠️ HP max is undefined, setting to 0');
+      debug.warn('HP max is undefined, setting to 0');
       data.hitPoints.max = 0;
     }
 
-    debug.log('💚 HP display values:', { current: data.hitPoints.current, max: data.hitPoints.max, tempHP: data.temporaryHP });
+    debug.log('HP display values:', { current: data.hitPoints.current, max: data.hitPoints.max, tempHP: data.temporaryHP });
 
     if (hpValue) {
       hpValue.textContent = `${data.hitPoints.current}${data.temporaryHP > 0 ? `+${data.temporaryHP}` : ''} / ${data.hitPoints.max}`;
@@ -369,7 +368,7 @@
       const initiativeBonus = data.initiative || 0;
 
       // Announce initiative roll
-      const announcement = `&{template:default} {{name=${getColoredBanner(data)}${data.name} rolls for initiative!}} {{Type=Initiative}} {{Bonus=+${initiativeBonus}}}`;
+      const announcement = `&{template:default} {{name=${data.name} rolls for initiative!}} {{Type=Initiative}} {{Bonus=+${initiativeBonus}}}`;
       const messageData = {
         action: 'announceSpell',
         message: announcement,
@@ -456,7 +455,7 @@
         const checkBtn = card.querySelector('.check-btn');
         checkBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const announcement = `&{template:default} {{name=${getColoredBanner(data)}${data.name} makes a ${ability.charAt(0).toUpperCase() + ability.slice(1)} check!}} {{Type=Ability Check}} {{Bonus=${checkMod >= 0 ? '+' : ''}${checkMod}}}`;
+          const announcement = `&{template:default} {{name=${data.name} makes a ${ability.charAt(0).toUpperCase() + ability.slice(1)} check!}} {{Type=Ability Check}} {{Bonus=${checkMod >= 0 ? '+' : ''}${checkMod}}}`;
           const messageData = {
             action: 'announceSpell',
             message: announcement,
@@ -472,7 +471,7 @@
         const saveBtn = card.querySelector('.save-btn');
         saveBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const announcement = `&{template:default} {{name=${getColoredBanner(data)}${data.name} makes a ${abilityShort} save!}} {{Type=Saving Throw}} {{Bonus=${saveMod >= 0 ? '+' : ''}${saveMod}}}`;
+          const announcement = `&{template:default} {{name=${data.name} makes a ${abilityShort} save!}} {{Type=Saving Throw}} {{Bonus=${saveMod >= 0 ? '+' : ''}${saveMod}}}`;
           const messageData = {
             action: 'announceSpell',
             message: announcement,
@@ -512,7 +511,7 @@
       const displayName = skill.charAt(0).toUpperCase() + skill.slice(1).replace(/-/g, ' ');
       const card = createCard(displayName, `${bonus >= 0 ? '+' : ''}${bonus}`, '', () => {
         // Announce skill check
-        const announcement = `&{template:default} {{name=${getColoredBanner(data)}${data.name} makes a ${displayName} check!}} {{Type=Skill Check}} {{Bonus=${bonus >= 0 ? '+' : ''}${bonus}}}`;
+        const announcement = `&{template:default} {{name=${data.name} makes a ${displayName} check!}} {{Type=Skill Check}} {{Bonus=${bonus >= 0 ? '+' : ''}${bonus}}}`;
         const messageData = {
           action: 'announceSpell',
           message: announcement,
@@ -530,7 +529,7 @@
     // Actions & Attacks
     const actionsContainer = document.getElementById('actions-container');
     if (actionsContainer) {
-      debug.log('🎬 Actions display check:', {
+      debug.log('Actions display check:', {
         has_actions: !!data.actions,
         is_array: Array.isArray(data.actions),
         length: data.actions?.length,
@@ -540,7 +539,7 @@
         buildActionsDisplay(actionsContainer, data.actions);
       } else {
         actionsContainer.innerHTML = '<p style="text-align: center; color: #666;">No actions available</p>';
-        debug.warn('⚠️ No actions to display - showing placeholder');
+        debug.warn('No actions to display - showing placeholder');
       }
     }
 
@@ -567,7 +566,7 @@
     // Spells - organized by source then level
     const spellsContainer = document.getElementById('spells-container');
     if (spellsContainer) {
-      debug.log('✨ Spells display check:', {
+      debug.log('Spells display check:', {
         has_spells: !!data.spells,
         is_array: Array.isArray(data.spells),
         length: data.spells?.length,
@@ -578,7 +577,7 @@
         expandSectionByContainerId('spells-container');
       } else {
         spellsContainer.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No spells prepared</p>';
-        debug.warn('⚠️ No spells to display - showing placeholder');
+        debug.warn('No spells to display - showing placeholder');
         // Collapse the section when empty
         collapseSectionByContainerId('spells-container');
       }
@@ -589,7 +588,7 @@
       if (data.activeEffects) {
         window.activeBuffs = data.activeEffects.buffs || [];
         window.activeConditions = data.activeEffects.debuffs || [];
-        debug.log('✅ Restored active effects:', { buffs: window.activeBuffs, debuffs: window.activeConditions });
+        debug.log('Restored active effects:', { buffs: window.activeBuffs, debuffs: window.activeConditions });
       } else {
         window.activeBuffs = [];
         window.activeConditions = [];
@@ -598,7 +597,7 @@
       // Sync conditions from Dicecloud (if any were detected as active)
       if (data.conditions && Array.isArray(data.conditions) && data.conditions.length > 0 &&
           typeof window.POSITIVE_EFFECTS !== 'undefined' && typeof window.NEGATIVE_EFFECTS !== 'undefined') {
-        debug.log('✨ Syncing conditions from Dicecloud:', data.conditions);
+        debug.log('Syncing conditions from Dicecloud:', data.conditions);
         data.conditions.forEach(condition => {
           // Map Dicecloud condition names to our effect names
           const conditionName = condition.name;
@@ -607,10 +606,10 @@
 
           if (isPositive && !window.activeBuffs.includes(conditionName)) {
             window.activeBuffs.push(conditionName);
-            debug.log(`  ✅ Added buff from Dicecloud: ${conditionName}`);
+            debug.log(`  Added buff from Dicecloud: ${conditionName}`);
           } else if (isNegative && !window.activeConditions.includes(conditionName)) {
             window.activeConditions.push(conditionName);
-            debug.log(`  ✅ Added debuff from Dicecloud: ${conditionName}`);
+            debug.log(`  Added debuff from Dicecloud: ${conditionName}`);
         }
       });
       }
@@ -640,7 +639,7 @@
       container.classList.add('loaded');
     }
 
-    debug.log('✅ Sheet built successfully');
+    debug.log('Sheet built successfully');
   }
 
   // ===== EXPORTS =====
@@ -648,6 +647,6 @@
   // Export function to window (for access from content script context)
   window.buildSheet = buildSheet;
 
-  debug.log('✅ Sheet Builder module loaded');
+  debug.log('Sheet Builder module loaded');
 
 })();

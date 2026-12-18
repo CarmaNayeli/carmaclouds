@@ -38,7 +38,7 @@ export default function FoundCloudTab() {
       </section>
 
       <section className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-6">
-        <h3 className="text-xl font-semibold text-yellow-500 mb-3">🚧 Work in Progress</h3>
+        <h3 className="text-xl font-semibold text-yellow-500 mb-3">Work in Progress</h3>
         <p className="text-gray-300">
           The custom character sheet is still in active development. You may encounter bugs or incomplete features.
           Please report any issues on GitHub!
@@ -59,7 +59,7 @@ export default function FoundCloudTab() {
             <span className="text-orange-400 font-semibold mr-3 text-xl">2.</span>
             <div>
               <strong className="text-white">Sync from DiceCloud</strong>
-              <p className="mt-1">Open the CarmaClouds extension → FoundCloud tab → Click "☁️ Sync to Cloud" on your character</p>
+              <p className="mt-1">Open the CarmaClouds extension → FoundCloud tab → Click "Sync to Cloud" on your character</p>
             </div>
           </li>
           <li className="flex items-start">
@@ -111,25 +111,25 @@ export default function FoundCloudTab() {
         <h3 className="text-2xl font-semibold mb-4 text-white">Features</h3>
         <div className="grid md:grid-cols-2 gap-4">
           <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">☁️ Cloud Sync</h4>
+            <h4 className="font-semibold text-orange-400 mb-2">Cloud Sync</h4>
             <p className="text-gray-400 text-sm">
               Sync your DiceCloud characters to Foundry VTT via Supabase cloud storage
             </p>
           </div>
           <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">📜 DiceCloud Integration</h4>
+            <h4 className="font-semibold text-orange-400 mb-2">DiceCloud Integration</h4>
             <p className="text-gray-400 text-sm">
               Access your DiceCloud V2 character sheets directly in Foundry
             </p>
           </div>
           <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">✨ Complete Import</h4>
+            <h4 className="font-semibold text-orange-400 mb-2">Complete Import</h4>
             <p className="text-gray-400 text-sm">
               Import stats, skills, HP, AC, spells, features, inventory, and portraits
             </p>
           </div>
           <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">🔄 Easy Sync</h4>
+            <h4 className="font-semibold text-orange-400 mb-2">Easy Sync</h4>
             <p className="text-gray-400 text-sm">
               One-click sync from DiceCloud to Foundry via cloud storage
             </p>

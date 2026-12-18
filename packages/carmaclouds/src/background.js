@@ -24,7 +24,7 @@ debugLog('CarmaClouds background service worker initialized');
 const SUPABASE_URL = 'https://luiesmfjdcmpywavvfqm.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1aWVzbWZqZGNtcHl3YXZ2ZnFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODYxNDksImV4cCI6MjA4NTQ2MjE0OX0.oqjHFf2HhCLcanh0HVryoQH7iSV7E9dHHZJdYehxZ0U';
 
-// GDPR migration — Phase 2 (service-worker side).
+// GDPR migration: Phase 2 (service-worker side).
 // The service worker has no DOM/localStorage, so it gets its own supabase-js
 // client backed by chrome.storage.local. It shares the same storageKey as the
 // popup client, so a session established in either context is visible to both.
@@ -57,13 +57,13 @@ async function getSupabaseAuth() {
     if (!session?.access_token && typeof sbAuthClient.auth.signInAnonymously === 'function') {
       const { data, error } = await sbAuthClient.auth.signInAnonymously();
       if (error) {
-        console.warn('⚠️ getSupabaseAuth: anonymous sign-in unavailable —', error.message);
+        console.warn('getSupabaseAuth: anonymous sign-in unavailable:', error.message);
         return { token: null, userId: null };
       }
       session = data?.session || null;
     }
     // MV3 service workers get killed, so autoRefreshToken's timer often never
-    // fires — getSession() then returns an EXPIRED token. Handing that to callers
+    // fires; getSession() then returns an EXPIRED token. Handing that to callers
     // makes PostgREST downgrade the request to the `anon` role, so owner-only RLS
     // rejects the write ("new row violates row-level security policy"). Proactively
     // refresh when the token is expired or within 60s of it.
@@ -72,14 +72,14 @@ async function getSupabaseAuth() {
     if (session && staleSoon && typeof sbAuthClient.auth.refreshSession === 'function') {
       const { data, error } = await sbAuthClient.auth.refreshSession();
       if (error) {
-        console.warn('⚠️ getSupabaseAuth: token refresh failed —', error.message);
+        console.warn('getSupabaseAuth: token refresh failed:', error.message);
       } else if (data?.session) {
         session = data.session;
       }
     }
     return { token: session?.access_token || null, userId: session?.user?.id || null };
   } catch (err) {
-    console.warn('⚠️ getSupabaseAuth failed (using anon fallback):', err);
+    console.warn('getSupabaseAuth failed (using anon fallback):', err);
     return { token: null, userId: null };
   }
 }
@@ -188,7 +188,8 @@ async function pullPlay(characterId) {
     if (!record) return;
     await updateCharacters((characters) => {
       const entry = findCharacter(characters, characterId);
-      const merged = mergePlay(entry, record);
+      const merged = mergePlay(entry, record, (e) => (e.raw && needsBuild(e.rollcloud, e.raw)
+        ? { ...e, rollcloud: buildSheet(e.raw, e.rollcloud, e.id) } : e));
       return merged === entry ? undefined : characters.map((c) => (c === entry ? merged : c));
     });
   } catch (error) {
@@ -250,7 +251,7 @@ function keepAlive() {
 
   keepAliveInterval = setInterval(() => {
     if (browserAPI.runtime?.id) {
-      debugLog('🔄 Keep-alive ping');
+      debugLog('Keep-alive ping');
     } else {
       clearInterval(keepAliveInterval);
     }
@@ -264,7 +265,7 @@ keepAlive();
 browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Restart keep-alive on every message
   keepAlive();
-  debugLog('🔔 Background received message:', message.type || message.action);
+  debugLog('Background received message:', message.type || message.action);
 
   // ── GDPR: the service worker is the single Supabase auth authority ──
   // Every other context (popup, adapters, FoundCloud) adopts the SW's session so
@@ -343,14 +344,14 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle action-based messages (from Roll20 content scripts)
   if (message.action === 'getCharacterData') {
-    debugLog('📋 Getting character data for Roll20...');
+    debugLog('Getting character data for Roll20...');
     handleGetCharacterData(message.characterId, { opening: message.opening === true })
       .then(result => {
-        debugLog('✅ Character data retrieved:', result);
+        debugLog('Character data retrieved:', result);
         sendResponse(result);
       })
       .catch(error => {
-        console.error('❌ Failed to get character data:', error);
+        console.error('Failed to get character data:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // Keep channel open for async response
@@ -358,14 +359,14 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle getAllCharacterProfiles for RollCloud adapter compatibility
   if (message.action === 'getAllCharacterProfiles') {
-    debugLog('📋 Getting all character profiles...');
+    debugLog('Getting all character profiles...');
     handleGetAllCharacterProfiles(message.supabaseUserId)
       .then(result => {
-        debugLog('✅ Character profiles retrieved:', result);
+        debugLog('Character profiles retrieved:', result);
         sendResponse(result);
       })
       .catch(error => {
-        console.error('❌ Failed to get character profiles:', error);
+        console.error('Failed to get character profiles:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // Keep channel open for async response
@@ -379,7 +380,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
   };
   if (Object.hasOwn(characterActions, message.action)) {
     characterActions[message.action]().then(sendResponse, (error) => {
-      console.error(`❌ ${message.action} failed:`, error);
+      console.error(`${message.action} failed:`, error);
       sendResponse({ success: false, error: error.message });
     });
     return true; // Keep channel open for async response
@@ -387,14 +388,14 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle setActiveCharacter for RollCloud adapter compatibility
   if (message.action === 'setActiveCharacter') {
-    debugLog('📋 Setting active character:', message.characterId);
+    debugLog('Setting active character:', message.characterId);
     handleSetActiveCharacter(message.characterId)
       .then(result => {
-        debugLog('✅ Active character set:', result);
+        debugLog('Active character set:', result);
         sendResponse(result);
       })
       .catch(error => {
-        console.error('❌ Failed to set active character:', error);
+        console.error('Failed to set active character:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // Keep channel open for async response
@@ -402,14 +403,14 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle requestPreparedData from character sheet popup
   if (message.action === 'requestPreparedData') {
-    debugLog('📤 Character sheet requesting prepared data');
+    debugLog('Character sheet requesting prepared data');
     handleRequestPreparedData()
       .then(result => {
-        debugLog('✅ Prepared data request completed:', result.success ? 'success' : 'failed');
+        debugLog('Prepared data request completed:', result.success ? 'success' : 'failed');
         sendResponse(result);
       })
       .catch(error => {
-        console.error('❌ Failed to handle prepared data request:', error);
+        console.error('Failed to handle prepared data request:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // Keep channel open for async response
@@ -417,12 +418,12 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle notifyPopupUpdate - notify open popup sheets of updated character data
   if (message.action === 'notifyPopupUpdate') {
-    debugLog('🔔 Notifying popup sheets of character data update');
+    debugLog('Notifying popup sheets of character data update');
     browserAPI.runtime.sendMessage({
       type: 'UPDATE_CHARACTER_DATA',
       data: message.data
     }).catch(() => {
-      debugLog('ℹ️ No popup open to notify');
+      debugLog('No popup open to notify');
     });
     sendResponse({ success: true });
     return false;
@@ -430,14 +431,14 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle storeCharacterData - store parsed character data to local storage
   if (message.action === 'storeCharacterData') {
-    debugLog('💾 Storing character data to local storage:', message.data?.name);
+    debugLog('Storing character data to local storage:', message.data?.name);
     handleStoreCharacterData(message.data, message.slotId)
       .then(result => {
-        debugLog('✅ Character data stored successfully');
+        debugLog('Character data stored successfully');
         sendResponse(result);
       })
       .catch(error => {
-        console.error('❌ Failed to store character data:', error);
+        console.error('Failed to store character data:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // Keep channel open for async response
@@ -450,33 +451,33 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const roll20Patterns = ['*://app.roll20.net/*'];
     browserAPI.tabs.query({ url: roll20Patterns }).then(tabs => {
       if (tabs.length === 0) {
-        console.warn('⚠️ No Roll20 tabs found to relay message to');
+        console.warn('No Roll20 tabs found to relay message to');
         sendResponse({ success: false, error: 'No Roll20 tabs found' });
         return;
       }
       for (const tab of tabs) {
         browserAPI.tabs.sendMessage(tab.id, message.data).catch(err => {
-          console.warn(`⚠️ Failed to relay to tab ${tab.id}:`, err);
+          console.warn(`Failed to relay to tab ${tab.id}:`, err);
         });
       }
-      debugLog(`📨 Relayed ${message.data.action} to ${tabs.length} Roll20 tab(s)`);
+      debugLog(`Relayed ${message.data.action} to ${tabs.length} Roll20 tab(s)`);
       sendResponse({ success: true });
     }).catch(err => {
-      console.error('❌ Failed to query Roll20 tabs:', err);
+      console.error('Failed to query Roll20 tabs:', err);
       sendResponse({ success: false, error: err.message });
     });
     return true; // Keep channel open for async response
   }
 
   if (message.action === 'clearAllCloudData') {
-    debugLog('🗑️ Clearing all cloud character data...');
+    debugLog('Clearing all cloud character data...');
     handleClearAllCloudData()
       .then(result => {
-        debugLog('✅ Cloud data cleared successfully');
+        debugLog('Cloud data cleared successfully');
         sendResponse(result);
       })
       .catch(error => {
-        console.error('❌ Failed to clear cloud data:', error);
+        console.error('Failed to clear cloud data:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // Keep channel open for async response
@@ -491,27 +492,27 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleSyncRequest(message.data);
       return false; // No async response needed
     case 'SYNC_CHARACTER_TO_CARMACLOUDS':
-      debugLog('🔄 Starting SYNC_CHARACTER_TO_CARMACLOUDS handler...');
+      debugLog('Starting SYNC_CHARACTER_TO_CARMACLOUDS handler...');
       // Handle async response properly for Manifest V3
       handleSyncToCarmaClouds(message.data)
         .then(result => {
-          debugLog('✅ Sync completed, sending response:', result);
+          debugLog('Sync completed, sending response:', result);
           sendResponse(result);
         })
         .catch(error => {
-          console.error('❌ Sync failed:', error);
+          console.error('Sync failed:', error);
           sendResponse({ success: false, error: error.message });
         });
       return true; // Keep channel open for async response
     case 'SYNC_DNDBEYOND_TO_CARMACLOUDS':
-      debugLog('🔄 Starting SYNC_DNDBEYOND_TO_CARMACLOUDS handler...');
+      debugLog('Starting SYNC_DNDBEYOND_TO_CARMACLOUDS handler...');
       handleSyncDndBeyond(message.characterId)
         .then(result => {
-          debugLog('✅ D&D Beyond sync completed:', result);
+          debugLog('D&D Beyond sync completed:', result);
           sendResponse(result);
         })
         .catch(error => {
-          console.error('❌ D&D Beyond sync failed:', error);
+          console.error('D&D Beyond sync failed:', error);
           sendResponse({ success: false, error: error.message });
         });
       return true; // Keep channel open for async response
@@ -541,7 +542,7 @@ async function handleGetCharacterData(requestedCharacterId, { opening = false } 
         found = opened;
         return result;
       } catch (error) {
-        console.warn('⚠️ Could not read the DiceCloud data for:', found.name, error);
+        console.warn('Could not read the DiceCloud data for:', found.name, error);
         return undefined;
       }
     });
@@ -613,7 +614,7 @@ async function handleStoreCharacterData(characterData, slotId) {
     if (id) await setRemoved(id, false);
     return { success: true, count: characters.length };
   } catch (error) {
-    console.error('❌ Error storing character data:', error);
+    console.error('Error storing character data:', error);
     return { success: false, error: error.message };
   }
 }
@@ -626,7 +627,7 @@ async function handleGetAllCharacterProfiles(supabaseUserId) {
       try {
         await pullCloudCharacters();
       } catch (error) {
-        console.warn('⚠️ Could not read cloud characters, using the ones on this device:', error);
+        console.warn('Could not read cloud characters, using the ones on this device:', error);
       }
     }
     const characters = await updateCharacters(() => undefined);
@@ -660,13 +661,13 @@ async function handleGetAllCharacterProfiles(supabaseUserId) {
           raw: char.raw, // Include raw data for parsing
           preview: char.preview // Pass through preview for adapters
         };
-        debugLog(`   ✅ Created ${profileKey}:`, profiles[profileKey].name);
+        debugLog(`   Created ${profileKey}:`, profiles[profileKey].name);
       } else {
-        debugLog(`   ⚠️ Skipped character at index ${index} - no ID`);
+        debugLog(`   Skipped character at index ${index} - no ID`);
       }
     });
 
-    debugLog('📋 Returning profiles:', Object.keys(profiles));
+    debugLog('Returning profiles:', Object.keys(profiles));
     return {
       success: true,
       profiles: profiles
@@ -821,13 +822,13 @@ async function handleSyncDndBeyond(characterId) {
     authToken: sbToken || undefined,
     ownerId: sbUserId || undefined,
   });
-  debugLog(`✅ D&D Beyond IR synced to clouds_character_ir (${ir.name})`);
+  debugLog(`D&D Beyond IR synced to clouds_character_ir (${ir.name})`);
   return { success: true, characterName: ir.name, characterId: id };
 }
 
 async function handleSyncToCarmaClouds(characterData) {
   try {
-    debugLog('💾 Step 1: Starting sync for character:', characterData.name);
+    debugLog('Step 1: Starting sync for character:', characterData.name);
 
     // Add it to the list. The sheet being played (`rollcloud`) is left alone;
     // "Push to Roll20" is what replaces that with the new DiceCloud values.
@@ -845,23 +846,23 @@ async function handleSyncToCarmaClouds(characterData) {
 
     // Set the synced character as active (always update to the most recently synced)
     if (characterData.id) {
-      debugLog('💾 Step 6: Setting as active character:', characterData.id);
+      debugLog('Step 6: Setting as active character:', characterData.id);
       await browserAPI.storage.local.set({ activeCharacterId: characterData.id });
-      debugLog('✅ Step 6: Active character ID set');
+      debugLog('Step 6: Active character ID set');
     }
 
-    debugLog('🎉 Character successfully synced to CarmaClouds storage');
+    debugLog('Character successfully synced to CarmaClouds storage');
 
     // Phase 2: obtain the end-user JWT once, so both the clouds_characters write
     // (Step 7) and the IR upsert (Step 7b, a separate try block) can attribute
-    // rows to their owner. Falls back to the anon key (token null) — non-breaking
+    // rows to their owner. Falls back to the anon key (token null); non-breaking
     // while RLS is permissive.
     const { token: sbToken, userId: sbUserId } = await getSupabaseAuth();
     const sbAuthHeader = `Bearer ${sbToken || SUPABASE_ANON_KEY}`;
 
     // Sync to Supabase database
     try {
-      debugLog('💾 Step 7: Syncing to Supabase database...');
+      debugLog('Step 7: Syncing to Supabase database...');
 
       // Get auth info to include user_id_dicecloud and username
       const authResult = await browserAPI.storage.local.get(['diceCloudUserId', 'username']);
@@ -873,9 +874,9 @@ async function handleSyncToCarmaClouds(characterData) {
       // level-6 character importing as level 5). Parsing is best-effort.
       let parsed = null, owlParsed = null;
       try { parsed = parseForFoundCloud(characterData.raw, characterData.id); }
-      catch (e) { console.warn('⚠️ parseForFoundCloud failed (non-fatal):', e); }
+      catch (e) { console.warn('parseForFoundCloud failed (non-fatal):', e); }
       try { owlParsed = parseForOwlCloud(characterData.raw, characterData.id); }
-      catch (e) { console.warn('⚠️ parseForOwlCloud failed (non-fatal):', e); }
+      catch (e) { console.warn('parseForOwlCloud failed (non-fatal):', e); }
 
       const payload = {
         user_id_dicecloud: authResult.diceCloudUserId || null,
@@ -892,7 +893,7 @@ async function handleSyncToCarmaClouds(characterData) {
         updated_at: new Date().toISOString()
       };
 
-      debugLog('📤 Sending character to Supabase:', payload.character_name);
+      debugLog('Sending character to Supabase:', payload.character_name);
 
       // Check if character already exists
       const checkResponse = await fetch(
@@ -912,7 +913,7 @@ async function handleSyncToCarmaClouds(characterData) {
         
         if (existing && existing.length > 0) {
           // Character exists - update it
-          debugLog('📝 Updating existing character in Supabase...');
+          debugLog('Updating existing character in Supabase...');
           response = await fetch(
             `${SUPABASE_URL}/rest/v1/clouds_characters?dicecloud_character_id=eq.${characterData.id}`,
             {
@@ -928,7 +929,7 @@ async function handleSyncToCarmaClouds(characterData) {
           );
         } else {
           // Character doesn't exist - insert it
-          debugLog('➕ Inserting new character to Supabase...');
+          debugLog('Inserting new character to Supabase...');
           response = await fetch(
             `${SUPABASE_URL}/rest/v1/clouds_characters`,
             {
@@ -946,16 +947,16 @@ async function handleSyncToCarmaClouds(characterData) {
 
         if (response.ok) {
           const result = await response.json();
-          debugLog('✅ Step 7: Character synced to Supabase:', result);
+          debugLog('Step 7: Character synced to Supabase:', result);
         } else {
           const errorText = await response.text();
-          console.error('❌ Supabase sync failed:', response.status, errorText);
+          console.error('Supabase sync failed:', response.status, errorText);
         }
       } else {
-        console.error('❌ Failed to check if character exists:', checkResponse.status);
+        console.error('Failed to check if character exists:', checkResponse.status);
       }
     } catch (supabaseError) {
-      console.error('❌ Failed to sync to Supabase (non-fatal):', supabaseError);
+      console.error('Failed to sync to Supabase (non-fatal):', supabaseError);
       // Don't fail the entire sync if Supabase fails
     }
 
@@ -968,9 +969,9 @@ async function handleSyncToCarmaClouds(characterData) {
         authToken: sbToken || undefined,
         ownerId: sbUserId || undefined,
       });
-      debugLog(`✅ Step 7b: IR synced to clouds_character_ir (${ir.systemHint})`);
+      debugLog(`Step 7b: IR synced to clouds_character_ir (${ir.systemHint})`);
     } catch (irError) {
-      console.warn('⚠️ IR sync failed (non-fatal):', irError);
+      console.warn('IR sync failed (non-fatal):', irError);
     }
 
     // Send message to popup to notify about the sync
@@ -981,10 +982,10 @@ async function handleSyncToCarmaClouds(characterData) {
           action: 'dataSynced',
           characterName: characterData.name
         });
-        debugLog('📤 Sent dataSynced message to popup');
+        debugLog('Sent dataSynced message to popup');
       }
     } catch (tabError) {
-      debugLog('⚠️ Could not send sync notification to popup:', tabError);
+      debugLog('Could not send sync notification to popup:', tabError);
     }
 
     return {
@@ -994,7 +995,7 @@ async function handleSyncToCarmaClouds(characterData) {
     };
 
   } catch (error) {
-    console.error('❌ Error syncing character to CarmaClouds:', error);
+    console.error('Error syncing character to CarmaClouds:', error);
     return {
       success: false,
       error: error.message
@@ -1014,7 +1015,7 @@ async function handleClearAllCloudData() {
       message: `Deleted ${count} character(s) from cloud storage.`
     };
   } catch (error) {
-    console.error('❌ Error clearing cloud data:', error);
+    console.error('Error clearing cloud data:', error);
     return {
       success: false,
       error: error.message

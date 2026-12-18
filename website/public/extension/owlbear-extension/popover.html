@@ -967,7 +967,7 @@
 <body>
   <div class="container">
     <div id="branding-header">
-      <h1>🎲 OwlCloud</h1>
+      <h1>OwlCloud</h1>
       <p class="subtitle">DiceCloud → Owlbear Rodeo</p>
     </div>
 
@@ -990,13 +990,13 @@
     <div class="tabs-container">
       <!-- Tab Navigation -->
       <div class="tabs-nav">
-        <button class="tab-button active" data-tab="settings">⚙️ Settings</button>
-        <button class="tab-button" data-tab="stats">📊 Stats & Resources</button>
-        <button class="tab-button" data-tab="abilities">🎯 Abilities</button>
-        <button class="tab-button" data-tab="features">🎭 Features</button>
-        <button class="tab-button" data-tab="actions">⚔️ Actions</button>
-        <button class="tab-button" data-tab="spells">✨ Spells</button>
-        <button class="tab-button" data-tab="inventory">🎒 Inventory</button>
+        <button class="tab-button active" data-tab="settings">Settings</button>
+        <button class="tab-button" data-tab="stats">Stats & Resources</button>
+        <button class="tab-button" data-tab="abilities">Abilities</button>
+        <button class="tab-button" data-tab="features">Features</button>
+        <button class="tab-button" data-tab="actions">Actions</button>
+        <button class="tab-button" data-tab="spells">Spells</button>
+        <button class="tab-button" data-tab="inventory">Inventory</button>
       </div>
 
       <!-- Tab Contents -->
@@ -1006,7 +1006,7 @@
         <!-- Character Sync (Auth Section) -->
         <div style="padding: 16px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border); margin-bottom: 16px;">
           <div style="color: var(--theme-primary-light); font-weight: 600; margin-bottom: 12px; font-size: 14px;">
-            🔐 Character Sync
+            Character Sync
           </div>
           <div id="auth-section">
             <!-- Auth UI will be populated here by updateAuthUI() -->
@@ -1029,7 +1029,7 @@
           </div>
 
           <button class="button button-secondary" id="sync-character-btn">
-            🔄 Sync from DiceCloud
+            Sync from DiceCloud
           </button>
         </div>
 
@@ -1039,28 +1039,28 @@
           </div>
 
           <button class="button" id="link-extension-btn">
-            🔐 Sign In
+            Sign In
           </button>
 
           <button class="button button-secondary" id="open-extension-btn" style="margin-top: 8px;">
-            📱 Open Extension Popup
+            Open Extension Popup
           </button>
         </div>
 
         <!-- Chat button -->
         <button class="button button-secondary" id="open-chat-window-btn" style="margin-top: 12px;">
-          💬 Open Chat Window
+          Open Chat Window
         </button>
 
         <!-- Chat rolling help -->
         <div style="margin-top: 10px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border);">
           <div id="chat-help-header" onclick="var c=document.getElementById('chat-help-content'),open=c.style.display!=='none';c.style.display=open?'none':'block';this.querySelector('.chat-help-arrow').style.transform=open?'rotate(-90deg)':'rotate(0deg)';" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
-            <div style="color: var(--theme-primary-light); font-weight: 600; font-size: 13px;">🎲 Chat Dice Rolling</div>
+            <div style="color: var(--theme-primary-light); font-weight: 600; font-size: 13px;">Chat Dice Rolling</div>
             <span class="chat-help-arrow" style="color: var(--theme-primary-light); font-size: 11px; transition: transform 0.2s ease; display: inline-block; transform: rotate(-90deg);">▼</span>
           </div>
           <div id="chat-help-content" style="display: none; padding: 0 14px 12px; font-size: 12px; color: var(--theme-text-secondary); line-height: 1.6;">
             <p style="margin: 0 0 8px; color: var(--theme-primary-lighter); font-weight: 600;">Commands</p>
-            <p style="margin: 0 0 4px;"><code style="background: var(--theme-bg-card); padding: 1px 5px; border-radius: 3px; font-size: 11px;">!roll</code> or <code style="background: var(--theme-bg-card); padding: 1px 5px; border-radius: 3px; font-size: 11px;">!r</code> — roll a dice formula</p>
+            <p style="margin: 0 0 4px;"><code style="background: var(--theme-bg-card); padding: 1px 5px; border-radius: 3px; font-size: 11px;">!roll</code> or <code style="background: var(--theme-bg-card); padding: 1px 5px; border-radius: 3px; font-size: 11px;">!r</code>: roll a dice formula</p>
 
             <p style="margin: 10px 0 6px; color: var(--theme-primary-lighter); font-weight: 600;">Dice Syntax</p>
             <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
@@ -1098,8 +1098,8 @@
               <tr><td style="padding: 2px 6px 2px 0; white-space: nowrap;"><code style="background: var(--theme-bg-card); padding: 1px 4px; border-radius: 3px;">!r 2d6+{STR}</code></td><td style="color: var(--theme-text-muted);">Greatsword damage</td></tr>
             </table>
 
-            <p style="margin: 10px 0 4px; color: var(--theme-text-muted); font-size: 11px;">⚠️ Variables resolve from your active character's stats. Resync from DiceCloud if values look wrong.</p>
-            <p style="margin: 0; color: var(--theme-text-muted); font-size: 11px;">🎲 If Dice+ is installed, the 3D die and chat result are always the same roll.</p>
+            <p style="margin: 10px 0 4px; color: var(--theme-text-muted); font-size: 11px;">Variables resolve from your active character's stats. Resync from DiceCloud if values look wrong.</p>
+            <p style="margin: 0; color: var(--theme-text-muted); font-size: 11px;">If Dice+ is installed, the 3D die and chat result are always the same roll.</p>
           </div>
         </div>
 
@@ -1107,7 +1107,7 @@
         <div style="margin-top: 16px; padding: 16px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border);">
           <div class="section-header collapsible" id="theme-section-header" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
             <div style="color: var(--theme-primary-light); font-weight: 600; font-size: 14px;">
-              🎨 Theme
+              Theme
             </div>
             <span style="color: var(--theme-primary-light); font-size: 12px; transition: transform 0.2s ease;">▼</span>
           </div>

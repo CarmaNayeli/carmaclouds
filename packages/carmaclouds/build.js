@@ -13,14 +13,14 @@ const minify = process.argv.includes('--minify');
 // Compile @carmaclouds/core first so its ./ir and ./render exports (now pointing
 // at dist) resolve for esbuild. Keeps the package publishable (compiled JS+types)
 // while the extension bundles the same dist.
-console.log('📦 Building @carmaclouds/core (tsc)...');
+console.log('Building @carmaclouds/core (tsc)...');
 {
   const { execSync } = await import('child_process');
   execSync('npm run build', { cwd: path.join('..', 'core'), stdio: 'inherit' });
 }
 
 // Build Firefox version (Manifest V2)
-console.log('📦 Building Firefox version (Manifest V2)...');
+console.log('Building Firefox version (Manifest V2)...');
 await buildExtension({
   packageDir: '.',
   outDir: 'dist',
@@ -76,11 +76,11 @@ if (fs.existsSync(path.join(firefoxDist, 'manifest_firefox.json'))) {
     path.join(firefoxDist, 'manifest_firefox.json'),
     path.join(firefoxDist, 'manifest.json')
   );
-  console.log('✅ Renamed manifest_firefox.json to manifest.json in dist');
+  console.log('Renamed manifest_firefox.json to manifest.json in dist');
 }
 
 // Build Chrome version (Manifest V3)
-console.log('📦 Building Chrome version (Manifest V3)...');
+console.log('Building Chrome version (Manifest V3)...');
 await buildExtension({
   packageDir: '.',
   outDir: 'dist-chrome',
@@ -129,13 +129,13 @@ await buildExtension({
   minify
 });
 
-console.log('✅ Both builds complete!');
+console.log('Both builds complete!');
 console.log('   - Firefox (MV2): dist/');
 console.log('   - Chrome (MV3):  dist-chrome/');
 
 // Bundle the rebuild's IR + render layer (@carmaclouds/core) into the Owlbear
 // extension as a window global, since the popover loads as a classic script.
-console.log('\n📦 Bundling cc-core.js for the Owlbear extension...');
+console.log('\nBundling cc-core.js for the Owlbear extension...');
 const esbuild = (await import('esbuild')).default;
 for (const out of ['dist', 'dist-chrome']) {
   // Owlbear extension copy (loaded by its popover; also synced to the website).
@@ -158,7 +158,7 @@ for (const out of ['dist', 'dist-chrome']) {
     path.join(out, 'cc-sheet.css'),
   );
 }
-console.log('✅ Bundled cc-core.js (owlbear-extension/ + dist root) and cc-sheet.css');
+console.log('Bundled cc-core.js (owlbear-extension/ + dist root) and cc-sheet.css');
 
 // Bundle the IR + render layer for the Foundry module (ESM, imported by the
 // FoundCloud sheet), and provide cc-sheet.css as a module style.
@@ -178,10 +178,10 @@ fs.copyFileSync(
   path.join('..', '..', 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'),
   path.join('foundry-module', 'scripts', 'vendor', 'supabase.js'),
 );
-console.log('✅ Bundled cc-core.js + cc-sheet.css into the Foundry module');
+console.log('Bundled cc-core.js + cc-sheet.css into the Foundry module');
 
 // Sync Foundry module to website directory
-console.log('\n📋 Syncing Foundry module to website...');
+console.log('\nSyncing Foundry module to website...');
 const foundryModuleSource = path.join('.', 'foundry-module');
 const foundryModuleDest = path.join('..', '..', 'website', 'public', 'foundry-module');
 
@@ -193,10 +193,10 @@ if (fs.existsSync(foundryModuleSource)) {
 
   // Copy foundry module to website
   fs.cpSync(foundryModuleSource, foundryModuleDest, { recursive: true });
-  console.log('✅ Synced Foundry module to website/public/foundry-module/');
+  console.log('Synced Foundry module to website/public/foundry-module/');
 
   // Create zip file for Foundry manifest download URL
-  console.log('\n📦 Creating foundry-module.zip for Vercel deployment...');
+  console.log('\nCreating foundry-module.zip for Vercel deployment...');
   const { execSync } = await import('child_process');
   const websitePublicDir = path.join('..', '..', 'website', 'public');
   const zipPath = path.join(websitePublicDir, 'foundry-module.zip');
@@ -212,17 +212,17 @@ if (fs.existsSync(foundryModuleSource)) {
       cwd: websitePublicDir,
       stdio: 'inherit'
     });
-    console.log('✅ Created website/public/foundry-module.zip');
+    console.log('Created website/public/foundry-module.zip');
   } catch (error) {
-    console.error('⚠️  Failed to create zip (is 7z installed?):', error.message);
+    console.error('Failed to create zip (is 7z installed?):', error.message);
     console.log('   You can manually create it with: cd website/public && 7z a -tzip foundry-module.zip foundry-module/*');
   }
 } else {
-  console.log('⚠️  Foundry module not found at foundry-module/');
+  console.log('Foundry module not found at foundry-module/');
 }
 
 // Create the Chrome extension zip for Vercel download
-console.log('\n📦 Creating the Chrome extension zip for Vercel deployment...');
+console.log('\nCreating the Chrome extension zip for Vercel deployment...');
 const { execSync: execSyncForZips } = await import('child_process');
 const extensionPublicDir = path.join('..', '..', 'website', 'public');
 const chromeZipPath = path.join(extensionPublicDir, 'carmaclouds-chrome.zip');
@@ -234,15 +234,15 @@ try {
     cwd: extensionPublicDir,
     stdio: 'inherit'
   });
-  console.log('✅ Created website/public/carmaclouds-chrome.zip');
+  console.log('Created website/public/carmaclouds-chrome.zip');
 } catch (error) {
-  console.error('⚠️  Failed to create Chrome zip:', error.message);
+  console.error('Failed to create Chrome zip:', error.message);
 }
 
 // Firefox gets the signed .xpi from sign-firefox.ps1 instead of a zip.
 
 // Sync Owlbear extension to website directory
-console.log('\n📋 Syncing Owlbear extension to website...');
+console.log('\nSyncing Owlbear extension to website...');
 const owlbearExtensionSource = path.join('.', 'dist-chrome', 'owlbear-extension');
 const owlbearExtensionDest = path.join('..', '..', 'website', 'public', 'extension', 'owlbear-extension');
 
@@ -260,7 +260,7 @@ if (fs.existsSync(owlbearExtensionSource)) {
 
   // Copy owlbear extension to website
   fs.cpSync(owlbearExtensionSource, owlbearExtensionDest, { recursive: true });
-  console.log('✅ Synced Owlbear extension to website/public/extension/owlbear-extension/');
+  console.log('Synced Owlbear extension to website/public/extension/owlbear-extension/');
 } else {
-  console.log('⚠️  Owlbear extension not found at dist-chrome/owlbear-extension/');
+  console.log('Owlbear extension not found at dist-chrome/owlbear-extension/');
 }

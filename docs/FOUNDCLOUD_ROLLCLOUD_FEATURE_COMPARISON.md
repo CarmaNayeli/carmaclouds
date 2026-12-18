@@ -3,87 +3,87 @@
 ## Core Features (Both Have)
 
 ### Character Header
-- ✅ Character name display
-- ✅ Class, Level, Race, Hit Dice
-- ✅ AC, Speed, Proficiency
-- ✅ Death Saves
-- ✅ Inspiration
-- ✅ HP (current/max/temp)
-- ✅ Initiative
+- Character name display
+- Class, Level, Race, Hit Dice
+- AC, Speed, Proficiency
+- Death Saves
+- Inspiration
+- HP (current/max/temp)
+- Initiative
 
 ### Combat & Actions
-- ✅ Rest buttons (Short/Long)
-- ✅ Advantage/Normal/Disadvantage toggle
-- ✅ Action economy tracker (Action, Bonus, Movement, Reaction)
-- ✅ Turn/Round reset buttons
-- ✅ Concentration tracking with drop button
-- ✅ Conditions manager (20+ conditions)
+- Rest buttons (Short/Long)
+- Advantage/Normal/Disadvantage toggle
+- Action economy tracker (Action, Bonus, Movement, Reaction)
+- Turn/Round reset buttons
+- Concentration tracking with drop button
+- Conditions manager (20+ conditions)
 
 ### Character Stats
-- ✅ Abilities grid (STR, DEX, CON, INT, WIS, CHA)
-- ✅ Saving throws with proficiency indicators
-- ✅ Skills with proficiency/expertise indicators
+- Abilities grid (STR, DEX, CON, INT, WIS, CHA)
+- Saving throws with proficiency indicators
+- Skills with proficiency/expertise indicators
 
 ### Resources & Spells
-- ✅ Resources section with use/restore
-- ✅ Spell slots grid (levels 1-9)
-- ✅ Spells section with filters:
+- Resources section with use/restore
+- Spell slots grid (levels 1-9)
+- Spells section with filters:
   - Level filter (Cantrips, 1st-9th)
   - Category filter (Damage, Healing, Utility)
   - Casting time filter (Action, Bonus, Reaction)
-- ✅ Concentration tags
-- ✅ Ritual tags
+- Concentration tags
+- Ritual tags
 
 ### Actions & Attacks
-- ✅ Actions section with filters:
+- Actions section with filters:
   - Action type filter (Action, Bonus, Reaction, Free)
   - Category filter (Damage, Healing, Utility)
-- ✅ Attack rolls
-- ✅ Damage rolls
-- ✅ Action descriptions (expandable)
+- Attack rolls
+- Damage rolls
+- Action descriptions (expandable)
 
 ### Inventory
-- ✅ Inventory section with filters:
+- Inventory section with filters:
   - All items
   - Equipped
   - Attuned
   - Containers
-- ✅ Search functionality
+- Search functionality
 
 ### UI Features
-- ✅ Theme switcher (Light/Dark)
-- ✅ Collapsible sections
-- ✅ Search bars for actions, spells, inventory
-- ✅ Settings button
-- ✅ Close button
+- Theme switcher (Light/Dark)
+- Collapsible sections
+- Search bars for actions, spells, inventory
+- Settings button
+- Close button
 
 ## RollCloud-Specific Features (Roll20 Only)
 
 ### Roll20 Integration
-- ❌ **GM Mode toggle** - Opens GM panel on Roll20 page
-- ❌ **Share with GM button** - Shares character with GM in Roll20
-- ❌ **Status Bar button** - Opens status bar overlay on Roll20 page
-- ❌ **Color picker** - Changes Roll20 notification colors
-- ❌ **Character tabs** - Multiple characters in one popup window (Roll20 specific)
+- **GM Mode toggle** - Opens GM panel on Roll20 page
+- **Share with GM button** - Shares character with GM in Roll20
+- **Status Bar button** - Opens status bar overlay on Roll20 page
+- **Color picker** - Changes Roll20 notification colors
+- **Character tabs** - Multiple characters in one popup window (Roll20 specific)
 
 ### Roll20 Specific Features
-- ❌ **Companions section** - Displays companion creatures (RollCloud has this, FoundCloud doesn't explicitly show it yet)
-- ❌ **Feline Agility button** - Race-specific feature for Tabaxi (Roll20 specific)
+- **Companions section** - Displays companion creatures (RollCloud has this, FoundCloud doesn't explicitly show it yet)
+- **Feline Agility button** - Race-specific feature for Tabaxi (Roll20 specific)
 
 ## FoundCloud-Specific Features (Foundry Only)
 
 ### Foundry Integration
-- ✅ **Native Foundry sheet** - Registered as ActorSheet
-- ✅ **Foundry roll system** - Uses Foundry's native dice roller
-- ✅ **Token integration** - Syncs with character tokens
-- ✅ **Combat tracker integration** - Works with Foundry combat
-- ✅ **Journal integration** - Can link to journal entries
-- ✅ **Drag-and-drop support** - Native Foundry item management
+- **Native Foundry sheet** - Registered as ActorSheet
+- **Foundry roll system** - Uses Foundry's native dice roller
+- **Token integration** - Syncs with character tokens
+- **Combat tracker integration** - Works with Foundry combat
+- **Journal integration** - Can link to journal entries
+- **Drag-and-drop support** - Native Foundry item management
 
 ### Current FoundCloud Implementation Issues
-- ⚠️ **Extends D&D 5e base sheet** - Unnecessary complexity
-- ⚠️ **Different structure than RollCloud** - Hard to maintain in sync
-- ⚠️ **Missing companions section** - Should add this
+- **Extends D&D 5e base sheet** - Unnecessary complexity
+- **Different structure than RollCloud** - Hard to maintain in sync
+- **Missing companions section** - Should add this
 
 ## Features to Add to FoundCloud
 

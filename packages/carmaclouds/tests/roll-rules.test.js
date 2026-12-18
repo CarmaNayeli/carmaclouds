@@ -24,8 +24,8 @@ test('attack and damage rolls are told apart', () => {
 });
 
 test('a result belongs to the roll whose name it shows', () => {
-  const attack = { name: '⚔️ Longsword Attack' };
-  assert.equal(isResultOf(attack, '🔵 Mira - ⚔️ Longsword Attack Roll 25'), true);
+  const attack = { name: 'Longsword Attack' };
+  assert.equal(isResultOf(attack, 'Mira - Longsword Attack Roll 25'), true);
   assert.equal(isResultOf(attack, 'Borin - Warhammer Attack Roll 25'), false);
   assert.equal(isResultOf({ ...attack, message: '&{template:default}' }, 'Eldritch Blast 25'), true);
 });

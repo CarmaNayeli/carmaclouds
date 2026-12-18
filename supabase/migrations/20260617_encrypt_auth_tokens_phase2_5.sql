@@ -1,4 +1,4 @@
--- GDPR remediation — Phase 2.5: encrypt DiceCloud tokens at rest.
+-- GDPR remediation: Phase 2.5: encrypt DiceCloud tokens at rest.
 --
 -- Keeps server-side token storage (cross-browser sync) but makes the token
 -- meaningless to anyone who only has the anon key or a raw DB dump:
@@ -8,7 +8,7 @@
 --     where owner_id = auth.uid(), so one user can never decrypt another's token.
 --
 -- DEPENDS ON: Phase 1 owner_id column + the Phase 3 owner-only RLS. Apply this
--- AT the cutover, not before — until RLS restricts reads, encryption is moot.
+-- AT the cutover, not before; until RLS restricts reads, encryption is moot.
 --
 -- Prereqs: extensions pgcrypto + supabase_vault enabled (Supabase has both).
 

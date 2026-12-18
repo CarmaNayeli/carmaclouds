@@ -660,7 +660,7 @@ function applyRacialFeatureEdgeCaseModifications(feature, options) {
     case 'innate_magic':
       // Add spell casting info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🔮 ${edgeCase.spells.join(', ')}`;
+        opt.edgeCaseNote = `${edgeCase.spells.join(', ')}`;
       });
       break;
 
@@ -668,11 +668,11 @@ function applyRacialFeatureEdgeCaseModifications(feature, options) {
       // Add resistance info
       if (Array.isArray(edgeCase.damageTypes)) {
         modifiedOptions.forEach(opt => {
-          opt.edgeCaseNote = `🛡️ Resistance to: ${edgeCase.damageTypes.join(', ')}`;
+          opt.edgeCaseNote = `Resistance to: ${edgeCase.damageTypes.join(', ')}`;
         });
       } else {
         modifiedOptions.forEach(opt => {
-          opt.edgeCaseNote = `🛡️ Resistance to: ${edgeCase.damageType}`;
+          opt.edgeCaseNote = `Resistance to: ${edgeCase.damageType}`;
         });
       }
       break;
@@ -681,11 +681,11 @@ function applyRacialFeatureEdgeCaseModifications(feature, options) {
       // Add save advantage info
       if (Array.isArray(edgeCase.saveTypes)) {
         modifiedOptions.forEach(opt => {
-          opt.edgeCaseNote = `✅ Advantage on: ${edgeCase.saveTypes.join(', ')} saves`;
+          opt.edgeCaseNote = `Advantage on: ${edgeCase.saveTypes.join(', ')} saves`;
         });
       } else {
         modifiedOptions.forEach(opt => {
-          opt.edgeCaseNote = `✅ Advantage on: ${edgeCase.saveAdvantage}`;
+          opt.edgeCaseNote = `Advantage on: ${edgeCase.saveAdvantage}`;
         });
       }
       break;
@@ -693,21 +693,21 @@ function applyRacialFeatureEdgeCaseModifications(feature, options) {
     case 'flight':
       // Add flight info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🪶 Fly ${edgeCase.speed} ${edgeCase.limitation ? `(${edgeCase.limitation})` : ''}`;
+        opt.edgeCaseNote = `Fly ${edgeCase.speed} ${edgeCase.limitation ? `(${edgeCase.limitation})` : ''}`;
       });
       break;
 
     case 'natural_weapon':
       // Add natural weapon info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚔️ ${edgeCase.damageFormula} ${edgeCase.damageType}`;
+        opt.edgeCaseNote = `${edgeCase.damageFormula} ${edgeCase.damageType}`;
       });
       break;
 
     case 'telepathy':
       // Add telepathy info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🧠 ${edgeCase.range} telepathy`;
+        opt.edgeCaseNote = `${edgeCase.range} telepathy`;
       });
       break;
 
@@ -715,11 +715,11 @@ function applyRacialFeatureEdgeCaseModifications(feature, options) {
       // Add skill bonus info
       if (Array.isArray(edgeCase.skills)) {
         modifiedOptions.forEach(opt => {
-          opt.edgeCaseNote = `📚 Bonus to: ${edgeCase.skills.join(', ')}`;
+          opt.edgeCaseNote = `Bonus to: ${edgeCase.skills.join(', ')}`;
         });
       } else {
         modifiedOptions.forEach(opt => {
-          opt.edgeCaseNote = `📚 ${edgeCase.condition}`;
+          opt.edgeCaseNote = `${edgeCase.condition}`;
         });
       }
       break;

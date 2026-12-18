@@ -144,7 +144,7 @@ export interface IRAction {
 }
 
 /**
- * A buff or toggle — DiceCloud's activatable conditions/effects (rage, bless, a
+ * A buff or toggle: DiceCloud's activatable conditions/effects (rage, bless, a
  * stance, a feature toggle). Carried with its on/off state so the sheet can show
  * what's currently affecting the character.
  */

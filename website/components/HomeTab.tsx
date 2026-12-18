@@ -38,13 +38,13 @@ export default function HomeTab({ setActiveTab }: HomeTabProps) {
             </a>
           </div>
           <p className="text-gray-500 text-sm mt-4">
-            Not on the store yet — see the <strong className="text-gray-300">Installing the Browser Extension</strong> guide below for how to load the extension in Chrome or Firefox.
+            Not on the store yet. See the <strong className="text-gray-300">Installing the Browser Extension</strong> guide below for how to load the extension in Chrome or Firefox.
           </p>
         </div>
       </section>
 
       <section className="bg-gradient-to-r from-[#16a75a]/10 to-[#16a75a]/5 border border-[#16a75a]/30 rounded-lg p-6 mb-8">
-        <h3 className="text-xl font-semibold text-[#16a75a] mb-3">🎯 How It Works</h3>
+        <h3 className="text-xl font-semibold text-[#16a75a] mb-3">How It Works</h3>
         <ol className="space-y-3 text-gray-300">
           <li className="flex items-start">
             <span className="text-[#16a75a] mr-3 font-bold">1.</span>
@@ -115,7 +115,7 @@ export default function HomeTab({ setActiveTab }: HomeTabProps) {
                 <span>Select the downloaded <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">.xpi</code> file and confirm</span>
               </li>
             </ol>
-            <p className="text-gray-500 text-xs mt-3">The add-on is signed by Mozilla, so it installs permanently — no need to reload after restarting Firefox. From version 2.8.7 on, Firefox updates the add-on by itself. Many browsers also install it directly when you open the <code className="bg-gray-800 px-0.5 rounded text-xs">.xpi</code>.</p>
+            <p className="text-gray-500 text-xs mt-3">The add-on is signed by Mozilla, so it installs permanently, with no need to reload after restarting Firefox. From version 2.8.7 on, Firefox updates the add-on by itself. Many browsers also install it directly when you open the <code className="bg-gray-800 px-0.5 rounded text-xs">.xpi</code>.</p>
           </div>
         </div>
       </section>
@@ -157,23 +157,23 @@ export default function HomeTab({ setActiveTab }: HomeTabProps) {
         <h3 className="text-2xl font-semibold mb-4 text-white">Features</h3>
         <ul className="space-y-3 text-gray-400">
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">✓</span>
+            <span className="text-[#16a75a] mr-3">•</span>
             <span><strong>One Extension</strong> - All VTT platforms in a single install</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">✓</span>
+            <span className="text-[#16a75a] mr-3">•</span>
             <span><strong>Cloud Storage</strong> - Characters synced across devices via Supabase</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">✓</span>
+            <span className="text-[#16a75a] mr-3">•</span>
             <span><strong>Auto-Login</strong> - Works with Google Sign-In or username/password</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">✓</span>
+            <span className="text-[#16a75a] mr-3">•</span>
             <span><strong>VTT-Specific Parsing</strong> - Each platform gets optimized character data</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">✓</span>
+            <span className="text-[#16a75a] mr-3">•</span>
             <span><strong>Open Source</strong> - Community-driven development on GitHub</span>
           </li>
         </ul>

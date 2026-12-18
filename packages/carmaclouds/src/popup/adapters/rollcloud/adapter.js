@@ -216,7 +216,7 @@ async function handlePushToRoll20(token, character, wrapper, allCharacters) {
 
   try {
     pushBtn.disabled = true;
-    pushBtn.textContent = '⏳ Syncing...';
+    pushBtn.textContent = 'Syncing...';
 
     if (!character) {
       throw new Error('No active character selected');
@@ -290,7 +290,7 @@ async function handlePushToRoll20(token, character, wrapper, allCharacters) {
       allCharacters.push(characterEntry);
     }
 
-    pushBtn.textContent = '✓ Synced!';
+    pushBtn.textContent = 'Synced!';
     pushBtn.style.background = 'linear-gradient(135deg, #28a745 0%, #1e7e34 100%)';
 
     // Refresh the character list with ALL characters (local + database)
@@ -304,7 +304,7 @@ async function handlePushToRoll20(token, character, wrapper, allCharacters) {
 
   } catch (error) {
     console.error('Sync current error:', error);
-    pushBtn.textContent = '❌ Failed';
+    pushBtn.textContent = 'Failed';
     alert(`Sync failed: ${error.message}`);
     setTimeout(() => {
       pushBtn.textContent = originalText;
@@ -351,7 +351,7 @@ function displaySyncedCharacters(wrapper, characters, activeId) {
         <span>•</span>
         <span>${escapeHtml(race)}</span>
       </div>
-      <button class="use-char-btn" ${isActive ? 'disabled' : ''} style="margin-top: 12px; width: 100%; padding: 8px; background: ${isActive ? 'transparent' : '#2a2a2a'}; border: 1px solid #16a75a; color: #16a75a; border-radius: 6px; cursor: ${isActive ? 'default' : 'pointer'};">${isActive ? '✓ In use on Roll20' : 'Use on Roll20'}</button>
+      <button class="use-char-btn" ${isActive ? 'disabled' : ''} style="margin-top: 12px; width: 100%; padding: 8px; background: ${isActive ? 'transparent' : '#2a2a2a'}; border: 1px solid #16a75a; color: #16a75a; border-radius: 6px; cursor: ${isActive ? 'default' : 'pointer'};">${isActive ? 'In use on Roll20' : 'Use on Roll20'}</button>
     `;
 
     card.querySelector('.use-char-btn').addEventListener('click', async () => {

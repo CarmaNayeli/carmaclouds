@@ -24,13 +24,13 @@
     }
 
     const debug = window.debug || console;
-    debug.log(`📚 buildSpellsBySource called with ${spells.length} spells`);
-    debug.log(`📚 Spell names: ${spells.map(s => s.name).join(', ')}`);
+    debug.log(`buildSpellsBySource called with ${spells.length} spells`);
+    debug.log(`Spell names: ${spells.map(s => s.name).join(', ')}`);
 
     // Debug: Check for Eldritch Blast damageRolls
     const eldritchBlast = spells.find(s => s.name && s.name.toLowerCase().includes('eldritch blast'));
     if (eldritchBlast) {
-      debug.log('⚡ ELDRITCH BLAST DATA IN POPUP:', {
+      debug.log('ELDRITCH BLAST DATA IN POPUP:', {
         name: eldritchBlast.name,
         attackRoll: eldritchBlast.attackRoll,
         damageRolls: eldritchBlast.damageRolls,
@@ -47,10 +47,10 @@
         // Skip variants like "Divine Smite Level 1", "Divine Smite (Against Fiends, Critical) Level 1", etc.
         // Keep only the base "Divine Smite" entry
         if (spellName !== 'divine smite' && !spellName.match(/^divine smite$/)) {
-          debug.log(`⏭️ Filtering out duplicate Divine Smite spell: ${spell.name}`);
+          debug.log(`Filtering out duplicate Divine Smite spell: ${spell.name}`);
           return false;
         } else {
-          debug.log(`✅ Keeping main Divine Smite spell: ${spell.name}`);
+          debug.log(`Keeping main Divine Smite spell: ${spell.name}`);
         }
       }
 
@@ -100,7 +100,7 @@
       return true;
     });
 
-    debug.log(`🔍 Filtered ${spells.length} spells to ${filteredSpells.length} spells`);
+    debug.log(`Filtered ${spells.length} spells to ${filteredSpells.length} spells`);
 
     // Group spells by actual spell level (not source)
     const spellsByLevel = {};
@@ -135,7 +135,7 @@
       levelSection.style.cssText = 'margin-bottom: 20px;';
 
       const levelHeader = document.createElement('h4');
-      levelHeader.textContent = `📚 ${levelKey}`;
+      levelHeader.textContent = `${levelKey}`;
       levelHeader.style.cssText = 'color: var(--text-primary); margin-bottom: 10px; padding: 5px; background: var(--bg-secondary, #ecf0f1); border-radius: 4px;';
       levelSection.appendChild(levelHeader);
 
@@ -148,7 +148,7 @@
       const deduplicatedSpells = [];
       const spellsByName = {};
 
-      debug.log(`📚 Deduplicating ${sortedSpells.length} spells in ${levelKey}`, sortedSpells.map(s => s.name));
+      debug.log(`Deduplicating ${sortedSpells.length} spells in ${levelKey}`, sortedSpells.map(s => s.name));
       sortedSpells.forEach(spell => {
         const spellName = spell.name || 'Unnamed Spell';
 
@@ -156,18 +156,18 @@
           // First occurrence of this spell
           spellsByName[spellName] = spell;
           deduplicatedSpells.push(spell);
-          debug.log(`📚 First occurrence: "${spellName}"`);
+          debug.log(`First occurrence: "${spellName}"`);
         } else {
           // Duplicate spell - combine sources
           const existingSpell = spellsByName[spellName];
-          debug.log(`📚 Found duplicate: "${spellName}" - combining sources`);
+          debug.log(`Found duplicate: "${spellName}" - combining sources`);
           if (spell.source && !existingSpell.source.includes(spell.source)) {
             existingSpell.source += '; ' + spell.source;
-            debug.log(`📚 Combined duplicate spell "${spellName}": ${existingSpell.source}`);
+            debug.log(`Combined duplicate spell "${spellName}": ${existingSpell.source}`);
           }
         }
       });
-      debug.log(`📚 After deduplication: ${deduplicatedSpells.length} unique spells in ${levelKey}`, deduplicatedSpells.map(s => s.name));
+      debug.log(`After deduplication: ${deduplicatedSpells.length} unique spells in ${levelKey}`, deduplicatedSpells.map(s => s.name));
 
       // Add deduplicated spells
       deduplicatedSpells.forEach(spell => {
@@ -298,7 +298,7 @@
       });
     });
 
-    debug.log('✅ Spell filters initialized');
+    debug.log('Spell filters initialized');
   }
 
   // Export functions to globalThis
@@ -309,6 +309,6 @@
     initializeSpellFilters
   });
 
-  debug.log('✅ Spell Display module loaded');
+  debug.log('Spell Display module loaded');
 
 })();

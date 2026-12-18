@@ -2,42 +2,42 @@
 
 **Last Updated:** 2026-01-31
 
-## ✅ Completed
+## Completed
 
 ### 1. Core Package Setup
-- ✅ Created `@carmaclouds/core` package structure
-- ✅ Extracted shared TypeScript modules:
+- Created `@carmaclouds/core` package structure
+- Extracted shared TypeScript modules:
   - `types/character.ts` - Character type definitions
   - `cache/CacheManager.ts` - Generic cache manager
   - `supabase/fields.ts` - Supabase field definitions
-- ✅ Extracted shared JavaScript modules (37 D&D Beyond modules + utilities):
+- Extracted shared JavaScript modules (37 D&D Beyond modules + utilities):
   - `common/` - Browser polyfill, debug, HTML utils, theme manager
   - `lib/` - IndexedDB cache
   - `modules/` - All 37 D&D character sheet modules
   - `supabase/` - Supabase client and config
-- ✅ Updated exports in [packages/core/src/index.ts](packages/core/src/index.ts)
-- ✅ Built successfully with TypeScript
+- Updated exports in [packages/core/src/index.ts](packages/core/src/index.ts)
+- Built successfully with TypeScript
 
 ### 2. Pip2 (Discord Bot) Migration
-- ✅ Moved to `packages/pip/`
-- ✅ Updated all imports to use `@carmaclouds/core`:
+- Moved to `packages/pip/`
+- Updated all imports to use `@carmaclouds/core`:
   - `CHARACTER_COMBAT`, `CHARACTER_SPELLS`, `CHARACTER_RESOURCES`, etc.
   - `CacheManager` for character caching
   - `PAIRING_FIELDS` for extension integration
-- ✅ Working examples:
+- Working examples:
   - [packages/pip/src/commands/roll.js](packages/pip/src/commands/roll.js:3)
   - [packages/pip/src/commands/cast.js](packages/pip/src/commands/cast.js:3)
   - [packages/pip/src/utils/characterCacheManager.js](packages/pip/src/utils/characterCacheManager.js:7)
 
 ### 3. Monorepo Infrastructure
-- ✅ Root package.json with workspaces configuration
-- ✅ Base TypeScript configuration ([tsconfig.base.json](tsconfig.base.json))
-- ✅ Dependencies installed (`npm install` completed)
-- ✅ Core package builds successfully (`npm run build -w @carmaclouds/core`)
+- Root package.json with workspaces configuration
+- Base TypeScript configuration ([tsconfig.base.json](tsconfig.base.json))
+- Dependencies installed (`npm install` completed)
+- Core package builds successfully (`npm run build -w @carmaclouds/core`)
 
 ---
 
-## ⚠️ Remaining Work
+## Remaining Work
 
 ### 1. Browser Extension Migrations
 
@@ -71,19 +71,19 @@ Would require:
 
 ---
 
-## 📊 Package Status
+## Package Status
 
 | Package | Location | Status | Uses @carmaclouds/core? |
 |---------|----------|--------|-------------------------|
-| **core** | `packages/core/` | ✅ Complete | N/A (is the core) |
-| **pip** (Discord bot) | `packages/pip/` | ✅ Complete | ✅ Yes |
-| **owlcloud** (Browser ext) | `packages/owlcloud/` | ⚠️ Needs bundler | ❌ No (uses local files) |
-| **rollcloud** (Browser ext) | `packages/rollcloud/` | ⚠️ Needs bundler | ❌ No (needs migration) |
-| **foundcloud** | `packages/foundcloud/` | 📦 Placeholder | - |
+| **core** | `packages/core/` | Complete | N/A (is the core) |
+| **pip** (Discord bot) | `packages/pip/` | Complete | Yes |
+| **owlcloud** (Browser ext) | `packages/owlcloud/` | Needs bundler | No (uses local files) |
+| **rollcloud** (Browser ext) | `packages/rollcloud/` | Needs bundler | No (needs migration) |
+| **foundcloud** | `packages/foundcloud/` | Placeholder | - |
 
 ---
 
-## 🚀 How to Use
+## How to Use
 
 ### Build Core Package
 ```bash
@@ -118,7 +118,7 @@ const query = `select=${CHARACTER_COMBAT}`;
 
 ---
 
-## 📝 Current Exports from @carmaclouds/core
+## Current Exports from @carmaclouds/core
 
 ### Types
 - `Character` - Character type definition
@@ -145,9 +145,9 @@ To use them in Node.js projects, you could:
 
 ---
 
-## 🔧 Next Steps (Priority Order)
+## Next Steps (Priority Order)
 
-1. ✅ **Verify Pip2 functionality** - Test Discord bot in production
+1. **Verify Pip2 functionality** - Test Discord bot in production
 2. **Decide on browser extension strategy:**
    - Option A: Keep separate (current state - working)
    - Option B: Add bundler and migrate to @carmaclouds/core
@@ -156,7 +156,7 @@ To use them in Node.js projects, you could:
 
 ---
 
-## 📚 Related Documentation
+## Related Documentation
 
 - [Migration Guide](MIGRATION_GUIDE.md) - Original migration plan
 - [Core Package](packages/core/README.md) - Core package documentation
@@ -165,10 +165,10 @@ To use them in Node.js projects, you could:
 
 ---
 
-## 🎯 Summary
+## Summary
 
 The monorepo migration is **functionally complete** for the Node.js Discord bot (Pip2). The browser extensions (OwlCloud, RollCloud) can continue using their local JavaScript files until a bundler is set up. The core package provides TypeScript types and utilities that can be imported by any Node.js package in the monorepo.
 
-**Core is working ✅**
-**Pip2 is working ✅**
-**Browser extensions need bundler for full migration ⚠️**
+**Core is working**
+**Pip2 is working**
+**Browser extensions need bundler for full migration**

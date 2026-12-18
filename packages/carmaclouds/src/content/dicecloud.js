@@ -206,7 +206,7 @@ function addSyncButtonToDiceCloud() {
 // Handle sync to CarmaClouds
 // True only while this content script is still bound to a live extension. After
 // the extension is reloaded/updated, an already-injected content script is
-// orphaned and any chrome.* call throws "Extension context invalidated" — the
+// orphaned and any chrome.* call throws "Extension context invalidated"; the
 // only recovery is to reload the page so a fresh content script is injected.
 function isExtensionContextValid() {
   try {
@@ -220,11 +220,11 @@ function isExtensionContextValid() {
 function showRefreshNeeded(button) {
   if (!button) return;
   button.disabled = false;
-  button.title = 'CarmaClouds was updated — reload this page, then sync again.';
+  button.title = 'CarmaClouds was updated. Reload this page, then sync again.';
   button.style.background = 'linear-gradient(135deg, #d97706 0%, #b45309 100%)';
   button.innerHTML = `
     <div style="display: flex; align-items: center; gap: 8px;">
-      <span>🔄 Reload to sync</span>
+      <span>Reload to sync</span>
     </div>
   `;
   button.onclick = () => window.location.reload();
@@ -235,7 +235,7 @@ async function handleSyncToCarmaClouds() {
   const originalContent = button.innerHTML;
 
   // If the extension was reloaded/updated while this page stayed open, this
-  // content script is orphaned — surface a clear "reload" prompt instead of a
+  // content script is orphaned; surface a clear "reload" prompt instead of a
   // cryptic "Extension context invalidated" failure.
   if (!isExtensionContextValid()) {
     showRefreshNeeded(button);
@@ -262,7 +262,7 @@ async function handleSyncToCarmaClouds() {
     debugLog('CarmaClouds: Extracted character data:', characterData);
 
     // Send data to extension background script
-    debugLog('CarmaClouds: 📤 Sending message to background script...');
+    debugLog('CarmaClouds: Sending message to background script...');
 
     let response;
     try {
@@ -270,14 +270,14 @@ async function handleSyncToCarmaClouds() {
         type: 'SYNC_CHARACTER_TO_CARMACLOUDS',
         data: characterData
       });
-      debugLog('CarmaClouds: 📥 Received response from background:', response);
+      debugLog('CarmaClouds: Received response from background:', response);
     } catch (error) {
-      console.error('CarmaClouds: ❌ Error sending message to background:', error);
+      console.error('CarmaClouds: Error sending message to background:', error);
       throw new Error(`Failed to communicate with extension: ${error.message}`);
     }
 
     if (!response) {
-      console.error('CarmaClouds: ❌ No response from background script (service worker may be inactive)');
+      console.error('CarmaClouds: No response from background script (service worker may be inactive)');
       throw new Error('No response from extension background script');
     }
 
@@ -307,7 +307,7 @@ async function handleSyncToCarmaClouds() {
   } catch (error) {
     console.error('CarmaClouds: Sync error:', error);
 
-    // The extension was reloaded mid-session — guide the user to refresh rather
+    // The extension was reloaded mid-session; guide the user to refresh rather
     // than showing a generic failure they can't act on.
     if (!isExtensionContextValid() || /context invalidated|Receiving end does not exist/i.test(error.message || '')) {
       showRefreshNeeded(button);
@@ -548,7 +548,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // is the correct cross-browser pattern.
     sendResponse(authData);
   } else if (request.action === 'resetUIPositions') {
-    debugLog('🔄 Resetting UI positions on DiceCloud');
+    debugLog('Resetting UI positions on DiceCloud');
 
     // Clear sync button position from localStorage
     localStorage.removeItem('carmaclouds_button_position');
@@ -557,11 +557,11 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     const buttonContainer = document.querySelector('#carmaclouds-sync-button-container');
     if (buttonContainer) {
       buttonContainer.style.transform = 'translate(0px, 0px)';
-      debugLog('✅ Reset button visual position to default');
+      debugLog('Reset button visual position to default');
     }
 
-    debugLog('✅ Reset DiceCloud sync button position');
-    // Synchronous response — see note above; no `return true`.
+    debugLog('Reset DiceCloud sync button position');
+    // Synchronous response; see note above; no `return true`.
     sendResponse({ success: true, message: 'DiceCloud sync button position reset' });
   }
 });

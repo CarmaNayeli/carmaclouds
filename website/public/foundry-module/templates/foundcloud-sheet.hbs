@@ -67,7 +67,7 @@
       </div>
       <div class="stat-box clickable {{#if foundcloud.inspiration}}has-inspiration{{/if}}" id="inspiration-display" title="Click to toggle inspiration">
         <div class="stat-label">Inspiration</div>
-        <div class="stat-value">{{#if foundcloud.inspiration}}&#x2B50; Yes{{else}}&#x2606; None{{/if}}</div>
+        <div class="stat-value">{{#if foundcloud.inspiration}}Yes{{else}}None{{/if}}</div>
       </div>
     </div>
 
@@ -156,7 +156,6 @@
         <div class="conditions-dropdown" style="display: none;">
           {{#each foundcloud.conditionsList}}
           <div class="condition-option" data-condition="{{this.id}}">
-            <span class="condition-icon">{{{this.icon}}}</span>
             <span class="condition-name">{{this.name}}</span>
           </div>
           {{/each}}

@@ -855,7 +855,7 @@ ${d}`;
   function editButton(kind, id, name, opts) {
     if (!opts.onEdit)
       return null;
-    return h("button", { class: "cc-btn cc-btn-edit", text: "\u270F\uFE0F", title: `Edit ${name}`, "aria-label": `Edit ${name}`, onClick: (e) => {
+    return h("button", { class: "cc-btn cc-btn-edit", text: "Edit", title: `Edit ${name}`, "aria-label": `Edit ${name}`, onClick: (e) => {
       e.stopPropagation();
       opts.onEdit(kind, id);
     } });
@@ -1028,7 +1028,7 @@ ${d}`;
       return null;
     }
   }
-  function mountIRToggle(host, getCharId, target, opts = {}, getAuth, label = "\u2697\uFE0F IR view (beta)") {
+  function mountIRToggle(host, getCharId, target, opts = {}, getAuth, label = "IR view (beta)") {
     const btn = h("button", { class: "cc-ir-toggle", text: label });
     const panel = h("div", { class: "cc-ir-panel", style: "display:none; margin-top:8px;" });
     let loaded = false;

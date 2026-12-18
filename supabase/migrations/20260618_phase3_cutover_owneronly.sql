@@ -1,4 +1,4 @@
--- GDPR remediation — Phase 3 CUTOVER (BREAKING). Run ONCE, deliberately.
+-- GDPR remediation: Phase 3 CUTOVER (BREAKING). Run ONCE, deliberately.
 --
 -- PREREQUISITES (all must be true before running):
 --   * Phase 1  (owner_id columns)        applied.
@@ -32,7 +32,7 @@ BEGIN
 END $$;
 
 -- 1. Drop EVERY existing policy on these tables (legacy "Allow anonymous …",
---    "Users can …", and the Phase 1b "transition …" ones) — by name, dynamically,
+--    "Users can …", and the Phase 1b "transition …" ones); by name, dynamically,
 --    so we don't depend on remembering each policy's name.
 DO $$
 DECLARE

@@ -33,7 +33,7 @@ export async function init(containerEl) {
     debugLog('Found', characters.length, 'synced characters');
     debugLog('DiceCloud User ID:', diceCloudUserId);
 
-    // The character the player is actually looking at — never a positional pick,
+    // The character the player is actually looking at; never a positional pick,
     // which is how this tab used to get stuck on one character (see
     // ../current-character.js).
     const openTabCharId = await getCharacterIdFromOpenTab();
@@ -115,7 +115,7 @@ export async function init(containerEl) {
                   data-char-id="${char.dicecloud_character_id}"
                   style="position: absolute; top: 8px; right: 8px; background: rgba(239, 68, 68, 0.2); border: 1px solid #EF4444; color: #EF4444; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; transition: all 0.2s;"
                   title="Delete character from database">
-                  ✕
+                  ×
                 </button>
                 <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${escapeHtml(char.character_name || 'Unknown')}</h4>
                 <div style="display: flex; gap: 8px; font-size: 12px; color: #888;">
@@ -139,7 +139,7 @@ export async function init(containerEl) {
 
                   try {
                     deleteBtn.disabled = true;
-                    deleteBtn.textContent = '⏳';
+                    deleteBtn.textContent = '...';
 
                     const result = await browserAPI.runtime.sendMessage({
                       action: 'deleteCharacterFromCloud',
@@ -151,7 +151,7 @@ export async function init(containerEl) {
                     console.error('Error deleting character:', error);
                     alert(`Failed to delete: ${error.message}`);
                     deleteBtn.disabled = false;
-                    deleteBtn.textContent = '✕';
+                    deleteBtn.textContent = '×';
                   }
                 });
               }
@@ -171,7 +171,7 @@ export async function init(containerEl) {
     // worker's authoritative session (CC_AUTH_GET) so we get the same auth.uid()
     // the SW writes under. Cross-context sync: the Owlbear popover lists characters
     // by supabase_user_id, so OwlCloud needs a real (non-anonymous) account id the
-    // popover can match — an anonymous id is per-browser and unreachable there.
+    // popover can match; an anonymous id is per-browser and unreachable there.
     const supabase = window.supabaseClient;
     let supabaseUserId = null;
     if (typeof window.getSupabaseAuthInfo === 'function') {
@@ -192,7 +192,7 @@ export async function init(containerEl) {
           if (titleEl) titleEl.textContent = 'Login Required';
           if (promptText) promptText.textContent = 'Please login to DiceCloud to sync your characters.';
           if (openAuthBtn) {
-            openAuthBtn.textContent = '🔐 Login to DiceCloud';
+            openAuthBtn.textContent = 'Login to DiceCloud';
             openAuthBtn.addEventListener('click', () => {
               // Trigger the main popup's DiceCloud auth modal
               const authButton = document.querySelector('#dicecloud-auth-button');
@@ -201,12 +201,12 @@ export async function init(containerEl) {
           }
         } else {
           // DiceCloud logged in but Supabase not - show "heads up" notification
-          if (titleEl) titleEl.textContent = '⚠️ Heads Up!';
+          if (titleEl) titleEl.textContent = 'Heads Up!';
           if (promptText) {
             promptText.innerHTML = 'To auto-sync characters, you need a database username and password. <strong>It is NOT your DiceCloud login.</strong> Please register or sign in below.';
           }
           if (openAuthBtn) {
-            openAuthBtn.textContent = '👤 Go to Account Tab';
+            openAuthBtn.textContent = 'Go to Account Tab';
             openAuthBtn.addEventListener('click', () => {
               // Open the auth modal first
               const authButton = document.querySelector('#dicecloud-auth-button');
@@ -262,7 +262,7 @@ export async function init(containerEl) {
             const originalText = pushBtn.innerHTML;
             try {
               pushBtn.disabled = true;
-              pushBtn.innerHTML = '⏳ Pushing...';
+              pushBtn.innerHTML = 'Pushing...';
 
               // Derive the owner id from the SAME service-worker session whose
               // token signs the fetch below (getSupabaseAccessToken). Reading it
@@ -290,7 +290,7 @@ export async function init(containerEl) {
               // Include Supabase user ID for cross-device sync
               if (supabaseUserId) {
                 characterData.supabase_user_id = supabaseUserId;
-                debugLog('✅ Including Supabase user ID:', supabaseUserId);
+                debugLog('Including Supabase user ID:', supabaseUserId);
               }
 
               // Push to database
@@ -310,8 +310,8 @@ export async function init(containerEl) {
               );
 
               if (response.ok) {
-                debugLog('✅ Character pushed:', character.name);
-                pushBtn.innerHTML = '✅ Pushed!';
+                debugLog('Character pushed:', character.name);
+                pushBtn.innerHTML = 'Pushed!';
 
                 // The character stays on this device: the RollCloud sheet being
                 // played lives in the same entry.
@@ -326,7 +326,7 @@ export async function init(containerEl) {
               }
             } catch (error) {
               console.error('Error pushing character:', error);
-              pushBtn.innerHTML = '❌ Failed';
+              pushBtn.innerHTML = 'Failed';
               alert(`Failed to push: ${error.message}`);
               setTimeout(() => {
                 pushBtn.innerHTML = originalText;
@@ -353,13 +353,13 @@ export async function init(containerEl) {
           try {
             await navigator.clipboard.writeText(urlInput.value);
             const originalText = copyBtn.textContent;
-            copyBtn.textContent = '✓ Copied!';
+            copyBtn.textContent = 'Copied!';
             setTimeout(() => {
               copyBtn.textContent = originalText;
             }, 2000);
           } catch (err) {
             console.error('Failed to copy:', err);
-            copyBtn.textContent = '✗ Failed';
+            copyBtn.textContent = 'Failed';
             setTimeout(() => {
               copyBtn.textContent = 'Copy';
             }, 2000);
@@ -373,15 +373,15 @@ export async function init(containerEl) {
       // Unsubscribe from previous listener to prevent infinite loops
       if (authSubscription) {
         authSubscription.data.subscription.unsubscribe();
-        debugLog('🔓 Unsubscribed from previous auth listener');
+        debugLog('Unsubscribed from previous auth listener');
       }
 
       // Set up new listener
       authSubscription = supabase.auth.onAuthStateChange((event, session) => {
-        debugLog('🔐 OwlCloud adapter detected Supabase auth change:', event);
+        debugLog('OwlCloud adapter detected Supabase auth change:', event);
         // Only reload on actual auth changes, not initial session
         if (event !== 'INITIAL_SESSION') {
-          debugLog('🔄 Reloading adapter due to auth change');
+          debugLog('Reloading adapter due to auth change');
           init(containerEl);
         }
       });

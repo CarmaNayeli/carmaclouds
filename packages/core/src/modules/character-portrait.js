@@ -93,12 +93,12 @@
     const portraitElement = document.getElementById(elementId);
     
     if (!portraitElement) {
-      debug.warn(`⚠️ Portrait element not found: ${elementId}`);
+      debug.warn(`Portrait element not found: ${elementId}`);
       return;
     }
     
     if (!characterData) {
-      debug.warn('⚠️ No character data provided for portrait');
+      debug.warn('No character data provided for portrait');
       return;
     }
     
@@ -114,12 +114,12 @@
                      || null;
     
     if (!portraitUrl) {
-      debug.log('ℹ️ No portrait URL found in character data');
+      debug.log('No portrait URL found in character data');
       portraitElement.style.display = 'none';
       return;
     }
     
-    debug.log('🖼️ Displaying portrait from URL:', portraitUrl);
+    debug.log('Displaying portrait from URL:', portraitUrl);
     
     // Get the character's notification color for the border
     const borderColor = characterData.notificationColor || '#3498db';
@@ -143,21 +143,21 @@
         img.src = croppedUrl;
         portraitElement.appendChild(img);
         portraitElement.style.display = 'block';
-        debug.log('✅ Portrait displayed (cropped with border)');
+        debug.log('Portrait displayed (cropped with border)');
       } else {
         // Fallback: display directly without cropping
         img.src = portraitUrl;
         portraitElement.appendChild(img);
         portraitElement.style.display = 'block';
-        debug.log('✅ Portrait displayed (uncropped)');
+        debug.log('Portrait displayed (uncropped)');
       }
     } catch (error) {
-      debug.warn('⚠️ Failed to crop portrait:', error);
+      debug.warn('Failed to crop portrait:', error);
       // Fallback to original image
       img.src = portraitUrl;
       portraitElement.appendChild(img);
       portraitElement.style.display = 'block';
-      debug.log('✅ Portrait displayed (uncropped fallback)');
+      debug.log('Portrait displayed (uncropped fallback)');
     }
   }
 
@@ -165,5 +165,5 @@
   globalThis.cropToCircle = cropToCircle;
   globalThis.displayCharacterPortrait = displayCharacterPortrait;
 
-  debug.log('✅ Character Portrait module loaded');
+  debug.log('Character Portrait module loaded');
 })();

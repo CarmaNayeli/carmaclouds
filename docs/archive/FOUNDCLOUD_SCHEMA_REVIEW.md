@@ -1,6 +1,6 @@
 # FoundCloud Database Schema Review
 
-## 📊 Current Database Structure
+## Current Database Structure
 
 ### Existing Tables
 
@@ -24,22 +24,22 @@
 
 ---
 
-## 🎯 Recommendation: Use `clouds_characters` for FoundCloud
+## Recommendation: Use `clouds_characters` for FoundCloud
 
 ### Why Not Create `foundcloud_characters`?
 
 The existing `clouds_characters` table already has:
-- ✅ All D&D 5e character fields (HP, AC, abilities, etc.)
-- ✅ `raw_dicecloud_data` JSONB for full data storage
-- ✅ RLS policies configured
-- ✅ Proper indexes
-- ✅ Multi-app support ready
+- All D&D 5e character fields (HP, AC, abilities, etc.)
+- `raw_dicecloud_data` JSONB for full data storage
+- RLS policies configured
+- Proper indexes
+- Multi-app support ready
 
 Creating a separate `foundcloud_characters` table would:
-- ❌ Duplicate data unnecessarily
-- ❌ Require maintaining two identical schemas
-- ❌ Complicate character sharing between apps
-- ❌ Waste database storage
+- Duplicate data unnecessarily
+- Require maintaining two identical schemas
+- Complicate character sharing between apps
+- Waste database storage
 
 ### Schema Comparison
 
@@ -81,13 +81,13 @@ CREATE TABLE public.clouds_characters (
 ```
 
 **What FoundCloud needs:**
-- ✅ All fields above (already present)
-- ✅ `raw_dicecloud_data` for full character (already present)
-- ✅ Platform identification (can use existing `owlbear_player_id` pattern or add `platform` field)
+- All fields above (already present)
+- `raw_dicecloud_data` for full character (already present)
+- Platform identification (can use existing `owlbear_player_id` pattern or add `platform` field)
 
 ---
 
-## 🔧 Required Changes
+## Required Changes
 
 ### 1. Add Platform Support to `clouds_characters`
 
@@ -150,7 +150,7 @@ const { data, error } = await this.supabase
 
 ---
 
-## 📋 Migration Plan
+## Migration Plan
 
 ### Step 1: Add Platform Field (Optional but Recommended)
 ```sql
@@ -183,7 +183,7 @@ IS 'Array of platforms using this character: owlcloud, foundcloud, rollcloud';
 
 ---
 
-## 🎯 Benefits of Shared Table
+## Benefits of Shared Table
 
 1. **Data Consistency**: One source of truth for character data
 2. **Cross-Platform**: Characters can be used in both OwlCloud and FoundCloud
@@ -193,18 +193,18 @@ IS 'Array of platforms using this character: owlcloud, foundcloud, rollcloud';
 
 ---
 
-## 🚀 Next Steps
+## Next Steps
 
-1. ✅ Add `platform` field to `clouds_characters` (optional)
-2. ✅ Update `foundcloud-popup.js` to use `clouds_characters`
-3. ✅ Update `supabase-bridge.js` to use `clouds_characters`
-4. ✅ Update `dicecloud-importer.js` field mappings
-5. ✅ Test sync flow
-6. ✅ Delete `20260204_create_foundcloud_characters.sql` migration (not needed)
+1. Add `platform` field to `clouds_characters` (optional)
+2. Update `foundcloud-popup.js` to use `clouds_characters`
+3. Update `supabase-bridge.js` to use `clouds_characters`
+4. Update `dicecloud-importer.js` field mappings
+5. Test sync flow
+6. Delete `20260204_create_foundcloud_characters.sql` migration (not needed)
 
 ---
 
-## 📝 SQL to Run
+## SQL to Run
 
 ```sql
 -- Add platform support to existing table

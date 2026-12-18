@@ -1,4 +1,4 @@
--- GDPR remediation — Phase 1b: transitional permissive policies for `authenticated`.
+-- GDPR remediation: Phase 1b: transitional permissive policies for `authenticated`.
 --
 -- Phase 2 clients send an end-user JWT, so PostgREST runs their requests as role
 -- `authenticated`, NOT `anon`. Several tables' existing permissive policies are
@@ -7,7 +7,7 @@
 --
 -- Fix: add matching *permissive* (USING true) policies for the authenticated role
 -- so the transition stays non-breaking while owner_id is still being populated.
--- These are deliberately wide-open and TEMPORARY — the Phase 3 cutover drops ALL
+-- These are deliberately wide-open and TEMPORARY; the Phase 3 cutover drops ALL
 -- permissive policies (anon AND authenticated) and replaces them with owner-only
 -- (auth.uid() = owner_id / supabase_user_id).
 --

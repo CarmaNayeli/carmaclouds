@@ -381,7 +381,7 @@ function applyEdgeCaseModifications(spell, options, characterData = null) {
 
   if (!edgeCase) return { options, skipNormalButtons: false };
 
-  debug.log(`🎯 Applying ${ruleset} edge case for spell: ${spell.name}`);
+  debug.log(`Applying ${ruleset} edge case for spell: ${spell.name}`);
 
   let modifiedOptions = options;
   let skipNormalButtons = false;
@@ -417,7 +417,6 @@ function applyEdgeCaseModifications(spell, options, characterData = null) {
           {
             type: 'cast',
             label: 'Cast Spell',
-            icon: '✨',
             color: '#9b59b6',
             edgeCaseNote: edgeCase.notes || 'Spell has conditional damage'
           },
@@ -488,12 +487,12 @@ function detectRulesetFromCharacterData(characterData) {
   const has2024Features = has2024Indicators.some(check => check());
   
   if (has2024Features) {
-    debug.log('🔍 Detected 2024 ruleset from character data');
+    debug.log('Detected 2024 ruleset from character data');
     return '2024';
   }
   
   // Default to 2014
-  debug.log('🔍 Defaulting to 2014 ruleset');
+  debug.log('Defaulting to 2014 ruleset');
   return '2014';
 }
 

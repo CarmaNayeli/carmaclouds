@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — CarmaClouds',
+  title: 'Privacy Policy | CarmaClouds',
   description: 'How CarmaClouds handles your data.',
 }
 
@@ -65,33 +65,33 @@ export default function PrivacyPolicy() {
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>
-                <strong>Character data</strong> — the D&amp;D characters you sync (names, stats,
+                <strong>Character data</strong>: the D&amp;D characters you sync (names, stats,
                 spells, inventory, and any notes you put on them). These are fictional, but free-text
                 fields may contain whatever you type.
               </li>
               <li>
-                <strong>Play state</strong> — when you play in the Owlbear Rodeo panel or the Roll20 sheet
+                <strong>Play state</strong>: when you play in the Owlbear Rodeo panel or the Roll20 sheet
                 while signed in, your character&rsquo;s current hit points, hit dice, spell slots,
                 resources, limited uses, death saves, inspiration and concentration are saved with the
                 character, so another device can carry on where you left off. They are removed with the character.
               </li>
               <li>
-                <strong>A DiceCloud session token</strong> — stored so the extension can fetch your
+                <strong>A DiceCloud session token</strong>: stored so the extension can fetch your
                 characters on your behalf. It is kept encrypted at rest, is accessible only to your
                 own account, and is never shown to other users.
               </li>
               <li>
-                <strong>Your DiceCloud username and user ID</strong> — to associate characters with you.
+                <strong>Your DiceCloud username and user ID</strong>: to associate characters with you.
               </li>
               <li>
-                <strong>An account identifier</strong> — when you sync, the extension signs you in to
+                <strong>An account identifier</strong>: when you sync, the extension signs you in to
                 our database provider. By default this is an <em>anonymous</em> account (no email
                 needed). If you want your characters to appear in a separate app you&rsquo;re signed
                 into (e.g. the Owlbear Rodeo panel), you can create an optional account with an email
                 and password so both sides share one identity.
               </li>
               <li>
-                <strong>Token images</strong> — if you add your character&rsquo;s token to an Owlbear
+                <strong>Token images</strong>: if you add your character&rsquo;s token to an Owlbear
                 Rodeo scene, a copy of its picture may be uploaded to our storage at a public web
                 address so everyone in the room can see it.
               </li>
@@ -125,19 +125,19 @@ export default function PrivacyPolicy() {
             <p className="mb-3">CarmaClouds relies on a small number of service providers (processors):</p>
             <ul className="list-disc pl-6 space-y-2">
               <li>
-                <strong>Supabase</strong> — database and authentication, hosting your synced
+                <strong>Supabase</strong>: database and authentication, hosting your synced
                 characters and account. Data is stored in the <strong>European Union</strong>.
               </li>
               <li>
-                <strong>Vercel</strong> — hosts this website and the extension downloads.
+                <strong>Vercel</strong>: hosts this website and the extension downloads.
               </li>
               <li>
-                <strong>DiceCloud and D&amp;D Beyond</strong> — the sources of your character data,
+                <strong>DiceCloud and D&amp;D Beyond</strong>: the sources of your character data,
                 which you already use directly.
               </li>
               <li>
                 <strong>The virtual tabletop you choose</strong> (Roll20, Owlbear Rodeo or
-                Foundry VTT) — receives the character data you push to it.
+                Foundry VTT): receives the character data you push to it.
               </li>
             </ul>
             <p className="mt-3">

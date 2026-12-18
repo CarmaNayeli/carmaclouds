@@ -2,6 +2,9 @@
 import { state } from './state.js';
 import { browserAPI, debug, esc } from './env.js';
 
+/** A character sent with Show to GM, in a tag that older versions wrapped in crowns. */
+export const CHARACTER_BROADCAST = /\[ROLLCLOUD:CHARACTER:([A-Za-z0-9+/=]+)\]/;
+
 /**
  * Start listening for character broadcasts from players
  */
@@ -13,9 +16,9 @@ export function startCharacterBroadcastListener() {
         if (node.nodeType === Node.ELEMENT_NODE) {
           // Check for character broadcast messages
           const messageContent = node.textContent || node.innerText || '';
-          debug.log('🔍 Chat message detected:', messageContent.substring(0, 100));
-          if (messageContent.includes('👑[ROLLCLOUD:CHARACTER:') && messageContent.includes(']👑')) {
-            debug.log('👑 Detected character broadcast in chat');
+          debug.log('Chat message detected:', messageContent.substring(0, 100));
+          if (CHARACTER_BROADCAST.test(messageContent)) {
+            debug.log('Detected character broadcast in chat');
             parseCharacterBroadcast(messageContent);
           }
         }
@@ -34,9 +37,9 @@ export function startCharacterBroadcastListener() {
       childList: true,
       subtree: true
     });
-    debug.log('👑 Started listening for character broadcasts in chat');
+    debug.log('Started listening for character broadcasts in chat');
   } else {
-    debug.warn('⚠️ Could not find chat container for character broadcast listener');
+    debug.warn('Could not find chat container for character broadcast listener');
   }
 }
 
@@ -46,9 +49,9 @@ export function startCharacterBroadcastListener() {
 export function parseCharacterBroadcast(message) {
   try {
     // Extract the encoded data
-    const match = message.match(/👑\[ROLLCLOUD:CHARACTER:(.+?)\]👑/);
+    const match = message.match(CHARACTER_BROADCAST);
     if (!match) {
-      debug.warn('⚠️ Invalid character broadcast format');
+      debug.warn('Invalid character broadcast format');
       return;
     }
 
@@ -56,28 +59,28 @@ export function parseCharacterBroadcast(message) {
     const decodedData = JSON.parse(decodeURIComponent(escape(atob(encodedData))));
     
     if (decodedData.type !== 'ROLLCLOUD_CHARACTER_BROADCAST') {
-      debug.warn('⚠️ Not a character broadcast message');
+      debug.warn('Not a character broadcast message');
       return;
     }
 
     const character = decodedData.character;
     if (typeof character?.name !== 'string' || !character.name || character.name in Object.prototype) {
-      debug.warn('⚠️ Ignoring character broadcast with an invalid name');
+      debug.warn('Ignoring character broadcast with an invalid name');
       return;
     }
     const fullSheet = decodedData.fullSheet || character; // Use full sheet if available
-    debug.log('👑 Received character broadcast:', character.name);
-    debug.log('🔍 Full sheet data keys:', fullSheet ? Object.keys(fullSheet) : 'null');
-    debug.log('🔍 Full sheet sample:', fullSheet ? JSON.stringify(fullSheet, null, 2).substring(0, 500) + '...' : 'null');
+    debug.log('Received character broadcast:', character.name);
+    debug.log('Full sheet data keys:', fullSheet ? Object.keys(fullSheet) : 'null');
+    debug.log('Full sheet sample:', fullSheet ? JSON.stringify(fullSheet, null, 2).substring(0, 500) + '...' : 'null');
 
     // Import COMPLETE character data to GM panel
     updatePlayerData(character.name, fullSheet);
     
     // Show notification to GM
-    debug.log(`✅ ${character.name} shared their character sheet! 👑`);
+    debug.log(`${character.name} shared their character sheet!`);
     
   } catch (error) {
-    debug.error('❌ Error parsing character broadcast:', error);
+    debug.error('Error parsing character broadcast:', error);
   }
 }
 
@@ -122,15 +125,15 @@ function createPlayerHeader(name, player, playerId) {
           ${player.subtitle ? `<div style="font-size: 0.85em; color: #aaa; margin-bottom: 4px;">${esc(player.subtitle)}</div>` : ''}
           <div style="display: flex; gap: 12px; font-size: 0.95em; color: #ccc;">
             <span>HP: ${esc(player.hp)}/${esc(player.maxHp)}</span>
-            <span>AC: ${esc(player.ac || '—')}</span>
-            <span>Init: ${esc(signed(player.initiative) ?? '—')}</span>
+            <span>AC: ${esc(player.ac || '-')}</span>
+            <span>Init: ${esc(signed(player.initiative) ?? '-')}</span>
             ${player.tempHP ? `<span>Temp: ${esc(player.tempHP)}</span>` : ''}
-            ${player.inspiration ? '<span title="Inspiration">✨</span>' : ''}
+            ${player.inspiration ? '<span>Inspired</span>' : ''}
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <span id="${playerId}-toggle" style="transition: transform 0.3s; transform: rotate(-90deg); color: #888; font-size: 1.1em;">▼</span>
-          <button class="player-delete-btn" data-player-name="${esc(name)}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player">🗑️</button>
+          <button class="player-delete-btn" data-player-name="${esc(name)}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player">Remove</button>
         </div>
       </div>
   `;
@@ -198,15 +201,15 @@ export function updatePlayerOverviewDisplay() {
               <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                 <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                   <div style="font-size: 0.85em; color: #888;">Armor Class</div>
-                  <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.ac || '—')}</div>
+                  <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.ac || '-')}</div>
                 </div>
                 <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                   <div style="font-size: 0.85em; color: #888;">Passive Perception</div>
-                  <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.passivePerception || '—')}</div>
+                  <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(player.passivePerception || '-')}</div>
                 </div>
                 <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                   <div style="font-size: 0.85em; color: #888;">Initiative</div>
-                  <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(signed(player.initiative) ?? '—')}</div>
+                  <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${esc(signed(player.initiative) ?? '-')}</div>
                 </div>
               </div>
             </div>
@@ -217,15 +220,15 @@ export function updatePlayerOverviewDisplay() {
                 <div style="font-size: 0.95em; color: #888; margin-bottom: 6px;">Combat Stats</div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                   <span style="font-size: 0.9em; color: #ccc;">AC:</span>
-                  <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(player.ac || '—')}</span>
+                  <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(player.ac || '-')}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
                   <span style="font-size: 0.9em; color: #ccc;">Initiative:</span>
-                  <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(signed(player.initiative) ?? '—')}</span>
+                  <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(signed(player.initiative) ?? '-')}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
                   <span style="font-size: 0.9em; color: #ccc;">Spell save DC:</span>
-                  <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(player.spellSaveDC || '—')}</span>
+                  <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${esc(player.spellSaveDC || '-')}</span>
                 </div>
               </div>
             </div>
@@ -253,7 +256,7 @@ export function updatePlayerOverviewDisplay() {
               <!-- Concentration -->
               ${player.concentrationSpell ? `
                 <div style="background: #9b59b6; padding: 10px; border-radius: 4px; margin-bottom: 10px;">
-                  <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 4px;">🧠 Concentrating</div>
+                  <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 4px;">Concentrating</div>
                   <div style="font-size: 0.9em;">${esc(player.concentrationSpell)}</div>
                 </div>
               ` : ''}
@@ -261,15 +264,15 @@ export function updatePlayerOverviewDisplay() {
               <!-- Death Saves (if unconscious) -->
               ${player.deathSaves && player.hp <= 0 ? `
                 <div style="background: #c0392b; padding: 10px; border-radius: 4px;">
-                  <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 6px;">💀 Death Saving Throws</div>
+                  <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 6px;">Death Saving Throws</div>
                   <div style="display: flex; justify-content: space-around; font-size: 0.9em;">
                     <div>
                       <div style="color: #c2185b; font-weight: bold;">Successes</div>
-                      <div style="font-size: 1.3em; text-align: center;">✓ ${esc(player.deathSaves.successes || 0)}</div>
+                      <div style="font-size: 1.3em; text-align: center;">${esc(player.deathSaves.successes || 0)}</div>
                     </div>
                     <div>
                       <div style="color: #e74c3c; font-weight: bold;">Failures</div>
-                      <div style="font-size: 1.3em; text-align: center;">✗ ${esc(player.deathSaves.failures || 0)}</div>
+                      <div style="font-size: 1.3em; text-align: center;">${esc(player.deathSaves.failures || 0)}</div>
                     </div>
                   </div>
                 </div>
@@ -281,7 +284,7 @@ export function updatePlayerOverviewDisplay() {
     `;
   }).join('');
 
-  debug.log(`👥 Updated player overview: ${players.length} players`);
+  debug.log(`Updated player overview: ${players.length} players`);
 
   // Add event listeners for player header buttons
   document.querySelectorAll('.player-header-btn').forEach(btn => {
@@ -319,14 +322,14 @@ export function updatePlayerData(characterName, data) {
     updatePlayerOverviewDisplay();
   }
 
-  debug.log(`👤 Updated player data for ${characterName}:`, state.playerData[characterName]);
+  debug.log(`Updated player data for ${characterName}:`, state.playerData[characterName]);
 }
 
 /**
  * Save player data to storage
  */
 function savePlayerDataToStorage() {
-  debug.log('💾 Attempting to save player data:', Object.keys(state.playerData));
+  debug.log('Attempting to save player data:', Object.keys(state.playerData));
 
   // First, load existing characterProfiles to avoid overwriting synced character data
   return browserAPI.storage.local.get(['characterProfiles']).then(result => {
@@ -346,7 +349,7 @@ function savePlayerDataToStorage() {
         type: 'rollcloudPlayer',
         lastUpdated: new Date().toISOString()
       };
-      debug.log(`💾 Preparing to save player: ${playerName}, type: rollcloudPlayer`);
+      debug.log(`Preparing to save player: ${playerName}, type: rollcloudPlayer`);
     });
 
     // Save merged data back to storage (convert callback-based to Promise-based)
@@ -355,17 +358,17 @@ function savePlayerDataToStorage() {
         characterProfiles: existingProfiles
       }, () => {
         if (browserAPI.runtime.lastError) {
-          debug.error('❌ Error saving to storage:', browserAPI.runtime.lastError);
+          debug.error('Error saving to storage:', browserAPI.runtime.lastError);
           reject(browserAPI.runtime.lastError);
         } else {
-          debug.log('✅ Successfully saved player data to characterProfiles storage');
-          debug.log('💾 Total profiles in storage:', Object.keys(existingProfiles).length);
+          debug.log('Successfully saved player data to characterProfiles storage');
+          debug.log('Total profiles in storage:', Object.keys(existingProfiles).length);
           resolve();
         }
       });
     });
   }).catch(error => {
-    debug.error('❌ Error reading existing profiles before save:', error);
+    debug.error('Error reading existing profiles before save:', error);
     throw error;
   });
 }
@@ -385,7 +388,7 @@ export function loadPlayerDataFromStorage() {
         }
       });
 
-      debug.log(`📂 Loaded ${Object.keys(state.playerData).length} GM players from storage`);
+      debug.log(`Loaded ${Object.keys(state.playerData).length} GM players from storage`);
 
       // Update display if GM panel is open
       if (state.gmModeEnabled) {
@@ -393,7 +396,7 @@ export function loadPlayerDataFromStorage() {
       }
     }
   }).catch(error => {
-    debug.error('❌ Error loading player data from storage:', error);
+    debug.error('Error loading player data from storage:', error);
   });
 }
 
@@ -412,7 +415,7 @@ function deletePlayerData(characterName) {
       updatePlayerOverviewDisplay();
     }
     
-    debug.log(`🗑️ Deleted player data for ${characterName}`);
+    debug.log(`Deleted player data for ${characterName}`);
   }
 }
 

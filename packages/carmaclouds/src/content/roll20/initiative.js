@@ -1,21 +1,24 @@
 /** The initiative tracker: combatants, turns and initiative rolls read from chat. */
 import { characterPopups, state } from './state.js';
 import { debug, esc } from './env.js';
-import { postChatMessage } from './chat.js';
-import { parseCharacterBroadcast, updatePlayerOverviewDisplay } from './players.js';
+import { postChatMessage, withoutColorDot } from './chat.js';
+import { CHARACTER_BROADCAST, parseCharacterBroadcast, updatePlayerOverviewDisplay } from './players.js';
 import { logTurnAction } from './turn-history.js';
+
+/** What this extension itself says in chat, which is never a character's roll. */
+const OWN_ANNOUNCEMENT = /It's .+?'s turn! \(Initiative: \d+\)|Combat has (?:begun|ended)!|Combat ended\. Initiative|Round \d+ begins!|(?:delays|resumes) their turn|acts now \(delayed turn\)|GM Panel (?:is now active|deactivated)|GM Mode|Opening GM mode|Turn history copied/;
 
 /**
  * Add combatant to initiative tracker
  */
 export function addCombatant(name, initiative, source = 'chat') {
-  debug.log(`🎲 addCombatant called: name="${name}", initiative=${initiative}, source=${source}`);
-  debug.log(`🎲 Current combatants:`, state.initiativeTracker.combatants.map(c => c.name));
+  debug.log(`addCombatant called: name="${name}", initiative=${initiative}, source=${source}`);
+  debug.log(`Current combatants:`, state.initiativeTracker.combatants.map(c => c.name));
   
   // Check if already exists
   const exists = state.initiativeTracker.combatants.find(c => c.name === name);
   if (exists) {
-    debug.log(`⚠️ Combatant "${name}" already in tracker, updating initiative from ${exists.initiative} to ${initiative}`);
+    debug.log(`Combatant "${name}" already in tracker, updating initiative from ${exists.initiative} to ${initiative}`);
     exists.initiative = initiative;
     
     // Re-sort after update
@@ -35,8 +38,8 @@ export function addCombatant(name, initiative, source = 'chat') {
   state.initiativeTracker.combatants.sort((a, b) => b.initiative - a.initiative);
 
   updateInitiativeDisplay();
-  debug.log(`✅ Added combatant: "${name}" (Init: ${initiative})`);
-  debug.log(`✅ Total combatants now: ${state.initiativeTracker.combatants.length}`);
+  debug.log(`Added combatant: "${name}" (Init: ${initiative})`);
+  debug.log(`Total combatants now: ${state.initiativeTracker.combatants.length}`);
 }
 
 /**
@@ -53,7 +56,7 @@ function removeCombatant(name) {
     }
 
     updateInitiativeDisplay();
-    debug.log(`🗑️ Removed combatant: ${name}`);
+    debug.log(`Removed combatant: ${name}`);
   }
 }
 
@@ -77,8 +80,8 @@ export function clearAllCombatants() {
     if (nextBtn) nextBtn.style.display = 'none';
 
     updateInitiativeDisplay();
-    postChatMessage('🛑 Combat ended. Initiative tracker cleared.');
-    debug.log('🗑️ All combatants cleared');
+    postChatMessage('Combat ended. Initiative tracker cleared.');
+    debug.log('All combatants cleared');
   }
 }
 
@@ -87,7 +90,7 @@ export function clearAllCombatants() {
  */
 export function startCombat() {
   if (state.initiativeTracker.combatants.length === 0) {
-    debug.warn('⚠️ Cannot start combat with no combatants');
+    debug.warn('Cannot start combat with no combatants');
     return;
   }
 
@@ -114,10 +117,10 @@ export function startCombat() {
   notifyCurrentTurn();
 
   // Announce combat start
-  postChatMessage('⚔️ Combat has begun! Round 1 starts!');
+  postChatMessage('Combat has begun! Round 1 starts!');
   announceTurn();
 
-  debug.log('⚔️ Combat started!');
+  debug.log('Combat started!');
 }
 
 /**
@@ -125,7 +128,7 @@ export function startCombat() {
  */
 export function endCombat() {
   if (!state.combatStarted) {
-    debug.warn('⚠️ Combat is not active');
+    debug.warn('Combat is not active');
     return;
   }
 
@@ -156,9 +159,9 @@ export function endCombat() {
           action: 'deactivateTurn',
           combatant: characterName
         }, '*');
-        debug.log(`📤 Sent deactivateTurn to "${characterName}" (combat ended)`);
+        debug.log(`Sent deactivateTurn to "${characterName}" (combat ended)`);
       } catch (error) {
-        debug.warn(`⚠️ Could not send deactivateTurn to ${characterName}:`, error);
+        debug.warn(`Could not send deactivateTurn to ${characterName}:`, error);
       }
     }
   });
@@ -166,9 +169,9 @@ export function endCombat() {
   updateInitiativeDisplay();
 
   // Announce combat end
-  postChatMessage('🛑 Combat has ended!');
+  postChatMessage('Combat has ended!');
 
-  debug.log('🛑 Combat ended - combatants preserved for next encounter');
+  debug.log('Combat ended - combatants preserved for next encounter');
 }
 
 /**
@@ -183,7 +186,7 @@ export function nextTurn() {
     state.initiativeTracker.round++;
     document.getElementById('round-display').textContent = `Round ${state.initiativeTracker.round}`;
     // Announce new round
-    postChatMessage(`⚔️ Round ${state.initiativeTracker.round} begins!`);
+    postChatMessage(`Round ${state.initiativeTracker.round} begins!`);
   }
 
   updateInitiativeDisplay();
@@ -199,7 +202,7 @@ export function nextTurn() {
     });
   }
 
-  debug.log(`⏭️ Next turn: ${getCurrentCombatant()?.name}`);
+  debug.log(`Next turn: ${getCurrentCombatant()?.name}`);
 }
 
 /**
@@ -218,7 +221,7 @@ export function prevTurn() {
   updateInitiativeDisplay();
   notifyCurrentTurn();
   announceTurn();
-  debug.log(`⏮️ Prev turn: ${getCurrentCombatant()?.name}`);
+  debug.log(`Prev turn: ${getCurrentCombatant()?.name}`);
 }
 
 /**
@@ -235,7 +238,7 @@ function delayTurn(combatantIndex) {
   const combatant = state.initiativeTracker.combatants[combatantIndex];
   if (!combatant) return;
 
-  debug.log(`⏸️ Delaying turn for: ${combatant.name}`);
+  debug.log(`Delaying turn for: ${combatant.name}`);
 
   // Add to delayed list
   state.initiativeTracker.delayedCombatants.push({
@@ -251,7 +254,7 @@ function delayTurn(combatantIndex) {
   });
 
   // Announce delay
-  postChatMessage(`⏸️ ${combatant.name} delays their turn`);
+  postChatMessage(`${combatant.name} delays their turn`);
 
   // Move to next turn
   nextTurn();
@@ -266,7 +269,7 @@ function undelayTurn(combatantName) {
   const delayedIndex = state.initiativeTracker.delayedCombatants.findIndex(d => d.name === combatantName);
   if (delayedIndex === -1) return;
 
-  debug.log(`▶️ Undelaying: ${combatantName}`);
+  debug.log(`Undelaying: ${combatantName}`);
 
   // Remove from delayed list
   state.initiativeTracker.delayedCombatants.splice(delayedIndex, 1);
@@ -278,7 +281,7 @@ function undelayTurn(combatantName) {
   });
 
   // Announce
-  postChatMessage(`▶️ ${combatantName} resumes their turn`);
+  postChatMessage(`${combatantName} resumes their turn`);
 
   updateInitiativeDisplay();
 }
@@ -291,7 +294,7 @@ function insertDelayedTurn(combatantName) {
   if (delayedIndex === -1) return;
 
   const delayed = state.initiativeTracker.delayedCombatants[delayedIndex];
-  debug.log(`▶️ Inserting delayed turn for: ${delayed.name}`);
+  debug.log(`Inserting delayed turn for: ${delayed.name}`);
 
   // Remove from delayed list
   state.initiativeTracker.delayedCombatants.splice(delayedIndex, 1);
@@ -303,7 +306,7 @@ function insertDelayedTurn(combatantName) {
   });
 
   // Announce
-  postChatMessage(`▶️ ${delayed.name} acts now (delayed turn)`);
+  postChatMessage(`${delayed.name} acts now (delayed turn)`);
 
   // Notify the character sheet
   notifyCurrentTurn();
@@ -333,15 +336,15 @@ function updateInitiativeDisplay() {
           <div style="font-weight: bold; font-size: 1.2em; min-width: 30px; text-align: center;">${esc(combatant.initiative)}</div>
           <div style="flex: 1; font-weight: bold;">
             ${esc(combatant.name)}
-            ${isDelayed ? '<span style="font-size: 0.85em; color: #f39c12; margin-left: 8px;">⏸️ Delayed</span>' : ''}
+            ${isDelayed ? '<span style="font-size: 0.85em; color: #f39c12; margin-left: 8px;">Delayed</span>' : ''}
           </div>
-          <button class="rollcloud-remove-combatant" data-combatant-name="${esc(combatant.name)}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;">✕</button>
+          <button class="rollcloud-remove-combatant" data-combatant-name="${esc(combatant.name)}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;">×</button>
         </div>
         ${isActive && !isDelayed ? `
-          <button class="rollcloud-delay-turn" data-combatant-index="${index}" style="width: 100%; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">⏸️ Delay Turn</button>
+          <button class="rollcloud-delay-turn" data-combatant-index="${index}" style="width: 100%; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Delay Turn</button>
         ` : ''}
         ${isActive && isDelayed ? `
-          <button class="rollcloud-undelay-turn" data-combatant-name="${esc(combatant.name)}" style="width: 100%; background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Resume Turn</button>
+          <button class="rollcloud-undelay-turn" data-combatant-name="${esc(combatant.name)}" style="width: 100%; background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Resume Turn</button>
         ` : ''}
       </div>
     `;
@@ -352,7 +355,7 @@ function updateInitiativeDisplay() {
     list.innerHTML += `
       <div style="margin-top: 15px; padding-top: 15px; border-top: 2px solid #34495e;">
         <div style="font-weight: bold; color: #f39c12; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-          <span>⏸️</span> Delayed Actions
+          Delayed Actions
         </div>
         ${state.initiativeTracker.delayedCombatants.map(delayed => `
           <div style="padding: 8px; background: #9b59b6; border-radius: 6px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
@@ -360,7 +363,7 @@ function updateInitiativeDisplay() {
               <div style="font-weight: bold;">${esc(delayed.name)}</div>
               <div style="font-size: 0.75em; opacity: 0.8;">Initiative: ${esc(delayed.initiative)}</div>
             </div>
-            <button class="rollcloud-insert-delayed" data-delayed-name="${esc(delayed.name)}" style="background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Act Now</button>
+            <button class="rollcloud-insert-delayed" data-delayed-name="${esc(delayed.name)}" style="background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Act Now</button>
           </div>
         `).join('')}
       </div>
@@ -408,21 +411,20 @@ function notifyCurrentTurn() {
   const current = getCurrentCombatant();
   if (!current) return;
 
-  debug.log(`🎯 Notifying turn for: "${current.name}"`);
-  debug.log(`📋 Registered popups: ${Object.keys(characterPopups).map(n => `"${n}"`).join(', ')}`);
+  debug.log(`Notifying turn for: "${current.name}"`);
+  debug.log(`Registered popups: ${Object.keys(characterPopups).map(n => `"${n}"`).join(', ')}`);
 
   // Helper function to normalize names for comparison
-  // Removes emoji prefixes, "It's", "'s turn", and trims
+  // Removes the color dot, "It's", "'s turn", and trims
   function normalizeName(name) {
-    return name
-      .replace(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)\s*/, '') // Remove emoji prefixes
+    return withoutColorDot(name)
       .replace(/^It's\s+/i, '') // Remove "It's" prefix
       .replace(/'s\s+turn.*$/i, '') // Remove "'s turn" suffix
       .trim();
   }
 
   const normalizedCurrentName = normalizeName(current.name);
-  debug.log(`🔍 Normalized current combatant: "${normalizedCurrentName}"`);
+  debug.log(`Normalized current combatant: "${normalizedCurrentName}"`);
 
   // Send activateTurn/deactivateTurn to all popup windows
   Object.keys(characterPopups).forEach(characterName => {
@@ -434,22 +436,22 @@ function notifyCurrentTurn() {
         // Strict match: names must be exactly equal after normalization
         const isTheirTurn = normalizedCharName === normalizedCurrentName;
 
-        debug.log(`🔍 Comparing: "${characterName}" (normalized: "${normalizedCharName}") vs "${current.name}" (normalized: "${normalizedCurrentName}") → ${isTheirTurn ? 'ACTIVATE' : 'DEACTIVATE'}`);
-        debug.log(`🔍 Raw comparison: "${characterName}" === "${current.name}" → ${characterName === current.name}`);
+        debug.log(`Comparing: "${characterName}" (normalized: "${normalizedCharName}") vs "${current.name}" (normalized: "${normalizedCurrentName}") → ${isTheirTurn ? 'ACTIVATE' : 'DEACTIVATE'}`);
+        debug.log(`Raw comparison: "${characterName}" === "${current.name}" → ${characterName === current.name}`);
 
         popup.postMessage({
           action: isTheirTurn ? 'activateTurn' : 'deactivateTurn',
           combatant: current.name
         }, '*');
 
-        debug.log(`📤 Sent ${isTheirTurn ? 'activateTurn' : 'deactivateTurn'} to "${characterName}"`);
+        debug.log(`Sent ${isTheirTurn ? 'activateTurn' : 'deactivateTurn'} to "${characterName}"`);
       } else {
         // Clean up closed popups
         delete characterPopups[characterName];
-        debug.log(`🗑️ Removed closed popup for ${characterName}`);
+        debug.log(`Removed closed popup for ${characterName}`);
       }
     } catch (error) {
-      debug.warn(`⚠️ Error sending message to popup "${characterName}":`, error);
+      debug.warn(`Error sending message to popup "${characterName}":`, error);
       delete characterPopups[characterName];
     }
   });
@@ -459,13 +461,13 @@ function announceTurn() {
   const current = getCurrentCombatant();
   if (!current) return;
 
-  postChatMessage(`🎯 It's ${current.name}'s turn! (Initiative: ${current.initiative})`);
+  postChatMessage(`It's ${current.name}'s turn! (Initiative: ${current.initiative})`);
 }
 
 export function startChatMonitoring() {
   const chatLog = document.getElementById('textchat');
   if (!chatLog) {
-    debug.warn('⚠️ Roll20 chat not found, cannot monitor for initiative');
+    debug.warn('Roll20 chat not found, cannot monitor for initiative');
     return;
   }
 
@@ -486,14 +488,14 @@ export function startChatMonitoring() {
     subtree: true
   });
 
-  debug.log('👀 Monitoring Roll20 chat for initiative rolls and player tracking');
+  debug.log('Monitoring Roll20 chat for initiative rolls and player tracking');
 }
 
 export function stopChatMonitoring() {
   if (state.chatObserver) {
     state.chatObserver.disconnect();
     state.chatObserver = null;
-    debug.log('🛑 Stopped monitoring chat');
+    debug.log('Stopped monitoring chat');
   }
 }
 
@@ -505,24 +507,19 @@ function checkForInitiativeRoll(messageNode) {
   const innerHTML = messageNode.innerHTML || '';
 
   // Debug: Log the message to see format
-  debug.log('📨 Chat message (text):', text);
-  debug.log('📨 Chat message (html):', innerHTML);
+  debug.log('Chat message (text):', text);
+  debug.log('Chat message (html):', innerHTML);
 
   // Skip our own announcements (turn changes, round starts, GM mode toggles)
-  // These start with specific emojis and should not be parsed as initiative rolls
-  // But allow character broadcasts that contain 👑 in the middle (e.g., 👑[ROLLCLOUD:CHARACTER:...])
-  const ownAnnouncementPrefixes = ['🎯', '⚔️', '👑 GM Mode'];
   const trimmedText = text.trim();
-  for (const prefix of ownAnnouncementPrefixes) {
-    if (trimmedText.startsWith(prefix)) {
-      debug.log('⏭️ Skipping own announcement message');
-      return;
-    }
+  if (OWN_ANNOUNCEMENT.test(trimmedText)) {
+    debug.log('Skipping own announcement message');
+    return;
   }
   
   // Check for character broadcast pattern specifically
-  if (trimmedText.includes('👑[ROLLCLOUD:CHARACTER:') && trimmedText.includes(']👑')) {
-    debug.log('👑 Detected character broadcast in chat');
+  if (CHARACTER_BROADCAST.test(trimmedText)) {
+    debug.log('Detected character broadcast in chat');
     parseCharacterBroadcast(trimmedText);
     return; // Don't process as initiative roll
   }
@@ -541,9 +538,9 @@ function checkForInitiativeRoll(messageNode) {
       if (rollTemplate) {
         const caption = rollTemplate.querySelector('caption, .sheet-template-name, .charname');
         if (caption) {
-          const captionText = caption.textContent.trim();
-          // Extract name from patterns like "🔵 Test 2 rolls Initiative" or "Name: Initiative"
-          const nameMatch = captionText.match(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s+(?:rolls?\s+)?[Ii]nitiative/i);
+          const captionText = withoutColorDot(caption.textContent);
+          // Extract name from patterns like "Test 2 rolls Initiative" or "Name: Initiative"
+          const nameMatch = captionText.match(/^(.+?)\s+(?:rolls?\s+)?[Ii]nitiative/i);
           if (nameMatch) {
             characterName = nameMatch[1].trim();
           }
@@ -562,7 +559,7 @@ function checkForInitiativeRoll(messageNode) {
       const initiative = parseInt(rollResult);
 
       if (characterName && !isNaN(initiative) && initiative >= 0 && initiative <= 50) {
-        debug.log(`🎲 Detected initiative roll (inline): ${characterName} = ${initiative}`);
+        debug.log(`Detected initiative roll (inline): ${characterName} = ${initiative}`);
         addCombatant(characterName, initiative, 'chat');
         return;
       }
@@ -594,7 +591,7 @@ function checkForInitiativeRoll(messageNode) {
       const initiative = parseInt(match[2]);
 
       if (name && !isNaN(initiative) && initiative >= 0 && initiative <= 50) {
-        debug.log(`🎲 Detected initiative roll (text): ${name} = ${initiative}`);
+        debug.log(`Detected initiative roll (text): ${name} = ${initiative}`);
         addCombatant(name, initiative, 'chat');
         return;
       }
@@ -609,13 +606,7 @@ function checkForPlayerRoll(messageNode) {
   const text = messageNode.textContent || '';
 
   // Skip our own announcements
-  const ownAnnouncementPrefixes = ['🎯', '⚔️', '👑', '🔓', '⏸️', '▶️', '📋'];
-  const trimmedText = text.trim();
-  for (const prefix of ownAnnouncementPrefixes) {
-    if (trimmedText.includes(prefix)) {
-      return;
-    }
-  }
+  if (OWN_ANNOUNCEMENT.test(text) || CHARACTER_BROADCAST.test(text)) return;
 
   // Skip system messages
   if (text.includes('created the character') ||
@@ -626,7 +617,7 @@ function checkForPlayerRoll(messageNode) {
 
   // Skip initiative rolls (handled separately in initiative tracker)
   if (/\binitiative\b/i.test(text) || /\binit\b/i.test(text)) {
-    debug.log('⏭️ Skipping initiative roll for player tracking');
+    debug.log('Skipping initiative roll for player tracking');
     return;
   }
 
@@ -643,9 +634,9 @@ function checkForPlayerRoll(messageNode) {
   if (rollTemplate) {
     const caption = rollTemplate.querySelector('caption, .sheet-template-name, .charname, [class*="charname"]');
     if (caption) {
-      const captionText = caption.textContent.trim();
-      // Extract name from patterns like "🔵 Character Name rolls Attack" or "Character Name: Attack"
-      const nameMatch = captionText.match(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s*(?:rolls?\s+|\s*:\s*|$)/i);
+      const captionText = withoutColorDot(caption.textContent);
+      // Extract name from patterns like "Character Name rolls Attack" or "Character Name: Attack"
+      const nameMatch = captionText.match(/^(.+?)\s*(?:rolls?\s+|\s*:\s*|$)/i);
       if (nameMatch) {
         characterName = nameMatch[1].trim();
       }
@@ -664,12 +655,12 @@ function checkForPlayerRoll(messageNode) {
   if (!characterName) {
     // Pattern: "Character Name: roll result" or "Character Name rolls"
     const patterns = [
-      /^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s*:/,
-      /^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s+rolls?/i
+      /^(.+?)\s*:/,
+      /^(.+?)\s+rolls?/i
     ];
 
     for (const pattern of patterns) {
-      const match = text.match(pattern);
+      const match = withoutColorDot(text).match(pattern);
       if (match) {
         characterName = match[1].trim();
         break;
@@ -688,7 +679,7 @@ function checkForPlayerRoll(messageNode) {
 
     // Add to player tracking if not already tracked
     if (!state.playerData[characterName]) {
-      debug.log(`👥 New player detected from roll: ${characterName}`);
+      debug.log(`New player detected from roll: ${characterName}`);
 
       state.playerData[characterName] = {
         hp: null, // Will be updated when popup sends data
@@ -719,7 +710,7 @@ function checkForPlayerRoll(messageNode) {
 export function registerPopup(characterName, popupWindow) {
   if (characterName && popupWindow) {
     characterPopups[characterName] = popupWindow;
-    debug.log(`✅ Registered popup for: ${characterName}`);
+    debug.log(`Registered popup for: ${characterName}`);
   }
 }
 
@@ -730,7 +721,7 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
   try {
     const chatLog = document.getElementById('textchat');
     if (!chatLog) {
-      debug.warn('⚠️ Roll20 chat not found for turn check');
+      debug.warn('Roll20 chat not found for turn check');
       return;
     }
 
@@ -738,12 +729,11 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
     const messages = chatLog.querySelectorAll('.message');
     const recentMessages = Array.from(messages).slice(-20);
     
-    debug.log(`🔍 Checking recent ${recentMessages.length} messages for current turn of: ${characterName}`);
+    debug.log(`Checking recent ${recentMessages.length} messages for current turn of: ${characterName}`);
 
     // Helper function to normalize names
     function normalizeName(name) {
-      return name
-        .replace(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)\s*/, '') // Remove emoji prefixes
+      return withoutColorDot(name)
         .replace(/^It's\s+/i, '') // Remove "It's" prefix
         .replace(/'s\s+turn.*$/i, '') // Remove "'s turn" suffix
         .trim();
@@ -757,15 +747,15 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
       const text = message.textContent || '';
       
       // Check for turn announcement pattern
-      const turnMatch = text.match(/🎯 It's (.+?)'s turn! \(Initiative: (\d+)\)/);
+      const turnMatch = text.match(/It's (.+?)'s turn! \(Initiative: (\d+)\)/);
       if (turnMatch) {
         const announcedCharacter = normalizeName(turnMatch[1]);
 
         
-        debug.log(`🔍 Found turn announcement: "${turnMatch[1]}" (normalized: "${announcedCharacter}") vs "${characterName}" (normalized: "${normalizedCharacterName}")`);
+        debug.log(`Found turn announcement: "${turnMatch[1]}" (normalized: "${announcedCharacter}") vs "${characterName}" (normalized: "${normalizedCharacterName}")`);
         
         if (announcedCharacter === normalizedCharacterName) {
-          debug.log(`✅ It's ${characterName}'s turn! Activating action economy...`);
+          debug.log(`It's ${characterName}'s turn! Activating action economy...`);
           
           // Send activateTurn to this popup
           popupWindow.postMessage({
@@ -775,7 +765,7 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
           
           return;
         } else {
-          debug.log(`⏸️ It's ${turnMatch[1]}'s turn, not ${characterName}. Deactivating...`);
+          debug.log(`It's ${turnMatch[1]}'s turn, not ${characterName}. Deactivating...`);
           
           // Send deactivateTurn to this popup
           popupWindow.postMessage({
@@ -788,7 +778,7 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
       }
     }
     
-    debug.log(`🔍 No recent turn announcement found for ${characterName}`);
+    debug.log(`No recent turn announcement found for ${characterName}`);
     
   } catch (error) {
     debug.error('Error checking recent chat for current turn:', error);

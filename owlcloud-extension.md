@@ -40,7 +40,7 @@ Load the extension manually (not yet on browser stores):
 
 1. Visit [dicecloud.com](https://dicecloud.com) and open your character
 2. Click the CarmaClouds extension icon
-3. Click "☁️ Sync to Cloud" in the OwlCloud tab
+3. Click "Sync to Cloud" in the OwlCloud tab
 
 ### 3. Push to Owlbear Rodeo
 

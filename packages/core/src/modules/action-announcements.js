@@ -18,23 +18,10 @@
    */
   function announceAction(action) {
     // TODO: Add Owlbear Rodeo integration for action announcements
-    const colorBanner = getColoredBanner(characterData);
 
-    // Determine action type emoji
-    const actionTypeEmoji = {
-      'bonus': '⚡',
-      'reaction': '🛡️',
-      'action': '⚔️',
-      'free': '💨',
-      'legendary': '👑',
-      'lair': '🏰',
-      'other': '✨'
-    };
-
-    const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || '✨';
     const actionTypeText = action.actionType ? ` (${action.actionType})` : '';
 
-    let message = `&{template:default} {{name=${colorBanner}${characterData.name}}} {{${emoji} Action=${action.name}}} {{Type=${action.actionType || 'action'}}}`;
+    let message = `&{template:default} {{name=${characterData.name}}} {{Action=${action.name}}} {{Type=${action.actionType || 'action'}}}`;
 
     // Add summary if available
     if (action.summary) {
@@ -58,12 +45,10 @@
       message += ` {{Uses=${usesText}}}`;
     }
 
-    // Get color emoji and character name for notification
-    const colorEmoji = typeof getColorEmoji === 'function' ? getColorEmoji(characterData.notificationColor) : '';
-    const notificationText = colorEmoji ? `${colorEmoji} ${characterData.name} used ${action.name}!` : `✨ ${characterData.name} used ${action.name}!`;
+    const notificationText = `${characterData.name} used ${action.name}!`;
 
     showNotification(notificationText);
-    debug.log('✅ Action announcement displayed');
+    debug.log('Action announcement displayed');
 
     // Send to Roll20 chat
     const messageData = {
@@ -73,7 +58,7 @@
     };
 
     sendToRoll20(messageData);
-    debug.log('📨 Action announcement sent to Roll20');
+    debug.log('Action announcement sent to Roll20');
 
     // TODO: Add Owlbear Rodeo integration here to send action announcements to VTT
   }
@@ -84,8 +69,7 @@
    * @param {string} state - State: "used" or "restored"
    */
   function postActionToChat(actionLabel, state) {
-    const emoji = state === 'used' ? '❌' : '✅';
-    const message = `${emoji} ${characterData.name} ${state === 'used' ? 'uses' : 'restores'} ${actionLabel}`;
+    const message = `${characterData.name} ${state === 'used' ? 'uses' : 'restores'} ${actionLabel}`;
     postToChatIfOpener(message);
   }
 
@@ -94,6 +78,6 @@
   globalThis.announceAction = announceAction;
   globalThis.postActionToChat = postActionToChat;
 
-  debug.log('✅ Action Announcements module loaded');
+  debug.log('Action Announcements module loaded');
 
 })();

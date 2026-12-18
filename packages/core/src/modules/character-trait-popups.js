@@ -49,16 +49,16 @@
    * @param {Object} rollData - Roll information
    */
   function showHalflingLuckPopup(rollData) {
-    debug.log('🍀 Halfling Luck popup called with:', rollData);
+    debug.log('Halfling Luck popup called with:', rollData);
 
     // Check if document.body exists
     if (!document.body) {
-      debug.error('❌ document.body not available for Halfling Luck popup');
-      showNotification('🍀 Halfling Luck triggered! (Popup failed to display)', 'info');
+      debug.error('document.body not available for Halfling Luck popup');
+      showNotification('Halfling Luck triggered! (Popup failed to display)', 'info');
       return;
     }
 
-    debug.log('🍀 Creating popup overlay...');
+    debug.log('Creating popup overlay...');
 
     // Get theme-aware colors
     const colors = getPopupThemeColors();
@@ -91,10 +91,9 @@
       text-align: center;
     `;
 
-    debug.log('🍀 Setting popup content HTML...');
+    debug.log('Setting popup content HTML...');
 
     popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">🍀</div>
       <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Halfling Luck!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You rolled a natural 1! As a Halfling, you can reroll this d20.
@@ -114,7 +113,7 @@
           cursor: pointer;
           font-weight: bold;
           font-size: 14px;
-        ">🎲 Reroll</button>
+        ">Reroll</button>
         <button id="halflingKeepBtn" style="
           background: #e74c3c;
           color: white;
@@ -128,32 +127,32 @@
       </div>
     `;
 
-    debug.log('🍀 Appending popup to document.body...');
+    debug.log('Appending popup to document.body...');
 
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
 
     // Add event listeners
     document.getElementById('halflingRerollBtn').addEventListener('click', () => {
-      debug.log('🍀 User chose to reroll');
+      debug.log('User chose to reroll');
       performHalflingReroll(rollData);
       document.body.removeChild(popupOverlay);
     });
 
     document.getElementById('halflingKeepBtn').addEventListener('click', () => {
-      debug.log('🍀 User chose to keep roll');
+      debug.log('User chose to keep roll');
       document.body.removeChild(popupOverlay);
     });
 
     // Close on overlay click
     popupOverlay.addEventListener('click', (e) => {
       if (e.target === popupOverlay) {
-        debug.log('🍀 User closed popup');
+        debug.log('User closed popup');
         document.body.removeChild(popupOverlay);
       }
     });
 
-    debug.log('🍀 Halfling Luck popup displayed');
+    debug.log('Halfling Luck popup displayed');
   }
 
   /**
@@ -161,7 +160,7 @@
    * @param {Object} originalRollData - Original roll data
    */
   function performHalflingReroll(originalRollData) {
-    debug.log('🍀 Performing Halfling reroll for:', originalRollData);
+    debug.log('Performing Halfling reroll for:', originalRollData);
 
     // Extract the base formula (remove any modifiers)
     const formula = originalRollData.rollType;
@@ -169,16 +168,16 @@
 
     // Create a new roll with just the d20
     const rerollData = {
-      name: `🍀 ${originalRollData.rollName} (Halfling Luck)`,
+      name: `${originalRollData.rollName} (Halfling Luck)`,
       formula: baseFormula,
       color: '#2D8B83',
       characterName: characterData.name
     };
 
-    debug.log('🍀 Reroll data:', rerollData);
+    debug.log('Reroll data:', rerollData);
 
     // TODO: Add Owlbear Rodeo integration for Halfling Luck rerolls
-    showNotification('🍀 Halfling Luck reroll initiated!', 'success');
+    showNotification('Halfling Luck reroll initiated!', 'success');
   }
 
   // ===== LUCKY FEAT POPUP =====
@@ -188,16 +187,16 @@
    * @param {Object} rollData - Roll information
    */
   function showLuckyPopup(rollData) {
-    debug.log('🎖️ Lucky popup called with:', rollData);
+    debug.log('Lucky popup called with:', rollData);
 
     // Check if document.body exists
     if (!document.body) {
-      debug.error('❌ document.body not available for Lucky popup');
-      showNotification('🎖️ Lucky triggered! (Popup failed to display)', 'info');
+      debug.error('document.body not available for Lucky popup');
+      showNotification('Lucky triggered! (Popup failed to display)', 'info');
       return;
     }
 
-    debug.log('🎖️ Creating Lucky popup overlay...');
+    debug.log('Creating Lucky popup overlay...');
 
     // Get theme-aware colors
     const colors = getPopupThemeColors();
@@ -230,10 +229,9 @@
       text-align: center;
     `;
 
-    debug.log('🎖️ Setting Lucky popup content HTML...');
+    debug.log('Setting Lucky popup content HTML...');
 
     popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">🎖️</div>
       <h2 style="margin: 0 0 8px 0; color: #f39c12;">Lucky Feat!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You rolled a ${rollData.baseRoll}! You have ${rollData.luckPointsRemaining} luck points remaining.
@@ -255,7 +253,7 @@
           font-weight: bold;
           transition: background 0.2s;
         ">
-          🎲 Reroll (Use Luck Point)
+          Reroll (Use Luck Point)
         </button>
         <button id="luckyKeepBtn" style="
           background: #95a5a6;
@@ -276,7 +274,7 @@
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
 
-    debug.log('🎖️ Appending Lucky popup to document.body...');
+    debug.log('Appending Lucky popup to document.body...');
 
     // Add event listeners
     const rerollBtn = document.getElementById('luckyRerollBtn');
@@ -308,7 +306,7 @@
       }
     });
 
-    debug.log('🎖️ Lucky popup displayed');
+    debug.log('Lucky popup displayed');
   }
 
   /**
@@ -316,21 +314,21 @@
    * @param {Object} originalRollData - Original roll data
    */
   function performLuckyReroll(originalRollData) {
-    debug.log('🎖️ Performing Lucky reroll for:', originalRollData);
+    debug.log('Performing Lucky reroll for:', originalRollData);
 
     // Extract base formula (remove modifiers for the reroll)
     const baseFormula = originalRollData.rollType.replace(/[+-]\d+$/i, '');
 
     // Create a new roll with just the d20
     const rerollData = {
-      name: `🎖️ ${originalRollData.rollName} (Lucky Reroll)`,
+      name: `${originalRollData.rollName} (Lucky Reroll)`,
       formula: baseFormula,
       color: '#f39c12',
       characterName: characterData.name
     };
 
     // TODO: Add Owlbear Rodeo integration for Lucky rerolls
-    showNotification('🎖️ Lucky reroll initiated!', 'success');
+    showNotification('Lucky reroll initiated!', 'success');
   }
 
   // ===== TRAIT CHOICE POPUP =====
@@ -340,16 +338,16 @@
    * @param {Object} rollData - Roll information with multiple traits
    */
   function showTraitChoicePopup(rollData) {
-    debug.log('🎯 Trait choice popup called with:', rollData);
+    debug.log('Trait choice popup called with:', rollData);
 
     // Check if document.body exists
     if (!document.body) {
-      debug.error('❌ document.body not available for trait choice popup');
-      showNotification('🎯 Trait choice triggered! (Popup failed to display)', 'info');
+      debug.error('document.body not available for trait choice popup');
+      showNotification('Trait choice triggered! (Popup failed to display)', 'info');
       return;
     }
 
-    debug.log('🎯 Creating trait choice overlay...');
+    debug.log('Creating trait choice overlay...');
 
     // Get theme-aware colors
     const colors = getPopupThemeColors();
@@ -387,16 +385,13 @@
     const allTraits = [...rollData.racialTraits, ...rollData.featTraits];
 
     allTraits.forEach((trait, index) => {
-      let icon = '';
       let color = '';
       let description = '';
 
       if (trait.name === 'Halfling Luck') {
-        icon = '🍀';
         color = '#2D8B83';
         description = 'Reroll natural 1s (must use new roll)';
       } else if (trait.name === 'Lucky') {
-        icon = '🎖️';
         color = '#f39c12';
         const luckyResource = getLuckyResource();
         description = `Reroll any roll (${luckyResource?.current || 0}/3 points left)`;
@@ -420,7 +415,6 @@
           justify-content: center;
           gap: 12px;
         ">
-          <span style="font-size: 20px;">${icon}</span>
           <div style="text-align: left;">
             <div style="font-weight: bold;">${escapeHTML(trait.name)}</div>
             <div style="font-size: 12px; opacity: 0.9;">${escapeHTML(description)}</div>
@@ -429,10 +423,9 @@
       `;
     });
 
-    debug.log('🎯 Setting trait choice popup content HTML...');
+    debug.log('Setting trait choice popup content HTML...');
 
     popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">🎯</div>
       <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Multiple Traits Available!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You rolled a ${rollData.baseRoll}! Choose which trait to use:
@@ -464,7 +457,7 @@
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
 
-    debug.log('🎯 Appending trait choice popup to document.body...');
+    debug.log('Appending trait choice popup to document.body...');
 
     // Add event listeners
     const traitButtons = document.querySelectorAll('.trait-option-btn');
@@ -486,7 +479,7 @@
 
       btn.addEventListener('click', () => {
         const trait = allTraits[index];
-        debug.log(`🎯 User chose trait: ${trait.name}`);
+        debug.log(`User chose trait: ${trait.name}`);
 
         popupOverlay.remove();
 
@@ -526,7 +519,7 @@
       }
     });
 
-    debug.log('🎯 Trait choice popup displayed');
+    debug.log('Trait choice popup displayed');
   }
 
   // ===== WILD MAGIC SURGE POPUP =====
@@ -537,11 +530,11 @@
    * @param {string} effect - Wild magic effect description
    */
   function showWildMagicSurgePopup(d100Roll, effect) {
-    debug.log('🌀 Wild Magic Surge popup called with:', d100Roll, effect);
+    debug.log('Wild Magic Surge popup called with:', d100Roll, effect);
 
     if (!document.body) {
-      debug.error('❌ document.body not available for Wild Magic Surge popup');
-      showNotification(`🌀 Wild Magic Surge! d100: ${d100Roll}`, 'warning');
+      debug.error('document.body not available for Wild Magic Surge popup');
+      showNotification(`Wild Magic Surge! d100: ${d100Roll}`, 'warning');
       return;
     }
 
@@ -576,7 +569,6 @@
     `;
 
     popupContent.innerHTML = `
-      <div style="font-size: 32px; margin-bottom: 16px;">🌀</div>
       <h2 style="margin: 0 0 8px 0; color: #9b59b6;">Wild Magic Surge!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         Your spell triggers a wild magic surge!
@@ -624,7 +616,7 @@
 
     // TODO: Add Owlbear Rodeo integration for Wild Magic Surge announcements
 
-    debug.log('🌀 Wild Magic Surge popup displayed');
+    debug.log('Wild Magic Surge popup displayed');
   }
 
   // ===== BARDIC INSPIRATION POPUP =====
@@ -634,16 +626,16 @@
    * @param {Object} rollData - Roll information
    */
   function showBardicInspirationPopup(rollData) {
-    debug.log('🎵 Bardic Inspiration popup called with:', rollData);
+    debug.log('Bardic Inspiration popup called with:', rollData);
 
     // Check if document.body exists
     if (!document.body) {
-      debug.error('❌ document.body not available for Bardic Inspiration popup');
-      showNotification('🎵 Bardic Inspiration available! (Popup failed to display)', 'info');
+      debug.error('document.body not available for Bardic Inspiration popup');
+      showNotification('Bardic Inspiration available! (Popup failed to display)', 'info');
       return;
     }
 
-    debug.log('🎵 Creating Bardic Inspiration popup overlay...');
+    debug.log('Creating Bardic Inspiration popup overlay...');
 
     // Get theme-aware colors
     const colors = getPopupThemeColors();
@@ -676,10 +668,9 @@
       text-align: center;
     `;
 
-    debug.log('🎵 Setting Bardic Inspiration popup content HTML...');
+    debug.log('Setting Bardic Inspiration popup content HTML...');
 
     popupContent.innerHTML = `
-      <div style="font-size: 32px; margin-bottom: 16px;">🎵</div>
       <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Bardic Inspiration!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         Add a <strong>${rollData.inspirationDie}</strong> to this roll?
@@ -691,7 +682,7 @@
         <strong>Uses Left:</strong> ${rollData.usesRemaining}
       </div>
       <div style="margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; color: ${colors.text}; font-size: 13px; text-align: left;">
-        <strong>💡 How it works:</strong><br>
+        <strong>How it works:</strong><br>
         • Roll the inspiration die and add it to your total<br>
         • Can be used on ability checks, attack rolls, or saves<br>
         • Only one inspiration die can be used per roll
@@ -707,7 +698,7 @@
           font-weight: bold;
           font-size: 14px;
           transition: background 0.2s;
-        ">🎲 Use Inspiration</button>
+        ">Use Inspiration</button>
         <button id="bardicDeclineBtn" style="
           background: #7f8c8d;
           color: white;
@@ -722,7 +713,7 @@
       </div>
     `;
 
-    debug.log('🎵 Appending Bardic Inspiration popup to document.body...');
+    debug.log('Appending Bardic Inspiration popup to document.body...');
 
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
@@ -747,13 +738,13 @@
 
     // Add event listeners
     useBtn.addEventListener('click', () => {
-      debug.log('🎵 User chose to use Bardic Inspiration');
+      debug.log('User chose to use Bardic Inspiration');
       performBardicInspirationRoll(rollData);
       document.body.removeChild(popupOverlay);
     });
 
     declineBtn.addEventListener('click', () => {
-      debug.log('🎵 User declined Bardic Inspiration');
+      debug.log('User declined Bardic Inspiration');
       showNotification('Bardic Inspiration declined', 'info');
       document.body.removeChild(popupOverlay);
     });
@@ -761,12 +752,12 @@
     // Close on overlay click
     popupOverlay.addEventListener('click', (e) => {
       if (e.target === popupOverlay) {
-        debug.log('🎵 User closed Bardic Inspiration popup');
+        debug.log('User closed Bardic Inspiration popup');
         document.body.removeChild(popupOverlay);
       }
     });
 
-    debug.log('🎵 Bardic Inspiration popup displayed');
+    debug.log('Bardic Inspiration popup displayed');
   }
 
   /**
@@ -774,13 +765,13 @@
    * @param {Object} rollData - Roll information
    */
   function performBardicInspirationRoll(rollData) {
-    debug.log('🎵 Performing Bardic Inspiration roll with data:', rollData);
+    debug.log('Performing Bardic Inspiration roll with data:', rollData);
 
     // Use one Bardic Inspiration use
     const success = useBardicInspiration();
     if (!success) {
-      debug.error('❌ Failed to use Bardic Inspiration (no uses left?)');
-      showNotification('❌ Failed to use Bardic Inspiration', 'error');
+      debug.error('Failed to use Bardic Inspiration (no uses left?)');
+      showNotification('Failed to use Bardic Inspiration', 'error');
       return;
     }
 
@@ -788,18 +779,18 @@
     const dieSize = parseInt(rollData.inspirationDie.substring(1)); // "d6" -> 6
     const inspirationRoll = Math.floor(Math.random() * dieSize) + 1;
 
-    debug.log(`🎵 Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
+    debug.log(`Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
 
     // Create the roll message
     const inspirationMessage = `/roll ${rollData.inspirationDie}`;
-    const chatMessage = `🎵 Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
+    const chatMessage = `Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
 
     // Show notification
-    showNotification(`🎵 Bardic Inspiration: +${inspirationRoll}!`, 'success');
+    showNotification(`Bardic Inspiration: +${inspirationRoll}!`, 'success');
 
     // TODO: Add Owlbear Rodeo integration for Bardic Inspiration rolls
 
-    debug.log('🎵 Bardic Inspiration roll complete');
+    debug.log('Bardic Inspiration roll complete');
   }
 
   // ===== ELVEN ACCURACY POPUP =====
@@ -809,11 +800,11 @@
    * @param {Object} rollData - Roll information
    */
   function showElvenAccuracyPopup(rollData) {
-    debug.log('🧝 Elven Accuracy popup called with:', rollData);
+    debug.log('Elven Accuracy popup called with:', rollData);
 
     if (!document.body) {
-      debug.error('❌ document.body not available for Elven Accuracy popup');
-      showNotification('🧝 Elven Accuracy triggered!', 'info');
+      debug.error('document.body not available for Elven Accuracy popup');
+      showNotification('Elven Accuracy triggered!', 'info');
       return;
     }
 
@@ -848,7 +839,6 @@
     `;
 
     popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">🧝</div>
       <h2 style="margin: 0 0 8px 0; color: #27ae60;">Elven Accuracy!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You have advantage! Would you like to reroll the lower die?
@@ -867,7 +857,7 @@
           cursor: pointer;
           font-weight: bold;
           font-size: 14px;
-        ">🎲 Reroll Lower Die</button>
+        ">Reroll Lower Die</button>
         <button id="elvenKeepBtn" style="
           background: #95a5a6;
           color: white;
@@ -894,13 +884,13 @@
     keepBtn.addEventListener('mouseleave', () => keepBtn.style.background = '#95a5a6');
 
     rerollBtn.addEventListener('click', () => {
-      debug.log('🧝 User chose to reroll with Elven Accuracy');
+      debug.log('User chose to reroll with Elven Accuracy');
       performElvenAccuracyReroll(rollData);
       document.body.removeChild(popupOverlay);
     });
 
     keepBtn.addEventListener('click', () => {
-      debug.log('🧝 User chose to keep original advantage rolls');
+      debug.log('User chose to keep original advantage rolls');
       document.body.removeChild(popupOverlay);
     });
 
@@ -911,7 +901,7 @@
       }
     });
 
-    debug.log('🧝 Elven Accuracy popup displayed');
+    debug.log('Elven Accuracy popup displayed');
   }
 
   /**
@@ -919,24 +909,24 @@
    * @param {Object} originalRollData - Original roll data
    */
   function performElvenAccuracyReroll(originalRollData) {
-    debug.log('🧝 Performing Elven Accuracy reroll for:', originalRollData);
+    debug.log('Performing Elven Accuracy reroll for:', originalRollData);
 
     // Roll a third d20
     const thirdRoll = Math.floor(Math.random() * 20) + 1;
 
     // Create reroll announcement
     const rerollData = {
-      name: `🧝 ${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
+      name: `${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
       formula: '1d20',
       color: '#27ae60',
       characterName: characterData.name
     };
 
-    debug.log('🧝 Third die roll:', thirdRoll);
+    debug.log('Third die roll:', thirdRoll);
 
     // TODO: Add Owlbear Rodeo integration for Elven Accuracy rerolls
 
-    showNotification(`🧝 Elven Accuracy! Third die: ${thirdRoll}`, 'success');
+    showNotification(`Elven Accuracy! Third die: ${thirdRoll}`, 'success');
   }
 
   // ===== EXPORTS =====
@@ -954,6 +944,6 @@
   globalThis.performBardicInspirationRoll = performBardicInspirationRoll;
   globalThis.performElvenAccuracyReroll = performElvenAccuracyReroll;
 
-  debug.log('✅ Character Trait Popups module loaded');
+  debug.log('Character Trait Popups module loaded');
 
 })();

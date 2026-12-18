@@ -28,6 +28,7 @@ function diceCloud(change = () => {}) {
       armor: { value: 13, total: 13, baseValue: { value: 10 } },
     },
     properties: [
+      { _id: 'ac', type: 'attribute', attributeType: 'stat', variableName: 'armor', name: 'Armor', baseValue: { calculation: '10', value: 10 }, value: 13, total: 13 },
       { _id: 'potion', type: 'item', name: 'Potion of Healing', quantity: 3, equipped: false },
       { _id: 'torch', type: 'item', name: 'Torch', quantity: 10, equipped: false },
       { _id: 'leather', type: 'item', name: 'Leather', quantity: 1, equipped: true },
@@ -96,6 +97,83 @@ test('equipping changes AC and attacks, and unequipping changes them back', () =
 
   const bare = edited(raw, start, { op: 'set', id: 'leather', fields: { equipped: false } });
   assert.equal(bare.armorClass, 10);
+});
+
+/** A character whose items do more than armour. */
+function adventurer() {
+  const stat = (name, value, formula = String(value), attributeType = 'stat') => ({ _id: name, type: 'attribute', attributeType, variableName: name, name, baseValue: { calculation: formula, value }, value, total: value, ...(attributeType === 'ability' ? { modifier: Math.floor((value - 10) / 2) } : {}) });
+  const skill = (name, ability, value, proficiency, skillType = 'skill') => ({ _id: name, type: 'skill', skillType, variableName: name, name, ability, value, proficiency, baseProficiency: proficiency });
+  const gives = (id, item, operation, stats, value, rest = {}) => ({ _id: id, type: 'effect', operation, stats, amount: { calculation: String(value), value }, ancestors: under(item), ...off, ...rest });
+  const item = (id, name, quantity = 1) => ({ _id: id, type: 'item', name, quantity, equipped: false });
+  const properties = [
+    stat('strength', 10, '10', 'ability'), stat('constitution', 14, '14', 'ability'), stat('wisdom', 16, '16', 'ability'),
+    stat('proficiencyBonus', 3), stat('speed', 30), stat('armor', 12, '12'),
+    { ...stat('hitPoints', 40, '20 + 10 * constitution.modifier', 'healthBar'), value: 33, damage: 7 },
+    skill('strengthSave', 'strength', 0, 0, 'save'), skill('wisdomSave', 'wisdom', 6, 1, 'save'),
+    skill('athletics', 'strength', 3, 1), skill('stealth', 'dexterity', 0, 0), skill('perception', 'wisdom', 6, 1),
+    { _id: 'list', type: 'spellList', name: 'Cleric', ability: 'wisdom', dc: { calculation: '8 + proficiencyBonus + wisdom.modifier', value: 14 }, attackRollBonus: { calculation: 'proficiencyBonus + wisdom.modifier', value: 6 } },
+    item('belt', 'Belt of Giant Strength'), gives('b1', 'belt', 'min', ['strength'], 19),
+    item('cloak', 'Cloak of Protection'), gives('c1', 'cloak', 'add', ['armor', 'strengthSave', 'wisdomSave'], 1),
+    item('boots', 'Boots'), gives('o1', 'boots', 'mul', ['speed'], 2), gives('o2', 'boots', 'add', ['stealth'], 2),
+    { _id: 'o3', type: 'proficiency', stats: ['stealth'], value: 1, ancestors: under('boots'), ...off },
+    item('amulet', 'Amulet of Health'), gives('m1', 'amulet', 'min', ['constitution'], 19), gives('m2', 'amulet', 'add', ['wisdom'], 2),
+    item('mace', 'Mace +1'),
+    { _id: 'hit', type: 'action', name: 'Mace', tags: ['mace'], attackRoll: { calculation: 'strength.modifier + proficiencyBonus', value: 3 }, ancestors: under('mace'), ...off },
+    { _id: 'hurt', type: 'damage', tags: ['mace'], damageType: 'bludgeoning', amount: { calculation: '1d6 + strength.modifier', value: '1d6 + 0' }, parent: { id: 'hit' }, ancestors: under('mace', 'hit'), ...off },
+    gives('p1', 'mace', 'add', [], 1, { targetByTags: true, targetTags: ['mace'] }),
+    { ...gives('p2', 'mace', 'add', ['armor'], 5), ancestors: under('mace', 'hit') }, // only when the action is used
+  ];
+  return {
+    creature: { _id: 'a', name: 'Ash' }, properties,
+    variables: { level: { value: 5 }, ...Object.fromEntries(properties.filter((p) => p.variableName).map((p) => [p.variableName, p])) },
+  };
+}
+const equip = (...names) => names.map((id) => ({ op: 'set', id, fields: { equipped: true } }));
+
+test('every other bonus an item gives follows too', () => {
+  const raw = adventurer();
+  const start = opened(raw);
+  const strong = edited(raw, start, ...equip('belt', 'mace'));
+  assert.deepEqual([strong.attributes.strength, strong.attributeMods.strength], [19, 4]);
+  assert.deepEqual([strong.saves.strength, strong.skills.athletics], [4, 7]);
+  const mace = named(strong.actions, 'Mace');
+  assert.match(mace.attackRoll, /^1d20\s*\+\s*8$/, 'strength 4, proficiency 3, and the +1');
+  assert.equal(mace.damage.replace(/\s/g, ''), '1d6+5');
+  assert.equal(strong.armorClass, 12, 'what is under an action waits for the action');
+
+  const cloaked = edited(raw, start, ...equip('cloak', 'boots'));
+  assert.deepEqual([cloaked.armorClass, cloaked.saves.strength, cloaked.saves.wisdom], [13, 1, 7]);
+  assert.deepEqual([cloaked.speed, cloaked.speeds.walk, cloaked.skills.stealth], [60, 60, 5]);
+
+  const healthy = edited(raw, start, ...equip('amulet'));
+  assert.deepEqual(healthy.hitPoints, { current: 33, max: 60 });
+  assert.deepEqual([healthy.spellSaveDC, healthy.spellAttackBonus, healthy.passivePerception], [15, 7, 17]);
+  const strength = patchedRaw(raw, strong).properties.find((p) => p._id === 'strength');
+  assert.deepEqual([strength.value, strength.modifier], [19, 4], 'the standard view reads the same');
+});
+
+test('taking everything off again gives DiceCloud\'s numbers back exactly', () => {
+  const raw = adventurer();
+  const all = ['belt', 'mace', 'cloak', 'boots', 'amulet'];
+  const on = edited(raw, opened(raw), ...equip(...all));
+  const back = edited(raw, on, ...all.map((id) => ({ op: 'set', id, fields: { equipped: false } })));
+  for (const key of ['attributes', 'saves', 'skills', 'speeds', 'armorClass', 'spellSaveDC', 'actions']) assert.deepEqual(back[key], opened(raw)[key], key);
+  assert.equal(back.hitPoints.max, 40);
+});
+
+test('an equipped item that is used up gives nothing', () => {
+  const raw = adventurer();
+  const on = edited(raw, opened(raw), ...equip('cloak'));
+  assert.equal(edited(raw, on, { op: 'set', id: 'cloak', fields: { quantity: 0 } }).armorClass, 12);
+});
+
+test('HP still reaches another device when equipment raised the maximum', () => {
+  const raw = adventurer();
+  const sheet = edited(raw, opened(raw), ...equip('amulet'));
+  sheet.hitPoints.current = 51;
+  const { record } = stampPlay([{ id: 'a', rollcloud: opened(raw) }], [{ id: 'a', rollcloud: sheet }], 'a', 1000);
+  const merged = mergePlay({ id: 'a', raw, rollcloud: opened(raw) }, record, (e) => ({ ...e, rollcloud: buildSheet(raw, e.rollcloud, 'a') }));
+  assert.deepEqual(merged.rollcloud.hitPoints, { current: 51, max: 60 });
 });
 
 test('working the sheet out again keeps what happened in play', () => {

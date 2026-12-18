@@ -12,9 +12,9 @@ import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
 
 export interface RenderOpts {
-  /** A modifier-based roll (ability/save/skill/attack) — e.g. ("STR check", +3). */
+  /** A modifier-based roll (ability/save/skill/attack), e.g. ("STR check", +3). */
   onRoll?: (label: string, modifier: number) => void;
-  /** A dice-formula roll (damage/healing) — e.g. ("Fireball damage", "8d6"). */
+  /** A dice-formula roll (damage/healing), e.g. ("Fireball damage", "8d6"). */
   onRollFormula?: (label: string, formula: string) => void;
   /** "Use"/"Cast" without rolling. */
   onUse?: (action: IRAction) => void;
@@ -318,7 +318,7 @@ function actionEl(action: IRAction, opts: RenderOpts): HTMLElement {
     ? h('span', { class: 'cc-action-uses' }, poolPill(action.uses.current, action.uses.max), resetBadge(action.uses.reset))
     : null;
 
-  // "Details" panel — always present (uniform across actions and spells): a detail
+  // "Details" panel; always present (uniform across actions and spells): a detail
   // block (spell casting info, or timing/consumes) plus any free-text description.
   // h() uses textContent, so description markup renders as text.
   const desc = (action.description || '').trim();
@@ -421,7 +421,7 @@ function filterControls(
 
 function editButton(kind: 'action' | 'spell' | 'feature', id: string, name: string, opts: RenderOpts): HTMLElement | null {
   if (!opts.onEdit) return null;
-  return h('button', { class: 'cc-btn cc-btn-edit', text: '✏️', title: `Edit ${name}`, 'aria-label': `Edit ${name}`, onClick: (e: Event) => { e.stopPropagation(); opts.onEdit!(kind, id); } });
+  return h('button', { class: 'cc-btn cc-btn-edit', text: 'Edit', title: `Edit ${name}`, 'aria-label': `Edit ${name}`, onClick: (e: Event) => { e.stopPropagation(); opts.onEdit!(kind, id); } });
 }
 
 function addButton(kind: 'action' | 'spell' | 'feature', opts: RenderOpts): HTMLElement | null {
@@ -477,7 +477,7 @@ function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
 /**
  * Active effects: only currently-active `buff`s (applied effects like Bless,
  * Spirit Guardians, Rage). DiceCloud `toggle` properties are deliberately NOT
- * shown — they're overwhelmingly internal config (spell-level gates, "load X
+ * shown; they're overwhelmingly internal config (spell-level gates, "load X
  * spells", proficiency switches) rather than player-facing conditions, so
  * surfacing them produced a wall of noise. Matches the legacy sheet's compact
  * "active effects" area.

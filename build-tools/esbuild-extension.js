@@ -63,8 +63,8 @@ export async function buildExtension(config) {
   }
   fs.mkdirSync(outPath, { recursive: true });
 
-  console.log(`🔨 Building extension: ${packageDir}`);
-  console.log(`📦 Output: ${outPath}`);
+  console.log(`Building extension: ${packageDir}`);
+  console.log(`Output: ${outPath}`);
 
   // Build configuration
   const buildConfig = {
@@ -96,14 +96,14 @@ export async function buildExtension(config) {
     // Watch mode for development
     const ctx = await esbuild.context(buildConfig);
     await ctx.watch();
-    console.log('👀 Watching for changes...');
+    console.log('Watching for changes...');
   } else {
     // One-time build
     await esbuild.build(buildConfig);
   }
 
   // Copy static files
-  console.log('📋 Copying static files...');
+  console.log('Copying static files...');
   for (const file of copyFiles) {
     // Support both string paths and {from, to} objects
     let srcPath, destPath, displayName;
@@ -117,19 +117,19 @@ export async function buildExtension(config) {
       destPath = path.join(outPath, file.to);
       displayName = `${file.from} → ${file.to}`;
     } else {
-      console.warn(`   ⚠ Invalid copyFiles entry:`, file);
+      console.warn(`   Invalid copyFiles entry:`, file);
       continue;
     }
 
     if (fs.existsSync(srcPath)) {
       copyRecursive(srcPath, destPath);
-      console.log(`   ✓ ${displayName}`);
+      console.log(`   ${displayName}`);
     } else {
-      console.warn(`   ⚠ Not found: ${displayName}`);
+      console.warn(`   Not found: ${displayName}`);
     }
   }
 
-  console.log('✅ Build complete!');
+  console.log('Build complete!');
 }
 
 /**

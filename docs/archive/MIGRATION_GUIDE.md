@@ -11,7 +11,7 @@ This guide will help you migrate your existing OwlCloud and RollCloud (Pip2) cod
 ```
 carmaclouds/
 ├── packages/
-│   ├── core/              # Shared utilities (DONE ✅)
+│   ├── core/              # Shared utilities (DONE)
 │   │   ├── src/
 │   │   │   ├── cache/     # CacheManager class
 │   │   │   ├── supabase/  # Field definitions
@@ -38,8 +38,8 @@ carmaclouds/
 │   └── functions/
 │       └── characters/
 │
-├── package.json           # Root workspace config (DONE ✅)
-├── tsconfig.base.json     # Shared TypeScript config (DONE ✅)
+├── package.json           # Root workspace config (DONE)
+├── tsconfig.base.json     # Shared TypeScript config (DONE)
 └── README.md
 ```
 
@@ -268,12 +268,12 @@ supabase functions deploy characters
 
 ## Benefits of Monorepo
 
-✅ **Shared Code:** Cache manager, types, utilities used across all packages
-✅ **Consistent Dependencies:** One package-lock.json for easier management
-✅ **Easier Refactoring:** Changes to shared code propagate automatically
-✅ **Type Safety:** TypeScript types shared across packages
-✅ **Atomic Commits:** Related changes across packages in single commit
-✅ **Future-Ready:** Easy to add FoundCloud or other packages
+**Shared Code:** Cache manager, types, utilities used across all packages
+**Consistent Dependencies:** One package-lock.json for easier management
+**Easier Refactoring:** Changes to shared code propagate automatically
+**Type Safety:** TypeScript types shared across packages
+**Atomic Commits:** Related changes across packages in single commit
+**Future-Ready:** Easy to add FoundCloud or other packages
 
 ---
 
@@ -295,33 +295,33 @@ supabase functions deploy characters
 
 set -e
 
-echo "🚀 Starting CarmaClouds migration..."
+echo "Starting CarmaClouds migration..."
 
 # Step 1: Move OwlCloud
-echo "📦 Moving OwlCloud..."
+echo "Moving OwlCloud..."
 cp -r src carmaclouds/packages/owlcloud/
 cp -r owlbear-extension carmaclouds/packages/owlcloud/
 cp manifest.json carmaclouds/packages/owlcloud/
 
 # Step 2: Move RollCloud
-echo "📦 Moving RollCloud..."
+echo "Moving RollCloud..."
 cp -r Pip2/src carmaclouds/packages/rollcloud/
 cp Pip2/.env carmaclouds/packages/rollcloud/.env.example
 
 # Step 3: Move Supabase
-echo "📦 Moving Supabase functions..."
+echo "Moving Supabase functions..."
 cp -r supabase carmaclouds/
 
 # Step 4: Install
-echo "📥 Installing dependencies..."
+echo "Installing dependencies..."
 cd carmaclouds
 npm install
 
 # Step 5: Build core
-echo "🔨 Building core package..."
+echo "Building core package..."
 npm run build -w @carmaclouds/core
 
-echo "✅ Migration complete! Review changes and test each package."
+echo "Migration complete! Review changes and test each package."
 ```
 
 ---

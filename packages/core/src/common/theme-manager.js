@@ -30,26 +30,26 @@ function createThemeManager(config = {}) {
      */
     async init() {
       // Check system preference FIRST before loading saved preference
-      debug.log('🎨 ThemeManager.init() starting...');
+      debug.log('ThemeManager.init() starting...');
       try {
         if (typeof window === 'undefined' || !window.matchMedia) {
-          debug.warn('⚠️ window.matchMedia not available, defaulting to light theme');
+          debug.warn('window.matchMedia not available, defaulting to light theme');
           this.systemPrefersDark = false;
         } else {
           const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
           this.systemPrefersDark = darkModeQuery.matches;
 
-          debug.log('🎨 System dark mode query result:', {
+          debug.log('System dark mode query result:', {
             matches: darkModeQuery.matches,
             media: darkModeQuery.media,
             systemPrefersDark: this.systemPrefersDark
           });
-          console.log('🎨 THEME DEBUG: Dark mode query matches:', darkModeQuery.matches);
-          console.log('🎨 THEME DEBUG: systemPrefersDark set to:', this.systemPrefersDark);
+          console.log('THEME DEBUG: Dark mode query matches:', darkModeQuery.matches);
+          console.log('THEME DEBUG: systemPrefersDark set to:', this.systemPrefersDark);
 
           // Verify the media query is valid
           if (darkModeQuery.media === 'not all') {
-            debug.warn('⚠️ Dark mode media query not supported, defaulting to light theme');
+            debug.warn('Dark mode media query not supported, defaulting to light theme');
             this.systemPrefersDark = false;
           }
 
@@ -57,17 +57,17 @@ function createThemeManager(config = {}) {
           try {
             darkModeQuery.addEventListener('change', (e) => {
               this.systemPrefersDark = e.matches;
-              debug.log('🎨 System dark mode preference changed:', this.systemPrefersDark);
+              debug.log('System dark mode preference changed:', this.systemPrefersDark);
               if (this.currentTheme === this.THEMES.SYSTEM) {
                 this.applyTheme(this.THEMES.SYSTEM);
               }
             });
           } catch (listenerError) {
-            debug.warn('⚠️ Could not add dark mode change listener:', listenerError);
+            debug.warn('Could not add dark mode change listener:', listenerError);
           }
         }
       } catch (error) {
-        debug.error('❌ Error detecting system theme preference:', error);
+        debug.error('Error detecting system theme preference:', error);
         this.systemPrefersDark = false;
       }
 
@@ -77,7 +77,7 @@ function createThemeManager(config = {}) {
       // Apply initial theme
       this.applyTheme(this.currentTheme);
 
-      debug.log('🎨 Theme Manager initialized:', {
+      debug.log('Theme Manager initialized:', {
         currentTheme: this.currentTheme,
         effectiveTheme: this.getEffectiveTheme(this.currentTheme),
         systemPrefersDark: this.systemPrefersDark
@@ -119,7 +119,7 @@ function createThemeManager(config = {}) {
           localStorage.setItem(storageKey, theme);
         }
 
-        debug.log('💾 Theme preference saved:', theme);
+        debug.log('Theme preference saved:', theme);
       } catch (error) {
         debug.error('Failed to save theme preference:', error);
       }
@@ -131,12 +131,12 @@ function createThemeManager(config = {}) {
     applyTheme(theme) {
       const effectiveTheme = this.getEffectiveTheme(theme);
 
-      debug.log('🎨 Applying theme:', {
+      debug.log('Applying theme:', {
         requested: theme,
         effective: effectiveTheme,
         systemPrefersDark: this.systemPrefersDark
       });
-      console.log('🎨 THEME DEBUG: Applying theme - requested:', theme, 'effective:', effectiveTheme, 'systemPrefersDark:', this.systemPrefersDark);
+      console.log('THEME DEBUG: Applying theme - requested:', theme, 'effective:', effectiveTheme, 'systemPrefersDark:', this.systemPrefersDark);
 
       // Remove existing theme classes
       document.documentElement.classList.remove('theme-light', 'theme-dark');
@@ -147,10 +147,10 @@ function createThemeManager(config = {}) {
       // Set data attribute for CSS targeting
       document.documentElement.setAttribute('data-theme', effectiveTheme);
 
-      console.log('🎨 THEME DEBUG: Applied class:', `theme-${effectiveTheme}`, 'to document element');
-      console.log('🎨 THEME DEBUG: Document classes:', document.documentElement.className);
+      console.log('THEME DEBUG: Applied class:', `theme-${effectiveTheme}`, 'to document element');
+      console.log('THEME DEBUG: Document classes:', document.documentElement.className);
 
-      debug.log('🎨 Theme applied successfully:', effectiveTheme);
+      debug.log('Theme applied successfully:', effectiveTheme);
     },
 
     /**
@@ -224,7 +224,7 @@ function createThemeManager(config = {}) {
           const oldValue = this.systemPrefersDark;
           this.systemPrefersDark = darkModeQuery.matches;
 
-          debug.log('🔄 Refreshed system preference:', {
+          debug.log('Refreshed system preference:', {
             oldValue: oldValue,
             newValue: this.systemPrefersDark,
             mediaQuery: darkModeQuery.media,
@@ -239,7 +239,7 @@ function createThemeManager(config = {}) {
           return this.systemPrefersDark;
         }
       } catch (error) {
-        debug.error('❌ Error refreshing system preference:', error);
+        debug.error('Error refreshing system preference:', error);
       }
       return this.systemPrefersDark;
     }

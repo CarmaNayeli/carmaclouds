@@ -28,23 +28,23 @@
       return formula;
     }
 
-    debug.log(`🔧 resolveVariablesInFormula called with: "${formula}"`);
+    debug.log(`resolveVariablesInFormula called with: "${formula}"`);
 
     // Check if characterData is available
     if (typeof characterData === 'undefined' || !characterData) {
-      debug.warn('⚠️ characterData not available for formula resolution');
+      debug.warn('characterData not available for formula resolution');
       return formula;
     }
 
     // Check if characterData has otherVariables
     if (!characterData.otherVariables || typeof characterData.otherVariables !== 'object') {
-      debug.log('⚠️ No otherVariables available for formula resolution');
+      debug.log('No otherVariables available for formula resolution');
       return formula;
     }
 
     // NOTE: we intentionally do NOT bail when the text contains slotLevel.
     // Bare slotLevel in a damage formula (e.g. "2d8 + slotLevel") is preserved
-    // because no pattern below resolves it — the cast modal substitutes the
+    // because no pattern below resolves it; the cast modal substitutes the
     // chosen level. But slotLevel inside a { ... } inline calc in description
     // text is resolved to the base level (1) so summaries don't show raw
     // template syntax.
@@ -70,11 +70,11 @@
         }
 
         if (value !== null && value !== undefined) {
-          debug.log(`✅ Resolved bare variable: ${varName} = ${value}`);
+          debug.log(`Resolved bare variable: ${varName} = ${value}`);
           return String(value);
         }
       }
-      debug.log(`⚠️ Bare variable not found in otherVariables: ${varName}`);
+      debug.log(`Bare variable not found in otherVariables: ${varName}`);
     }
 
     // Helper function to get variable value (handles dot notation like "bard.level")
@@ -87,7 +87,7 @@
         const attrName = cleanPath.replace('.modifier', '');
         if (characterData.attributeMods && characterData.attributeMods[attrName] !== undefined) {
           const modifier = characterData.attributeMods[attrName];
-          debug.log(`✅ Resolved attribute modifier: ${cleanPath} = ${modifier}`);
+          debug.log(`Resolved attribute modifier: ${cleanPath} = ${modifier}`);
           return modifier;
         }
       }
@@ -95,14 +95,14 @@
       // Handle attribute scores like "strength", "wisdom"
       if (characterData.attributes && characterData.attributes[cleanPath] !== undefined) {
         const score = characterData.attributes[cleanPath];
-        debug.log(`✅ Resolved attribute score: ${cleanPath} = ${score}`);
+        debug.log(`Resolved attribute score: ${cleanPath} = ${score}`);
         return score;
       }
 
       // Handle proficiency bonus
       if (cleanPath === 'proficiencyBonus' && characterData.proficiencyBonus !== undefined) {
         const profBonus = characterData.proficiencyBonus;
-        debug.log(`✅ Resolved proficiency bonus: ${cleanPath} = ${profBonus}`);
+        debug.log(`Resolved proficiency bonus: ${cleanPath} = ${profBonus}`);
         return profBonus;
       }
 
@@ -126,17 +126,17 @@
           // Prefer a precomputed modifier when present.
           if (characterData.attributeMods && characterData.attributeMods[spellcastingAbility] !== undefined) {
             const modifier = characterData.attributeMods[spellcastingAbility];
-            debug.log(`✅ Resolved ${cleanPath} to ${spellcastingAbility} modifier: ${modifier}`);
+            debug.log(`Resolved ${cleanPath} to ${spellcastingAbility} modifier: ${modifier}`);
             return modifier;
           }
           // Fall back to computing it from the ability score. attributeMods isn't
           // always populated on the data feeding the sheet (e.g. cloud-loaded
-          // characters), but the raw score is — so #spellList.abilityMod / .dc
+          // characters), but the raw score is; so #spellList.abilityMod / .dc
           // still resolve instead of showing raw template text.
           const score = characterData.attributes && characterData.attributes[spellcastingAbility];
           if (typeof score === 'number') {
             const modifier = Math.floor((score - 10) / 2);
-            debug.log(`✅ Computed ${cleanPath} from ${spellcastingAbility} score ${score}: ${modifier}`);
+            debug.log(`Computed ${cleanPath} from ${spellcastingAbility} score ${score}: ${modifier}`);
             return modifier;
           }
         }
@@ -149,7 +149,7 @@
         const spellMod = getVariableValue('#spellList.abilityMod');
         if (spellMod !== null) {
           const spellDC = 8 + profBonus + spellMod;
-          debug.log(`✅ Calculated spell DC: 8 + ${profBonus} + ${spellMod} = ${spellDC}`);
+          debug.log(`Calculated spell DC: 8 + ${profBonus} + ${spellMod} = ${spellDC}`);
           return spellDC;
         }
       }
@@ -161,7 +161,7 @@
         const spellMod = getVariableValue('#spellList.abilityMod');
         if (spellMod !== null) {
           const attackBonus = profBonus + spellMod;
-          debug.log(`✅ Calculated spell attack bonus: ${profBonus} + ${spellMod} = ${attackBonus}`);
+          debug.log(`Calculated spell attack bonus: ${profBonus} + ${spellMod} = ${attackBonus}`);
           return attackBonus;
         }
       }
@@ -203,7 +203,7 @@
       return null;
     };
 
-    // Resolve DiceCloud inline calculations wrapped in { ... } FIRST — before the
+    // Resolve DiceCloud inline calculations wrapped in { ... } FIRST; before the
     // bracket/parenthesis patterns below, which would otherwise mangle arrays
     // inside them. DiceCloud uses { ... } for any calc embedded in description
     // text, e.g. {#spellList.dc}, {#spellList.abilityMod}, {max(slotLevel, 1)},
@@ -233,11 +233,11 @@
         });
         const result = safeMathEval(expr);
         if (typeof result === 'number' && isFinite(result)) {
-          debug.log(`✅ Evaluated inline calculation: {${expression}} = ${result}`);
+          debug.log(`Evaluated inline calculation: {${expression}} = ${result}`);
           return String(result);
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to evaluate inline calculation: {${expression}}`, e);
+        debug.log(`Failed to evaluate inline calculation: {${expression}}`, e);
       }
       return fullMatch;
     });
@@ -256,9 +256,9 @@
       if (value !== null && typeof value === 'number') {
         resolvedFormula = resolvedFormula.replace(fullMatch, value);
         variablesResolved.push(`${varRef}=${value}`);
-        debug.log(`✅ Resolved DiceCloud reference: ${varRef} = ${value}`);
+        debug.log(`Resolved DiceCloud reference: ${varRef} = ${value}`);
       } else {
-        debug.log(`⚠️ Could not resolve DiceCloud reference: ${varRef}, value: ${value}`);
+        debug.log(`Could not resolve DiceCloud reference: ${varRef}, value: ${value}`);
       }
     }
 
@@ -276,9 +276,9 @@
       if (value !== null && typeof value === 'number') {
         resolvedFormula = resolvedFormula.replace(fullMatch, value);
         variablesResolved.push(`${varRef}=${value}`);
-        debug.log(`✅ Resolved bare DiceCloud reference: ${varRef} = ${value}`);
+        debug.log(`Resolved bare DiceCloud reference: ${varRef} = ${value}`);
       } else {
-        debug.log(`⚠️ Could not resolve bare DiceCloud reference: ${varRef}, value: ${value}`);
+        debug.log(`Could not resolve bare DiceCloud reference: ${varRef}, value: ${value}`);
       }
     }
 
@@ -304,9 +304,9 @@
         if (numericValue !== null) {
           resolvedFormula = resolvedFormula.replace(fullMatch, numericValue);
           variablesResolved.push(`${variableName}=${numericValue}`);
-          debug.log(`✅ Resolved variable: ${variableName} = ${numericValue}`);
+          debug.log(`Resolved variable: ${variableName} = ${numericValue}`);
         } else {
-          debug.log(`⚠️ Variable ${variableName} has non-numeric value:`, variableValue);
+          debug.log(`Variable ${variableName} has non-numeric value:`, variableValue);
         }
       }
     }
@@ -378,12 +378,12 @@
 
             resolvedFormula = resolvedFormula.replace(fullMatch, result);
             variablesResolved.push(`${funcName}(${expression})=${result}`);
-            debug.log(`✅ Resolved math function: ${funcName}(${expression}) = ${result}`);
+            debug.log(`Resolved math function: ${funcName}(${expression}) = ${result}`);
             continue;
           }
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to resolve ${cleanExpr}`, e);
+        debug.log(`Failed to resolve ${cleanExpr}`, e);
       }
 
       // Try to evaluate as math expression
@@ -415,17 +415,17 @@
           const result = safeMathEval(evalExpression);
           resolvedFormula = resolvedFormula.replace(fullMatch, Math.floor(result));
           variablesResolved.push(`${cleanExpr}=${Math.floor(result)}`);
-          debug.log(`✅ Resolved expression: ${cleanExpr} = ${Math.floor(result)}`);
+          debug.log(`Resolved expression: ${cleanExpr} = ${Math.floor(result)}`);
         } else {
-          debug.log(`⚠️ Could not resolve expression: ${cleanExpr} (eval: ${evalExpression})`);
+          debug.log(`Could not resolve expression: ${cleanExpr} (eval: ${evalExpression})`);
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to evaluate expression: ${cleanExpr}`, e);
+        debug.log(`Failed to evaluate expression: ${cleanExpr}`, e);
       }
     }
 
     if (variablesResolved.length > 0) {
-      debug.log(`🔧 Formula resolution: "${formula}" -> "${resolvedFormula}" (${variablesResolved.join(', ')})`);
+      debug.log(`Formula resolution: "${formula}" -> "${resolvedFormula}" (${variablesResolved.join(', ')})`);
     }
 
     // Strip remaining markdown formatting
@@ -439,6 +439,6 @@
   // Export function to globalThis
   globalThis.resolveVariablesInFormula = resolveVariablesInFormula;
 
-  debug.log('✅ Formula Resolver module loaded');
+  debug.log('Formula Resolver module loaded');
 
 })();

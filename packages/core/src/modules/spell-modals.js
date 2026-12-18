@@ -88,7 +88,7 @@
       // Default slot level to 1 if we have slots but couldn't detect level
       const effectivePactLevel = pactMagicSlotLevel || (hasPactMagic ? 5 : 0); // Default to max (5) if level unknown
 
-      debug.log(`🔮 Pact Magic check: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
+      debug.log(`Pact Magic check: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
 
       // Add options for available spell slots (spell level and higher)
       let hasAnySlots = false;
@@ -107,7 +107,7 @@
         if (!option.disabled && !firstValidOption) {
           firstValidOption = option;
         }
-        debug.log(`🔮 Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+        debug.log(`Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
       }
 
       // Then add regular spell slots (excluding the pact magic level to avoid duplicates)
@@ -157,7 +157,7 @@
       if (hasPactMagic && !hasRegularSlots && spell.level <= effectivePactLevel) {
         // Store the auto-selected Pact Magic level on the modal for button handlers to use
         modal.dataset.autoSlotLevel = `pact:${effectivePactLevel}`;
-        debug.log(`🔮 Auto-selecting Pact Magic level ${effectivePactLevel} (no regular slots available)`);
+        debug.log(`Auto-selecting Pact Magic level ${effectivePactLevel} (no regular slots available)`);
         // Don't append the slot selection UI - it's not needed
       } else {
         // Show the dropdown since there are multiple slot options
@@ -205,11 +205,11 @@
       const checkboxLabel = document.createElement('span');
       checkboxLabel.style.cssText = 'font-weight: bold; color: #856404;';
       if (isConcentrationRecast) {
-        checkboxLabel.textContent = '🧠 Already concentrating - don\'t consume spell slot';
+        checkboxLabel.textContent = 'Already concentrating - don\'t consume spell slot';
       } else if (wasAlreadyCast) {
-        checkboxLabel.textContent = '⚔️ Spell already active - don\'t consume spell slot';
+        checkboxLabel.textContent = 'Spell already active - don\'t consume spell slot';
       } else {
-        checkboxLabel.textContent = '⚔️ Reuse spell effect without consuming slot (first cast required)';
+        checkboxLabel.textContent = 'Reuse spell effect without consuming slot (first cast required)';
       }
 
       checkboxContainer.appendChild(skipSlotCheckbox);
@@ -331,14 +331,14 @@
 
       // Get the formula for this option
       let formula = option.type === 'lifesteal' ? option.damageFormula : option.formula;
-      debug.log(`🏷️ getResolvedLabel called with formula: "${formula}", slotLevel: ${selectedSlotLevel}`);
+      debug.log(`getResolvedLabel called with formula: "${formula}", slotLevel: ${selectedSlotLevel}`);
 
       // Replace slotLevel with actual slot level (check for null/undefined, but allow 0)
       // Use case-insensitive regex to handle slotLevel, slotlevel, SlotLevel, etc.
       if (selectedSlotLevel != null && formula && /slotlevel/i.test(formula)) {
         const originalFormula = formula;
         formula = formula.replace(/slotlevel/gi, String(selectedSlotLevel));
-        debug.log(`  ✅ Replaced slotLevel: "${originalFormula}" -> "${formula}"`);
+        debug.log(`  Replaced slotLevel: "${originalFormula}" -> "${formula}"`);
       }
 
       // Replace ~target.level with character level
@@ -349,7 +349,7 @@
       // Resolve variables and evaluate math
       formula = resolveVariablesInFormula(formula);
       formula = evaluateMathInFormula(formula);
-      debug.log(`  📊 Final resolved formula: "${formula}"`);
+      debug.log(`  Final resolved formula: "${formula}"`);
 
       // Build label based on option type
       if (option.type === 'lifesteal') {
@@ -403,7 +403,6 @@
 
         btn.addEventListener('click', () => {
           // Send custom macro to chat
-          const colorBanner = getColoredBanner(characterData);
           const message = customBtn.macro;
 
           const messageData = {
@@ -413,9 +412,9 @@
           };
 
           sendToRoll20(messageData);
-          debug.log('✅ Custom macro sent to Roll20');
+          debug.log('Custom macro sent to Roll20');
 
-          showNotification(`✨ ${spell.name} - Custom Macro Sent!`, 'success');
+          showNotification(`${spell.name} - Custom Macro Sent!`, 'success');
           document.body.removeChild(overlay);
         });
 
@@ -424,7 +423,7 @@
 
       // If skipNormalButtons is true, don't add normal spell option buttons
       if (customMacros.skipNormalButtons) {
-        debug.log(`⚙️ Skipping normal spell buttons for "${spell.name}" (custom macros only)`);
+        debug.log(`Skipping normal spell buttons for "${spell.name}" (custom macros only)`);
         // Skip the normal options.forEach below
         options = [];
       }
@@ -457,7 +456,7 @@
       const initialSlotLevel = spell.level || null;
       const resolvedLabel = getResolvedLabel(option, initialSlotLevel);
       const edgeCaseNote = option.edgeCaseNote ? `<div style="font-size: 0.8em; color: #666; margin-top: 2px;">${option.edgeCaseNote}</div>` : '';
-      btn.innerHTML = `${option.icon} ${escapeHTML(resolvedLabel)}${edgeCaseNote}`;
+      btn.innerHTML = `${escapeHTML(resolvedLabel)}${edgeCaseNote}`;
       btn.dataset.optionIndex = optionButtons.length; // Store index for later updates
 
       btn.addEventListener('mouseenter', () => {
@@ -499,7 +498,7 @@
 
           const afterCast = (spell, slot) => {
             usedSlot = slot;
-            showNotification(`✨ ${spell.name} cast successfully!`, 'success');
+            showNotification(`${spell.name} cast successfully!`, 'success');
           };
           // Description announced (if needed), don't announce again in castSpell
           castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
@@ -627,7 +626,7 @@
             // After a short delay, prompt for damage dealt to calculate healing
             setTimeout(() => {
               const healingText = option.healingRatio === 'half' ? 'half' : 'the full amount';
-              const damageDealt = prompt(`💉 Lifesteal: Enter the damage dealt\n\nYou regain HP equal to ${healingText} of the damage.`);
+              const damageDealt = prompt(`Lifesteal: Enter the damage dealt\n\nYou regain HP equal to ${healingText} of the damage.`);
 
               if (damageDealt && !isNaN(damageDealt)) {
                 const damage = parseInt(damageDealt);
@@ -642,15 +641,14 @@
                 // Reset death saves if healing from 0 HP
                 if (oldHP === 0 && actualHealing > 0) {
                   characterData.deathSaves = { successes: 0, failures: 0 };
-                  debug.log('♻️ Death saves reset due to healing');
+                  debug.log('Death saves reset due to healing');
                 }
 
                 saveCharacterData();
                 buildSheet(characterData);
 
                 // Announce healing
-                const colorBanner = getColoredBanner(characterData);
-                const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Lifesteal}} {{💉 Damage Dealt=${damage}}} {{💚 HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
+                const message = `&{template:default} {{name=${characterData.name} - Lifesteal}} {{Damage Dealt=${damage}}} {{HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
 
                 const messageData = {
                   action: 'announceSpell',
@@ -660,7 +658,7 @@
 
                 sendToRoll20(messageData);
 
-                showNotification(`💉 Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, 'success');
+                showNotification(`Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, 'success');
               }
             }, 500);
           };
@@ -686,7 +684,7 @@
         optionButtons.forEach(({ button, option }) => {
           const resolvedLabel = getResolvedLabel(option, selectedSlotLevel);
           const edgeCaseNote = option.edgeCaseNote ? `<div style="font-size: 0.8em; color: #666; margin-top: 2px;">${option.edgeCaseNote}</div>` : '';
-          button.innerHTML = `${option.icon} ${escapeHTML(resolvedLabel)}${edgeCaseNote}`;
+          button.innerHTML = `${escapeHTML(resolvedLabel)}${edgeCaseNote}`;
         });
       };
 
@@ -932,7 +930,7 @@
     const pactMagicSlotsMax = extractNum(rawPactSlotsMax);
     const effectivePactLevel = extractNum(rawPactLevel) || (pactMagicSlotsMax > 0 ? 5 : 0);
 
-    debug.log('🔮 Pact Magic detection:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
+    debug.log('Pact Magic detection:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
 
     // Add Pact Magic slots first if available and spell level is compatible
     // Show even if depleted (current = 0) - user can still cast with GM permission
@@ -946,7 +944,7 @@
         isPactMagic: true,
         label: `Level ${effectivePactLevel} - Pact Magic`
       });
-      debug.log(`🔮 Added Pact Magic to upcast options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+      debug.log(`Added Pact Magic to upcast options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
     }
 
     // Then check regular spell slots - show all levels with max > 0 (even if depleted)
@@ -971,14 +969,14 @@
     // Check for metamagic options
     const metamagicOptions = getAvailableMetamagic();
     const sorceryPoints = getSorceryPointsResource();
-    debug.log('🔮 Metamagic detection:', {
+    debug.log('Metamagic detection:', {
       metamagicOptions,
       sorceryPoints,
       hasMetamagic: metamagicOptions.length > 0 && sorceryPoints && sorceryPoints.current > 0
     });
     const hasMetamagic = metamagicOptions.length > 0 && sorceryPoints && sorceryPoints.current > 0;
 
-    debug.log('🔮 Available slots for casting:', availableSlots);
+    debug.log('Available slots for casting:', availableSlots);
 
     // Handle case where no spell slots are available - allow casting anyway with warning
     if (availableSlots.length === 0) {
@@ -1058,7 +1056,7 @@
       dropdownHTML += `
         <div style="margin-bottom: 20px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 2px solid #9b59b6;">
           <div id="metamagic-toggle" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px;">
-            <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">✨ Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
+            <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
             <span class="toggle-arrow" style="color: #9b59b6; font-size: 0.8em;">▼</span>
           </div>
           <div id="metamagic-container" style="display: flex; flex-direction: column; gap: 6px;">
@@ -1113,7 +1111,7 @@
       toggle.addEventListener('click', () => {
         const open = container.style.display === 'none';
         container.style.display = open ? 'flex' : 'none';
-        toggle.querySelector('.toggle-arrow').textContent = open ? '▼' : '▶';
+        toggle.querySelector('.toggle-arrow').textContent = open ? '▼' : '▸';
       });
 
       const metamagicCheckboxes = document.querySelectorAll('.metamagic-option');
@@ -1185,7 +1183,7 @@
     confirmBtn.addEventListener('click', () => {
       const selectedIndex = parseInt(selectElement.value);
       const selectedSlot = availableSlots[selectedIndex];
-      debug.log(`🔮 Selected slot from upcast modal:`, selectedSlot);
+      debug.log(`Selected slot from upcast modal:`, selectedSlot);
 
       // Check if slot is depleted
       if (selectedSlot.current <= 0) {
@@ -1244,6 +1242,6 @@
     showUpcastChoice
   });
 
-  debug.log('✅ Spell Modals module loaded');
+  debug.log('Spell Modals module loaded');
 
 })();

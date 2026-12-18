@@ -259,7 +259,7 @@ Hooks.once('ready', () => {
         <button class="foundcloud-btn" id="foundcloud-auth-status-btn" title="Account Status" style="padding: 4px 8px; font-size: 12px;">
           <i class="fas fa-user"></i>
         </button>
-        <button class="foundcloud-menu-close" title="Close">✕</button>
+        <button class="foundcloud-menu-close" title="Close">×</button>
       </div>
     </div>
     <div class="foundcloud-menu-content">

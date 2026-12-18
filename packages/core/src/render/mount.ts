@@ -94,7 +94,7 @@ export async function mountCharacterIR(
 }
 
 /**
- * Append a "⚗️ IR view (beta)" toggle + collapsible panel to `host`. The IR is
+ * Append a "IR view (beta)" toggle + collapsible panel to `host`. The IR is
  * lazily fetched and rendered the first time the panel opens, using `getCharId()`
  * (read live, so it picks up whichever character is currently active).
  *
@@ -106,7 +106,7 @@ export function mountIRToggle(
   target: IRTarget,
   opts: RenderOpts = {},
   getAuth?: () => IRAuth | Promise<IRAuth>,
-  label = '⚗️ IR view (beta)',
+  label = 'IR view (beta)',
 ): { panel: HTMLElement; reload: () => void } {
   const btn = h('button', { class: 'cc-ir-toggle', text: label });
   const panel = h('div', { class: 'cc-ir-panel', style: 'display:none; margin-top:8px;' });

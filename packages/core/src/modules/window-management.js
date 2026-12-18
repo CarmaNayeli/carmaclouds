@@ -33,7 +33,7 @@
   function saveWindowSize() {
     // Check if browserAPI is available
     if (typeof browserAPI === 'undefined' || !browserAPI) {
-      debug.log('⚠️ browserAPI not available, skipping window size save');
+      debug.log('browserAPI not available, skipping window size save');
       return;
     }
 
@@ -44,7 +44,7 @@
       popupWindowSize: { width, height }
     });
 
-    debug.log(`💾 Saved window size: ${width}x${height}`);
+    debug.log(`Saved window size: ${width}x${height}`);
   }
 
   /**
@@ -53,7 +53,7 @@
   async function loadWindowSize() {
     // Check if browserAPI is available
     if (typeof browserAPI === 'undefined' || !browserAPI) {
-      debug.log('⚠️ browserAPI not available, skipping window size restore');
+      debug.log('browserAPI not available, skipping window size restore');
       return;
     }
 
@@ -62,10 +62,10 @@
       if (result.popupWindowSize) {
         const { width, height } = result.popupWindowSize;
         window.resizeTo(width, height);
-        debug.log(`📐 Restored window size: ${width}x${height}`);
+        debug.log(`Restored window size: ${width}x${height}`);
       }
     } catch (error) {
-      debug.warn('⚠️ Could not restore window size:', error);
+      debug.warn('Could not restore window size:', error);
     }
   }
 
@@ -86,7 +86,7 @@
       }, 500); // Debounce to avoid excessive saves
     });
 
-    debug.log('📐 Window size tracking initialized');
+    debug.log('Window size tracking initialized');
   }
 
   // ===== STATUS BAR INTEGRATION =====
@@ -107,7 +107,7 @@
           const tabs = await browserAPI.tabs.query({ url: '*://app.roll20.net/*' });
 
           if (tabs.length === 0) {
-            showNotification('⚠️ No Roll20 tabs found. Open Roll20 to use the status bar.', 'warning');
+            showNotification('No Roll20 tabs found. Open Roll20 to use the status bar.', 'warning');
             return;
           }
 
@@ -119,18 +119,18 @@
                 enabled: undefined  // Toggle current state
               });
 
-              showNotification('📊 Status bar toggled', 'success');
-              debug.log('📊 Status bar overlay toggled');
+              showNotification('Status bar toggled', 'success');
+              debug.log('Status bar overlay toggled');
             } catch (error) {
-              debug.warn('⚠️ Could not toggle status bar on tab:', error.message);
+              debug.warn('Could not toggle status bar on tab:', error.message);
             }
           }
         } catch (error) {
-          debug.error('❌ Failed to toggle status bar:', error);
-          showNotification('❌ Failed to toggle status bar', 'error');
+          debug.error('Failed to toggle status bar:', error);
+          showNotification('Failed to toggle status bar', 'error');
         }
       });
-      debug.log('✅ Status bar button initialized');
+      debug.log('Status bar button initialized');
     }
   }
 
@@ -143,12 +143,12 @@
     const target = targetWindow || statusBarWindow;
 
     if (!target || target.closed) {
-      debug.log('📊 No valid status bar window to send to');
+      debug.log('No valid status bar window to send to');
       return;
     }
 
     if (!characterData) {
-      debug.log('📊 No character data available to send');
+      debug.log('No character data available to send');
       return;
     }
 
@@ -167,7 +167,7 @@
     };
 
     target.postMessage(statusData, '*');
-    debug.log('📊 Sent status update to status bar', statusData.data);
+    debug.log('Sent status update to status bar', statusData.data);
   }
 
   // ===== EXPORTS =====
@@ -186,7 +186,7 @@
   globalThis.initStatusBarButton = initStatusBarButton;
   globalThis.sendStatusUpdate = sendStatusUpdate;
 
-  debug.log('✅ Window Management module loaded');
+  debug.log('Window Management module loaded');
 
   // ===== AUTO-INITIALIZATION =====
 

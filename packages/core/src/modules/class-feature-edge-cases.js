@@ -721,7 +721,7 @@ const CLASS_FEATURE_EDGE_CASES = {
     type: 'resource_conversion',
     resource: 'sorcery_points',
     conversion: 'spell_slots_to_sorcery_points_and_vice_versa',
-    description: 'Convert spell slots ↔ sorcery points'
+    description: 'Convert between spell slots and sorcery points'
   },
   'font of magic': {
     type: 'resource_recovery',
@@ -1123,35 +1123,35 @@ function applyClassFeatureEdgeCaseModifications(feature, options) {
     case 'advantage_disadvantage':
       // Add advantage/disadvantage info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚖️ ${edgeCase.description}`;
+        opt.edgeCaseNote = `${edgeCase.description}`;
       });
       break;
 
     case 'conditional_advantage':
       // Add condition for advantage
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `✅ ${edgeCase.condition}`;
+        opt.edgeCaseNote = `${edgeCase.condition}`;
       });
       break;
 
     case 'reaction':
       // Add reaction timing info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚡ ${edgeCase.timing}`;
+        opt.edgeCaseNote = `${edgeCase.timing}`;
       });
       break;
 
     case 'save_reroll':
       // Add reroll info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🔄 ${edgeCase.trigger}`;
+        opt.edgeCaseNote = `${edgeCase.trigger}`;
       });
       break;
 
     case 'bonus_action':
       // Add bonus action indicator
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚡ Bonus Action`;
+        opt.edgeCaseNote = `Bonus Action`;
       });
       break;
 
@@ -1163,7 +1163,7 @@ function applyClassFeatureEdgeCaseModifications(feature, options) {
     case 'resource_damage':
       // Add resource cost info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `💰 Cost: ${edgeCase.resource}`;
+        opt.edgeCaseNote = `Cost: ${edgeCase.resource}`;
       });
       break;
 

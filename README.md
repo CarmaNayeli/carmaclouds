@@ -86,7 +86,7 @@ CarmaClouds is a browser extension that syncs your DiceCloud V2 characters to vi
    - Manifest URL: `https://carmaclouds.vercel.app/foundry-module/module.json`
 2. Click the CarmaClouds extension icon
 3. Go to the **FoundCloud** tab
-4. Click **"☁️ Sync to Cloud"** on any character
+4. Click **"Sync to Cloud"** on any character
 5. In Foundry, click **"Import from DiceCloud"** in the Actors sidebar
 6. Select your character and import!
 

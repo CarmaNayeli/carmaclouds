@@ -100,7 +100,7 @@ function renderCharacterList() {
           data-char-id="${char.id}"
           style="width: 100%; padding: 10px; background: #16a75a; color: #000; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;"
         >
-          ☁️ Sync to Cloud
+          Sync to Cloud
         </button>
       </div>
     `;
@@ -177,7 +177,7 @@ async function syncCharacter(charId) {
   const btn = document.querySelector(`.sync-btn[data-char-id="${charId}"]`);
   if (btn) {
     btn.disabled = true;
-    btn.textContent = '⏳ Syncing...';
+    btn.textContent = 'Syncing...';
   }
 
   try {
@@ -186,10 +186,10 @@ async function syncCharacter(charId) {
     showSuccess(`${char.name} synced to cloud`);
     
     if (btn) {
-      btn.textContent = '✓ Synced!';
+      btn.textContent = 'Synced!';
       setTimeout(() => {
         btn.disabled = false;
-        btn.textContent = '🔄 Re-sync to Cloud';
+        btn.textContent = 'Re-sync to Cloud';
       }, 2000);
     }
   } catch (error) {
@@ -198,7 +198,7 @@ async function syncCharacter(charId) {
     
     if (btn) {
       btn.disabled = false;
-      btn.textContent = '❌ Failed - Retry';
+      btn.textContent = 'Failed - Retry';
     }
   }
 }
@@ -285,7 +285,7 @@ async function syncCharacterToSupabase(char) {
       ownerId: user.id,
     });
   } catch (e) {
-    console.warn('⚠️ IR sync failed (non-fatal):', e);
+    console.warn('IR sync failed (non-fatal):', e);
   }
 }
 

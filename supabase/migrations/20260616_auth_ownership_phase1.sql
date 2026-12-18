@@ -1,4 +1,4 @@
--- GDPR remediation — Phase 1 (ADDITIVE, non-breaking).
+-- GDPR remediation: Phase 1 (ADDITIVE, non-breaking).
 --
 -- Goal: give every personal-data table an `owner_id` that points at a real
 -- Supabase auth user, so that Phase 3 can replace the current wide-open
@@ -18,7 +18,7 @@
 -- once Phase 2 ships JWTs it resolves to the user's (possibly anonymous) id.
 --
 -- Table-existence guarded: this DB doesn't necessarily have every table the
--- migration history implies (e.g. foundcloud_characters was never deployed —
+-- migration history implies (e.g. foundcloud_characters was never deployed;
 -- FoundCloud writes to clouds_characters with a 'foundry' platform tag). Each
 -- table that DOES exist gets owner_id; missing ones are skipped with a NOTICE.
 
@@ -63,7 +63,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- Phase 3 enforcement (DO NOT RUN YET — kept here as the documented target).
+-- Phase 3 enforcement (DO NOT RUN YET; kept here as the documented target).
 -- Ships as its own migration once Phase 2 clients are live and the bot uses
 -- service_role. Sketch:
 --

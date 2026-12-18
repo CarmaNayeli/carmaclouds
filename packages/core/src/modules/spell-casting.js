@@ -31,11 +31,11 @@
    */
   function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, selectedMetamagic = [], skipSlotConsumption = false, skipAnnouncement = false) {
     const debug = window.debug || console;
-    debug.log('✨ Attempting to cast:', spell.name, spell, 'at level:', selectedSlotLevel, 'with metamagic:', selectedMetamagic, 'skipSlot:', skipSlotConsumption, 'skipAnnouncement:', skipAnnouncement);
+    debug.log('Attempting to cast:', spell.name, spell, 'at level:', selectedSlotLevel, 'with metamagic:', selectedMetamagic, 'skipSlot:', skipSlotConsumption, 'skipAnnouncement:', skipAnnouncement);
 
     if (!characterData) {
       if (typeof showNotification === 'function') {
-        showNotification('❌ Character data not available', 'error');
+        showNotification('Character data not available', 'error');
       }
       return;
     }
@@ -70,7 +70,7 @@
     // Cantrips (level 0), magic item spells, free spells, or concentration recast don't need slots
     if (!spell.level || spell.level === 0 || spell.level === '0' || isMagicItemSpell || isFreeSpell || skipSlotConsumption) {
       const reason = skipSlotConsumption ? 'concentration recast' : (isMagicItemSpell ? 'magic item' : (isFreeSpell ? 'free spell' : 'cantrip'));
-      debug.log(`✨ Casting ${reason} (no spell slot needed)`);
+      debug.log(`Casting ${reason} (no spell slot needed)`);
 
       // Mark action economy as used based on casting time
       if (!skipSlotConsumption && typeof window.markActionEconomyUsed === 'function') {
@@ -89,7 +89,7 @@
       }
 
       if (typeof showNotification === 'function') {
-        showNotification(`✨ ${skipSlotConsumption ? 'Using' : 'Cast'} ${spell.name}!`);
+        showNotification(`${skipSlotConsumption ? 'Using' : 'Cast'} ${spell.name}!`);
       }
 
       // Handle concentration
@@ -105,7 +105,7 @@
         if (!castSpells.includes(spell.name)) {
           castSpells.push(spell.name);
           localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-          debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+          debug.log(`Tracked reuseable spell: ${spell.name}`);
         }
       }
 
@@ -137,7 +137,7 @@
         currentSlots = slotsObject.pactMagicSlots ?? characterData.otherVariables?.pactMagicSlots ?? 0;
         // Pact Magic always casts at the pact slot level - no "upcasting" terminology
         slotLabel = `Pact Magic (level ${actualLevel})`;
-        debug.log(`🔮 Using Pact Magic slot at level ${actualLevel}, current=${currentSlots}`);
+        debug.log(`Using Pact Magic slot at level ${actualLevel}, current=${currentSlots}`);
       } else {
         // Regular spell slot
         actualLevel = parseInt(selectedSlotLevel);
@@ -148,7 +148,7 @@
       }
 
       if (currentSlots <= 0 && typeof showNotification === 'function') {
-        showNotification(`❌ No ${slotLabel} remaining!`, 'error');
+        showNotification(`No ${slotLabel} remaining!`, 'error');
         return;
       }
 
@@ -161,7 +161,7 @@
           if (characterData.otherVariables?.pactMagicSlots !== undefined) {
             characterData.otherVariables.pactMagicSlots = currentSlots - 1;
           }
-          debug.log(`🔮 Consumed Pact Magic slot: ${currentSlots} -> ${currentSlots - 1}`);
+          debug.log(`Consumed Pact Magic slot: ${currentSlots} -> ${currentSlots - 1}`);
         } else {
           slotsObject[slotVar] = currentSlots - 1;
         }
@@ -188,7 +188,7 @@
       }
 
       if (typeof showNotification === 'function') {
-        showNotification(`✨ Cast ${spell.name} using ${slotLabel}!`);
+        showNotification(`Cast ${spell.name} using ${slotLabel}!`);
       }
 
       // Handle concentration
@@ -204,7 +204,7 @@
         if (!castSpells.includes(spell.name)) {
           castSpells.push(spell.name);
           localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-          debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+          debug.log(`Tracked reuseable spell: ${spell.name}`);
         }
       }
 
@@ -219,7 +219,7 @@
 
     // No slot level selected - check for Divine Smite or show upcast choice
     if (spell.name.toLowerCase().includes('divine smite') && typeof showDivineSmiteModal === 'function') {
-      debug.log(`⚡ Divine Smite spell detected, showing custom modal`);
+      debug.log(`Divine Smite spell detected, showing custom modal`);
       showDivineSmiteModal(spell);
       return;
     }
@@ -239,7 +239,7 @@
   function castWithSlot(spell, slot, metamagicOptions = [], afterCast = null) {
     const debug = window.debug || console;
 
-    debug.log(`🎯 castWithSlot called for "${spell.name}"`, {
+    debug.log(`castWithSlot called for "${spell.name}"`, {
       slotLevel: slot.level,
       slotVar: slot.slotVar,
       currentSlots: slot.current,
@@ -254,15 +254,15 @@
       characterData.spellSlots[slot.slotVar] = slot.current - 1;
       const afterDecrement = characterData.spellSlots[slot.slotVar];
       
-      debug.log(`✅ Decremented ${slot.slotVar}: ${beforeDecrement} → ${afterDecrement}`);
+      debug.log(`Decremented ${slot.slotVar}: ${beforeDecrement} → ${afterDecrement}`);
 
       // Also update otherVariables for Pact Magic to keep in sync
       if (slot.isPactMagic && characterData.otherVariables?.pactMagicSlots !== undefined) {
         characterData.otherVariables.pactMagicSlots = slot.current - 1;
-        debug.log(`✅ Also decremented pactMagicSlots in otherVariables`);
+        debug.log(`Also decremented pactMagicSlots in otherVariables`);
       }
     } else {
-      debug.warn(`⚠️ Spell slot NOT decremented (noSlotUsed=${slot.noSlotUsed}, slotVar=${slot.slotVar})`);
+      debug.warn(`Spell slot NOT decremented (noSlotUsed=${slot.noSlotUsed}, slotVar=${slot.slotVar})`);
     }
 
     // Deduct sorcery points for metamagic
@@ -279,7 +279,7 @@
 
         // Deduct sorcery points
         sorceryPoints.current = Math.max(0, sorceryPoints.current - totalMetamagicCost);
-        debug.log(`✨ Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
+        debug.log(`Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
       }
     }
 
@@ -304,20 +304,20 @@
 
     if (slot.noSlotUsed) {
       resourceText = `Level ${slot.level} (NO SLOT USED - slot not decremented)`;
-      notificationText = `✨ Cast ${spell.name}! (no spell slot decremented)`;
-      debug.log(`⚠️ Cast without slot - no slot decremented`);
+      notificationText = `Cast ${spell.name}! (no spell slot decremented)`;
+      debug.log(`Cast without slot - no slot decremented`);
     } else if (slot.isPactMagic) {
       resourceText = `Pact Magic (Level ${slot.level})`;
-      debug.log(`✅ Used Pact Magic slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-      notificationText = `✨ Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} Pact slots left)`;
+      debug.log(`Used Pact Magic slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+      notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} Pact slots left)`;
     } else if (slot.level > parseInt(spell.level)) {
       resourceText = `Level ${slot.level} slot (upcast from ${spell.level})`;
-      debug.log(`✅ Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-      notificationText = `✨ Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
+      debug.log(`Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+      notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
     } else {
       resourceText = `Level ${slot.level} slot`;
-      debug.log(`✅ Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-      notificationText = `✨ Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
+      debug.log(`Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+      notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
     }
 
     // Add metamagic to resource text
@@ -347,7 +347,7 @@
       if (!castSpells.includes(spell.name)) {
         castSpells.push(spell.name);
         localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-        debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+        debug.log(`Tracked reuseable spell: ${spell.name}`);
       }
     }
 
@@ -373,7 +373,7 @@
   function useClassResource(resource, spell) {
     if (resource.current <= 0) {
       if (typeof showNotification === 'function') {
-        showNotification(`❌ No ${resource.name} remaining!`, 'error');
+        showNotification(`No ${resource.name} remaining!`, 'error');
       }
       return false;
     }
@@ -385,10 +385,10 @@
     }
 
     const debug = window.debug || console;
-    debug.log(`✅ Used ${resource.name}. Remaining: ${characterData.otherVariables[resource.varName]}/${resource.max}`);
+    debug.log(`Used ${resource.name}. Remaining: ${characterData.otherVariables[resource.varName]}/${resource.max}`);
 
     if (typeof showNotification === 'function') {
-      showNotification(`✨ Cast ${spell.name}! (${characterData.otherVariables[resource.varName]}/${resource.max} ${resource.name} left)`);
+      showNotification(`Cast ${spell.name}! (${characterData.otherVariables[resource.varName]}/${resource.max} ${resource.name} left)`);
     }
 
     // Handle concentration
@@ -404,7 +404,7 @@
       if (!castSpells.includes(spell.name)) {
         castSpells.push(spell.name);
         localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-        debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+        debug.log(`Tracked reuseable spell: ${spell.name}`);
       }
     }
 
@@ -462,7 +462,7 @@
     const debug = window.debug || console;
 
     sendToRoll20(messageData);
-    debug.log('✅ Spell data sent to Roll20');
+    debug.log('Spell data sent to Roll20');
   }
 
   /**
@@ -477,8 +477,7 @@
     const hasDamageRolls = spell.damageRolls && spell.damageRolls.length > 0;
 
     // Build the announcement message
-    const colorBanner = typeof getColoredBanner === 'function' ? getColoredBanner(characterData) : '';
-    let message = `&{template:default} {{name=${colorBanner}${characterData.name} casts ${spell.name}!}}`;
+    let message = `&{template:default} {{name=${characterData.name} casts ${spell.name}!}}`;
 
     // Add resource usage if specified
     if (resourceUsed) {
@@ -495,17 +494,17 @@
 
     // Send announcement to Roll20
     sendToRoll20(messageData);
-    debug.log('✅ Spell announcement sent to Roll20');
+    debug.log('Spell announcement sent to Roll20');
 
     // Only auto-roll if there are NO damage rolls (no buttons)
     // If there are damage rolls, the modal will handle rolling when buttons are clicked
     if (spell.formula && typeof roll === 'function' && !hasDamageRolls) {
-      debug.log('✨ Auto-rolling spell formula (no damage rolls - no buttons)', spell.name);
+      debug.log('Auto-rolling spell formula (no damage rolls - no buttons)', spell.name);
       setTimeout(() => {
         roll(spell.name, spell.formula);
       }, 500);
     } else if (hasDamageRolls) {
-      debug.log('✨ Spell has damage rolls - skipping auto-roll, modal buttons will handle it', spell.name);
+      debug.log('Spell has damage rolls - skipping auto-roll, modal buttons will handle it', spell.name);
     }
   }
 
@@ -610,7 +609,7 @@
     const maxLevel = Math.ceil(profBonus / 2);
 
     const debug = window.debug || console;
-    debug.log(`🔮 Recover Spell Slot: proficiencyBonus=${profBonus}, maxLevel=${maxLevel}`);
+    debug.log(`Recover Spell Slot: proficiencyBonus=${profBonus}, maxLevel=${maxLevel}`);
 
     // Find available spell slots of eligible levels
     const eligibleSlots = [];
@@ -630,7 +629,7 @@
 
     if (eligibleSlots.length === 0) {
       if (typeof showNotification === 'function') {
-        showNotification(`❌ No spell slots to recover (max level: ${maxLevel})`, 'error');
+        showNotification(`No spell slots to recover (max level: ${maxLevel})`, 'error');
       }
       return;
     }
@@ -653,7 +652,7 @@
     const choiceIndex = parseInt(choice) - 1;
     if (isNaN(choiceIndex) || choiceIndex < 0 || choiceIndex >= eligibleSlots.length) {
       if (typeof showNotification === 'function') {
-        showNotification('❌ Invalid choice', 'error');
+        showNotification('Invalid choice', 'error');
       }
       return;
     }
@@ -688,7 +687,7 @@
     }
 
     if (typeof showNotification === 'function') {
-      showNotification(`🔮 Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, 'success');
+      showNotification(`Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, 'success');
     }
 
     // Refresh display
@@ -718,6 +717,6 @@
     recoverSpellSlot
   });
 
-  debug.log('✅ Spell Casting module loaded');
+  debug.log('Spell Casting module loaded');
 
 })();

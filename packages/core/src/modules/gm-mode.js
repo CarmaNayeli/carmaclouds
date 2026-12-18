@@ -32,27 +32,27 @@
     const gmModeContainer = document.querySelector('.gm-mode-container');
     if (gmModeContainer) {
       gmModeContainer.style.display = 'none';
-      debug.log('👑 Hidden GM mode toggle');
+      debug.log('Hidden GM mode toggle');
     }
 
     // Hide settings button
     const settingsBtn = document.getElementById('settings-btn');
     if (settingsBtn) {
       settingsBtn.style.display = 'none';
-      debug.log('👑 Hidden settings button');
+      debug.log('Hidden settings button');
     }
 
     // Hide color picker
     const colorPickerContainer = document.querySelector('.color-picker-container');
     if (colorPickerContainer) {
       colorPickerContainer.style.display = 'none';
-      debug.log('👑 Hidden color picker');
+      debug.log('Hidden color picker');
     }
 
     // Update title to indicate read-only mode
     const titleElement = document.querySelector('.char-name-section');
     if (titleElement) {
-      titleElement.innerHTML = titleElement.innerHTML.replace('🎲 Character Sheet', '🎲 Character Sheet (Read Only)');
+      titleElement.innerHTML = titleElement.innerHTML.replace('Character Sheet', 'Character Sheet (Read Only)');
     }
   }
 
@@ -72,14 +72,14 @@
           action: 'toggleGMMode',
           enabled: !isActive
         });
-        debug.log(`👑 GM Mode ${!isActive ? 'enabled' : 'disabled'}`);
+        debug.log(`GM Mode ${!isActive ? 'enabled' : 'disabled'}`);
 
         // Toggle active state
         gmModeToggle.classList.toggle('active');
-        showNotification(isActive ? '👑 GM Mode disabled' : '👑 GM Mode enabled!');
+        showNotification(isActive ? 'GM Mode disabled' : 'GM Mode enabled!');
       });
 
-      debug.log('✅ GM Mode toggle initialized');
+      debug.log('GM Mode toggle initialized');
     }
   }
 
@@ -113,7 +113,7 @@
 
   /**
    * Initialize Show to GM button: sends a summary of the character to the GM
-   * panel through Roll20 chat, base64-encoded between 👑 markers.
+   * panel through Roll20 chat, base64-encoded in a [ROLLCLOUD:CHARACTER:...] tag.
    */
   function initShowToGM() {
     const showToGMBtn = document.getElementById('show-to-gm-btn');
@@ -121,24 +121,24 @@
     if (showToGMBtn) {
       showToGMBtn.addEventListener('click', () => {
         if (!characterData) {
-          showNotification('⚠️ No character data to share', 'warning');
+          showNotification('No character data to share', 'warning');
           return;
         }
         try {
           // A short summary: it goes through Roll20 chat, where everyone sees it.
           const json = JSON.stringify({ type: 'ROLLCLOUD_CHARACTER_BROADCAST', character: gmSummary(characterData) });
           const encoded = btoa(unescape(encodeURIComponent(json))); // UTF-8, so any name or text works
-          sendToRoll20({ action: 'shareCharacterWithGM', message: `👑[ROLLCLOUD:CHARACTER:${encoded}]👑` });
-          showNotification(`👑 ${characterData.name} shared with GM!`, 'success');
+          sendToRoll20({ action: 'shareCharacterWithGM', message: `[ROLLCLOUD:CHARACTER:${encoded}]` });
+          showNotification(`${characterData.name} shared with GM!`, 'success');
         } catch (error) {
-          debug.error('❌ Could not share the character with the GM:', error);
-          showNotification(`❌ Could not share the character: ${error.message}`, 'error');
+          debug.error('Could not share the character with the GM:', error);
+          showNotification(`Could not share the character: ${error.message}`, 'error');
         }
       });
 
-      debug.log('✅ Show to GM button initialized in settings');
+      debug.log('Show to GM button initialized in settings');
     } else {
-      debug.warn('⚠️ Show to GM button not found in settings');
+      debug.warn('Show to GM button not found in settings');
     }
   }
 
@@ -149,6 +149,6 @@
   globalThis.initGMMode = initGMMode;
   globalThis.initShowToGM = initShowToGM;
 
-  debug.log('✅ GM Mode module loaded');
+  debug.log('GM Mode module loaded');
 
 })();

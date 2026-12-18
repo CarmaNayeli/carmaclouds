@@ -82,7 +82,7 @@ function descOf(p: any): string | undefined {
 }
 
 /**
- * Tiny safe arithmetic evaluator (no eval/Function — extension CSP forbids them).
+ * Tiny safe arithmetic evaluator (no eval/Function; extension CSP forbids them).
  * Supports + - * / ( ) and min/max/floor/ceil/round/abs. Returns null on any
  * leftover (e.g. an unresolved identifier), so callers can fall back.
  */
@@ -303,7 +303,7 @@ function unwrap(t: string): string {
  * expression. DiceCloud already substitutes character variables (e.g.
  * "2d10 + cleric.level" -> "2d10 + 10", "(slotLevel)d8 + #spellList.abilityMod"
  * -> "(slotLevel)d8 + 4", "(floor((level+1)/6)+1)d6" -> "2d6"). What's left is
- * `slotLevel` (only known when a spell is cast — we use the spell's base level for
+ * `slotLevel` (only known when a spell is cast; we use the spell's base level for
  * a base-level roll) and the arithmetic around the dice counts, which we evaluate
  * and reformat to "NdM + K". Anything still unresolved (e.g. ~target.* refs) is
  * left in place rather than dropped.
@@ -380,7 +380,7 @@ function normalizeAction(
   }
 
   // Attack roll: on the action itself (type 'action'), or on a child `attack`
-  // property (common for weapons), or — for a type 'attack' property — its `roll`.
+  // property (common for weapons), or (for a type 'attack' property) its `roll`.
   if (has(p.attackRoll)) {
     action.attack = { bonus: numOf(p.attackRoll) };
   } else if (p.type === 'attack' && has(p.roll)) {
@@ -443,7 +443,7 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
   }
 
   // Damage props, however, are frequently nested under a `branch` (hit / failedSave
-  // / successfulSave) rather than being a direct child — so a direct-parent lookup
+  // / successfulSave) rather than being a direct child; so a direct-parent lookup
   // misses most weapon and save-spell damage. Walk each damage prop up to its
   // nearest owning action/spell/feature/item and attach it there, skipping damage
   // gated behind a successful-save or miss branch (the "no/half damage" copy).

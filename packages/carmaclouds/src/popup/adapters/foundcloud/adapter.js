@@ -55,7 +55,7 @@ export async function init(containerEl) {
     // Initialize the FoundCloud popup logic
     initFoundCloudPopup();
 
-    debugLog('✅ FoundCloud adapter initialized');
+    debugLog('FoundCloud adapter initialized');
 
   } catch (error) {
     console.error('Failed to load FoundCloud UI:', error);

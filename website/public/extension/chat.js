@@ -32,7 +32,7 @@ const characterNameEl = document.getElementById('character-name');
 
 OBR.onReady(async () => {
   isOwlbearReady = true;
-  console.log('🦉 Owlbear SDK ready in chat window');
+  console.log('Owlbear SDK ready in chat window');
 
   // Get player ID
   currentPlayerId = await OBR.player.getId();
@@ -120,7 +120,7 @@ function handleCharacterSheetMessage(message) {
         const { name, rolls, modifier, total } = message.data;
         const rollsText = rolls.join(' + ');
         const modText = modifier !== 0 ? ` ${modifier >= 0 ? '+' : ''}${modifier}` : '';
-        const text = `🎲 ${name}: ${rollsText}${modText} = <strong>${total}</strong>`;
+        const text = `${name}: ${rollsText}${modText} = <strong>${total}</strong>`;
         addChatMessageToMetadata(text, 'roll', characterName);
       }
       break;
@@ -128,7 +128,7 @@ function handleCharacterSheetMessage(message) {
     case 'action':
       if (message.data) {
         const { actionName, details } = message.data;
-        addChatMessageToMetadata(`⚔️ ${actionName} - ${details}`, 'action', characterName);
+        addChatMessageToMetadata(`${actionName} - ${details}`, 'action', characterName);
       }
       break;
 
@@ -136,7 +136,7 @@ function handleCharacterSheetMessage(message) {
       if (message.data) {
         const { spellName, level } = message.data;
         const levelText = level === 0 ? 'Cantrip' : `Level ${level}`;
-        addChatMessageToMetadata(`✨ ${spellName} (${levelText})`, 'spell', characterName);
+        addChatMessageToMetadata(`${spellName} (${levelText})`, 'spell', characterName);
       }
       break;
 
@@ -328,18 +328,18 @@ window.owlcloudChat = {
   addMessage: addChatMessageToMetadata,
   announceRoll: async (rollName, formula, result) => {
     const characterName = currentCharacter?.name || 'Character';
-    const text = `🎲 ${rollName}: ${formula} = <strong>${result}</strong>`;
+    const text = `${rollName}: ${formula} = <strong>${result}</strong>`;
     await addChatMessageToMetadata(text, 'roll', characterName);
   },
   announceAction: async (actionName, details = '') => {
     const characterName = currentCharacter?.name || 'Character';
-    const text = details ? `⚔️ ${actionName} - ${details}` : `⚔️ ${actionName}`;
+    const text = details ? `${actionName} - ${details}` : `${actionName}`;
     await addChatMessageToMetadata(text, 'action', characterName);
   },
   announceSpell: async (spellName, level, details = '') => {
     const characterName = currentCharacter?.name || 'Character';
     const levelText = level === 0 ? 'Cantrip' : `Level ${level}`;
-    const text = details ? `✨ ${spellName} (${levelText}) - ${details}` : `✨ ${spellName} (${levelText})`;
+    const text = details ? `${spellName} (${levelText}) - ${details}` : `${spellName} (${levelText})`;
     await addChatMessageToMetadata(text, 'spell', characterName);
   },
   announceCombat: async (text) => {
@@ -373,4 +373,4 @@ function updateRollModeIndicator(mode) {
   }
 }
 
-console.log('💬 Chat window initialized');
+console.log('Chat window initialized');

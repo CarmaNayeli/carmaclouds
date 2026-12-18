@@ -79,15 +79,15 @@ try {
   for (const { creatureProperty, parentRef } of batch) {
     try {
       const newId = await ddp.call('creatureProperties.insert', { creatureProperty, parentRef });
-      console.log(`  ✅ ${creatureProperty.type}/${creatureProperty.name} -> ${newId}`);
+      console.log(`  ${creatureProperty.type}/${creatureProperty.name} -> ${newId}`);
     } catch (err) {
-      console.error(`  ❌ ${creatureProperty.type}/${creatureProperty.name}: ${err?.message || err}`);
+      console.error(`  ${creatureProperty.type}/${creatureProperty.name}: ${err?.message || err}`);
     }
   }
 
   console.log('\nDone. Re-run fetch-dicecloud-fixtures.mjs to capture computed results.');
   process.exit(0);
 } catch (err) {
-  console.error('\n❌ DDP error:', err?.message || err);
+  console.error('\nDDP error:', err?.message || err);
   process.exit(1);
 }

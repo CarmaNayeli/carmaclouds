@@ -183,12 +183,12 @@ All enhancements can be copied from RollCloud and adapted with minimal changes!
 
 ## Success Metrics
 
-✅ **Simplified architecture** - Extends base ActorSheet only
-✅ **Matches RollCloud structure** - Identical HTML/CSS/JS patterns
-✅ **Orange theme** - Consistent FoundCloud branding
-✅ **Standalone** - No D&D 5e system dependencies
-✅ **Feature complete** - All RollCloud features implemented
-✅ **Easy to maintain** - Future updates are simple color swaps
+**Simplified architecture** - Extends base ActorSheet only
+**Matches RollCloud structure** - Identical HTML/CSS/JS patterns
+**Orange theme** - Consistent FoundCloud branding
+**Standalone** - No D&D 5e system dependencies
+**Feature complete** - All RollCloud features implemented
+**Easy to maintain** - Future updates are simple color swaps
 
 ## Conclusion
 

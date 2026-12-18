@@ -426,7 +426,7 @@ function evaluateDamageFormula(formula, variables = {}) {
 
 /**
  * Evaluate a flat arithmetic string (digits and + - * / only, with precedence).
- * Returns null when it isn't pure arithmetic. No eval() — CSP-safe.
+ * Returns null when it isn't pure arithmetic. No eval(), so CSP-safe.
  */
 function evalArith(expr) {
   if (typeof expr !== 'string' || !/^[\d+\-*/.\s]+$/.test(expr)) return null;
@@ -479,7 +479,7 @@ function buildRollVarMap(properties) {
   const map = {};
   for (const p of (properties || [])) {
     // Note: spell damage rolls are normally `inactive`/`deactivatedByAncestor`
-    // (they only contribute when the spell is cast), so we must NOT skip those —
+    // (they only contribute when the spell is cast), so we must NOT skip those;
     // we just need their formula for reference resolution.
     if (!p) continue;
     if (p.type === 'roll' && p.variableName && p.roll) {
@@ -1266,7 +1266,7 @@ export function parseForRollCloud(rawData) {
         if (hasSpellAttack) {
           // Use special flag to indicate spell attack bonus should be used
           attackRoll = 'use_spell_attack_bonus';
-          debugLog(`✨ Detected spell attack in description for "${spell.name}", using spell attack bonus`);
+          debugLog(`Detected spell attack in description for "${spell.name}", using spell attack bonus`);
         }
       }
 
@@ -1539,14 +1539,14 @@ export function parseForRollCloud(rawData) {
       };
     });
 
-  // Parse spell slots — try properties first (attributeType === 'spellSlot'), then variable name fallbacks
+  // Parse spell slots: try properties first (attributeType === 'spellSlot'), then variable name fallbacks
   const spellSlots = {};
-  debugLog('🔮 Parsing spell slots...');
-  debugLog('🔮 Available slot variables:', Object.keys(variables).filter(k => k.toLowerCase().includes('slot')));
+  debugLog('Parsing spell slots...');
+  debugLog('Available slot variables:', Object.keys(variables).filter(k => k.toLowerCase().includes('slot')));
 
   // Primary: properties with attributeType === 'spellSlot'
   const spellSlotProps = properties.filter(p => p.type === 'attribute' && p.attributeType === 'spellSlot');
-  debugLog('🔮 spellSlot properties:', spellSlotProps);
+  debugLog('spellSlot properties:', spellSlotProps);
   for (const prop of spellSlotProps) {
     const level = numberOf(prop.spellSlotLevel) || prop.level || parseInt((prop.variableName || '').replace(/\D/g, ''), 10);
     if (prop.variableName === 'pactSlot' || (Array.isArray(prop.tags) && prop.tags.includes('pactSpellSlot'))) continue;
@@ -1565,12 +1565,12 @@ export function parseForRollCloud(rawData) {
     if (slotVar) {
       const current = slotVar.value ?? 0;
       const max = slotVar.total ?? slotVar.max ?? slotVar.value ?? 0;
-      debugLog(`🔮 Level ${level} spell slots (variable fallback):`, { current, max, slotVar });
+      debugLog(`Level ${level} spell slots (variable fallback):`, { current, max, slotVar });
       spellSlots[`level${level}`] = { current, max };
     }
   }
 
-  // Pact Magic (Warlock) — NOT stored as level1-9 slots. DiceCloud models it as a
+  // Pact Magic (Warlock) is NOT stored as level1-9 slots. DiceCloud models it as a
   // 'pactSlot' attribute (value=current, total=max, tag 'pactSpellSlot') plus a
   // 'pactSlotLevelVisible' stat for the slot level. Emit pactMagicSlots /
   // pactMagicSlotsMax / pactMagicSlotLevel so consumers can show real pact slots
@@ -1591,10 +1591,10 @@ export function parseForRollCloud(rawData) {
     spellSlots.pactMagicSlots = pactCurrent;
     spellSlots.pactMagicSlotsMax = pactMax;
     spellSlots.pactMagicSlotLevel = pactLevel;
-    debugLog(`🔮 Pact Magic: ${pactCurrent}/${pactMax} at level ${pactLevel}`);
+    debugLog(`Pact Magic: ${pactCurrent}/${pactMax} at level ${pactLevel}`);
   }
 
-  debugLog('🔮 Final spell slots:', spellSlots);
+  debugLog('Final spell slots:', spellSlots);
 
   // Parse resources from properties (only resource-type attributes)
   const resources = properties
@@ -1628,7 +1628,7 @@ export function parseForRollCloud(rawData) {
   const triggers = properties
     .filter(p => p.type === 'trigger' && isValidProperty(p))
     .map(trigger => {
-      debugLog('⚡ Found trigger:', {
+      debugLog('Found trigger:', {
         name: trigger.name,
         condition: trigger.condition,
         effects: trigger.effects,
@@ -1647,7 +1647,7 @@ export function parseForRollCloud(rawData) {
       };
     });
 
-  debugLog(`⚡ Parsed ${triggers.length} triggers:`, triggers.map(t => t.name));
+  debugLog(`Parsed ${triggers.length} triggers:`, triggers.map(t => t.name));
 
   // Parse features from properties
   const features = properties
@@ -1733,15 +1733,15 @@ export function parseForRollCloud(rawData) {
  * Extract companions from properties (features with companion patterns)
  */
 function extractCompanions(properties) {
-  debugLog('🐾 Extracting companions from features...');
-  debugLog('🐾 Total properties to check:', properties.length);
+  debugLog('Extracting companions from features...');
+  debugLog('Total properties to check:', properties.length);
   
   // Debug: Check what types of properties we have
   const propertyTypes = new Set();
   properties.forEach(p => {
     if (p && p.type) propertyTypes.add(p.type);
   });
-  debugLog('🐾 Property types available:', Array.from(propertyTypes).sort());
+  debugLog('Property types available:', Array.from(propertyTypes).sort());
   
   const companionPatterns = [
     /companion/i,
@@ -1765,35 +1765,35 @@ function extractCompanions(properties) {
     return companionPatterns.some(pattern => pattern.test(p.name));
   });
 
-  debugLog(`🐾 Found ${potentialCompanions.length} properties matching companion patterns`);
+  debugLog(`Found ${potentialCompanions.length} properties matching companion patterns`);
   potentialCompanions.forEach(prop => {
-    debugLog(`🐾 Potential companion: "${prop.name}" (type: ${prop.type})`);
+    debugLog(`Potential companion: "${prop.name}" (type: ${prop.type})`);
   });
 
   const seenCompanions = new Set();
   
   potentialCompanions.forEach(feature => {
     if (feature.description) {
-      debugLog(`🐾 Parsing companion: ${feature.name}`);
+      debugLog(`Parsing companion: ${feature.name}`);
       const companion = parseCompanionStatBlock(feature.name, feature.description);
       if (companion) {
         // Deduplicate by companion name
         if (!seenCompanions.has(companion.name)) {
           companions.push(companion);
           seenCompanions.add(companion.name);
-          debugLog(`✅ Added companion: ${companion.name}`);
+          debugLog(`Added companion: ${companion.name}`);
         } else {
-          debugLog(`⏭️ Skipping duplicate companion: ${companion.name}`);
+          debugLog(`Skipping duplicate companion: ${companion.name}`);
         }
       } else {
-        debugLog(`⚠️ Failed to parse companion stat block for: ${feature.name}`);
+        debugLog(`Failed to parse companion stat block for: ${feature.name}`);
       }
     } else {
-      debugLog(`⚠️ No description for potential companion: ${feature.name}`);
+      debugLog(`No description for potential companion: ${feature.name}`);
     }
   });
 
-  debugLog(`🐾 Total companions found: ${companions.length} (after deduplication)`);
+  debugLog(`Total companions found: ${companions.length} (after deduplication)`);
   return companions;
 }
 
@@ -1920,7 +1920,7 @@ function parseCompanionStatBlock(name, description) {
  * This is the format expected by popover.js's populate*Tab functions.
  */
 export function parseForOwlCloud(rawData, characterId = null) {
-  debugLog('🦉 Parsing character for OwlCloud...');
+  debugLog('Parsing character for OwlCloud...');
 
   const base = parseForRollCloud(rawData, characterId);
   const { creature, properties = [], variables = {} } = rawData || {};
@@ -1983,7 +1983,7 @@ export function parseForOwlCloud(rawData, characterId = null) {
  * Maps to Foundry's D&D 5e system structure
  */
 export function parseForFoundCloud(rawData, characterId = null) {
-  debugLog('🎲 Parsing character for Foundry VTT...');
+  debugLog('Parsing character for Foundry VTT...');
 
   // First parse using RollCloud format to get standardized data
   const rollCloudData = parseForRollCloud(rawData, characterId);
@@ -2083,7 +2083,7 @@ export function parseForFoundCloud(rawData, characterId = null) {
     }
   };
 
-  debugLog('✅ Parsed for Foundry VTT:', foundryData.name);
+  debugLog('Parsed for Foundry VTT:', foundryData.name);
   return foundryData;
 }
 

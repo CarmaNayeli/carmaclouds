@@ -10,11 +10,11 @@ export function postChatMessage(message) {
     // Find the chat input textarea
     const chatInput = document.querySelector('#textchat-input textarea');
     if (!chatInput) {
-      debug.error('❌ Could not find Roll20 chat input textarea (#textchat-input textarea)');
+      debug.error('Could not find Roll20 chat input textarea (#textchat-input textarea)');
       return false;
     }
 
-    debug.log('📝 Setting chat input value:', message.substring(0, 80) + (message.length > 80 ? '...' : ''));
+    debug.log('Setting chat input value:', message.substring(0, 80) + (message.length > 80 ? '...' : ''));
     chatInput.focus();
 
     // Use native property descriptor to set value (more compatible with frameworks)
@@ -39,48 +39,36 @@ export function postChatMessage(message) {
       }
     } catch (eventError) {
       // If event dispatch fails entirely, log but continue - button click should still work
-      debug.warn('⚠️ Event dispatch encountered an error (non-fatal):', eventError.message);
+      debug.warn('Event dispatch encountered an error (non-fatal):', eventError.message);
     }
 
     // Find and click the send button
     const sendButton = document.querySelector('#textchat-input .btn');
     if (!sendButton) {
-      debug.error('❌ Could not find Roll20 chat send button (#textchat-input .btn)');
+      debug.error('Could not find Roll20 chat send button (#textchat-input .btn)');
       return false;
     }
 
     sendButton.click();
-    debug.log('✅ Message posted to Roll20 chat');
+    debug.log('Message posted to Roll20 chat');
     return true;
   } catch (error) {
-    debug.error('❌ Error posting to Roll20 chat:', error);
+    debug.error('Error posting to Roll20 chat:', error);
     return false;
   }
 }
 
-/**
- * Get color emoji for character notification color (matches popup-sheet getColoredBanner)
- */
-export function getColorEmoji(color) {
-  const colorEmojiMap = {
-    '#3498db': '🔵', // Blue
-    '#e74c3c': '🔴', // Red
-    '#c2185b': '🟢', // Green
-    '#9b59b6': '🟣', // Purple
-    '#e67e22': '🟠', // Orange
-    '#f1c40f': '🟡', // Yellow
-    '#95a5a6': '⚪', // Grey
-    '#34495e': '⚫', // Black
-    '#8b4513': '🟤'  // Brown
-  };
-  return colorEmojiMap[color] || '🔵';
-}
+/** The colored dots that versions before 2.8.13 put in front of names in chat. */
+const COLOR_DOT = /^[\u26AA\u26AB\u{1F534}\u{1F535}\u{1F7E0}-\u{1F7E4}]\uFE0F?\s*/u;
+
+/** A chat line or name without the dot an older version may have put there. */
+export const withoutColorDot = (text) => (text || '').trim().replace(COLOR_DOT, '');
 
 /**
  * Formats roll data for Roll20 chat display with fancy template
  */
 export function formatRollForRoll20(rollData) {
-  const { name, formula, characterName, advantage, disadvantage, prerolledResult, color } = rollData;
+  const { name, formula, characterName, advantage, disadvantage, prerolledResult } = rollData;
 
   // Handle advantage/disadvantage for d20 rolls
   let rollFormula = formula;
@@ -96,21 +84,17 @@ export function formatRollForRoll20(rollData) {
     }
   }
 
-  // Get color emoji for character
-  const colorEmoji = color ? getColorEmoji(color) : '';
-  const colorPrefix = colorEmoji ? `${colorEmoji} ` : '';
-
   // Build character display name
   let displayName = name;
   if (characterName && !name.includes(characterName)) {
-    displayName = `${colorPrefix}${characterName} - ${name}`;
+    displayName = `${characterName} - ${name}`;
   } else {
-    displayName = `${colorPrefix}${name}`;
+    displayName = `${name}`;
   }
 
   // If we have a prerolled result (e.g., from death saves), use it instead of rolling again
   if (prerolledResult !== null && prerolledResult !== undefined) {
-    debug.log(`🎲 Using prerolled result: ${prerolledResult} instead of rolling ${rollFormula}`);
+    debug.log(`Using prerolled result: ${prerolledResult} instead of rolling ${rollFormula}`);
     return `&{template:default} {{name=${displayName}${rollType}}} {{Roll=${prerolledResult}}}`;
   }
 

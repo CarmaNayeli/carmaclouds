@@ -5,7 +5,7 @@
  */
 import { parseForRollCloud } from '../content/dicecloud-extraction.js';
 import { applyPlay, capturePlay } from './play-state.js';
-import { applyEdits, armorClassChange, editsKey } from './sheet-edits.js';
+import { applyEdits, editsKey } from './sheet-edits.js';
 import { editsOf } from './sheet-lists.js';
 
 /**
@@ -29,7 +29,6 @@ export const patchedRaw = (raw, sheet) => applyEdits(raw, editsOf(sheet)).raw;
 export function buildSheet(raw, current, id) {
   const { raw: patched, edits, overwritten } = applyEdits(raw, editsOf(current));
   const fresh = { ...parseForRollCloud(patched, id), id };
-  fresh.armorClass = (Number(fresh.armorClass) || 0) + armorClassChange(raw, patched);
 
   const next = applyPlay(fresh, capturePlay(current));
   // What only the sheet has (effects, colours, the last notice...), kept as it was.

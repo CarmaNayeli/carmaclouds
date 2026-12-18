@@ -48,7 +48,7 @@
       return;
     }
 
-    debug.log(`🎒 Building inventory display with ${inventory.length} items`);
+    debug.log(`Building inventory display with ${inventory.length} items`);
 
     // Apply filters
     let filteredInventory = inventory.filter(item => {
@@ -113,7 +113,7 @@
       container.appendChild(itemCard);
     });
 
-    debug.log(`✅ Inventory display built with ${filteredInventory.length} items`);
+    debug.log(`Inventory display built with ${filteredInventory.length} items`);
   }
 
   /**
@@ -157,14 +157,14 @@
     // Add badges for equipped/attuned
     if (item.equipped) {
       const equippedBadge = document.createElement('span');
-      equippedBadge.textContent = '⚔️ Equipped';
+      equippedBadge.textContent = 'Equipped';
       equippedBadge.style.cssText = 'background: #27ae60; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: bold;';
       nameSection.appendChild(equippedBadge);
     }
 
     if (item.attuned) {
       const attunedBadge = document.createElement('span');
-      attunedBadge.textContent = '✨ Attuned';
+      attunedBadge.textContent = 'Attuned';
       attunedBadge.style.cssText = 'background: #9b59b6; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: bold;';
       nameSection.appendChild(attunedBadge);
     }
@@ -196,7 +196,7 @@
     if (item.weight && item.weight > 0) {
       const weightDiv = document.createElement('div');
       const totalWeight = item.weight * item.quantity;
-      weightDiv.textContent = `⚖️ ${totalWeight} lb${totalWeight !== 1 ? 's' : ''}`;
+      weightDiv.textContent = `${totalWeight} lb${totalWeight !== 1 ? 's' : ''}`;
       weightDiv.style.cssText = 'color: var(--text-secondary); font-size: 0.85em; margin-bottom: 4px;';
       card.appendChild(weightDiv);
     }

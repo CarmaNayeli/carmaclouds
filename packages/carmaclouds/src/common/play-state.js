@@ -123,10 +123,20 @@ export function stampPlay(before, after, id, now = Date.now()) {
   return { characters: after.map((c) => (c === entry ? { ...entry, playSavedAt: now } : c)), record };
 }
 
-/** The entry with another device's record put in, or the same entry if ours is newer or it doesn't fit. */
-export function mergePlay(entry, record) {
+/**
+ * The entry with another device's record put in, or the same entry if ours is
+ * newer or it doesn't fit. `rebuild(entry)` works the sheet out again after its
+ * lists changed: equipment can change maximums, so they're compared after that.
+ */
+export function mergePlay(entry, record, rebuild = null) {
   const savedAt = Number(record?.savedAt) || 0;
   if (!entry?.rollcloud || !record?.state || savedAt <= (entry.playSavedAt || 0)) return entry;
+  if (rebuild && record.state.lists && JSON.stringify(record.state.lists) !== JSON.stringify(listsOf(entry.rollcloud))) {
+    const listed = rebuild({ ...entry, rollcloud: applyLists(entry.rollcloud, record.state.lists) });
+    return record.base === playBase(listed.rollcloud)
+      ? { ...listed, rollcloud: applyPlay(listed.rollcloud, record.state), playSavedAt: savedAt }
+      : { ...listed, playSavedAt: savedAt };
+  }
   // After a level-up the numbers no longer fit, but the lists still do.
   if (record.base !== playBase(entry.rollcloud)) {
     if (!record.state.lists || JSON.stringify(record.state.lists) === JSON.stringify(listsOf(entry.rollcloud))) return entry;

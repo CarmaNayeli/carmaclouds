@@ -68,7 +68,7 @@ DiceCloud
 Browser Extension
     ↓ (saves)
 CarmaClouds cloud
-    ↕ (your CarmaClouds sign-in)
+    (your CarmaClouds sign-in)
 Owlbear Extension
     ↓ (Owlbear SDK)
 Owlbear Scene/UI

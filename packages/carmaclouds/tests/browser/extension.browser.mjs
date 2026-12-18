@@ -316,11 +316,13 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   // Settings switches to the legacy sheet, and it stays switched.
   await sheet.evaluate(() => window.setSheetView('legacy'));
   assert.deepEqual(await look(), { ir: false, legacySlots: true });
+  if (process.env.CC_SHOT) await sheet.screenshot({ path: `${process.env.CC_SHOT}/legacy.png` });
   await sheet.evaluate(() => document.querySelector('[data-type="inventory-filter"][data-filter="all"]').click());
   assert.match(await sheet.evaluate(() => document.getElementById('inventory-container').textContent), /Rope/, 'the legacy sheet shows added items');
   await sheet.reload();
   await waitFor(() => sheet.evaluate(() => document.body.classList.contains('ir-mode') === false && typeof characterData !== 'undefined' && !!characterData), { what: 'legacy after reload' });
   assert.deepEqual(await look(), { ir: false, legacySlots: true });
+  if (process.env.CC_SHOT) await sheet.screenshot({ path: `${process.env.CC_SHOT}/legacy.png` });
   await sheet.evaluate(() => window.setSheetView('ir'));
   await sheet.close();
 

@@ -769,13 +769,15 @@ footer {
 }
 
 #autoBackwardsSyncToggle:checked::after {
-  content: '✓';
+  content: '';
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 14px;
+  transform: translate(-50%, -60%) rotate(45deg);
+  width: 4px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
   font-weight: bold;
 }
 

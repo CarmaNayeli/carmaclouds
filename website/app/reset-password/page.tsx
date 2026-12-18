@@ -3,7 +3,7 @@ import Link from 'next/link'
 import ResetPassword from '@/components/ResetPassword'
 
 export const metadata: Metadata = {
-  title: 'Reset your password — CarmaClouds',
+  title: 'Reset your password | CarmaClouds',
   description: 'Choose a new password for your CarmaClouds account.',
   robots: { index: false },
 }

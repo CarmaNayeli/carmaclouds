@@ -584,21 +584,21 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
    */
   _getConditionsList() {
     return [
-      { id: 'blinded', name: 'Blinded', icon: '👁️' },
-      { id: 'charmed', name: 'Charmed', icon: '💖' },
-      { id: 'deafened', name: 'Deafened', icon: '👂' },
-      { id: 'frightened', name: 'Frightened', icon: '😨' },
-      { id: 'grappled', name: 'Grappled', icon: '✋' },
-      { id: 'incapacitated', name: 'Incapacitated', icon: '😵' },
-      { id: 'invisible', name: 'Invisible', icon: '👻' },
-      { id: 'paralyzed', name: 'Paralyzed', icon: '⚡' },
-      { id: 'petrified', name: 'Petrified', icon: '🪨' },
-      { id: 'poisoned', name: 'Poisoned', icon: '☠️' },
-      { id: 'prone', name: 'Prone', icon: '🚶' },
-      { id: 'restrained', name: 'Restrained', icon: '⛓️' },
-      { id: 'stunned', name: 'Stunned', icon: '⭐' },
-      { id: 'unconscious', name: 'Unconscious', icon: '💤' },
-      { id: 'exhaustion', name: 'Exhaustion', icon: '😫' }
+      { id: 'blinded', name: 'Blinded' },
+      { id: 'charmed', name: 'Charmed' },
+      { id: 'deafened', name: 'Deafened' },
+      { id: 'frightened', name: 'Frightened' },
+      { id: 'grappled', name: 'Grappled' },
+      { id: 'incapacitated', name: 'Incapacitated' },
+      { id: 'invisible', name: 'Invisible' },
+      { id: 'paralyzed', name: 'Paralyzed' },
+      { id: 'petrified', name: 'Petrified' },
+      { id: 'poisoned', name: 'Poisoned' },
+      { id: 'prone', name: 'Prone' },
+      { id: 'restrained', name: 'Restrained' },
+      { id: 'stunned', name: 'Stunned' },
+      { id: 'unconscious', name: 'Unconscious' },
+      { id: 'exhaustion', name: 'Exhaustion' }
     ];
   }
 

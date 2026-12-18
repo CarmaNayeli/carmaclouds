@@ -6,4 +6,4 @@ import { debugLog } from '../common/log.js';
 import { createClient } from '@supabase/supabase-js';
 
 window.createSupabaseClient = createClient;
-debugLog('✅ Supabase createClient loaded');
+debugLog('Supabase createClient loaded');

@@ -25,9 +25,9 @@
     container.innerHTML = '';
 
     companions.forEach(companion => {
-      debug.log('🔍 DEBUG: Companion object in popup:', companion);
-      debug.log('🔍 DEBUG: Companion abilities:', companion.abilities);
-      debug.log('🔍 DEBUG: Companion abilities keys:', Object.keys(companion.abilities));
+      debug.log('DEBUG: Companion object in popup:', companion);
+      debug.log('DEBUG: Companion abilities:', companion.abilities);
+      debug.log('DEBUG: Companion abilities keys:', Object.keys(companion.abilities));
 
       const companionCard = document.createElement('div');
       companionCard.className = 'action-card';
@@ -41,7 +41,7 @@
 
       const nameDiv = document.createElement('div');
       nameDiv.innerHTML = `
-        <div class="action-name">🐾 ${escapeHTML(companion.name)}</div>
+        <div class="action-name">${escapeHTML(companion.name)}</div>
         <div style="font-size: 0.85em; color: var(--text-secondary); font-style: italic;">
           ${escapeHTML(companion.size)} ${escapeHTML(companion.type)}${companion.alignment ? ', ' + escapeHTML(companion.alignment) : ''}
         </div>
@@ -112,8 +112,8 @@
                   <strong>${escapeHTML(action.name)}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${escapeHTML(action.reach)}. <em>Hit:</em> ${escapeHTML(action.damage)}
                 </div>
                 <div style="display: flex; gap: 8px;">
-                  <button class="attack-btn companion-attack-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-bonus="${action.attackBonus}">⚔️ Attack</button>
-                  <button class="damage-btn companion-damage-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-damage="${escapeHTML(action.damage)}">💥 Damage</button>
+                  <button class="attack-btn companion-attack-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-bonus="${action.attackBonus}">Attack</button>
+                  <button class="damage-btn companion-damage-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-damage="${escapeHTML(action.damage)}">Damage</button>
                 </div>
               </div>
             </div>
@@ -132,7 +132,7 @@
           const bonus = parseInt(btn.dataset.bonus);
 
           // Announce companion attack
-          const announcement = `&{template:default} {{name=${getColoredBanner(characterData)}${characterData.name}'s ${name} attacks!}} {{Type=Companion Attack}}`;
+          const announcement = `&{template:default} {{name=${characterData.name}'s ${name} attacks!}} {{Type=Companion Attack}}`;
           const messageData = {
             action: 'announceSpell',
             message: announcement,
@@ -152,7 +152,7 @@
           const damage = btn.dataset.damage;
 
           // Announce companion damage
-          const announcement = `&{template:default} {{name=${getColoredBanner(characterData)}${characterData.name}'s ${name} deals damage!}} {{Type=Companion Damage}}`;
+          const announcement = `&{template:default} {{name=${characterData.name}'s ${name} deals damage!}} {{Type=Companion Damage}}`;
           const messageData = {
             action: 'announceSpell',
             message: announcement,
@@ -174,6 +174,6 @@
     buildCompanionsDisplay
   });
 
-  debug.log('✅ Companions Manager module loaded');
+  debug.log('Companions Manager module loaded');
 
 })();

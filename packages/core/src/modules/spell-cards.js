@@ -35,18 +35,18 @@
     // Build tags string
     let tags = '';
     if (spell.concentration) {
-      tags += '<span class="concentration-tag">🧠 Concentration</span>';
+      tags += '<span class="concentration-tag">Concentration</span>';
     }
     if (spell.ritual) {
-      tags += `<button class="ritual-tag ritual-cast-btn" data-spell-index="${index}" style="padding: 4px 8px; background: #8e44ad; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s;" title="Cast as ritual (no spell slot required)">📖 Ritual</button>`;
+      tags += `<button class="ritual-tag ritual-cast-btn" data-spell-index="${index}" style="padding: 4px 8px; background: #8e44ad; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s;" title="Cast as ritual (no spell slot required)">Ritual</button>`;
     }
 
     // All spells get a single Cast button that opens a modal with options
-    const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">✨ Cast</button>`;
+    const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Cast</button>`;
 
     // Custom macro override button (for magic items and custom spells) - only shown if setting is enabled
     const overrideButtonHTML = (typeof showCustomMacroButtons !== 'undefined' && showCustomMacroButtons)
-      ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell">⚙️</button>`
+      ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell">Macro</button>`
       : '';
 
     header.innerHTML = `
@@ -70,7 +70,7 @@
 
     // Debug spell data
     if (spell.attackRoll || spell.damage) {
-      debug.log(`📝 Spell "${spell.name}" has attack/damage:`, { attackRoll: spell.attackRoll, damage: spell.damage, damageType: spell.damageType });
+      debug.log(`Spell "${spell.name}" has attack/damage:`, { attackRoll: spell.attackRoll, damage: spell.damage, damageType: spell.damageType });
     }
 
     // Resolve DiceCloud inline calculations ({#spellList.dc}, {max(slotLevel,1)},
@@ -99,7 +99,7 @@
       ${spell.school ? `<div><strong>School:</strong> ${escapeHTML(spell.school)}</div>` : ''}
       ${spell.source ? `<div><strong>Source:</strong> ${escapeHTML(spell.source)}</div>` : ''}
       ${fullDescription ? `<div style="margin-top: 10px;"><strong>Summary:</strong> ${fullDescription}</div>` : ''}
-      ${spell.formula ? `<button class="roll-btn">🎲 Roll ${escapeHTML(spell.formula)}</button>` : ''}
+      ${spell.formula ? `<button class="roll-btn">Roll ${escapeHTML(spell.formula)}</button>` : ''}
     `;
 
     // Toggle functionality
@@ -127,7 +127,7 @@
     if (ritualBtn) {
       ritualBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        debug.log(`📖 Ritual cast button clicked for: ${spell.name}`);
+        debug.log(`Ritual cast button clicked for: ${spell.name}`);
 
         // Cast as ritual - no spell slot consumed
         if (typeof announceSpellDescription === 'function') {
@@ -140,9 +140,9 @@
         if (typeof castSpell === 'function') {
           castSpell(spell, index, null, spell.level, [], true, true); // skipSlotConsumption = true, skipAnnouncement = true
         } else {
-          debug.error('❌ castSpell function not available');
+          debug.error('castSpell function not available');
           if (typeof showNotification === 'function') {
-            showNotification('❌ Cannot cast spell', 'error');
+            showNotification('Cannot cast spell', 'error');
           }
         }
       });
@@ -156,7 +156,7 @@
 
         // Check for Divine Smite special handling
         if (spell.name.toLowerCase().includes('divine smite')) {
-          debug.log(`⚡ Divine Smite cast button clicked: ${spell.name}, showing custom modal`);
+          debug.log(`Divine Smite cast button clicked: ${spell.name}, showing custom modal`);
           if (typeof announceSpellDescription === 'function') {
             announceSpellDescription(spell);
           }
@@ -174,8 +174,8 @@
         const normalizedSearch = 'lay on hands: heal';
 
         if (normalizedSpellName === normalizedSearch) {
-          debug.log(`💚 Lay on Hands: Heal cast button clicked: ${spell.name}, showing custom modal`);
-          debug.log(`💚 Normalized match: "${normalizedSpellName}" === "${normalizedSearch}"`);
+          debug.log(`Lay on Hands: Heal cast button clicked: ${spell.name}, showing custom modal`);
+          debug.log(`Normalized match: "${normalizedSpellName}" === "${normalizedSearch}"`);
           if (typeof announceSpellDescription === 'function') {
             announceSpellDescription(spell);
           }
@@ -184,7 +184,7 @@
             if (layOnHandsPool && typeof showLayOnHandsModal === 'function') {
               showLayOnHandsModal(layOnHandsPool);
             } else if (typeof showNotification === 'function') {
-              showNotification('❌ No Lay on Hands pool resource found', 'error');
+              showNotification('No Lay on Hands pool resource found', 'error');
             }
           }
           return;
@@ -192,9 +192,9 @@
 
         // Fallback: Catch ANY Lay on Hands action for debugging
         if (spell.name.toLowerCase().includes('lay on hands')) {
-          debug.log(`🚨 FALLBACK: Caught Lay on Hands spell: "${spell.name}"`);
-          debug.log(`🚨 This spell didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-          debug.log(`🚨 Showing modal anyway for debugging`);
+          debug.log(`FALLBACK: Caught Lay on Hands spell: "${spell.name}"`);
+          debug.log(`This spell didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+          debug.log(`Showing modal anyway for debugging`);
           if (typeof announceSpellDescription === 'function') {
             announceSpellDescription(spell);
           }
@@ -203,7 +203,7 @@
             if (layOnHandsPool && typeof showLayOnHandsModal === 'function') {
               showLayOnHandsModal(layOnHandsPool);
             } else if (typeof showNotification === 'function') {
-              showNotification('❌ No Lay on Hands pool resource found', 'error');
+              showNotification('No Lay on Hands pool resource found', 'error');
             }
           }
           return;
@@ -235,7 +235,7 @@
           }
         } else {
           // Has rolls - show modal with options
-          debug.log(`✨ Spell "${spell.name}" has ${options.length} options, showing modal`);
+          debug.log(`Spell "${spell.name}" has ${options.length} options, showing modal`);
           
           // Check if concentration recast option will exist in modal
           const hasConcentrationRecast = spell.concentration && typeof concentratingSpell !== 'undefined' && concentratingSpell === spell.name;
@@ -245,30 +245,30 @@
             if (typeof announceSpellDescription === 'function') {
               announceSpellDescription(spell);
             } else {
-              debug.warn('⚠️ announceSpellDescription not available');
+              debug.warn('announceSpellDescription not available');
             }
             
             if (typeof showSpellModal === 'function') {
-              debug.log('📋 Calling showSpellModal with descriptionAnnounced=true');
+              debug.log('Calling showSpellModal with descriptionAnnounced=true');
               try {
                 showSpellModal(spell, index, options, true); // descriptionAnnounced = true
               } catch (error) {
-                debug.error('❌ Error calling showSpellModal:', error);
+                debug.error('Error calling showSpellModal:', error);
               }
             } else {
-              debug.error('❌ showSpellModal function not available!');
+              debug.error('showSpellModal function not available!');
             }
           } else {
             // Has concentration recast - announce from modal button handlers
             if (typeof showSpellModal === 'function') {
-              debug.log('📋 Calling showSpellModal with descriptionAnnounced=false (concentration recast)');
+              debug.log('Calling showSpellModal with descriptionAnnounced=false (concentration recast)');
               try {
                 showSpellModal(spell, index, options, false); // descriptionAnnounced = false
               } catch (error) {
-                debug.error('❌ Error calling showSpellModal:', error);
+                debug.error('Error calling showSpellModal:', error);
               }
             } else {
-              debug.error('❌ showSpellModal function not available!');
+              debug.error('showSpellModal function not available!');
             }
           }
         }
@@ -301,7 +301,7 @@
 
     // Check if spell has children data
     if (!spell.damageRolls && !spell.attackRoll) {
-      debug.log(`ℹ️ Spell "${spell.name}" has no attack or damage data (utility spell)`);
+      debug.log(`Spell "${spell.name}" has no attack or damage data (utility spell)`);
       return { valid: true, issues: [], warnings: [] };
     }
 
@@ -358,20 +358,20 @@
         warnings.push(`Description mentions ${damageMentions.join(', ')} but no damage rolls found`);
       } else if (hasDamageData && !hasDamageMention) {
         // This is fine - description might use variables like "spell level" instead of exact dice
-        debug.log(`ℹ️ "${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
+        debug.log(`"${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
       }
     }
 
     if (issues.length > 0) {
-      console.warn(`❌ Validation issues for spell "${spell.name}":`, issues);
+      console.warn(`Validation issues for spell "${spell.name}":`, issues);
     }
 
     if (warnings.length > 0) {
-      console.warn(`⚠️ Validation warnings for spell "${spell.name}":`, warnings);
+      console.warn(`Validation warnings for spell "${spell.name}":`, warnings);
     }
 
     if (issues.length === 0 && warnings.length === 0) {
-      debug.log(`✅ Spell "${spell.name}" validated successfully`);
+      debug.log(`Spell "${spell.name}" validated successfully`);
     }
 
     return { valid: issues.length === 0, issues, warnings };
@@ -387,7 +387,7 @@
     const validation = validateSpellData(spell);
 
     // Detailed debug logging to trace damage data
-    debug.log(`🔮 getSpellOptions for "${spell.name}":`, {
+    debug.log(`getSpellOptions for "${spell.name}":`, {
       attackRoll: spell.attackRoll,
       damageRolls: spell.damageRolls,
       damageRollsLength: spell.damageRolls ? spell.damageRolls.length : 'undefined',
@@ -414,9 +414,8 @@
 
       options.push({
         type: 'attack',
-        label: '⚔️ Spell Attack',
+        label: 'Spell Attack',
         formula: attackFormula,
-        icon: '⚔️',
         color: '#e74c3c'
       });
     }
@@ -461,7 +460,6 @@
             healingFormula: healingRoll.damage,
             damageType: damageRoll.damageType,
             healingRatio: healingRatio,
-            icon: '💉',
             color: 'linear-gradient(135deg, #c0392b 0%, #27ae60 100%)'
           });
         }
@@ -487,7 +485,7 @@
 
           // Skip if no formula
           if (!displayFormula) {
-            debug.warn(`⚠️ Skipping damage roll for "${spell.name}" - no formula found`);
+            debug.warn(`Skipping damage roll for "${spell.name}" - no formula found`);
             return;
           }
 
@@ -536,7 +534,6 @@
                 formula: actualFormula, // Use actualFormula which includes Agonizing Blast modifier
                 damageType: choice.damageType,
                 index: index,
-                icon: choiceIsTempHP ? '🛡️' : (isHealing ? '💚' : '💥'),
                 color: choiceIsTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
               });
             });
@@ -558,7 +555,6 @@
               formula: actualFormula, // Use actualFormula which includes Agonizing Blast modifier
               damageType: roll.damageType,
               index: index,
-              icon: isTempHP ? '🛡️' : (isHealing ? '💚' : '💥'),
               color: isTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
             });
           }
@@ -567,7 +563,7 @@
     }
 
     // Log options before edge case modifications
-    debug.log(`📋 getSpellOptions "${spell.name}" - options before edge cases:`, options.map(o => `${o.type}: ${o.label}`));
+    debug.log(`getSpellOptions "${spell.name}" - options before edge cases:`, options.map(o => `${o.type}: ${o.label}`));
 
     // If spell has BOTH attack AND damage options, add a "Cast Spell" button first
     // This allows users to cast the spell (consume slot) without immediately rolling attack or damage
@@ -577,7 +573,6 @@
       options.unshift({
         type: 'cast',
         label: 'Cast Spell',
-        icon: '✨',
         color: '#9b59b6',
         edgeCaseNote: 'Cast without rolling - then click Attack or Damage'
       });
@@ -588,7 +583,7 @@
       ? applyEdgeCaseModifications(spell, options)
       : { options, skipNormalButtons: false };
 
-    debug.log(`📋 getSpellOptions "${spell.name}" - final options:`, result.options?.map(o => `${o.type}: ${o.label}`), 'skipNormalButtons:', result.skipNormalButtons);
+    debug.log(`getSpellOptions "${spell.name}" - final options:`, result.options?.map(o => `${o.type}: ${o.label}`), 'skipNormalButtons:', result.skipNormalButtons);
     return result;
   }
 
@@ -599,6 +594,6 @@
     getSpellOptions
   });
 
-  debug.log('✅ Spell Cards module loaded');
+  debug.log('Spell Cards module loaded');
 
 })();

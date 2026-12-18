@@ -1,6 +1,6 @@
 /** Spells cast from the sheet, posted with their attack and damage rolls. */
 import { debug } from './env.js';
-import { formatRollForRoll20, getColorEmoji, postChatMessage } from './chat.js';
+import { formatRollForRoll20, postChatMessage } from './chat.js';
 
 /**
  * Normalizes popup/character sheet spell data into a common format for posting to Roll20
@@ -93,27 +93,22 @@ export function postSpellToRoll20(normalizedSpellData) {
     attackRoll,
     damageRolls,
     fallbackDamage,
-    fallbackDamageType,
-    notificationColor
+    fallbackDamageType
   } = normalizedSpellData;
 
-  // Get color emoji banner
-  const colorEmoji = getColorEmoji(notificationColor);
-
-  // Build tags string
-  let tags = '';
-  if (concentration) tags += ' 🧠 Concentration';
-  if (ritual) tags += ' 📖 Ritual';
-  if (metamagicUsed && metamagicUsed.length > 0) {
-    const metamagicNames = metamagicUsed.map(m => m.name).join(', ');
-    tags += ` ✨ ${metamagicNames}`;
-  }
-  if (isCantrip) tags += ' 🎯 Cantrip';
-  if (isFreecast) tags += ' 🆓 Free Cast';
-  if (isUpcast) tags += ` ⬆️ Upcast to Level ${castLevel}`;
+  // What's special about this casting, shown after the spell's name
+  const notes = [
+    concentration && 'Concentration',
+    ritual && 'Ritual',
+    metamagicUsed?.length > 0 && metamagicUsed.map(m => m.name).join(', '),
+    isCantrip && 'Cantrip',
+    isFreecast && 'Free Cast',
+    isUpcast && `Upcast to Level ${castLevel}`,
+  ].filter(Boolean);
+  const tags = notes.length > 0 ? ` (${notes.join(', ')})` : '';
 
   // Build announcement message
-  let announcement = `&{template:default} {{name=${colorEmoji} ${characterName} casts ${name}!${tags}}}`;
+  let announcement = `&{template:default} {{name=${characterName} casts ${name}!${tags}}}`;
 
   // Add spell level and school
   if (level > 0) {
@@ -180,7 +175,7 @@ export function postSpellToRoll20(normalizedSpellData) {
         const dieSize = parseInt(diceMatch[2]);
         const scaledDice = baseDice + levelDiff;
         scaledFormula = formula.replace(/^(\d+)d(\d+)/, `${scaledDice}d${dieSize}`);
-        debug.log(`📈 Scaled formula from ${formula} to ${scaledFormula} (upcast by ${levelDiff} levels)`);
+        debug.log(`Scaled formula from ${formula} to ${scaledFormula} (upcast by ${levelDiff} levels)`);
       }
     }
 
@@ -198,8 +193,8 @@ export function postSpellToRoll20(normalizedSpellData) {
         });
         postChatMessage(attackMsg);
       } catch (attackError) {
-        debug.error(`❌ Failed to roll attack for ${name}:`, attackError);
-        postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Attack roll for ${name} failed: ${attackError.message}}}`);
+        debug.error(`Failed to roll attack for ${name}:`, attackError);
+        postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Attack roll for ${name} failed: ${attackError.message}}}`);
       }
     }, 100);
   }
@@ -232,8 +227,8 @@ export function postSpellToRoll20(normalizedSpellData) {
             });
             postChatMessage(damageMsg);
           } catch (damageError) {
-            debug.error(`❌ Failed to roll damage for ${name}:`, damageError);
-            postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Damage roll ${index + 1} for ${name} failed: ${damageError.message}}}`);
+            debug.error(`Failed to roll damage for ${name}:`, damageError);
+            postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Damage roll ${index + 1} for ${name} failed: ${damageError.message}}}`);
           }
         }, 200 + (index * 100));
       }
@@ -256,8 +251,8 @@ export function postSpellToRoll20(normalizedSpellData) {
         });
         postChatMessage(damageMsg);
       } catch (damageError) {
-        debug.error(`❌ Failed to roll damage for ${name}:`, damageError);
-        postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Damage roll for ${name} failed: ${damageError.message}}}`);
+        debug.error(`Failed to roll damage for ${name}:`, damageError);
+        postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Damage roll for ${name} failed: ${damageError.message}}}`);
       }
     }, 200);
   }

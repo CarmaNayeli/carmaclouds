@@ -39,10 +39,10 @@ function createSpellCard(spell, index) {
   // Build tags string
   let tags = '';
   if (spell.concentration) {
-    tags += '<span class="concentration-tag">🧠 Concentration</span>';
+    tags += '<span class="concentration-tag">Concentration</span>';
   }
   if (spell.ritual) {
-    tags += '<span class="ritual-tag">📖 Ritual</span>';
+    tags += '<span class="ritual-tag">Ritual</span>';
   }
 
   header.innerHTML = `
@@ -52,7 +52,7 @@ function createSpellCard(spell, index) {
       ${tags}
     </div>
     <div style="display: flex; gap: 8px;">
-      <button class="cast-btn" data-spell-index="${index}">✨ Cast</button>
+      <button class="cast-btn" data-spell-index="${index}">Cast</button>
       <button class="toggle-btn">▼ Details</button>
     </div>
   `;
@@ -102,9 +102,9 @@ function createActionCard(action, index) {
         ${action.uses ? `<span class="uses-badge">${escapeHTML(action.uses)} uses</span>` : ''}
       </div>
       <div class="action-buttons" style="display: flex; gap: 8px;">
-        ${action.attackRoll ? `<button class="attack-btn" data-action-index="${index}">⚔️ Attack</button>` : ''}
-        ${action.damage ? `<button class="damage-btn" data-action-index="${index}">💥 Damage</button>` : ''}
-        ${action.uses ? `<button class="use-btn" data-action-index="${index}">✨ Use</button>` : ''}
+        ${action.attackRoll ? `<button class="attack-btn" data-action-index="${index}">Attack</button>` : ''}
+        ${action.damage ? `<button class="damage-btn" data-action-index="${index}">Damage</button>` : ''}
+        ${action.uses ? `<button class="use-btn" data-action-index="${index}">Use</button>` : ''}
         <button class="toggle-btn">▼</button>
       </div>
     </div>

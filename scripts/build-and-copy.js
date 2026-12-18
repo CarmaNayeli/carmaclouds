@@ -2,10 +2,10 @@
 
 const { execSync } = require('child_process');
 
-console.log('🔨 Building all packages...\n');
+console.log('Building all packages...\n');
 execSync('npm run build --workspaces --if-present', { stdio: 'inherit' });
 
-console.log('\n✅ Build complete!');
+console.log('\nBuild complete!');
 console.log('\nCarmaClouds Unified Extension:');
 console.log('  - packages/carmaclouds/dist/ (Firefox)');
 console.log('  - packages/carmaclouds/dist-chrome/ (Chrome)');

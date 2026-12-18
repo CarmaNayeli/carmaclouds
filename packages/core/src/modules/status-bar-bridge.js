@@ -27,9 +27,9 @@
         // Check if browserAPI is available
         if (typeof browserAPI === 'undefined' || !browserAPI) {
           if (typeof showNotification !== 'undefined') {
-            showNotification('❌ Extension API not available', 'error');
+            showNotification('Extension API not available', 'error');
           }
-          debug.warn('⚠️ browserAPI not available');
+          debug.warn('browserAPI not available');
           return;
         }
 
@@ -47,19 +47,19 @@
 
         if (!statusBarWindow) {
           if (typeof showNotification !== 'undefined') {
-            showNotification('❌ Failed to open status bar - please allow popups', 'error');
+            showNotification('Failed to open status bar - please allow popups', 'error');
           }
           return;
         }
 
-        debug.log('📊 Status bar opened');
+        debug.log('Status bar opened');
 
         // Send initial data after a short delay
         setTimeout(() => {
           sendStatusUpdate();
         }, 500);
       });
-      debug.log('✅ Status bar button initialized');
+      debug.log('Status bar button initialized');
     }
   }
 
@@ -72,7 +72,7 @@
 
     // characterData should be available from popup-sheet.js global scope
     if (typeof characterData === 'undefined') {
-      debug.warn('⚠️ characterData not available for status update');
+      debug.warn('characterData not available for status update');
       return;
     }
 
@@ -90,7 +90,7 @@
     };
 
     statusBarWindow.postMessage(statusData, '*');
-    debug.log('📊 Sent status update to status bar');
+    debug.log('Sent status update to status bar');
   }
 
   // Export to globalThis

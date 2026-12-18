@@ -3,7 +3,7 @@
  *
  * Paste a public D&D Beyond character link (or its id) and sync it to the cloud:
  * the background worker fetches the character-service JSON, normalizes it to the
- * system-agnostic IR, and upserts it into clouds_character_ir — the same central
+ * system-agnostic IR, and upserts it into clouds_character_ir; the same central
  * table the DiceCloud sync writes to, so every adapter can read a DDB character.
  *
  * Unlike the other adapters this needs no DiceCloud login (the sync uses the
@@ -52,12 +52,12 @@ export async function init(contentEl) {
     try {
       const res = await browserAPI.runtime.sendMessage({ type: 'SYNC_DNDBEYOND_TO_CARMACLOUDS', characterId: id });
       if (res && res.success) {
-        setStatus(`✓ Synced ${res.characterName || 'character'}.`, '#3ddc84');
+        setStatus(`Synced ${res.characterName || 'character'}.`, '#3ddc84');
       } else {
-        setStatus(`✗ ${(res && res.error) || 'Sync failed'}`, '#ff6b6b');
+        setStatus(`${(res && res.error) || 'Sync failed'}`, '#ff6b6b');
       }
     } catch (err) {
-      setStatus(`✗ ${err.message || 'Extension error'}`, '#ff6b6b');
+      setStatus(`${err.message || 'Extension error'}`, '#ff6b6b');
     } finally {
       btn.disabled = false;
     }

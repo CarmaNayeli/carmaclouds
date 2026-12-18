@@ -72,10 +72,10 @@ function createGMPanel() {
     margin-bottom: 15px;
   `;
   controls.innerHTML = `
-    <button id="start-combat-btn" style="padding: 12px; background: #c2185b; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; grid-column: span 2; box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);">⚔️ Start Combat</button>
+    <button id="start-combat-btn" style="padding: 12px; background: #c2185b; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; grid-column: span 2; box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);">Start Combat</button>
     <button id="prev-turn-btn" style="padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">← Prev</button>
     <button id="next-turn-btn" style="padding: 8px 12px; background: #FC57F9; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">Next →</button>
-    <button id="clear-all-btn" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; grid-column: span 2;">🗑️ Clear All</button>
+    <button id="clear-all-btn" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; grid-column: span 2;">Clear All</button>
   `;
 
   const roundDisplay = document.createElement('div');
@@ -121,7 +121,7 @@ function createGMPanel() {
     transition: background 0.2s;
   `;
   addFormHeader.innerHTML = `
-    <span>➕ Add Combatant</span>
+    <span>Add Combatant</span>
     <span id="add-form-toggle" style="transition: transform 0.3s; transform: rotate(-90deg);">▼</span>
   `;
 
@@ -137,7 +137,7 @@ function createGMPanel() {
   addForm.innerHTML = `
     <input type="text" id="combatant-name-input" placeholder="Combatant name" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 2px solid #34495e; border-radius: 4px; background: #34495e; color: #fff; font-size: 0.9em;" />
     <input type="number" id="combatant-init-input" placeholder="Initiative" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 2px solid #34495e; border-radius: 4px; background: #34495e; color: #fff; font-size: 0.9em;" />
-    <button id="add-combatant-btn" style="width: 100%; padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">➕ Add</button>
+    <button id="add-combatant-btn" style="width: 100%; padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Add</button>
   `;
 
   addFormSection.appendChild(addFormHeader);
@@ -159,7 +159,7 @@ function createGMPanel() {
     box-shadow: 0 2px 8px rgba(231, 76, 60, 0.3);
     display: none;
   `;
-  endCombatBtn.textContent = '🛑 End Combat';
+  endCombatBtn.textContent = 'End Combat';
 
   // Add initiative content to initiative tab
   initiativeTab.appendChild(controls);
@@ -171,7 +171,6 @@ function createGMPanel() {
   // ===== HIDDEN ROLLS TAB CONTENT =====
   hiddenRollsTab.innerHTML = `
     <div style="text-align: center; padding: 20px; color: #888;">
-      <div style="font-size: 3em; margin-bottom: 10px;">🎲</div>
       <p style="margin: 0;">No hidden rolls yet</p>
       <p style="font-size: 0.85em; margin-top: 8px;">Rolls made while GM Mode is active will appear here</p>
     </div>
@@ -183,11 +182,10 @@ function createGMPanel() {
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
       <h3 style="margin: 0; font-size: 1.2em; color: #FC57F9;">Party Overview</h3>
       <div style="display: flex; gap: 8px;">
-        <button id="refresh-players-btn" style="padding: 8px 14px; background: #9b59b6; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold;">🔄 Refresh</button>
+        <button id="refresh-players-btn" style="padding: 8px 14px; background: #9b59b6; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold;">Refresh</button>
       </div>
     </div>
     <div style="text-align: center; padding: 20px; color: #888;">
-      <div style="font-size: 3em; margin-bottom: 10px;">👥</div>
       <p style="margin: 0; font-size: 1.1em;">No players tracked yet</p>
       <p style="font-size: 1em; margin-top: 8px;">Players appear here when they press "Show to GM" on their sheet</p>
     </div>
@@ -198,10 +196,9 @@ function createGMPanel() {
   historyTab.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
       <h3 style="margin: 0; font-size: 1em; color: #FC57F9;">Last 10 Turns</h3>
-      <button id="export-history-btn" style="padding: 6px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8em;">📋 Copy</button>
+      <button id="export-history-btn" style="padding: 6px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8em;">Copy</button>
     </div>
     <div id="turn-history-empty-state" style="text-align: center; padding: 20px; color: #888;">
-      <div style="font-size: 3em; margin-bottom: 10px;">📜</div>
       <p style="margin: 0;">No turn history yet</p>
       <p style="font-size: 0.85em; margin-top: 8px;">Combat actions will be logged here</p>
     </div>
@@ -222,15 +219,15 @@ function createGMPanel() {
   `;
   header.innerHTML = `
     <div>
-      <h2 style="margin: 0; font-size: 1.2em; color: #FC57F9;">👑 GM Panel</h2>
+      <h2 style="margin: 0; font-size: 1.2em; color: #FC57F9;">GM Panel</h2>
       <div style="display: flex; align-items: center; gap: 15px; margin-top: 8px;">
         <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9em; color: #aaa; cursor: pointer;">
           <input type="checkbox" id="silent-rolls-toggle" style="width: 16px; height: 16px; cursor: pointer;" />
-          <span>🔇 Silent Rolls</span>
+          <span>Silent Rolls</span>
         </label>
       </div>
     </div>
-    <button id="gm-panel-close" style="background: #e74c3c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9em;">✖</button>
+    <button id="gm-panel-close" style="background: #e74c3c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9em;">×</button>
   `;
 
   // ===== CREATE TAB NAVIGATION =====
@@ -242,10 +239,10 @@ function createGMPanel() {
     border-bottom: 1px solid #34495e;
   `;
   tabNav.innerHTML = `
-    <button class="gm-tab-btn" data-tab="initiative" style="flex: 1; padding: 12px; background: #2a2a2a; color: #FC57F9; border: none; border-bottom: 3px solid #FC57F9; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">⚔️ Initiative</button>
-    <button class="gm-tab-btn" data-tab="history" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">📜 History</button>
-    <button class="gm-tab-btn" data-tab="hidden-rolls" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">🎲 Hidden Rolls</button>
-    <button class="gm-tab-btn" data-tab="players" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">👥 Players</button>
+    <button class="gm-tab-btn" data-tab="initiative" style="flex: 1; padding: 12px; background: #2a2a2a; color: #FC57F9; border: none; border-bottom: 3px solid #FC57F9; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">Initiative</button>
+    <button class="gm-tab-btn" data-tab="history" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">History</button>
+    <button class="gm-tab-btn" data-tab="hidden-rolls" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">Hidden Rolls</button>
+    <button class="gm-tab-btn" data-tab="players" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">Players</button>
   `;
 
   // ===== CREATE CONTENT WRAPPER =====
@@ -283,7 +280,7 @@ function createGMPanel() {
   // Attach event listeners
   attachGMPanelListeners();
 
-  debug.log('✅ GM Panel created');
+  debug.log('GM Panel created');
   return state.gmPanel;
 }
 
@@ -355,7 +352,7 @@ function attachGMPanelListeners() {
   if (silentRollsToggle) {
     silentRollsToggle.addEventListener('change', (e) => {
       state.silentRollsEnabled = e.target.checked;
-      debug.log(`🔇 Silent rolls ${state.silentRollsEnabled ? 'enabled' : 'disabled'}`);
+      debug.log(`Silent rolls ${state.silentRollsEnabled ? 'enabled' : 'disabled'}`);
       
       // Update hidden rolls tab description
       const hiddenRollsTab = state.gmPanel.querySelector('[data-tab="hidden-rolls"]');
@@ -396,7 +393,7 @@ function attachGMPanelListeners() {
         content.style.display = content.dataset.tab === targetTab ? 'block' : 'none';
       });
 
-      debug.log(`📑 Switched to GM tab: ${targetTab}`);
+      debug.log(`Switched to GM tab: ${targetTab}`);
     });
   });
 
@@ -413,7 +410,7 @@ function attachGMPanelListeners() {
   const clearAllBtn = document.getElementById('clear-all-btn');
   const endCombatBtn = document.getElementById('end-combat-btn');
 
-  debug.log('🔍 GM Panel controls found:', {
+  debug.log('GM Panel controls found:', {
     startCombatBtn: !!startCombatBtn,
     nextBtn: !!nextBtn,
     prevBtn: !!prevBtn,
@@ -483,11 +480,11 @@ function attachGMPanelListeners() {
   if (refreshPlayersBtn) {
     refreshPlayersBtn.addEventListener('click', () => {
       updatePlayerOverviewDisplay();
-      debug.log('🔄 Refreshed player overview');
+      debug.log('Refreshed player overview');
     });
   }
 
-  debug.log('✅ GM Panel listeners attached');
+  debug.log('GM Panel listeners attached');
 }
 
 /**
@@ -497,15 +494,15 @@ export function toggleGMMode(enabled) {
   const previousState = state.gmModeEnabled;
   state.gmModeEnabled = enabled !== undefined ? enabled : !state.gmModeEnabled;
 
-  debug.log(`👑 toggleGMMode called with enabled=${enabled}, previousState=${previousState}, newState=${state.gmModeEnabled}`);
+  debug.log(`toggleGMMode called with enabled=${enabled}, previousState=${previousState}, newState=${state.gmModeEnabled}`);
 
   if (!state.gmPanel) {
-    debug.log('👑 Creating GM panel...');
+    debug.log('Creating GM panel...');
     createGMPanel();
   }
 
   if (!state.gmPanel) {
-    debug.error('❌ Failed to create GM panel!');
+    debug.error('Failed to create GM panel!');
     return;
   }
 
@@ -514,33 +511,33 @@ export function toggleGMMode(enabled) {
 
   // Debug: Check if panel is actually visible
   if (state.gmModeEnabled) {
-    debug.log('🔍 GM Panel display set to flex');
-    debug.log('🔍 GM Panel offsetWidth:', state.gmPanel.offsetWidth);
-    debug.log('🔍 GM Panel offsetHeight:', state.gmPanel.offsetHeight);
-    debug.log('🔍 GM Panel computed display:', window.getComputedStyle(state.gmPanel).display);
-    debug.log('🔍 GM Panel parent:', state.gmPanel.parentElement);
-    debug.log('🔍 GM Panel style:', state.gmPanel.style.cssText);
+    debug.log('GM Panel display set to flex');
+    debug.log('GM Panel offsetWidth:', state.gmPanel.offsetWidth);
+    debug.log('GM Panel offsetHeight:', state.gmPanel.offsetHeight);
+    debug.log('GM Panel computed display:', window.getComputedStyle(state.gmPanel).display);
+    debug.log('GM Panel parent:', state.gmPanel.parentElement);
+    debug.log('GM Panel style:', state.gmPanel.style.cssText);
 
     // Check if panel is in viewport
     const rect = state.gmPanel.getBoundingClientRect();
-    debug.log('🔍 GM Panel bounding rect:', rect);
-    debug.log('🔍 Is panel in viewport:', rect.width > 0 && rect.height > 0);
+    debug.log('GM Panel bounding rect:', rect);
+    debug.log('Is panel in viewport:', rect.width > 0 && rect.height > 0);
 
     // Force visibility check (especially for Firefox)
     setTimeout(() => {
-      debug.log('🔍 Delayed check - GM Panel display:', window.getComputedStyle(state.gmPanel).display);
-      debug.log('🔍 Delayed check - GM Panel visible:', state.gmPanel.offsetWidth > 0);
+      debug.log('Delayed check - GM Panel display:', window.getComputedStyle(state.gmPanel).display);
+      debug.log('Delayed check - GM Panel visible:', state.gmPanel.offsetWidth > 0);
 
       // Try to force visibility if needed
       if (state.gmPanel.offsetWidth === 0) {
-        debug.warn('⚠️ GM Panel has zero width, trying to force visibility...');
+        debug.warn('GM Panel has zero width, trying to force visibility...');
         state.gmPanel.style.visibility = 'visible';
         state.gmPanel.style.opacity = '1';
         state.gmPanel.style.display = 'flex';
         // Firefox sometimes needs explicit dimensions
         state.gmPanel.style.width = '500px';
         state.gmPanel.style.height = '600px';
-        debug.log('🔍 Forced visibility styles applied');
+        debug.log('Forced visibility styles applied');
       }
     }, 100);
   }
@@ -567,21 +564,21 @@ export function toggleGMMode(enabled) {
       try {
         if (popup && !popup.closed) {
           popup.close();
-          debug.log(`🔒 Closed shared character sheet for: ${characterName}`);
+          debug.log(`Closed shared character sheet for: ${characterName}`);
         }
       } catch (error) {
-        debug.warn(`⚠️ Error closing popup for ${characterName}:`, error);
+        debug.warn(`Error closing popup for ${characterName}:`, error);
       }
       delete characterPopups[characterName];
     });
-    debug.log('🔒 All shared character sheets closed');
+    debug.log('All shared character sheets closed');
   }
 
   // Post chat announcement only when state actually changes
   if (previousState !== state.gmModeEnabled) {
     const message = state.gmModeEnabled
-      ? '👑 GM Panel is now active'
-      : '👑 GM Panel deactivated';
+      ? 'GM Panel is now active'
+      : 'GM Panel deactivated';
 
     // Use setTimeout to ensure the chat is ready
     setTimeout(() => {
@@ -589,5 +586,5 @@ export function toggleGMMode(enabled) {
     }, 100);
   }
 
-  debug.log(`👑 GM Mode ${state.gmModeEnabled ? 'enabled' : 'disabled'}`);
+  debug.log(`GM Mode ${state.gmModeEnabled ? 'enabled' : 'disabled'}`);
 }

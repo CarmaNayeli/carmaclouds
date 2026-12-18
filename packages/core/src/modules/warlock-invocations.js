@@ -97,7 +97,7 @@
             key: key,
             definition: invocation
           });
-          debug.log(`🔮 Detected warlock invocation: ${feature.name}`);
+          debug.log(`Detected warlock invocation: ${feature.name}`);
         }
       }
     });
@@ -145,14 +145,14 @@
       if (def.modifyDescription && modifiedSpell.description) {
         modifiedSpell.description = def.modifyDescription(modifiedSpell.description);
         hasModifications = true;
-        debug.log(`🔮 Applied ${invocation.name} description to ${spell.name}`);
+        debug.log(`Applied ${invocation.name} description to ${spell.name}`);
       }
 
       // Apply range modifications
       if (def.modifyRange) {
         modifiedSpell.range = def.modifyRange();
         hasModifications = true;
-        debug.log(`🔮 Applied ${invocation.name} range to ${spell.name}`);
+        debug.log(`Applied ${invocation.name} range to ${spell.name}`);
       }
     });
 
@@ -194,7 +194,7 @@
           modifiedFormula = modified;
           modifiedDisplay = modified;
           hasModifications = true;
-          debug.log(`🔮 Applied ${invocation.name} damage to ${spellName}: ${damageFormula} → ${modified}`);
+          debug.log(`Applied ${invocation.name} damage to ${spellName}: ${damageFormula} → ${modified}`);
         }
       }
     });
@@ -214,6 +214,6 @@
   globalThis.applyInvocationToSpell = applyInvocationToSpell;
   globalThis.applyInvocationToDamage = applyInvocationToDamage;
 
-  debug.log('✅ Warlock Invocations module loaded');
+  debug.log('Warlock Invocations module loaded');
 
 })();

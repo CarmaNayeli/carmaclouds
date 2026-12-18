@@ -572,7 +572,7 @@ function applyCombatManeuverEdgeCaseModifications(maneuver, options) {
     case 'contest_check':
       // Add contest check info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚔️ ${edgeCase.attackType} vs ${edgeCase.defenseType}`;
+        opt.edgeCaseNote = `${edgeCase.attackType} vs ${edgeCase.defenseType}`;
       });
       break;
 
@@ -580,7 +580,7 @@ function applyCombatManeuverEdgeCaseModifications(maneuver, options) {
     case 'reaction_attack':
       // Add reaction timing info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚡ ${edgeCase.timing}`;
+        opt.edgeCaseNote = `${edgeCase.timing}`;
       });
       break;
 
@@ -590,14 +590,14 @@ function applyCombatManeuverEdgeCaseModifications(maneuver, options) {
     case 'bonus_action_setup':
       // Add bonus action indicator
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `⚡ Bonus Action`;
+        opt.edgeCaseNote = `Bonus Action`;
       });
       break;
 
     case 'attack_with_debuff':
       // Add debuff info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🎯 Hit + ${edgeCase.saveType} save or ${edgeCase.saveFailure}`;
+        opt.edgeCaseNote = `Hit + ${edgeCase.saveType} save or ${edgeCase.saveFailure}`;
       });
       break;
 
@@ -606,35 +606,35 @@ function applyCombatManeuverEdgeCaseModifications(maneuver, options) {
     case 'ally_buff':
       // Add ally interaction info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🤝 ${edgeCase.effect}`;
+        opt.edgeCaseNote = `${edgeCase.effect}`;
       });
       break;
 
     case 'area_damage':
       // Add area damage info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `💥 ${edgeCase.condition}: ${edgeCase.effect}`;
+        opt.edgeCaseNote = `${edgeCase.condition}: ${edgeCase.effect}`;
       });
       break;
 
     case 'situational_advantage':
       // Add situational advantage info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `✅ ${edgeCase.condition}`;
+        opt.edgeCaseNote = `${edgeCase.condition}`;
       });
       break;
 
     case 'defensive_action':
       // Add defensive action info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🛡️ ${edgeCase.effects.join(', ')}`;
+        opt.edgeCaseNote = `${edgeCase.effects.join(', ')}`;
       });
       break;
 
     case 'environmental_modifier':
       // Add environmental modifier info
       modifiedOptions.forEach(opt => {
-        opt.edgeCaseNote = `🌍 ${edgeCase.effects.join(', ')}`;
+        opt.edgeCaseNote = `${edgeCase.effects.join(', ')}`;
       });
       break;
 

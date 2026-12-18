@@ -40,10 +40,10 @@ async function loadCustomMacros() {
   try {
     const result = await browserAPI.storage.local.get(['customMacros']);
     customMacros = result.customMacros || [];
-    debug.log(`🎲 Loaded ${customMacros.length} custom macros`);
+    debug.log(`Loaded ${customMacros.length} custom macros`);
     updateMacrosDisplay();
   } catch (error) {
-    debug.error('❌ Failed to load custom macros:', error);
+    debug.error('Failed to load custom macros:', error);
   }
 }
 
@@ -52,7 +52,7 @@ async function loadCustomMacros() {
  */
 function saveAllCustomMacros() {
   browserAPI.storage.local.set({ customMacros });
-  debug.log(`💾 Saved ${customMacros.length} custom macros`);
+  debug.log(`Saved ${customMacros.length} custom macros`);
 }
 
 /**
@@ -71,7 +71,7 @@ function addCustomMacro(name, formula, description = '') {
   saveAllCustomMacros();
   updateMacrosDisplay();
   
-  debug.log(`✅ Added custom macro: ${name} (${formula})`);
+  debug.log(`Added custom macro: ${name} (${formula})`);
   return macro;
 }
 
@@ -82,14 +82,14 @@ function deleteCustomMacro(macroId) {
   customMacros = customMacros.filter(m => m.id !== macroId);
   saveAllCustomMacros();
   updateMacrosDisplay();
-  debug.log(`🗑️ Deleted macro: ${macroId}`);
+  debug.log(`Deleted macro: ${macroId}`);
 }
 
 /**
  * Execute a custom macro (roll the formula)
  */
 function executeMacro(macro) {
-  debug.log(`🎲 Executing macro: ${macro.name} (${macro.formula})`);
+  debug.log(`Executing macro: ${macro.name} (${macro.formula})`);
   
   // Use the existing roll announcement system
   announceAction(
@@ -150,7 +150,7 @@ function updateMacrosDisplay() {
           font-weight: bold;
           transition: all 0.2s;
         ">
-          🎲 Roll
+          Roll
         </button>
         <button class="macro-delete-btn" data-macro-id="${escapeHTML(macro.id)}" style="
           background: var(--accent-danger);
@@ -161,7 +161,7 @@ function updateMacrosDisplay() {
           cursor: pointer;
           transition: all 0.2s;
         ">
-          🗑️
+          Delete
         </button>
       </div>
     </div>
@@ -234,7 +234,7 @@ function showSettingsModal() {
         justify-content: space-between;
         align-items: center;
       ">
-        <h3 style="margin: 0; color: var(--text-primary);">⚙️ Settings</h3>
+        <h3 style="margin: 0; color: var(--text-primary);">Settings</h3>
         <button id="settings-close-btn" style="
           background: var(--accent-danger);
           color: white;
@@ -243,7 +243,7 @@ function showSettingsModal() {
           border-radius: 6px;
           cursor: pointer;
           font-weight: bold;
-        ">✕</button>
+        ">×</button>
       </div>
       
       <!-- Tabs -->
@@ -261,7 +261,7 @@ function showSettingsModal() {
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">🎨 Theme</button>
+        ">Theme</button>
         <button class="settings-tab" data-tab="macros" style="
           flex: 1;
           padding: 12px;
@@ -271,7 +271,7 @@ function showSettingsModal() {
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">🎲 Custom Macros</button>
+        ">Custom Macros</button>
         <button class="settings-tab" data-tab="gm" style="
           flex: 1;
           padding: 12px;
@@ -281,7 +281,7 @@ function showSettingsModal() {
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">👑 GM Integration</button>
+        ">GM Integration</button>
       </div>
       
       <!-- Content -->
@@ -307,7 +307,6 @@ function showSettingsModal() {
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">☀️</span>
               <span style="font-weight: bold; color: var(--text-primary);">Light</span>
             </button>
             <button class="theme-option" data-theme="dark" style="
@@ -323,7 +322,6 @@ function showSettingsModal() {
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">🌙</span>
               <span style="font-weight: bold; color: var(--text-primary);">Dark</span>
             </button>
             <button class="theme-option active" data-theme="system" style="
@@ -339,7 +337,6 @@ function showSettingsModal() {
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">💻</span>
               <span style="font-weight: bold; color: var(--text-primary);">System</span>
             </button>
           </div>
@@ -364,7 +361,7 @@ function showSettingsModal() {
           <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-bottom: 15px;">
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
               <input type="checkbox" id="show-macro-buttons-setting" style="width: 18px; height: 18px;" ${showCustomMacroButtons ? 'checked' : ''}>
-              <span style="color: var(--text-primary); font-weight: bold;">Show ⚙️ macro buttons on spells</span>
+              <span style="color: var(--text-primary); font-weight: bold;">Show Macro buttons on spells</span>
             </label>
             <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
               When enabled, shows a gear button on each spell to configure custom Roll20 macros.
@@ -381,18 +378,18 @@ function showSettingsModal() {
               border-radius: 6px;
               cursor: pointer;
               font-weight: bold;
-            ">➕ Add Macro</button>
+            ">Add Macro</button>
           </div>
           <div id="custom-macros-container-settings"></div>
         </div>
         
         <!-- GM Integration Tab -->
         <div id="gm-tab-content" class="settings-tab-content" style="display: none;">
-          <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">👑 GM Integration</h4>
+          <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">GM Integration</h4>
 
           <!-- DiceCloud Sync Section -->
           <div id="dicecloud-sync-section" style="background: var(--bg-tertiary); padding: 16px; border-radius: 8px; margin-bottom: 20px; display: none;">
-            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">🔄 DiceCloud Sync</h5>
+            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">DiceCloud Sync</h5>
             <p style="margin: 0 0 15px 0; color: var(--text-secondary); font-size: 0.9em;">
               Manually sync all character data to DiceCloud. This updates HP, spell slots, Channel Divinity, class resources, and all other tracked values.
             </p>
@@ -409,7 +406,7 @@ function showSettingsModal() {
               box-shadow: 0 2px 4px rgba(0,0,0,0.2);
               width: 100%;
             ">
-              🔄 Sync to DiceCloud Now
+              Sync to DiceCloud Now
             </button>
             <div id="sync-status" style="margin-top: 10px; padding: 8px; border-radius: 6px; font-size: 0.9em; display: none;"></div>
           </div>
@@ -432,7 +429,7 @@ function showSettingsModal() {
               box-shadow: 0 2px 4px rgba(0,0,0,0.2);
               width: 100%;
             ">
-              👑 Share Character with GM
+              Share Character with GM
             </button>
           </div>
           
@@ -517,7 +514,7 @@ function showSettingsModal() {
         // Close the settings modal after sharing
         document.body.removeChild(modal);
       } else {
-        debug.error('❌ shareCharacterWithGM function not available');
+        debug.error('shareCharacterWithGM function not available');
       }
     });
   }
@@ -542,7 +539,7 @@ function showSettingsModal() {
     macroButtonsCheckbox.addEventListener('change', (e) => {
       showCustomMacroButtons = e.target.checked;
       localStorage.setItem('showCustomMacroButtons', showCustomMacroButtons ? 'true' : 'false');
-      debug.log(`⚙️ Custom macro buttons ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
+      debug.log(`Custom macro buttons ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
       // Rebuild spells to show/hide gear buttons
       rebuildSpells();
     });
@@ -597,7 +594,7 @@ function showAddMacroModal() {
       width: 90%;
       box-shadow: 0 4px 20px rgba(0,0,0,0.3);
     ">
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary);">🎲 Add Custom Macro</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary);">Add Custom Macro</h3>
       
       <div style="margin-bottom: 16px;">
         <label style="display: block; margin-bottom: 6px; font-weight: bold; color: var(--text-primary);">
@@ -749,7 +746,7 @@ function updateMacrosDisplayInSettings() {
           font-weight: bold;
           transition: all 0.2s;
         ">
-          🎲 Roll
+          Roll
         </button>
         <button class="macro-delete-btn" data-macro-id="${escapeHTML(macro.id)}" style="
           background: var(--accent-danger);
@@ -760,7 +757,7 @@ function updateMacrosDisplayInSettings() {
           cursor: pointer;
           transition: all 0.2s;
         ">
-          🗑️
+          Delete
         </button>
       </div>
     </div>
@@ -802,9 +799,9 @@ function initCustomMacros() {
   // Load custom macro button setting (default: disabled)
   const savedSetting = localStorage.getItem('showCustomMacroButtons');
   showCustomMacroButtons = savedSetting === 'true';
-  debug.log(`⚙️ Custom macro buttons setting: ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
+  debug.log(`Custom macro buttons setting: ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
 
-  debug.log('🎲 Custom macros system initialized');
+  debug.log('Custom macros system initialized');
 }
 
 /**
@@ -814,7 +811,7 @@ function initSettingsButton() {
   const settingsBtn = document.getElementById('settings-btn');
   if (settingsBtn) {
     settingsBtn.addEventListener('click', showSettingsModal);
-    debug.log('⚙️ Settings button initialized');
+    debug.log('Settings button initialized');
   }
 }
 
@@ -837,6 +834,6 @@ function initSettingsButton() {
   globalThis.customMacros = customMacros;
   globalThis.showCustomMacroButtons = showCustomMacroButtons;
 
-  debug.log('✅ Macro System module loaded');
+  debug.log('Macro System module loaded');
 
 })();

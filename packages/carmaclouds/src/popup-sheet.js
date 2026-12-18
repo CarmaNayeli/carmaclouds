@@ -1,4 +1,4 @@
-debug.log('✅ Popup HTML loaded');
+debug.log('Popup HTML loaded');
 
 // Note: Edge case modules and action-executor.js are loaded as regular scripts before this script.
 // They export their functions to globalThis, making them globally available without needing to import.
@@ -16,7 +16,7 @@ function sendToRoll20(messageData) {
       window.opener.postMessage(messageData, '*');
       return;
     } catch (error) {
-      debug.warn('⚠️ window.opener.postMessage failed, using relay:', error.message);
+      debug.warn('window.opener.postMessage failed, using relay:', error.message);
     }
   }
   // Fallback: relay through background script to Roll20 tabs
@@ -25,7 +25,7 @@ function sendToRoll20(messageData) {
       action: 'relayToRoll20',
       data: messageData
     }).catch(err => {
-      debug.error('❌ Failed to relay message to Roll20:', err);
+      debug.error('Failed to relay message to Roll20:', err);
     });
   }
 }
@@ -34,7 +34,7 @@ globalThis.sendToRoll20 = sendToRoll20;
 // Initialize theme manager
 if (typeof ThemeManager !== 'undefined') {
   ThemeManager.init().then(() => {
-    debug.log('🎨 Theme system initialized');
+    debug.log('Theme system initialized');
 
     // Set up theme button click handlers
     // Note: Don't wrap in DOMContentLoaded since this script runs after the DOM is loaded
@@ -59,7 +59,7 @@ if (typeof ThemeManager !== 'undefined') {
     }
   });
 } else {
-  debug.warn('⚠️ ThemeManager not available');
+  debug.warn('ThemeManager not available');
 }
 
 // Store character data globally so we can update it
@@ -94,10 +94,10 @@ function toggleActionEconomy(indicatorId) {
   // Only announce if in combat, it's your turn, and manually toggled back on
   if (inCombat && isMyTurn && !isUsed) {
     const actionName = indicator.querySelector('.action-label').textContent;
-    showNotification(`✨ ${actionName} restored`, 'info');
+    showNotification(`${actionName} restored`, 'info');
     
     // Announce to Roll20
-    const message = `&{template:default} {{name=${getColoredBanner(characterData)}${characterData.name}}} {{${actionName}=Manually restored}}`;
+    const message = `&{template:default} {{name=${characterData.name}}} {{${actionName}=Manually restored}}`;
     const messageData = {
       action: 'announceSpell',
       message: message,
@@ -105,10 +105,10 @@ function toggleActionEconomy(indicatorId) {
     };
 
     sendToRoll20(messageData);
-    debug.log(`📢 Announced ${actionName} restoration to Roll20`);
+    debug.log(`Announced ${actionName} restoration to Roll20`);
   }
 
-  debug.log(`${isUsed ? '✅' : '⏸️'} ${indicatorId}: ${isUsed ? 'restored' : 'used'} (inCombat: ${inCombat}, isMyTurn: ${isMyTurn})`);
+  debug.log(`${isUsed ? '' : ''} ${indicatorId}: ${isUsed ? 'restored' : 'used'} (inCombat: ${inCombat}, isMyTurn: ${isMyTurn})`);
 }
 
 /**
@@ -116,8 +116,8 @@ function toggleActionEconomy(indicatorId) {
  * @param {string} actionType - Type of action: 'action', 'bonus', 'reaction', 'movement'
  */
 function markActionEconomyUsed(actionType) {
-  debug.log(`🎯 markActionEconomyUsed called with actionType: "${actionType}"`);
-  debug.log(`🎯 Combat state - inCombat: ${inCombat}, isMyTurn: ${isMyTurn}`);
+  debug.log(`markActionEconomyUsed called with actionType: "${actionType}"`);
+  debug.log(`Combat state - inCombat: ${inCombat}, isMyTurn: ${isMyTurn}`);
   
   const indicatorMap = {
     'action': 'action-indicator',
@@ -129,26 +129,26 @@ function markActionEconomyUsed(actionType) {
 
   const indicatorId = indicatorMap[actionType.toLowerCase()];
   if (!indicatorId) {
-    debug.warn(`⚠️ No indicator mapping found for actionType: "${actionType}"`);
+    debug.warn(`No indicator mapping found for actionType: "${actionType}"`);
     return;
   }
 
-  debug.log(`🎯 Mapped to indicatorId: ${indicatorId}`);
+  debug.log(`Mapped to indicatorId: ${indicatorId}`);
 
   const indicator = document.getElementById(indicatorId);
   if (!indicator) {
-    debug.warn(`⚠️ Indicator element not found: ${indicatorId}`);
+    debug.warn(`Indicator element not found: ${indicatorId}`);
     return;
   }
 
-  debug.log(`🎯 Current indicator state: ${indicator.dataset.used}`);
+  debug.log(`Current indicator state: ${indicator.dataset.used}`);
 
   // Only auto-mark as used if in combat and it's your turn
   if (inCombat && isMyTurn) {
     indicator.dataset.used = 'true';
-    debug.log(`⚙️ Auto-marked ${actionType} as used (combat tracking)`);
+    debug.log(`Auto-marked ${actionType} as used (combat tracking)`);
   } else {
-    debug.log(`⏭️ Skipping auto-mark (inCombat: ${inCombat}, isMyTurn: ${isMyTurn})`);
+    debug.log(`Skipping auto-mark (inCombat: ${inCombat}, isMyTurn: ${isMyTurn})`);
   }
 }
 
@@ -166,7 +166,7 @@ function activateTurn() {
     indicator.style.pointerEvents = 'auto';
   });
 
-  debug.log('✅ Turn activated - action economy enabled (in combat)');
+  debug.log('Turn activated - action economy enabled (in combat)');
 }
 
 /**
@@ -183,7 +183,7 @@ function deactivateTurn() {
     indicator.style.pointerEvents = 'none';
   });
 
-  debug.log('⏸️ Turn deactivated - action economy greyed out (waiting for turn)');
+  debug.log('Turn deactivated - action economy greyed out (waiting for turn)');
 }
 
 // Export to global scope immediately so modules can use them
@@ -204,22 +204,22 @@ let pendingOperations = [];
 
 // Listen for character data from parent window via postMessage
 window.addEventListener('message', async (event) => {
-  debug.log('✅ Received message in popup:', event.data);
+  debug.log('Received message in popup:', event.data);
 
   if (event.data && event.data.action === 'initCharacterSheet') {
-    debug.log('✅ Initializing character sheet with data:', event.data.data.name);
+    debug.log('Initializing character sheet with data:', event.data.data.name);
     
     // Check if this is opened from GM panel (read-only mode)
     const isFromGMPanel = event.data.source === 'gm-panel';
     if (isFromGMPanel) {
-      debug.log('👑 Popup opened from GM panel - hiding GM controls');
+      debug.log('Popup opened from GM panel - hiding GM controls');
       hideGMControls();
 
       // Initialize action economy as disabled until we receive activateTurn message
       // (combat might already be active when sheet is opened)
       setTimeout(() => {
         deactivateTurn();
-        debug.log('⏸️ Action economy initialized as disabled (combat may be active)');
+        debug.log('Action economy initialized as disabled (combat may be active)');
       }, 100);
     }
     
@@ -232,15 +232,15 @@ window.addEventListener('message', async (event) => {
       const hasActions = Array.isArray(characterData.actions);
 
       if (!hasSpells || !hasActions) {
-        debug.warn('⚠️ Character data from initCharacterSheet is incomplete');
+        debug.warn('Character data from initCharacterSheet is incomplete');
         debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
-        showNotification('⚠️ Character data incomplete. Please resync from DiceCloud.', 'error');
+        showNotification('Character data incomplete. Please resync from DiceCloud.', 'error');
         return;
       }
 
       // Remember whose sheet this is, for saving
       currentSlotId = characterData.id || await getActiveCharacterId();
-      debug.log('📋 Current slot ID set to:', currentSlotId);
+      debug.log('Current slot ID set to:', currentSlotId);
 
       // Build tabs first (need to load profiles from storage)
       await loadAndBuildTabs();
@@ -269,13 +269,13 @@ window.addEventListener('message', async (event) => {
         if (typeof updateConcentrationDisplay === 'function') {
           updateConcentrationDisplay();
         }
-        debug.log(`🧠 Restored concentration: ${characterData.concentrationSpell}`);
+        debug.log(`Restored concentration: ${characterData.concentrationSpell}`);
       }
 
       // Initialize character cache with current data
       if (characterData && characterData.id) {
         characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-        debug.log(`📂 Initialized cache for character: ${characterData.name}`);
+        debug.log(`Initialized cache for character: ${characterData.name}`);
       }
 
       // Register this character with GM Initiative Tracker (if it exists)
@@ -283,7 +283,7 @@ window.addEventListener('message', async (event) => {
         action: 'registerPopup',
         characterName: event.data.data.name
       });
-      debug.log(`✅ Sent registration message for: ${event.data.data.name}`);
+      debug.log(`Sent registration message for: ${event.data.data.name}`);
 
       // Check if it's currently this character's turn by reading recent chat
       // Add a small delay to ensure combat system has processed start of combat
@@ -296,11 +296,11 @@ window.addEventListener('message', async (event) => {
     if (domReady) {
       await initSheet();
     } else {
-      debug.log('⏳ DOM not ready yet, queuing initialization...');
+      debug.log('DOM not ready yet, queuing initialization...');
       pendingOperations.push(initSheet);
     }
   } else if (event.data && event.data.action === 'loadCharacterData') {
-    debug.log('📋 Loading character data from GM panel:', event.data.characterData.name);
+    debug.log('Loading character data from GM panel:', event.data.characterData.name);
     
     // This is from GM panel - hide GM controls
     hideGMControls();
@@ -313,9 +313,9 @@ window.addEventListener('message', async (event) => {
     const hasActions = Array.isArray(characterData.actions);
 
     if (!hasSpells || !hasActions) {
-      debug.warn('⚠️ Shared character data is incomplete');
+      debug.warn('Shared character data is incomplete');
       debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
-      showNotification('⚠️ Shared character data incomplete. Player needs to resync from DiceCloud.', 'error');
+      showNotification('Shared character data incomplete. Player needs to resync from DiceCloud.', 'error');
       return;
     }
 
@@ -328,7 +328,7 @@ window.addEventListener('message', async (event) => {
       const tabsContainer = document.getElementById('character-tabs');
       if (tabsContainer) {
         tabsContainer.style.display = 'none';
-        debug.log('🔒 Hidden character tabs for standalone GM view');
+        debug.log('Hidden character tabs for standalone GM view');
       }
 
       // Build the sheet directly with character data
@@ -355,13 +355,13 @@ window.addEventListener('message', async (event) => {
         if (typeof updateConcentrationDisplay === 'function') {
           updateConcentrationDisplay();
         }
-        debug.log(`🧠 Restored concentration: ${characterData.concentrationSpell}`);
+        debug.log(`Restored concentration: ${characterData.concentrationSpell}`);
       }
 
       // Initialize character cache with current data
       if (characterData && characterData.id) {
         characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-        debug.log(`📂 Initialized cache for character: ${characterData.name}`);
+        debug.log(`Initialized cache for character: ${characterData.name}`);
       }
 
       // Register this popup with GM Initiative Tracker for turn notifications
@@ -369,7 +369,7 @@ window.addEventListener('message', async (event) => {
         action: 'registerPopup',
         characterName: characterData.name
       });
-      debug.log(`✅ Sent registration message for: ${characterData.name}`);
+      debug.log(`Sent registration message for: ${characterData.name}`);
 
       // Check if it's currently this character's turn
       setTimeout(() => {
@@ -377,7 +377,7 @@ window.addEventListener('message', async (event) => {
           action: 'checkCurrentTurn',
           characterName: characterData.name
         });
-        debug.log(`🎯 Checking current turn for: ${characterData.name}`);
+        debug.log(`Checking current turn for: ${characterData.name}`);
       }, 500);
     };
 
@@ -385,16 +385,16 @@ window.addEventListener('message', async (event) => {
     if (domReady) {
       await initSheetFromGM();
     } else {
-      debug.log('⏳ DOM not ready yet, queuing GM panel initialization...');
+      debug.log('DOM not ready yet, queuing GM panel initialization...');
       pendingOperations.push(initSheetFromGM);
     }
   } else if (event.data && event.data.action === 'requestStatusData') {
     // Status bar is requesting current character status
-    debug.log('📊 Status bar requesting data');
+    debug.log('Status bar requesting data');
     sendStatusUpdate(event.source);
   } else if (event.data && event.data.type === 'UPDATE_CHARACTER_DATA') {
     // Handle character data update from Roll20 content script
-    debug.log('📤 Received UPDATE_CHARACTER_DATA:', event.data.data.name);
+    debug.log('Received UPDATE_CHARACTER_DATA:', event.data.data.name);
     
     // Update the global character data
     characterData = event.data.data;
@@ -404,9 +404,9 @@ window.addEventListener('message', async (event) => {
     const hasActions = Array.isArray(characterData.actions);
 
     if (!hasSpells || !hasActions) {
-      debug.warn('⚠️ Updated character data is incomplete');
+      debug.warn('Updated character data is incomplete');
       debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
-      showNotification('⚠️ Character data incomplete. Please resync from DiceCloud.', 'error');
+      showNotification('Character data incomplete. Please resync from DiceCloud.', 'error');
       return;
     }
 
@@ -459,15 +459,15 @@ window.addEventListener('message', async (event) => {
       // Initialize status effects based on updated character data
       initStatusEffects();
 
-      debug.log('✅ Sheet reinitialized with updated character data');
-      showNotification(`✅ Character data updated: ${characterData.name}`, 'success');
+      debug.log('Sheet reinitialized with updated character data');
+      showNotification(`Character data updated: ${characterData.name}`, 'success');
     };
 
     // Only initialize if DOM is ready, otherwise queue it
     if (domReady) {
       await reinitSheet();
     } else {
-      debug.log('⏳ DOM not ready yet, queuing sheet reinitialization...');
+      debug.log('DOM not ready yet, queuing sheet reinitialization...');
       pendingOperations.push(reinitSheet);
     }
   }
@@ -478,20 +478,20 @@ window.addEventListener('message', async (event) => {
 function notifyParentReady() {
   try {
     if (window.opener && !window.opener.closed) {
-      debug.log('✅ Sending ready message to parent window...');
+      debug.log('Sending ready message to parent window...');
       window.opener.postMessage({ action: 'popupReady' }, '*');
     } else {
-      debug.warn('⚠️ No parent window available, waiting for postMessage...');
+      debug.warn('No parent window available, waiting for postMessage...');
     }
   } catch (error) {
-    debug.warn('⚠️ Could not notify parent (this is normal):', error.message);
+    debug.warn('Could not notify parent (this is normal):', error.message);
   }
 }
 
 // Wait for DOM to be ready before doing anything
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', async () => {
-    debug.log('✅ DOM is ready');
+    debug.log('DOM is ready');
     domReady = true;
     
     // Send ready message to parent
@@ -505,18 +505,18 @@ if (document.readyState === 'loading') {
   });
 } else {
   // DOM is already ready
-  debug.log('✅ DOM already ready');
+  debug.log('DOM already ready');
   domReady = true;
   notifyParentReady();
 }
 
-debug.log('✅ Waiting for character data via postMessage...');
+debug.log('Waiting for character data via postMessage...');
 
 // Fallback: If we don't receive data via postMessage within 1.5 seconds,
 // first try to request prepared data from Roll20, then load from storage
 setTimeout(() => {
   if (!characterData && domReady) {
-    debug.log('⏱️ No data received via postMessage, requesting prepared data...');
+    debug.log('No data received via postMessage, requesting prepared data...');
     
     // First try to get prepared data from Roll20 content script via background script
     try {
@@ -524,7 +524,7 @@ setTimeout(() => {
         action: 'requestPreparedData'
       }).then(response => {
         if (response && response.success) {
-          debug.log('✅ Received prepared data from Roll20:', response.data.name);
+          debug.log('Received prepared data from Roll20:', response.data.name);
           characterData = response.data;
           
           // Build the sheet with the received data
@@ -547,24 +547,24 @@ setTimeout(() => {
           initConcentration();
           initStatusEffects();
           
-          showNotification(`✅ Loaded character: ${characterData.name}`, 'success');
+          showNotification(`Loaded character: ${characterData.name}`, 'success');
         } else {
-          debug.log('⚠️ No prepared data available, loading from storage...');
+          debug.log('No prepared data available, loading from storage...');
           loadCharacterWithTabs();
         }
       }).catch(error => {
-        debug.log('⚠️ Error requesting prepared data, loading from storage:', error);
+        debug.log('Error requesting prepared data, loading from storage:', error);
         loadCharacterWithTabs();
       });
     } catch (error) {
-      debug.log('⚠️ Browser API not available, loading from storage...');
+      debug.log('Browser API not available, loading from storage...');
       loadCharacterWithTabs();
     }
   } else if (!characterData && !domReady) {
-    debug.log('⏳ DOM not ready yet, will retry fallback...');
+    debug.log('DOM not ready yet, will retry fallback...');
     setTimeout(() => {
       if (!characterData) {
-        debug.log('⏱️ Retry: Loading from storage...');
+        debug.log('Retry: Loading from storage...');
         loadCharacterWithTabs();
       }
     }, 500);
@@ -574,7 +574,7 @@ setTimeout(() => {
 // Global timeout: If we still don't have character data after 10 seconds, show error
 setTimeout(() => {
   if (!characterData) {
-    debug.warn('⏰ Loading timeout - no character data after 10 seconds');
+    debug.warn('Loading timeout - no character data after 10 seconds');
     showLoadingError();
   }
 }, 10000);
@@ -586,7 +586,6 @@ function showLoadingError() {
 
   loadingOverlay.innerHTML = `
     <div style="text-align: center; color: var(--text-primary); max-width: 450px; padding: 20px;">
-      <div style="font-size: 4em; margin-bottom: 20px;">⚠️</div>
       <div style="font-size: 1.3em; font-weight: bold; margin-bottom: 15px; color: var(--accent-danger);">
         No Valid Character Data Found
       </div>
@@ -612,7 +611,7 @@ function showLoadingError() {
         box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
         transition: transform 0.2s, box-shadow 0.2s;
       " class="cc-lift">
-        🔄 Try Again
+        Try Again
       </button>
     </div>
   `;
@@ -621,7 +620,7 @@ function showLoadingError() {
   const tryAgainBtn = document.getElementById('try-again-btn');
   if (tryAgainBtn) {
     tryAgainBtn.addEventListener('click', () => {
-      debug.log('🔄 Try again button clicked - reloading character data...');
+      debug.log('Try again button clicked - reloading character data...');
 
       // Reset the loading overlay to show loading state
       loadingOverlay.innerHTML = `
@@ -645,7 +644,7 @@ function showLoadingError() {
       // Set another timeout in case it fails again
       setTimeout(() => {
         if (!characterData) {
-          debug.warn('⏰ Retry timeout - still no character data');
+          debug.warn('Retry timeout - still no character data');
           showLoadingError();
         }
       }, 10000);
@@ -656,7 +655,7 @@ function showLoadingError() {
 // Load profiles and build tabs (without building sheet)
 async function loadAndBuildTabs() {
   try {
-    debug.log('📋 Loading character profiles for tabs...');
+    debug.log('Loading character profiles for tabs...');
 
     // Get Supabase user ID if authenticated
     let supabaseUserId = null;
@@ -665,7 +664,7 @@ async function loadAndBuildTabs() {
         const { data: { session } } = await window.supabaseClient.auth.getSession();
         supabaseUserId = session?.user?.id;
         if (supabaseUserId) {
-          debug.log('📋 User authenticated, will fetch from Supabase');
+          debug.log('User authenticated, will fetch from Supabase');
         }
       } catch (err) {
         debug.warn('Failed to get Supabase session:', err);
@@ -678,16 +677,16 @@ async function loadAndBuildTabs() {
       supabaseUserId: supabaseUserId
     });
     const profiles = profilesResponse.success ? profilesResponse.profiles : {};
-    debug.log('📋 Profiles loaded:', Object.keys(profiles));
+    debug.log('Profiles loaded:', Object.keys(profiles));
 
     // Highlight the character on screen, or the stored one while still loading
     const activeCharacterId = characterData?.id || await getActiveCharacterId();
-    debug.log('📋 Active character ID:', activeCharacterId);
+    debug.log('Active character ID:', activeCharacterId);
 
     // Build character tabs
     buildCharacterTabs(profiles, activeCharacterId);
   } catch (error) {
-    debug.error('❌ Failed to load and build tabs:', error);
+    debug.error('Failed to load and build tabs:', error);
   }
 }
 
@@ -695,7 +694,7 @@ async function loadAndBuildTabs() {
 async function loadCharacterWithTabs() {
   // Wait for DOM to be ready
   if (!domReady) {
-    debug.log('⏳ DOM not ready, queuing loadCharacterWithTabs...');
+    debug.log('DOM not ready, queuing loadCharacterWithTabs...');
     pendingOperations.push(loadCharacterWithTabs);
     return;
   }
@@ -706,7 +705,7 @@ async function loadCharacterWithTabs() {
 
     // Get and store current slot ID for persistence
     currentSlotId = await getActiveCharacterId();
-    debug.log('📋 Current slot ID set to:', currentSlotId);
+    debug.log('Current slot ID set to:', currentSlotId);
 
     // Get active character data
     let activeCharacter = null;
@@ -722,10 +721,10 @@ async function loadCharacterWithTabs() {
         });
         if (dbResponse.success) {
           activeCharacter = dbResponse.data;
-          debug.log('✅ Loaded character from database:', activeCharacter.name);
+          debug.log('Loaded character from database:', activeCharacter.name);
         }
       } catch (dbError) {
-        debug.warn('⚠️ Failed to load database character:', dbError);
+        debug.warn('Failed to load database character:', dbError);
       }
     } else {
       // Load from local storage
@@ -736,7 +735,7 @@ async function loadCharacterWithTabs() {
     // Check if character data is in raw format (missing hitPoints)
     // If so, show loading screen and poll until parsed data is available
     if (activeCharacter && !activeCharacter.hitPoints) {
-      debug.log('⏳ Character data is in raw format, waiting for parsed data...');
+      debug.log('Character data is in raw format, waiting for parsed data...');
 
       // Show loading message with instruction
       const loadingOverlay = document.getElementById('loading-overlay');
@@ -753,7 +752,7 @@ async function loadCharacterWithTabs() {
             </div>
             <div style="background: var(--background-secondary); padding: 16px; border-radius: 8px; border-left: 4px solid var(--accent-info); text-align: left;">
               <div style="font-weight: bold; margin-bottom: 8px; color: var(--text-primary);">
-                📋 Next Step:
+                Next Step:
               </div>
               <div style="font-size: 0.9em; color: var(--text-secondary); line-height: 1.5;">
                 Click the <strong>CarmaClouds extension icon</strong> → Go to <strong>RollCloud</strong> or <strong>OwlCloud</strong> tab → Click <strong>"Push to VTT"</strong>
@@ -773,14 +772,14 @@ async function loadCharacterWithTabs() {
 
       const pollForParsedData = async () => {
         pollAttempts++;
-        debug.log(`🔄 Polling for parsed data (attempt ${pollAttempts}/${maxPolls})...`);
+        debug.log(`Polling for parsed data (attempt ${pollAttempts}/${maxPolls})...`);
 
         const response = await browserAPI.runtime.sendMessage({ action: 'getCharacterData', opening: true });
         const data = response.success ? response.data : null;
 
         if (data && data.hitPoints) {
           // Parsed data is now available!
-          debug.log('✅ Parsed data found, loading character sheet');
+          debug.log('Parsed data found, loading character sheet');
           activeCharacter = data;
 
           // Hide loading overlay
@@ -798,11 +797,10 @@ async function loadCharacterWithTabs() {
         if (pollAttempts < maxPolls) {
           setTimeout(pollForParsedData, pollInterval);
         } else {
-          debug.warn('⚠️ Timed out waiting for parsed data');
+          debug.warn('Timed out waiting for parsed data');
           if (loadingOverlay) {
             loadingOverlay.innerHTML = `
               <div style="text-align: center; color: var(--text-primary); max-width: 400px;">
-                <div style="font-size: 3em; margin-bottom: 20px;">⚠️</div>
                 <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 10px;">
                   Character Data Not Ready
                 </div>
@@ -825,13 +823,12 @@ async function loadCharacterWithTabs() {
       characterData = activeCharacter;
       await finishLoadingCharacter();
     } else {
-      debug.error('❌ No character data found');
+      debug.error('No character data found');
       // Hide loading overlay even if no character data
       const loadingOverlay = document.getElementById('loading-overlay');
       if (loadingOverlay) {
         loadingOverlay.innerHTML = `
           <div style="text-align: center; color: var(--text-primary); max-width: 400px;">
-            <div style="font-size: 3em; margin-bottom: 20px;">📋</div>
             <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 10px;">
               No Character Found
             </div>
@@ -843,13 +840,12 @@ async function loadCharacterWithTabs() {
       }
     }
   } catch (error) {
-    debug.error('❌ Failed to load characters:', error);
+    debug.error('Failed to load characters:', error);
     // Hide loading overlay and show error
     const loadingOverlay = document.getElementById('loading-overlay');
     if (loadingOverlay) {
       loadingOverlay.innerHTML = `
         <div style="text-align: center; color: var(--text-primary); max-width: 400px;">
-          <div style="font-size: 3em; margin-bottom: 20px;">⚠️</div>
           <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 10px;">
             Failed to Load Character
           </div>
@@ -872,7 +868,7 @@ async function finishLoadingCharacter() {
   const hasActions = Array.isArray(characterData.actions);
 
   if (!hasSpells || !hasActions) {
-        debug.warn('⚠️ Character data is incomplete or outdated');
+        debug.warn('Character data is incomplete or outdated');
         debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
 
         // Show error message to user
@@ -885,7 +881,7 @@ async function finishLoadingCharacter() {
         if (errorContainer) {
           errorContainer.innerHTML = `
             <div style="padding: 40px; text-align: center; color: var(--text-primary);">
-              <h2 style="color: #e74c3c; margin-bottom: 20px;">⚠️ Incomplete Character Data</h2>
+              <h2 style="color: #e74c3c; margin-bottom: 20px;">Incomplete Character Data</h2>
               <p style="margin-bottom: 15px; font-size: 1.1em;">
                 The character data for <strong>${escapeHTML(characterName)}</strong> is missing ${missingData.join(' and ')}.
               </p>
@@ -952,13 +948,13 @@ function checkCurrentTurnFromChat(characterName) {
     action: 'checkCurrentTurn',
     characterName: characterName
   });
-  debug.log(`🔍 Requested turn check for: ${characterName}`);
+  debug.log(`Requested turn check for: ${characterName}`);
 }
 
 // Switch to a different character
 async function switchToCharacter(characterId) {
   try {
-    debug.log(`🔄 Switching to character: ${characterId}`);
+    debug.log(`Switching to character: ${characterId}`);
 
     // Every change is saved as it's made, so there is nothing to save here.
     // Set as active character
@@ -979,14 +975,14 @@ async function switchToCharacter(characterId) {
         });
         if (dbResponse.success) {
           newCharacterData = dbResponse.data;
-          debug.log('✅ Loaded database character:', newCharacterData.name);
-          showNotification(`☁️ Loaded ${newCharacterData.name} from cloud`, 'info');
+          debug.log('Loaded database character:', newCharacterData.name);
+          showNotification(`Loaded ${newCharacterData.name} from cloud`, 'info');
         } else {
           throw new Error(dbResponse.error || 'Failed to load database character');
         }
       } catch (dbError) {
-        debug.error('❌ Failed to load database character:', dbError);
-        showNotification('❌ Failed to load character from database', 'error');
+        debug.error('Failed to load database character:', dbError);
+        showNotification('Failed to load character from database', 'error');
         return;
       }
     } else {
@@ -999,8 +995,8 @@ async function switchToCharacter(characterId) {
 
       if (response.success) {
         newCharacterData = response.data;
-        debug.log('✅ Loaded local character:', newCharacterData.name);
-        showNotification(`💾 Loaded ${newCharacterData.name} from local storage`, 'success');
+        debug.log('Loaded local character:', newCharacterData.name);
+        showNotification(`Loaded ${newCharacterData.name} from local storage`, 'success');
       } else {
         throw new Error(response.error || 'Failed to load local character');
       }
@@ -1033,7 +1029,7 @@ async function switchToCharacter(characterId) {
 
       // Send sync message to DiceCloud if experimental sync is available
       // Always send sync messages in experimental build - they'll be handled by Roll20 content script
-      debug.log('🔄 Sending character data update to DiceCloud sync...');
+      debug.log('Sending character data update to DiceCloud sync...');
 
       // Extract Channel Divinity from resources if it exists
       const channelDivinityResource = characterData.resources?.find(r =>
@@ -1068,7 +1064,7 @@ async function switchToCharacter(characterId) {
             debug.warn(`Failed to send sync to tab ${tab.id}:`, err);
           });
         }
-        debug.log(`📤 Sent character update to ${tabs.length} Roll20 tabs`);
+        debug.log(`Sent character update to ${tabs.length} Roll20 tabs`);
       } catch (syncError) {
         debug.warn('Failed to send sync to Roll20 tabs:', syncError);
       }
@@ -1077,17 +1073,15 @@ async function switchToCharacter(characterId) {
       await loadAndBuildTabs();
       
       // Show success notification
-      const source = characterData.source || 'local';
-      const sourceText = source === 'database' ? '🌐' : '💾';
-      showNotification(`${sourceText} Switched to ${characterData.name}`, 'success');
+      showNotification(`Switched to ${characterData.name}`, 'success');
       
-      debug.log(`✅ Successfully switched to character: ${characterData.name}`);
+      debug.log(`Successfully switched to character: ${characterData.name}`);
     } else {
       throw new Error('No character data available');
     }
   } catch (error) {
-    debug.error('❌ Failed to switch character:', error);
-    showNotification('❌ Failed to switch character', 'error');
+    debug.error('Failed to switch character:', error);
+    showNotification('Failed to switch character', 'error');
   }
 }
 
@@ -1138,7 +1132,7 @@ function showClearCharacterOptions(slotId, slotNum, characterName) {
         font-weight: bold;
         font-size: 14px;
       ">
-        🗑️ Clear Local Data Only
+        Clear Local Data Only
       </button>
       <p style="margin: -8px 0 0 0; padding-left: 8px; font-size: 12px; color: ${colors.textSecondary};">
         Remove from this browser, keep in cloud
@@ -1154,7 +1148,7 @@ function showClearCharacterOptions(slotId, slotNum, characterName) {
         font-weight: bold;
         font-size: 14px;
       ">
-        ☁️ Delete from Cloud
+        Delete from Cloud
       </button>
       <p style="margin: -8px 0 0 0; padding-left: 8px; font-size: 12px; color: ${colors.textSecondary};">
         Delete from cloud AND local storage
@@ -1187,7 +1181,7 @@ function showClearCharacterOptions(slotId, slotNum, characterName) {
 
   // Delete from cloud
   modal.querySelector('#delete-cloud-btn').addEventListener('click', async () => {
-    if (confirm(`⚠️ Delete ${characterName} from cloud?\n\nThis will permanently delete the character from cloud storage and remove it from this browser.`)) {
+    if (confirm(`Delete ${characterName} from cloud?\n\nThis will permanently delete the character from cloud storage and remove it from this browser.`)) {
       document.body.removeChild(overlay);
       await deleteCharacterFromCloud(slotId, slotNum);
     }
@@ -1223,20 +1217,20 @@ async function removeCharacter(actions, characterId, doneMessage) {
     // Reload tabs (will load a different character if available)
     loadCharacterWithTabs();
   } catch (error) {
-    debug.error('❌ Failed to remove character:', error);
-    showNotification('❌ Failed to remove character: ' + error.message, 'error');
+    debug.error('Failed to remove character:', error);
+    showNotification('Failed to remove character: ' + error.message, 'error');
   }
 }
 
 // Clear a character slot (local only)
 function clearCharacterSlot(characterId, slotNum) {
-  return removeCharacter(['clearCharacterData'], characterId, `✅ Slot ${slotNum} cleared from local storage`);
+  return removeCharacter(['clearCharacterData'], characterId, `Slot ${slotNum} cleared from local storage`);
 }
 
 // Delete character from cloud AND local
 function deleteCharacterFromCloud(characterId) {
   return removeCharacter(['deleteCharacterFromCloud', 'clearCharacterData'], characterId,
-    '✅ Character deleted from cloud and local storage');
+    'Character deleted from cloud and local storage');
 }
 
 
@@ -1308,7 +1302,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function setActiveCharacter(characterId) {
   const response = await browserAPI.runtime.sendMessage({ action: 'setActiveCharacter', characterId });
   if (!response?.success) throw new Error(response?.error || 'Character not found');
-  debug.log(`✅ Set active character: ${response.characterId}`);
+  debug.log(`Set active character: ${response.characterId}`);
 }
 
 function setAdvantageState(state) {
@@ -1345,12 +1339,11 @@ function setAdvantageState(state) {
     activeBtn.style.color = 'white';
   }
 
-  debug.log(`🎲 Advantage state set to: ${state}`);
-  showNotification(`🎲 ${state === 'advantage' ? 'Advantage' : state === 'disadvantage' ? 'Disadvantage' : 'Normal'} rolls selected`);
+  debug.log(`Advantage state set to: ${state}`);
+  showNotification(`${state === 'advantage' ? 'Advantage' : state === 'disadvantage' ? 'Disadvantage' : 'Normal'} rolls selected`);
 
   // Announce advantage state change to Roll20
-  const stateEmoji = state === 'advantage' ? '🎯' : state === 'disadvantage' ? '🎲' : '⚖️';
-  const announcement = `&{template:default} {{name=${getColoredBanner(characterData)}${characterData.name} sets roll mode}} {{${stateEmoji}=${state === 'advantage' ? 'Advantage' : state === 'disadvantage' ? 'Disadvantage' : 'Normal'} rolls selected}}`;
+  const announcement = `&{template:default} {{name=${characterData.name} sets roll mode}} {{Roll Mode=${state === 'advantage' ? 'Advantage' : state === 'disadvantage' ? 'Disadvantage' : 'Normal'} rolls selected}}`;
   const messageData = {
     action: 'announceSpell',
     message: announcement,
@@ -1453,7 +1446,7 @@ function createCard(title, main, sub, onClick) {
 
 function getAvailableMetamagic() {
   const options = executorGetAvailableMetamagic(characterData);
-  debug.log('🔮 Found metamagic options:', options.map(m => m.name));
+  debug.log('Found metamagic options:', options.map(m => m.name));
   return options;
 }
 
@@ -1462,12 +1455,12 @@ function handleLayOnHands(action) {
   const layOnHandsPool = getLayOnHandsResource();
 
   if (!layOnHandsPool) {
-    showNotification(`❌ No Lay on Hands pool resource found`, 'error');
+    showNotification(`No Lay on Hands pool resource found`, 'error');
     return;
   }
 
   if (layOnHandsPool.current <= 0) {
-    showNotification(`❌ No Lay on Hands points remaining!`, 'error');
+    showNotification(`No Lay on Hands points remaining!`, 'error');
     return;
   }
 
@@ -1490,14 +1483,14 @@ function calculateMetamagicCost(metamagicName, spellLevel) {
 // This ensures local modifications persist through browser refresh
 window.addEventListener('beforeunload', () => {
   if (characterData && currentSlotId) {
-    debug.log('💾 Saving character data before window closes');
+    debug.log('Saving character data before window closes');
     // Use sendMessage synchronously during unload
     browserAPI.runtime.sendMessage({
       action: 'storeCharacterData',
       data: characterData,
       slotId: currentSlotId  // CRITICAL: Pass slotId for proper persistence
     });
-    debug.log(`✅ Saved character data: ${characterData.name} (slotId: ${currentSlotId})`);
+    debug.log(`Saved character data: ${characterData.name} (slotId: ${currentSlotId})`);
   }
 });
 
@@ -1520,28 +1513,28 @@ function initManualSyncButton() {
         response.manifest.name && response.manifest.name.includes('EXPERIMENTAL')) {
       if (syncSection) {
         syncSection.style.display = 'block';
-        debug.log('🧪 DiceCloud sync section shown (experimental build)');
+        debug.log('DiceCloud sync section shown (experimental build)');
       }
     }
   }).catch(err => {
-    debug.log('📦 Not experimental build, hiding sync section');
+    debug.log('Not experimental build, hiding sync section');
   });
 
   if (syncButton) {
     syncButton.addEventListener('click', async () => {
       try {
-        debug.log('🔄 Manual sync button clicked');
+        debug.log('Manual sync button clicked');
 
         // Disable button during sync
         syncButton.disabled = true;
-        syncButton.textContent = '🔄 Syncing...';
+        syncButton.textContent = 'Syncing...';
 
         // Show status
         if (syncStatus) {
           syncStatus.style.display = 'block';
           syncStatus.style.background = 'var(--accent-info)';
           syncStatus.style.color = 'white';
-          syncStatus.textContent = '⏳ Syncing to DiceCloud...';
+          syncStatus.textContent = 'Syncing to DiceCloud...';
         }
 
         // Collect all character data
@@ -1578,11 +1571,11 @@ function initManualSyncButton() {
           }
         };
 
-        debug.log('🔄 Sending manual sync message:', syncMessage);
+        debug.log('Sending manual sync message:', syncMessage);
 
         // Send to Roll20 content script (which will forward to DiceCloud sync)
         sendToRoll20(syncMessage);
-        debug.log('✅ Sync message sent');
+        debug.log('Sync message sent');
 
         // Wait a bit for sync to complete
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -1590,40 +1583,40 @@ function initManualSyncButton() {
         // Show success
         if (syncStatus) {
           syncStatus.style.background = 'var(--accent-success)';
-          syncStatus.textContent = '✅ Synced successfully!';
+          syncStatus.textContent = 'Synced successfully!';
         }
-        showNotification('✅ Character data synced to DiceCloud!', 'success');
-        debug.log('✅ Manual sync completed');
+        showNotification('Character data synced to DiceCloud!', 'success');
+        debug.log('Manual sync completed');
 
         // Reset button
         setTimeout(() => {
           syncButton.disabled = false;
-          syncButton.textContent = '🔄 Sync to DiceCloud Now';
+          syncButton.textContent = 'Sync to DiceCloud Now';
           if (syncStatus) {
             syncStatus.style.display = 'none';
           }
         }, 2000);
 
       } catch (error) {
-        debug.error('❌ Manual sync failed:', error);
+        debug.error('Manual sync failed:', error);
 
         if (syncStatus) {
           syncStatus.style.display = 'block';
           syncStatus.style.background = 'var(--accent-danger)';
           syncStatus.style.color = 'white';
-          syncStatus.textContent = '❌ Sync failed: ' + error.message;
+          syncStatus.textContent = 'Sync failed: ' + error.message;
         }
-        showNotification('❌ Sync failed: ' + error.message, 'error');
+        showNotification('Sync failed: ' + error.message, 'error');
 
         // Reset button
         syncButton.disabled = false;
-        syncButton.textContent = '🔄 Sync to DiceCloud Now';
+        syncButton.textContent = 'Sync to DiceCloud Now';
       }
     });
 
-    debug.log('✅ Manual sync button initialized');
+    debug.log('Manual sync button initialized');
   } else {
-    debug.warn('⚠️ Manual sync button not found in settings');
+    debug.warn('Manual sync button not found in settings');
   }
 }
 
@@ -1636,7 +1629,7 @@ window.addEventListener('message', (event) => {
     debug.log(' Your turn! Activating action economy...');
     debug.log(' Received activateTurn event:', event.data);
     debug.log(' Your turn! Activating action economy...');
-    debug.log('🎯 Received activateTurn event:', event.data);
+    debug.log('Received activateTurn event:', event.data);
 
     // Activate turn state
     activateTurn();
@@ -1649,29 +1642,29 @@ window.addEventListener('message', (event) => {
     [actionIndicator, bonusActionIndicator, movementIndicator].forEach(indicator => {
       if (indicator) {
         indicator.dataset.used = 'false';
-        debug.log(`🔄 Reset ${indicator.id} to unused`);
+        debug.log(`Reset ${indicator.id} to unused`);
       }
     });
     
-    debug.log('🔄 Turn reset: Action, Bonus Action, Movement restored (automatic)');
+    debug.log('Turn reset: Action, Bonus Action, Movement restored (automatic)');
 
-    showNotification('⚔️ Your turn!', 'success');
+    showNotification('Your turn!', 'success');
   } else if (event.data && event.data.action === 'deactivateTurn') {
-    debug.log('⏸️ Turn ended. Deactivating action economy...');
-    debug.log('⏸️ Received deactivateTurn event:', event.data);
+    debug.log('Turn ended. Deactivating action economy...');
+    debug.log('Received deactivateTurn event:', event.data);
 
     // Deactivate turn state
     deactivateTurn();
   } else if (event.data && event.data.action === 'rollResult') {
     // Handle roll results from content script for racial traits checking
-    debug.log('🧬 Received rollResult message:', event.data);
+    debug.log('Received rollResult message:', event.data);
     
     if (event.data.checkRacialTraits && (activeRacialTraits.length > 0 || activeFeatTraits.length > 0)) {
       const { rollResult, baseRoll, rollType, rollName } = event.data;
-      debug.log(`🧬 Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
-      debug.log(`🧬 Active racial traits count: ${activeRacialTraits.length}`);
-      debug.log(`🎖️ Active feat traits count: ${activeFeatTraits.length}`);
-      debug.log(`🧬 Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
+      debug.log(`Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
+      debug.log(`Active racial traits count: ${activeRacialTraits.length}`);
+      debug.log(`Active feat traits count: ${activeFeatTraits.length}`);
+      debug.log(`Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
       
       // Check if any racial traits trigger (use baseRoll for the actual d20 roll)
       const racialTraitTriggered = checkRacialTraits(baseRoll, rollType, rollName);
@@ -1688,7 +1681,7 @@ window.addEventListener('message', (event) => {
           const testResult = trait.onRoll(baseRoll, rollType, rollName);
           return testResult === true;
         }));
-        debug.log(`🧬 Racial trait triggered for roll: ${baseRoll}`);
+        debug.log(`Racial trait triggered for roll: ${baseRoll}`);
       }
       
       if (featTraitTriggered) {
@@ -1697,7 +1690,7 @@ window.addEventListener('message', (event) => {
           const testResult = trait.onRoll(baseRoll, rollType, rollName);
           return testResult === true;
         }));
-        debug.log(`🎖️ Feat trait triggered for roll: ${baseRoll}`);
+        debug.log(`Feat trait triggered for roll: ${baseRoll}`);
       }
       
       // Show appropriate popup
@@ -1738,10 +1731,10 @@ window.addEventListener('message', (event) => {
       }
       
       if (!racialTraitTriggered && !featTraitTriggered) {
-        debug.log(`🧬🎖️ No traits triggered for roll: ${baseRoll}`);
+        debug.log(`No traits triggered for roll: ${baseRoll}`);
       }
     } else {
-      debug.log(`🧬 Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
+      debug.log(`Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
     }
   } else if (event.data && event.data.action === 'showHalflingLuckPopup') {
     // Show Halfling Luck reroll popup
@@ -1763,7 +1756,7 @@ setTimeout(() => {
 if (window.opener && !characterData) {
   // Request character data from parent window
   window.opener.postMessage({ action: 'requestCharacterData' }, '*');
-  debug.log('📋 Requested character data from parent window');
+  debug.log('Requested character data from parent window');
 }
 
 // Initialize macros and UI components when DOM is ready

@@ -1,0 +1,371 @@
+/**
+ * What the player's edits do to the character's numbers. Equipping an item (or
+ * removing a feature) switches effects and proficiencies on or off; this carries
+ * that through abilities, saves, skills, AC, speed, hit points, attack and
+ * damage rolls and spell DCs, following DiceCloud's rules:
+ *
+ *   stat  = (highest base + adds) * muls, then min, max and set
+ *   skill = the same, with the ability modifier and proficiency bonus added in
+ *
+ * DiceCloud has already worked out every number for the character as it was. Each
+ * stat is worked out twice here, before and after the edits, and only the
+ * difference goes on top of DiceCloud's number. So anything these rules can't
+ * read cancels out, and a character without such edits keeps DiceCloud's numbers
+ * exactly. Pure functions, no browser APIs.
+ */
+
+const FUNCTIONS = {
+  abs: Math.abs, ceil: Math.ceil, floor: Math.floor, max: Math.max, min: Math.min, round: Math.round, trunc: Math.trunc,
+};
+const PRECEDENCE = [['||', '|'], ['&&', '&'], ['==', '!=', '===', '!=='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
+const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|==|!=|<=|>=|&&|\|\||[-+*/%^<>!?:(),&|]))/y;
+
+/**
+ * Work out a DiceCloud formula. `look(name)` gives a variable's number.
+ * Dice count as nothing, so "1d8 + 3" is 3: only the fixed part can change.
+ * null when the formula has something in it we don't know.
+ */
+export function evaluate(formula, look) {
+  const source = String(formula ?? '').replace(/\b\d*d\d+\b/gi, '0');
+  const tokens = [];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < source.trimEnd().length) {
+    const m = TOKEN.exec(source);
+    if (!m) return null;
+    tokens.push(m[1] !== undefined ? { n: Number(m[1]) } : m[2] !== undefined ? { id: m[2] } : { op: m[3] });
+  }
+  if (!tokens.length) return null;
+  let at = 0;
+  const is = (op) => tokens[at]?.op === op;
+  const need = (op) => { if (!is(op)) throw new Error('syntax'); at += 1; };
+
+  function ternary() {
+    const test = binary(0);
+    if (!is('?')) return test;
+    at += 1;
+    const yes = ternary();
+    need(':');
+    const no = ternary();
+    return test ? yes : no;
+  }
+  function binary(level) {
+    if (level === PRECEDENCE.length) return unary();
+    let left = binary(level + 1);
+    while (PRECEDENCE[level].includes(tokens[at]?.op)) {
+      const { op } = tokens[at];
+      at += 1;
+      const right = binary(level + 1);
+      left = Number({
+        '||': () => left || right, '|': () => left || right, '&&': () => left && right, '&': () => left && right,
+        '==': () => left === right, '===': () => left === right, '!=': () => left !== right, '!==': () => left !== right,
+        '<': () => left < right, '>': () => left > right, '<=': () => left <= right, '>=': () => left >= right,
+        '+': () => left + right, '-': () => left - right, '*': () => left * right, '/': () => left / right, '%': () => left % right,
+      }[op]());
+    }
+    return left;
+  }
+  function unary() {
+    if (is('-')) { at += 1; return -unary(); }
+    if (is('+')) { at += 1; return unary(); }
+    if (is('!')) { at += 1; return Number(!unary()); }
+    const base = primary();
+    if (!is('^')) return base;
+    at += 1;
+    return base ** unary();
+  }
+  function primary() {
+    const token = tokens[at];
+    at += 1;
+    if (!token) throw new Error('syntax');
+    if (token.n !== undefined) return token.n;
+    if (token.op === '(') {
+      const value = ternary();
+      need(')');
+      return value;
+    }
+    if (!token.id) throw new Error('syntax');
+    if (is('(')) {
+      const fn = Object.hasOwn(FUNCTIONS, token.id) ? FUNCTIONS[token.id] : null;
+      if (!fn) throw new Error('unknown function');
+      at += 1;
+      const args = [ternary()];
+      while (is(',')) { at += 1; args.push(ternary()); }
+      need(')');
+      return fn(...args);
+    }
+    if (token.id === 'true') return 1;
+    if (token.id === 'false') return 0;
+    return look(token.id);
+  }
+  try {
+    const value = ternary();
+    return at === tokens.length && Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+const ids = (p) => (p.ancestors || []).map((a) => (typeof a === 'object' ? a.id : a));
+export const isActive = (p) => !p.inactive && !p.deactivatedBySelf && !p.deactivatedByAncestor && !p.deactivatedByToggle && !p.removed;
+const num = (v) => {
+  const n = v && typeof v === 'object' ? v.value ?? v.total : v;
+  if (typeof n === 'boolean') return Number(n);
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+};
+
+const MODIFIERS = ['effect', 'proficiency'];
+const STATS = ['attribute', 'skill'];
+/** Formulas that rolls and DCs are read from, by property type. */
+const FIELDS = {
+  action: ['attackRoll', 'uses'], attack: ['roll', 'attackRoll'], spell: ['attackRoll', 'uses'],
+  damage: ['amount'], savingThrow: ['dc'], spellList: ['attackRollBonus', 'dc'],
+};
+/** The field a tag-aimed effect changes when it doesn't say. */
+const DEFAULT_FIELD = { action: 'attackRoll', damage: 'amount', savingThrow: 'dc', spellList: 'attackRollBonus', roll: 'roll' };
+/** Temporary hit points come and go in play; equipment doesn't reset them. */
+const LEAVE_ALONE = new Set(['tempHP', 'temporaryHitPoints', 'tempHPBar']);
+
+function tagsOf(p) {
+  if (!p.tags) return [];
+  return [...p.tags, p.type === 'damage' && p.damageType === 'healing' ? '#healing' : `#${p.type}`,
+    p.variableName, p.damageType, p.skillType, p.actionType, p.attributeType, p.reset].filter(Boolean);
+}
+
+function aimedAt(modifier, p, tags) {
+  const has = (wanted) => wanted?.length > 0 && wanted.every((tag) => tags.includes(tag));
+  if (modifier._id === p._id) return false;
+  const extra = modifier.extraTags || [];
+  if (extra.some((e) => e.operation === 'NOT' && (e.tags || []).some((tag) => tags.includes(tag)))) return false;
+  return has(modifier.targetTags) || extra.some((e) => e.operation === 'OR' && has(e.tags));
+}
+
+/** Every active effect and proficiency, by the stat or the "id.field" it changes. */
+function modifiersByTarget(props) {
+  const targets = new Map();
+  const add = (key, modifier) => {
+    const list = targets.get(key) || [];
+    if (!list.includes(modifier)) list.push(modifier);
+    targets.set(key, list);
+  };
+  let tagged = null;
+  for (const m of props) {
+    if (!MODIFIERS.includes(m.type) || !isActive(m)) continue;
+    if (!m.targetByTags) {
+      for (const stat of m.stats || []) if (stat) add(stat, m);
+      continue;
+    }
+    tagged ??= props.map((p) => [p, tagsOf(p)]);
+    for (const [p, tags] of tagged) {
+      if (!aimedAt(m, p, tags)) continue;
+      if (STATS.includes(p.type) && p.variableName && !m.targetField) add(p.variableName, m);
+      else if (m.targetField || DEFAULT_FIELD[p.type]) add(`${p._id}.${m.targetField || DEFAULT_FIELD[p.type]}`, m);
+    }
+  }
+  return targets;
+}
+
+/** One version of the character (before or after the edits) and its stat values. */
+function version(props, variables) {
+  const byId = new Map(props.map((p) => [p._id, p]));
+  const defining = new Map();
+  for (const p of props) {
+    if (!STATS.includes(p.type) || !p.variableName || !isActive(p)) continue;
+    const list = defining.get(p.variableName) || [];
+    list.push(p);
+    defining.set(p.variableName, list);
+  }
+  const values = new Map(); // name -> { value, proficiency }
+  for (const [name, v] of Object.entries(variables || {})) {
+    const value = num(v && typeof v === 'object' && v.total !== undefined ? v.total : v);
+    if (value !== null) values.set(name, { value, proficiency: num(v?.proficiency) ?? 0 });
+  }
+  return { props, byId, defining, values, targets: modifiersByTarget(props) };
+}
+
+const modifierOf = (value) => Math.floor((value - 10) / 2);
+
+/** How a formula on `prop` reads names in one version of the character. */
+function reader(v, prop, depth = 0) {
+  return (name) => {
+    const [head, ...path] = name.split('.');
+    if (head.startsWith('#')) {
+      const owner = ids(prop).reverse().map((id) => v.byId.get(id)).find((p) => p?.type === head.slice(1));
+      if (!owner || depth > 4) return 0;
+      if (STATS.includes(owner.type) && owner.variableName) return reader(v, prop, depth)([owner.variableName, ...path].join('.'));
+      if (path[0] === 'abilityMod') return modifierOf(v.values.get(owner.ability)?.value ?? 10);
+      const field = owner[path[0]];
+      if (field?.calculation === undefined) return num(field) ?? 0;
+      return formulaValue(v, owner, path[0], depth + 1);
+    }
+    const stat = v.values.get(head);
+    if (!stat) return 0;
+    if (path[0] === 'modifier') return modifierOf(stat.value);
+    if (path[0] === 'proficiency') return stat.proficiency;
+    return stat.value;
+  };
+}
+
+function aggregate(base, effects, amount) {
+  const of = (op) => effects.filter((e) => e.type === 'effect' && e.operation === op).map(amount).filter((n) => n !== null);
+  const set = of('set');
+  if (set.length) return Math.max(...set);
+  let result = Math.max(base, ...of('base')) + of('add').reduce((sum, n) => sum + n, 0);
+  for (const n of of('mul')) result *= n || 1;
+  for (const n of of('min')) result = Math.max(result, n);
+  for (const n of of('max')) result = Math.min(result, n);
+  return result;
+}
+
+const proficient = (bonus, level) => (level === 0.49 ? Math.floor(bonus / 2) : Math.ceil(bonus * level));
+
+/** A formula on a property, with the effects and proficiencies aimed at it. */
+function formulaValue(v, prop, field, depth = 0) {
+  const calc = prop[field];
+  const aimed = v.targets.get(`${prop._id}.${field}`) || [];
+  const own = evaluate(calc?.calculation, reader(v, prop, depth)) ?? num(calc?.unaffected) ?? num(calc?.value) ?? 0;
+  const levels = aimed.filter((m) => m.type === 'proficiency').map((m) => num(m.value) ?? 0);
+  return aggregate(own, aimed, (e) => amountOf(v, e, depth + 1))
+    + (levels.length ? proficient(v.values.get('proficiencyBonus')?.value ?? 0, Math.max(...levels)) : 0);
+}
+
+/** An effect's amount. DiceCloud's own number, plus what changed in the formula. */
+function amountOf(v, effect, depth = 0) {
+  const now = effect.amount?.calculation === undefined || depth > 4 ? null : evaluate(effect.amount.calculation, reader(v, effect, depth));
+  const stored = num(effect.amount);
+  if (stored === null) return now;
+  if (now === null || !v.before) return stored;
+  const was = evaluate(effect.amount.calculation, reader(v.before, effect, depth));
+  return was === null ? stored : stored + now - was;
+}
+
+/** A stat worked out from its definitions and what is aimed at it. */
+function statValue(v, name) {
+  const definitions = v.defining.get(name) || [];
+  const aimed = v.targets.get(name) || [];
+  const skill = definitions.find((p) => p.type === 'skill');
+  const bases = definitions.map((p) => {
+    const stored = num(p.baseValue);
+    const now = p.baseValue?.calculation === undefined ? null : evaluate(p.baseValue.calculation, reader(v, p));
+    if (now === null || stored === null) return stored ?? now ?? 0;
+    const was = v.before ? evaluate(p.baseValue.calculation, reader(v.before, p)) : now;
+    return was === null ? stored : stored + now - was;
+  });
+  const base = Math.max(0, ...bases);
+  let proficiency = 0;
+  let extra = 0;
+  if (skill) {
+    const fromAbility = skill.skillType !== 'save' ? v.targets.get(skill.ability) || [] : [];
+    proficiency = Math.max(0, num(skill.baseProficiency) ?? 0,
+      ...[...aimed, ...fromAbility].filter((m) => m.type === 'proficiency').map((m) => num(m.value) ?? 0));
+    const ability = v.values.get(skill.ability);
+    extra = (ability ? modifierOf(ability.value) : 0) + proficient(v.values.get('proficiencyBonus')?.value ?? 0, proficiency);
+  }
+  const effects = extra ? [...aimed, { type: 'effect', operation: 'add', amount: { value: extra } }] : aimed;
+  const result = aggregate(base, effects, (e) => amountOf(v, e));
+  const passive = aimed.filter((e) => e.operation === 'passiveAdd').reduce((sum, e) => sum + (amountOf(v, e) ?? 0), 0);
+  return { value: definitions.some((p) => p.decimal) ? result : Math.floor(result), proficiency, passive };
+}
+
+/** Put a change onto a formula's answer: a number, or dice with a fixed part. */
+function shift(calc, change) {
+  if (typeof calc.value === 'number') return { ...calc, value: calc.value + change };
+  if (typeof calc.value !== 'string' || !calc.value.trim()) return calc;
+  const m = /^(.*?)\s*([+-])\s*(\d+)\s*$/.exec(calc.value);
+  const body = m && m[1].trim() ? m[1] : calc.value;
+  const fixed = (m && m[1].trim() ? Number(m[2] + m[3]) : 0) + change;
+  return { ...calc, value: fixed ? `${body} ${fixed < 0 ? '-' : '+'} ${Math.abs(fixed)}` : body };
+}
+
+/** The properties that say what a character's numbers are, to tell if an edit touched any. */
+const sources = (props) => new Set(props.filter((p) => isActive(p) && [...MODIFIERS, ...STATS].includes(p.type)).map((p) => p._id));
+
+/**
+ * `after` (the DiceCloud copy with the edits in) with its numbers worked out.
+ * `before` is the copy DiceCloud gave us.
+ */
+export function withStats(before, after) {
+  const was = sources(before.properties);
+  const is = sources(after.properties);
+  if (was.size === is.size && [...is].every((id) => was.has(id))) return after;
+
+  const old = version(before.properties, before.variables);
+  const now = version(after.properties, before.variables);
+  now.before = old;
+
+  const names = new Set([...old.targets.keys(), ...now.targets.keys()].filter((key) => !key.includes('.')));
+  for (const v of [old, now]) for (const name of v.defining.keys()) names.add(name);
+  for (const name of LEAVE_ALONE) names.delete(name);
+  const start = new Map([...names].map((name) => [name, statValue(old, name)]));
+
+  // One stat can feed another (Strength, then Athletics), so go round until it settles.
+  const changed = new Map();
+  for (let round = 0, moved = true; moved && round < 8; round += 1) {
+    moved = false;
+    for (const name of names) {
+      const first = start.get(name);
+      const next = statValue(now, name);
+      const dicecloud = old.values.get(name);
+      const value = (dicecloud ? dicecloud.value : first.value) + next.value - first.value;
+      const current = now.values.get(name);
+      const result = {
+        value, passive: next.passive - first.passive,
+        proficiency: next.proficiency === first.proficiency ? dicecloud?.proficiency ?? next.proficiency : next.proficiency,
+      };
+      const isNew = !dicecloud && now.defining.has(name) && !old.defining.has(name) && !changed.has(name);
+      if (!dicecloud && value === first.value && !isNew && !changed.has(name)) continue; // DiceCloud gives it no number
+      if (isNew || current?.value !== value || result.proficiency !== (current?.proficiency ?? 0) || (result.passive && !changed.has(name))) {
+        now.values.set(name, result);
+        changed.set(name, result);
+        moved = true;
+      }
+    }
+  }
+
+  const variables = { ...after.variables };
+  const write = (target, { value, passive, proficiency }, kind) => {
+    const next = { ...target };
+    if (kind === 'skill') {
+      next.value = value;
+      next.proficiency = proficiency;
+      if (passive) next.passiveBonus = (num(target.passiveBonus) ?? 0) + passive;
+      return next;
+    }
+    // Damage taken stays taken; a pool can't hold less than nothing.
+    const damage = num(target.damage) ?? 0;
+    next.total = value;
+    next.value = damage ? Math.max(0, value - damage) : value;
+    if (kind === 'ability') next.modifier = modifierOf(value);
+    return next;
+  };
+  const kindOf = (p) => (p?.type === 'skill' ? 'skill' : p?.attributeType);
+  for (const [name, result] of changed) {
+    const old0 = variables[name];
+    const definition = now.defining.get(name)?.at(-1);
+    const target = old0 && typeof old0 === 'object' ? old0 : { ...(definition || {}) };
+    variables[name] = write(target, result, kindOf(definition || target));
+  }
+  // Some sheets keep AC under a second name.
+  if (changed.has('armor') && !changed.has('armorClass') && num(variables.armorClass) !== null) {
+    const change = changed.get('armor').value - (old.values.get('armor')?.value ?? 0);
+    const value = num(variables.armorClass) + change;
+    variables.armorClass = typeof variables.armorClass === 'object' ? { ...variables.armorClass, value, ...('total' in variables.armorClass ? { total: value } : {}) } : value;
+  }
+
+  const properties = after.properties.map((p) => {
+    if (STATS.includes(p.type)) return changed.has(p.variableName) && isActive(p) ? write(p, changed.get(p.variableName), kindOf(p)) : p;
+    let next = p;
+    for (const field of FIELDS[p.type] || []) {
+      if (!p[field] || typeof p[field] !== 'object') continue;
+      const change = formulaValue(now, p, field) - formulaValue(old, p, field);
+      if (change) next = { ...next, [field]: shift(p[field], change) };
+    }
+    return next;
+  });
+  return { ...after, variables, properties };
+}
+
+/** For checking these rules against DiceCloud: each stat's number here and there. */
+export function compareWithDiceCloud(raw) {
+  const v = version(raw.properties, raw.variables);
+  return [...v.defining.keys()].map((name) => ({ name, here: statValue(v, name).value, there: v.values.get(name)?.value }));
+}
