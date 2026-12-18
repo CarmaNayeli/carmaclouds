@@ -33,7 +33,7 @@
 
 ## Important Notes
 
-### Free Tier Limitations ⚠️
+### Free Tier Limitations 
 Render's free tier **spins down after 15 minutes of inactivity**. For Discord bots that need to respond to commands 24/7, this means:
 - First command after spin-down takes ~30 seconds to respond
 - Users will experience delays
@@ -71,7 +71,7 @@ Render can auto-detect the `render.yaml` file:
 
 After deployment:
 - Check the **Logs** tab to see bot output
-- Look for "✅ Loaded command:" messages
+- Look for "Loaded command:" messages
 - Bot should show as "Online" in Discord
 
 ## Troubleshooting

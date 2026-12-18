@@ -41,14 +41,14 @@ for (const file of commandFiles) {
 
   if ('data' in command.default && 'execute' in command.default) {
     client.commands.set(command.default.data.name, command.default);
-    console.log(`✅ Loaded command: ${command.default.data.name}`);
+    console.log(`Loaded command: ${command.default.data.name}`);
   } else {
-    console.log(`⚠️  Skipping ${file} - missing data or execute property`);
+    console.log(` Skipping ${file} - missing data or execute property`);
   }
 }
 
 // Load events
-console.log('\n📡 Loading events...');
+console.log('\nLoading events...');
 const eventsPath = join(__dirname, 'events');
 const eventFiles = readdirSync(eventsPath).filter(file => file.endsWith('.js'));
 
@@ -63,9 +63,9 @@ for (const file of eventFiles) {
     } else {
       client.on(event.default.name, (...args) => event.default.execute(...args));
     }
-    console.log(`✅ Loaded event: ${event.default.name}`);
+    console.log(`Loaded event: ${event.default.name}`);
   } catch (error) {
-    console.error(`❌ Failed to load event ${file}:`, error.message);
+    console.error(`Failed to load event ${file}:`, error.message);
     console.error(error.stack);
   }
 }
@@ -86,7 +86,7 @@ async function loginWithRetry(retryDelay = 5000, loginTimeout = 30000, maxBackof
 
   while (true) { // Retry indefinitely until success
     try {
-      console.log(`\n🔑 Attempting Discord login (attempt ${attempt})...`);
+      console.log(`\nAttempting Discord login (attempt ${attempt})...`);
       console.log(`   Token present: ${!!process.env.DISCORD_TOKEN}`);
       console.log(`   Timeout: ${loginTimeout / 1000}s`);
 
@@ -95,15 +95,15 @@ async function loginWithRetry(retryDelay = 5000, loginTimeout = 30000, maxBackof
         loginTimeout,
         `Login timed out after ${loginTimeout / 1000} seconds`
       );
-      console.log('✅ Login successful');
+      console.log('Login successful');
       return;
 
     } catch (error) {
-      console.error(`❌ Login failed (attempt ${attempt}):`, error.message);
+      console.error(`Login failed (attempt ${attempt}):`, error.message);
 
       // Exponential backoff with max cap: 5s, 10s, 15s, ..., up to maxBackoff
       const waitTime = Math.min(retryDelay * attempt, maxBackoff);
-      console.log(`⏳ Retrying in ${waitTime / 1000} seconds...`);
+      console.log(`Retrying in ${waitTime / 1000} seconds...`);
       await new Promise(resolve => setTimeout(resolve, waitTime));
 
       attempt++;

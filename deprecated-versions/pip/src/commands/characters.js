@@ -18,7 +18,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xF39C12)
-            .setTitle('📋 No Characters')
+            .setTitle('No Characters')
             .setDescription(
               'You don\'t have any characters synced yet.\n\n' +
               '**To sync a character:**\n' +
@@ -32,7 +32,7 @@ export default {
       }
 
       const characterList = characters.map((char, index) => {
-        const active = char.is_active ? '✅ ' : '';
+        const active = char.is_active ? '' : '';
         const hp = char.hit_points || { current: 0, max: 0 };
         return `${active}**${index + 1}. ${char.character_name}**\n` +
                `   ${char.race || 'Unknown'} ${char.class || 'Unknown'} (Lv ${char.level})\n` +
@@ -43,7 +43,7 @@ export default {
 
       const embed = new EmbedBuilder()
         .setColor(0x4ECDC4)
-        .setTitle(`🎭 ${interaction.user.username}'s Characters`)
+        .setTitle(`${interaction.user.username}'s Characters`)
         .setDescription(characterList)
         .setFooter({
           text: activeChar
@@ -56,7 +56,7 @@ export default {
     } catch (error) {
       console.error('Characters command error:', error);
       await interaction.editReply({
-        content: `❌ Error: ${error.message}`
+        content: `Error: ${error.message}`
       });
     }
   }

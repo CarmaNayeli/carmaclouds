@@ -27,13 +27,13 @@ export default {
       else tails++;
     }
 
-    let response = `🪙 **${interaction.user.displayName}** flipped ${count === 1 ? 'a coin' : `${count} coins`}\n\n`;
+    let response = `**${interaction.user.displayName}** flipped ${count === 1 ? 'a coin' : `${count} coins`}\n\n`;
 
     if (count === 1) {
-      const emoji = flips[0] === 'Heads' ? '🟡' : '⚪';
+      const emoji = flips[0] === 'Heads' ? '' : '';
       response += `${emoji} **${flips[0]}**`;
     } else if (count <= 20) {
-      response += `Results: ${flips.map(f => f === 'Heads' ? '🟡' : '⚪').join(' ')}\n`;
+      response += `Results: ${flips.map(f => f === 'Heads' ? '' : '').join(' ')}\n`;
       response += `**${heads} Heads, ${tails} Tails**`;
     } else {
       response += `**${heads} Heads (${Math.round(heads / count * 100)}%)**\n`;

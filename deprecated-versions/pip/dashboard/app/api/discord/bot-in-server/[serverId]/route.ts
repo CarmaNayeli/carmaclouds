@@ -16,8 +16,8 @@ export async function GET(
     const botToken = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN;
     
     if (!botToken) {
-      console.error('❌ No Discord bot token found in environment variables');
-      console.log('🔍 Available env vars:', {
+      console.error('No Discord bot token found in environment variables');
+      console.log('Available env vars:', {
         DISCORD_TOKEN: !!process.env.DISCORD_TOKEN,
         DISCORD_BOT_TOKEN: !!process.env.DISCORD_BOT_TOKEN,
         NEXT_PUBLIC_DISCORD_CLIENT_ID: !!process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID
@@ -28,14 +28,14 @@ export async function GET(
       });
     }
 
-    console.log(`🔍 Checking if bot is in server ${serverId}`);
+    console.log(`Checking if bot is in server ${serverId}`);
 
     // Check cache first
     const now = Date.now();
     if (botGuildsCache && (now - botGuildsCache.timestamp) < CACHE_DURATION) {
-      console.log(`📋 Using cached bot guilds data (${botGuildsCache.data.length} guilds)`);
+      console.log(`Using cached bot guilds data (${botGuildsCache.data.length} guilds)`);
       const botInServer = botGuildsCache.data.some((guild: any) => guild.id === serverId);
-      console.log(`🔍 Bot in server ${serverId} (from cache): ${botInServer}`);
+      console.log(`Bot in server ${serverId} (from cache): ${botInServer}`);
       
       return NextResponse.json({ 
         botPresent: botInServer,
@@ -45,7 +45,7 @@ export async function GET(
     }
 
     // Fetch fresh data if cache is expired or doesn't exist
-    console.log('🔄 Fetching fresh bot guilds data from Discord API');
+    console.log('Fetching fresh bot guilds data from Discord API');
     
     // Check if bot is in the server by fetching bot's guilds
     const response = await fetch('https://discord.com/api/users/@me/guilds', {
@@ -56,9 +56,9 @@ export async function GET(
     });
 
     if (!response.ok) {
-      console.error('❌ Bot API error:', response.status, response.statusText);
+      console.error('Bot API error:', response.status, response.statusText);
       const errorText = await response.text();
-      console.error('❌ Error details:', errorText);
+      console.error('Error details:', errorText);
       return NextResponse.json({ 
         botPresent: false, 
         error: `Bot API error: ${response.status} ${response.statusText}` 
@@ -66,7 +66,7 @@ export async function GET(
     }
 
     const botGuilds = await response.json();
-    console.log(`📊 Bot is in ${botGuilds.length} servers`);
+    console.log(`Bot is in ${botGuilds.length} servers`);
     
     // Update cache
     botGuildsCache = {
@@ -75,7 +75,7 @@ export async function GET(
     };
     
     const botInServer = botGuilds.some((guild: any) => guild.id === serverId);
-    console.log(`🔍 Bot in server ${serverId}: ${botInServer}`);
+    console.log(`Bot in server ${serverId}: ${botInServer}`);
 
     return NextResponse.json({ 
       botPresent: botInServer,

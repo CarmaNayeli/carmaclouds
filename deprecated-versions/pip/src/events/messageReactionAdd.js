@@ -52,11 +52,11 @@ export default {
       // Add the role
       await member.roles.add(role);
 
-      console.log(`✅ Added role ${role.name} to ${user.tag} via reaction role`);
+      console.log(`Added role ${role.name} to ${user.tag} via reaction role`);
 
       // Try to DM the user (optional, can fail if DMs are closed)
       try {
-        await user.send(`✅ You have been given the **${role.name}** role in **${reaction.message.guild.name}**!`);
+        await user.send(`You have been given the **${role.name}** role in **${reaction.message.guild.name}**!`);
       } catch (error) {
         // Silently fail if user has DMs disabled
       }
@@ -65,7 +65,7 @@ export default {
 
       // Try to notify user about the error
       try {
-        await user.send(`❌ Failed to assign the role in **${reaction.message.guild.name}**. Please contact a moderator.`);
+        await user.send(`Failed to assign the role in **${reaction.message.guild.name}**. Please contact a moderator.`);
       } catch {
         // Silently fail
       }

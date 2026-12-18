@@ -1,6 +1,6 @@
 # Pip2 Bot Setup Guide
 
-## 🚀 Quick Setup
+## Quick Setup
 
 ### 1. Create Discord Application
 1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
@@ -60,7 +60,7 @@ For development with auto-reload:
 npm run dev
 ```
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 ### Commands Not Working
 1. **Check environment variables**: Run `node debug-commands.js`
@@ -78,7 +78,7 @@ npm run dev
 2. **Check permissions**: Bot needs Manage Webhooks permission
 3. **Check pairing codes**: Codes expire after 15 minutes
 
-## 📋 Available Commands
+## Available Commands
 
 Once deployed, the bot will have these commands:
 
@@ -91,7 +91,7 @@ Once deployed, the bot will have these commands:
 - `/ticket setup` - Create support system
 - `/reactionrole create` - Set up reaction roles
 
-## 🎯 Test the Bot
+## Test the Bot
 
 1. Run `/ping` to test basic functionality
 2. Run `/help` to see all commands

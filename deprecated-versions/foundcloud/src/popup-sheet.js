@@ -18,7 +18,7 @@ const debug = window.debug || {
   isEnabled: () => true
 };
 
-debug.log('✅ Popup HTML loaded');
+debug.log('Popup HTML loaded');
 
 // Import all D&D logic from centralized action executor (from core)
 // Note: FoundCloud doesn't currently use the action executor from core,
@@ -46,7 +46,7 @@ debug.log('✅ Popup HTML loaded');
 // Initialize theme manager
 if (typeof ThemeManager !== 'undefined') {
   ThemeManager.init().then(() => {
-    debug.log('🎨 Theme system initialized');
+    debug.log('Theme system initialized');
 
     // Set up theme button click handlers
     // Note: Don't wrap in DOMContentLoaded since this script runs after the DOM is loaded
@@ -71,7 +71,7 @@ if (typeof ThemeManager !== 'undefined') {
     }
   });
 } else {
-  debug.warn('⚠️ ThemeManager not available');
+  debug.warn('ThemeManager not available');
 }
 
 // Store character data globally so we can update it
@@ -100,41 +100,41 @@ function hideGMControls() {
   const gmModeContainer = document.querySelector('.gm-mode-container');
   if (gmModeContainer) {
     gmModeContainer.style.display = 'none';
-    debug.log('👑 Hidden GM mode toggle');
+    debug.log('Hidden GM mode toggle');
   }
   
   // Hide settings button
   const settingsBtn = document.getElementById('settings-btn');
   if (settingsBtn) {
     settingsBtn.style.display = 'none';
-    debug.log('👑 Hidden settings button');
+    debug.log('Hidden settings button');
   }
   
   // Hide color picker
   const colorPickerContainer = document.querySelector('.color-picker-container');
   if (colorPickerContainer) {
     colorPickerContainer.style.display = 'none';
-    debug.log('👑 Hidden color picker');
+    debug.log('Hidden color picker');
   }
   
   // Update title to indicate read-only mode
   const titleElement = document.querySelector('.char-name-section');
   if (titleElement) {
-    titleElement.innerHTML = titleElement.innerHTML.replace('🎲 Character Sheet', '🎲 Character Sheet (Read Only)');
+    titleElement.innerHTML = titleElement.innerHTML.replace('Character Sheet', 'Character Sheet (Read Only)');
   }
 }
 
 // Listen for character data from parent window via postMessage
 window.addEventListener('message', async (event) => {
-  debug.log('✅ Received message in popup:', event.data);
+  debug.log('Received message in popup:', event.data);
 
   if (event.data && event.data.action === 'initCharacterSheet') {
-    debug.log('✅ Initializing character sheet with data:', event.data.data.name);
+    debug.log('Initializing character sheet with data:', event.data.data.name);
     
     // Check if this is opened from GM panel (read-only mode)
     const isFromGMPanel = event.data.source === 'gm-panel';
     if (isFromGMPanel) {
-      debug.log('👑 Popup opened from GM panel - hiding GM controls');
+      debug.log('Popup opened from GM panel - hiding GM controls');
       hideGMControls();
     }
     
@@ -144,7 +144,7 @@ window.addEventListener('message', async (event) => {
 
       // Get and store current slot ID for persistence
       currentSlotId = await getActiveCharacterId();
-      debug.log('📋 Current slot ID set to:', currentSlotId);
+      debug.log('Current slot ID set to:', currentSlotId);
 
       // Build tabs first (need to load profiles from storage)
       await loadAndBuildTabs();
@@ -169,7 +169,7 @@ window.addEventListener('message', async (event) => {
       // Initialize character cache with current data
       if (characterData && characterData.id) {
         characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-        debug.log(`📂 Initialized cache for character: ${characterData.name}`);
+        debug.log(`Initialized cache for character: ${characterData.name}`);
       }
 
       // Register this character with GM Initiative Tracker (if it exists)
@@ -179,7 +179,7 @@ window.addEventListener('message', async (event) => {
           action: 'registerPopup',
           characterName: event.data.data.name
         }, '*');
-        debug.log(`✅ Sent registration message for: ${event.data.data.name}`);
+        debug.log(`Sent registration message for: ${event.data.data.name}`);
         
         // Check if it's currently this character's turn by reading recent chat
         // Add a small delay to ensure combat system has processed start of combat
@@ -187,7 +187,7 @@ window.addEventListener('message', async (event) => {
           checkCurrentTurnFromChat(event.data.data.name);
         }, 500);
       } else {
-        debug.warn(`⚠️ No window.opener available for: ${event.data.data.name}`);
+        debug.warn(`No window.opener available for: ${event.data.data.name}`);
       }
     };
 
@@ -195,11 +195,11 @@ window.addEventListener('message', async (event) => {
     if (domReady) {
       await initSheet();
     } else {
-      debug.log('⏳ DOM not ready yet, queuing initialization...');
+      debug.log('DOM not ready yet, queuing initialization...');
       pendingOperations.push(initSheet);
     }
   } else if (event.data && event.data.action === 'loadCharacterData') {
-    debug.log('📋 Loading character data from GM panel:', event.data.characterData.name);
+    debug.log('Loading character data from GM panel:', event.data.characterData.name);
     
     // This is from GM panel - hide GM controls
     hideGMControls();
@@ -227,7 +227,7 @@ window.addEventListener('message', async (event) => {
       // Initialize character cache with current data
       if (characterData && characterData.id) {
         characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-        debug.log(`📂 Initialized cache for character: ${characterData.name}`);
+        debug.log(`Initialized cache for character: ${characterData.name}`);
       }
     };
 
@@ -235,7 +235,7 @@ window.addEventListener('message', async (event) => {
     if (domReady) {
       await initSheetFromGM();
     } else {
-      debug.log('⏳ DOM not ready yet, queuing GM panel initialization...');
+      debug.log('DOM not ready yet, queuing GM panel initialization...');
       pendingOperations.push(initSheetFromGM);
     }
   }
@@ -246,20 +246,20 @@ window.addEventListener('message', async (event) => {
 function notifyParentReady() {
   try {
     if (window.opener && !window.opener.closed) {
-      debug.log('✅ Sending ready message to parent window...');
+      debug.log('Sending ready message to parent window...');
       window.opener.postMessage({ action: 'popupReady' }, '*');
     } else {
-      debug.warn('⚠️ No parent window available, waiting for postMessage...');
+      debug.warn('No parent window available, waiting for postMessage...');
     }
   } catch (error) {
-    debug.warn('⚠️ Could not notify parent (this is normal):', error.message);
+    debug.warn('Could not notify parent (this is normal):', error.message);
   }
 }
 
 // Wait for DOM to be ready before doing anything
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', async () => {
-    debug.log('✅ DOM is ready');
+    debug.log('DOM is ready');
     domReady = true;
     
     // Send ready message to parent
@@ -273,24 +273,24 @@ if (document.readyState === 'loading') {
   });
 } else {
   // DOM is already ready
-  debug.log('✅ DOM already ready');
+  debug.log('DOM already ready');
   domReady = true;
   notifyParentReady();
 }
 
-debug.log('✅ Waiting for character data via postMessage...');
+debug.log('Waiting for character data via postMessage...');
 
 // Fallback: If we don't receive data via postMessage within 1.5 seconds,
 // load directly from storage (Firefox sometimes blocks postMessage between windows)
 setTimeout(() => {
   if (!characterData && domReady) {
-    debug.log('⏱️ No data received via postMessage, loading from storage...');
+    debug.log('No data received via postMessage, loading from storage...');
     loadCharacterWithTabs();
   } else if (!characterData && !domReady) {
-    debug.log('⏳ DOM not ready yet, will retry fallback...');
+    debug.log('DOM not ready yet, will retry fallback...');
     setTimeout(() => {
       if (!characterData) {
-        debug.log('⏱️ Retry: Loading from storage...');
+        debug.log('Retry: Loading from storage...');
         loadCharacterWithTabs();
       }
     }, 500);
@@ -300,21 +300,21 @@ setTimeout(() => {
 // Load profiles and build tabs (without building sheet)
 async function loadAndBuildTabs() {
   try {
-    debug.log('📋 Loading character profiles for tabs...');
+    debug.log('Loading character profiles for tabs...');
 
     // Get all character profiles
     const profilesResponse = await browserAPI.runtime.sendMessage({ action: 'getAllCharacterProfiles' });
     const profiles = profilesResponse.success ? profilesResponse.profiles : {};
-    debug.log('📋 Profiles loaded:', Object.keys(profiles));
+    debug.log('Profiles loaded:', Object.keys(profiles));
 
     // Get active character ID (this is the slotId like "slot-1")
     const activeCharacterId = await getActiveCharacterId();
-    debug.log('📋 Active character ID:', activeCharacterId);
+    debug.log('Active character ID:', activeCharacterId);
 
     // Build character tabs
     buildCharacterTabs(profiles, activeCharacterId);
   } catch (error) {
-    debug.error('❌ Failed to load and build tabs:', error);
+    debug.error('Failed to load and build tabs:', error);
   }
 }
 
@@ -322,7 +322,7 @@ async function loadAndBuildTabs() {
 async function loadCharacterWithTabs() {
   // Wait for DOM to be ready
   if (!domReady) {
-    debug.log('⏳ DOM not ready, queuing loadCharacterWithTabs...');
+    debug.log('DOM not ready, queuing loadCharacterWithTabs...');
     pendingOperations.push(loadCharacterWithTabs);
     return;
   }
@@ -333,7 +333,7 @@ async function loadCharacterWithTabs() {
 
     // Get and store current slot ID for persistence
     currentSlotId = await getActiveCharacterId();
-    debug.log('📋 Current slot ID set to:', currentSlotId);
+    debug.log('Current slot ID set to:', currentSlotId);
 
     // Get active character data
     let activeCharacter = null;
@@ -349,10 +349,10 @@ async function loadCharacterWithTabs() {
         });
         if (dbResponse.success) {
           activeCharacter = dbResponse.data;
-          debug.log('✅ Loaded character from database:', activeCharacter.name);
+          debug.log('Loaded character from database:', activeCharacter.name);
         }
       } catch (dbError) {
-        debug.warn('⚠️ Failed to load database character:', dbError);
+        debug.warn('Failed to load database character:', dbError);
       }
     } else {
       // Load from local storage
@@ -379,10 +379,10 @@ async function loadCharacterWithTabs() {
       // Initialize class features based on character data
       initClassFeatures();
     } else {
-      debug.error('❌ No character data found');
+      debug.error('No character data found');
     }
   } catch (error) {
-    debug.error('❌ Failed to load characters:', error);
+    debug.error('Failed to load characters:', error);
   }
 }
 
@@ -397,12 +397,12 @@ async function getActiveCharacterId() {
 function buildCharacterTabs(profiles, activeCharacterId) {
   const tabsContainer = document.getElementById('character-tabs');
   if (!tabsContainer) {
-    debug.warn('⚠️ character-tabs container not found!');
+    debug.warn('character-tabs container not found!');
     return;
   }
 
-  debug.log(`🏷️ Building character tabs. Active: ${activeCharacterId}`);
-  debug.log(`📋 Profiles:`, Object.keys(profiles));
+  debug.log(`Building character tabs. Active: ${activeCharacterId}`);
+  debug.log(`Profiles:`, Object.keys(profiles));
 
   tabsContainer.innerHTML = '';
   const maxSlots = 10; // Support up to 10 character slots (matches main's implementation)
@@ -416,7 +416,7 @@ function buildCharacterTabs(profiles, activeCharacterId) {
   databaseCharacters.forEach(([slotId, charInSlot], index) => {
     const isActive = slotId === activeCharacterId;
     
-    debug.log(`🌐 DB Character: ${charInSlot.name} (active: ${isActive})`);
+    debug.log(`DB Character: ${charInSlot.name} (active: ${isActive})`);
     
     const tab = document.createElement('div');
     tab.className = 'character-tab database-tab';
@@ -427,14 +427,14 @@ function buildCharacterTabs(profiles, activeCharacterId) {
     
     // Create special styling for database characters
     tab.innerHTML = `
-      <span class="slot-number">🌐</span>
+      <span class="slot-number"></span>
       <span class="char-name">${charInSlot.name || 'Unknown'}</span>
       <span class="char-details">${charInSlot.level || 1} ${charInSlot.class || 'Unknown'}</span>
     `;
     
     // Add click handler
     tab.addEventListener('click', (e) => {
-      debug.log(`🖱️ Database tab clicked for ${slotId}`, charInSlot.name);
+      debug.log(`Database tab clicked for ${slotId}`, charInSlot.name);
       switchToCharacter(slotId);
     });
     
@@ -456,7 +456,7 @@ function buildCharacterTabs(profiles, activeCharacterId) {
     const charInSlot = profiles[slotId];
 
     if (charInSlot) {
-      debug.log(`  📌 Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
+      debug.log(`  Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
     }
 
     const tab = document.createElement('div');
@@ -473,12 +473,12 @@ function buildCharacterTabs(profiles, activeCharacterId) {
       tab.innerHTML = `
         <span class="slot-number">${slotNum}</span>
         <span class="char-name">${charInSlot.name || 'Unknown'}</span>
-        <span class="close-tab" title="Clear slot">✕</span>
+        <span class="close-tab" title="Clear slot"></span>
       `;
 
       // Click to switch character
       tab.addEventListener('click', (e) => {
-        debug.log(`🖱️ Tab clicked for ${slotId}`, charInSlot.name);
+        debug.log(`Tab clicked for ${slotId}`, charInSlot.name);
         if (!e.target.classList.contains('close-tab')) {
           switchToCharacter(slotId);
         }
@@ -510,7 +510,7 @@ function buildCharacterTabs(profiles, activeCharacterId) {
 function checkCurrentTurnFromChat(characterName) {
   try {
     if (!window.opener) {
-      debug.warn('⚠️ No window.opener available for turn check');
+      debug.warn('No window.opener available for turn check');
       return;
     }
 
@@ -520,27 +520,27 @@ function checkCurrentTurnFromChat(characterName) {
       characterName: characterName
     }, '*');
     
-    debug.log(`🔍 Requested turn check for: ${characterName}`);
+    debug.log(`Requested turn check for: ${characterName}`);
   } catch (error) {
-    debug.warn('⚠️ Error checking current turn:', error);
+    debug.warn('Error checking current turn:', error);
   }
 }
 
 // Switch to a different character
 async function switchToCharacter(characterId) {
   try {
-    debug.log(`🔄 Switching to character: ${characterId}`);
+    debug.log(`Switching to character: ${characterId}`);
 
     // Save current character data before switching to preserve local state
     // CRITICAL: Save to BOTH cache AND browser storage to persist through refresh
     if (characterData && currentSlotId && currentSlotId !== characterId) {
-      debug.log('💾 Saving current character data before switching');
+      debug.log('Saving current character data before switching');
       const dataToSave = JSON.parse(JSON.stringify(characterData));
       
       // Save to cache for immediate access
       if (typeof characterCache !== 'undefined') {
         characterCache.set(currentSlotId, dataToSave);
-        debug.log(`✅ Cached current character data: ${characterData.name}`);
+        debug.log(`Cached current character data: ${characterData.name}`);
       }
 
       // Save to browser storage (persists through refresh/close) WITH slotId
@@ -549,7 +549,7 @@ async function switchToCharacter(characterId) {
         data: dataToSave,
         slotId: currentSlotId
       });
-      debug.log(`✅ Saved current character data to storage: ${characterData.name}`);
+      debug.log(`Saved current character data to storage: ${characterData.name}`);
     }
 
     // Set as active character
@@ -570,13 +570,13 @@ async function switchToCharacter(characterId) {
         });
         if (dbResponse.success) {
           newCharacterData = dbResponse.data;
-          debug.log('✅ Loaded database character:', newCharacterData.name);
+          debug.log('Loaded database character:', newCharacterData.name);
         } else {
           throw new Error(dbResponse.error || 'Failed to load database character');
         }
       } catch (dbError) {
-        debug.error('❌ Failed to load database character:', dbError);
-        showNotification('❌ Failed to load character from database', 'error');
+        debug.error('Failed to load database character:', dbError);
+        showNotification('Failed to load character from database', 'error');
         return;
       }
     } else {
@@ -588,7 +588,7 @@ async function switchToCharacter(characterId) {
       
       if (response.success) {
         newCharacterData = response.data;
-        debug.log('✅ Loaded local character:', newCharacterData.name);
+        debug.log('Loaded local character:', newCharacterData.name);
       } else {
         throw new Error(response.error || 'Failed to load local character');
       }
@@ -621,7 +621,7 @@ async function switchToCharacter(characterId) {
 
       // Send sync message to DiceCloud if experimental sync is available
       // Always send sync messages in experimental build - they'll be handled by Roll20 content script
-      debug.log('🔄 Sending character data update to DiceCloud sync...');
+      debug.log('Sending character data update to DiceCloud sync...');
 
       // Extract Channel Divinity from resources if it exists
       const channelDivinityResource = characterData.resources?.find(r =>
@@ -656,7 +656,7 @@ async function switchToCharacter(characterId) {
             debug.warn(`Failed to send sync to tab ${tab.id}:`, err);
           });
         }
-        debug.log(`📤 Sent character update to ${tabs.length} Roll20 tabs`);
+        debug.log(`Sent character update to ${tabs.length} Roll20 tabs`);
       } catch (syncError) {
         debug.warn('Failed to send sync to Roll20 tabs:', syncError);
       }
@@ -666,16 +666,16 @@ async function switchToCharacter(characterId) {
       
       // Show success notification
       const source = characterData.source || 'local';
-      const sourceText = source === 'database' ? '🌐' : '💾';
+      const sourceText = source === 'database' ? '' : '';
       showNotification(`${sourceText} Switched to ${characterData.name}`, 'success');
       
-      debug.log(`✅ Successfully switched to character: ${characterData.name}`);
+      debug.log(`Successfully switched to character: ${characterData.name}`);
     } else {
       throw new Error('No character data available');
     }
   } catch (error) {
-    debug.error('❌ Failed to switch character:', error);
-    showNotification('❌ Failed to switch character', 'error');
+    debug.error('Failed to switch character:', error);
+    showNotification('Failed to switch character', 'error');
   }
 }
 
@@ -691,13 +691,13 @@ async function clearCharacterSlot(slotId, slotNum) {
       characterId: slotId
     });
 
-    showNotification(`✅ Slot ${slotNum} cleared`);
+    showNotification(`Slot ${slotNum} cleared`);
 
     // Reload tabs
     loadCharacterWithTabs();
   } catch (error) {
-    debug.error('❌ Failed to clear slot:', error);
-    showNotification('❌ Failed to clear slot', 'error');
+    debug.error('Failed to clear slot:', error);
+    showNotification('Failed to clear slot', 'error');
   }
 }
 
@@ -741,9 +741,9 @@ async function setActiveCharacter(characterId) {
     await browserAPI.storage.local.set({ 
       activeCharacterId: characterId 
     });
-    console.log(`✅ Set active character: ${characterId}`);
+    console.log(`Set active character: ${characterId}`);
   } catch (error) {
-    console.error('❌ Failed to set active character:', error);
+    console.error('Failed to set active character:', error);
   }
 }
 
@@ -781,25 +781,25 @@ function setAdvantageState(state) {
     activeBtn.style.color = 'white';
   }
 
-  debug.log(`🎲 Advantage state set to: ${state}`);
-  showNotification(`🎲 ${state === 'advantage' ? 'Advantage' : state === 'disadvantage' ? 'Disadvantage' : 'Normal'} rolls selected`);
+  debug.log(`Advantage state set to: ${state}`);
+  showNotification(`${state === 'advantage' ? 'Advantage' : state === 'disadvantage' ? 'Disadvantage' : 'Normal'} rolls selected`);
 }
 
 function buildSheet(data) {
   debug.log('Building character sheet...');
-  debug.log('📊 Character data received:', data);
-  debug.log('✨ Spell slots data:', data.spellSlots);
+  debug.log('Character data received:', data);
+  debug.log('Spell slots data:', data.spellSlots);
 
   // Safety check: Ensure critical DOM elements exist before building
   const charNameEl = document.getElementById('char-name');
   if (!charNameEl) {
-    debug.error('❌ Critical DOM elements not found! DOM may not be ready yet.');
-    debug.log('⏳ Queuing buildSheet for when DOM is ready...');
+    debug.error('Critical DOM elements not found! DOM may not be ready yet.');
+    debug.log('Queuing buildSheet for when DOM is ready...');
     if (!domReady) {
       pendingOperations.push(() => buildSheet(data));
     } else {
       // DOM claims to be ready but elements aren't there - retry after a short delay
-      debug.log('⏱️ DOM ready but elements missing - retrying in 100ms...');
+      debug.log('DOM ready but elements missing - retrying in 100ms...');
       setTimeout(() => buildSheet(data), 100);
     }
     return;
@@ -809,7 +809,7 @@ function buildSheet(data) {
   if (data.concentration) {
     concentratingSpell = data.concentration;
     updateConcentrationDisplay();
-    debug.log(`🧠 Restored concentration: ${concentratingSpell}`);
+    debug.log(`Restored concentration: ${concentratingSpell}`);
   } else {
     concentratingSpell = null;
     updateConcentrationDisplay();
@@ -924,8 +924,8 @@ function buildSheet(data) {
   }
   
   deathSavesValue.innerHTML = `
-    <span style="color: var(--accent-success);">✓${data.deathSaves.successes || 0}</span> /
-    <span style="color: var(--accent-danger);">✗${data.deathSaves.failures || 0}</span>
+    <span style="color: var(--accent-success);">${data.deathSaves.successes || 0}</span> /
+    <span style="color: var(--accent-danger);">${data.deathSaves.failures || 0}</span>
   `;
   if (data.deathSaves.successes > 0 || data.deathSaves.failures > 0) {
     deathSavesDisplay.style.background = 'var(--bg-action)';
@@ -937,11 +937,11 @@ function buildSheet(data) {
   const inspirationDisplay = document.getElementById('inspiration-display');
   const inspirationValue = document.getElementById('inspiration-value');
   if (data.inspiration) {
-    inspirationValue.textContent = '⭐ Active';
+    inspirationValue.textContent = 'Active';
     inspirationValue.style.color = '#f57f17';
     inspirationDisplay.style.background = '#fff9c4';
   } else {
-    inspirationValue.textContent = '☆ None';
+    inspirationValue.textContent = 'None';
     inspirationValue.style.color = 'var(--text-muted)';
     inspirationDisplay.style.background = 'var(--bg-tertiary)';
   }
@@ -1103,7 +1103,7 @@ function buildSheet(data) {
   if (data.activeEffects) {
     activeBuffs = data.activeEffects.buffs || [];
     activeConditions = data.activeEffects.debuffs || [];
-    debug.log('✅ Restored active effects:', { buffs: activeBuffs, debuffs: activeConditions });
+    debug.log('Restored active effects:', { buffs: activeBuffs, debuffs: activeConditions });
   } else {
     activeBuffs = [];
     activeConditions = [];
@@ -1111,7 +1111,7 @@ function buildSheet(data) {
   
   // Sync conditions from Dicecloud (if any were detected as active)
   if (data.conditions && Array.isArray(data.conditions) && data.conditions.length > 0) {
-    debug.log('✨ Syncing conditions from Dicecloud:', data.conditions);
+    debug.log('Syncing conditions from Dicecloud:', data.conditions);
     data.conditions.forEach(condition => {
       // Map Dicecloud condition names to our effect names
       const conditionName = condition.name;
@@ -1120,10 +1120,10 @@ function buildSheet(data) {
       
       if (isPositive && !activeBuffs.includes(conditionName)) {
         activeBuffs.push(conditionName);
-        debug.log(`  ✅ Added buff from Dicecloud: ${conditionName}`);
+        debug.log(`  Added buff from Dicecloud: ${conditionName}`);
       } else if (isNegative && !activeConditions.includes(conditionName)) {
         activeConditions.push(conditionName);
-        debug.log(`  ✅ Added debuff from Dicecloud: ${conditionName}`);
+        debug.log(`  Added debuff from Dicecloud: ${conditionName}`);
       }
     });
   }
@@ -1136,17 +1136,17 @@ function buildSheet(data) {
   // Initialize filter event listeners
   initializeFilters();
 
-  debug.log('✅ Sheet built successfully');
+  debug.log('Sheet built successfully');
 }
 
 function buildSpellsBySource(container, spells) {
-  debug.log(`📚 buildSpellsBySource called with ${spells.length} spells`);
-  debug.log(`📚 Spell names: ${spells.map(s => s.name).join(', ')}`);
+  debug.log(`buildSpellsBySource called with ${spells.length} spells`);
+  debug.log(`Spell names: ${spells.map(s => s.name).join(', ')}`);
 
   // Debug: Check for Eldritch Blast damageRolls
   const eldritchBlast = spells.find(s => s.name && s.name.toLowerCase().includes('eldritch blast'));
   if (eldritchBlast) {
-    console.log('⚡ ELDRITCH BLAST DATA IN POPUP:', {
+    console.log('ELDRITCH BLAST DATA IN POPUP:', {
       name: eldritchBlast.name,
       attackRoll: eldritchBlast.attackRoll,
       damageRolls: eldritchBlast.damageRolls,
@@ -1163,10 +1163,10 @@ function buildSpellsBySource(container, spells) {
       // Skip variants like "Divine Smite Level 1", "Divine Smite (Against Fiends, Critical) Level 1", etc.
       // Keep only the base "Divine Smite" entry
       if (spellName !== 'divine smite' && !spellName.match(/^divine smite$/)) {
-        debug.log(`⏭️ Filtering out duplicate Divine Smite spell: ${spell.name}`);
+        debug.log(`Filtering out duplicate Divine Smite spell: ${spell.name}`);
         return false;
       } else {
-        debug.log(`✅ Keeping main Divine Smite spell: ${spell.name}`);
+        debug.log(`Keeping main Divine Smite spell: ${spell.name}`);
       }
     }
     
@@ -1216,7 +1216,7 @@ function buildSpellsBySource(container, spells) {
     return true;
   });
 
-  debug.log(`🔍 Filtered ${spells.length} spells to ${filteredSpells.length} spells`);
+  debug.log(`Filtered ${spells.length} spells to ${filteredSpells.length} spells`);
 
   // Group spells by actual spell level (not source)
   const spellsByLevel = {};
@@ -1251,7 +1251,7 @@ function buildSpellsBySource(container, spells) {
     levelSection.style.cssText = 'margin-bottom: 20px;';
 
     const levelHeader = document.createElement('h4');
-    levelHeader.textContent = `📚 ${levelKey}`;
+    levelHeader.textContent = `${levelKey}`;
     levelHeader.style.cssText = 'color: #2c3e50; margin-bottom: 10px; padding: 5px; background: #ecf0f1; border-radius: 4px;';
     levelSection.appendChild(levelHeader);
 
@@ -1264,7 +1264,7 @@ function buildSpellsBySource(container, spells) {
     const deduplicatedSpells = [];
     const spellsByName = {};
 
-    debug.log(`📚 Deduplicating ${sortedSpells.length} spells in ${levelKey}`);
+    debug.log(`Deduplicating ${sortedSpells.length} spells in ${levelKey}`);
     sortedSpells.forEach(spell => {
       const spellName = spell.name || 'Unnamed Spell';
 
@@ -1272,18 +1272,18 @@ function buildSpellsBySource(container, spells) {
         // First occurrence of this spell
         spellsByName[spellName] = spell;
         deduplicatedSpells.push(spell);
-        debug.log(`📚 First occurrence: "${spellName}"`);
+        debug.log(`First occurrence: "${spellName}"`);
       } else {
         // Duplicate spell - combine sources
         const existingSpell = spellsByName[spellName];
-        debug.log(`📚 Found duplicate: "${spellName}" - combining sources`);
+        debug.log(`Found duplicate: "${spellName}" - combining sources`);
         if (spell.source && !existingSpell.source.includes(spell.source)) {
           existingSpell.source += '; ' + spell.source;
-          debug.log(`📚 Combined duplicate spell "${spellName}": ${existingSpell.source}`);
+          debug.log(`Combined duplicate spell "${spellName}": ${existingSpell.source}`);
         }
       }
     });
-    debug.log(`📚 After deduplication: ${deduplicatedSpells.length} unique spells in ${levelKey}`);
+    debug.log(`After deduplication: ${deduplicatedSpells.length} unique spells in ${levelKey}`);
 
     // Add deduplicated spells
     deduplicatedSpells.forEach(spell => {
@@ -1503,16 +1503,16 @@ function getActionOptions(action) {
 
     options.push({
       type: 'attack',
-      label: '🎯 Attack',
+      label: 'Attack',
       formula: formula,
-      icon: '🎯',
+      icon: '',
       color: '#e74c3c'
     });
   }
 
   // Check for damage/healing rolls
   const isValidDiceFormula = action.damage && (/\d*d\d+/.test(action.damage) || /\d*d\d+/.test(action.damage.replace(/\s*\+\s*/g, '+')));
-  debug.log(`🎲 Action "${action.name}" damage check:`, {
+  debug.log(`Action "${action.name}" damage check:`, {
     damage: action.damage,
     isValid: isValidDiceFormula,
     attackRoll: action.attackRoll
@@ -1528,18 +1528,18 @@ function getActionOptions(action) {
     // Use different text for healing vs damage vs features
     let btnText;
     if (isHealing) {
-      btnText = '💚 Heal';
+      btnText = 'Heal';
     } else if (action.actionType === 'feature' || !action.attackRoll) {
-      btnText = '🎲 Roll';
+      btnText = 'Roll';
     } else {
-      btnText = '💥 Damage';
+      btnText = 'Damage';
     }
 
     options.push({
       type: isHealing ? 'healing' : (isTempHP ? 'temphp' : 'damage'),
       label: btnText,
       formula: action.damage,
-      icon: isTempHP ? '🛡️' : (isHealing ? '💚' : '💥'),
+      icon: isTempHP ? '' : (isHealing ? '' : ''),
       color: isTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
     });
   }
@@ -1550,22 +1550,22 @@ function getActionOptions(action) {
   // Check class feature edge cases first
   if (isClassFeatureEdgeCase(action.name)) {
     edgeCaseResult = applyClassFeatureEdgeCaseModifications(action, options);
-    debug.log(`🔍 Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+    debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
   }
   // Check racial feature edge cases
   else if (isRacialFeatureEdgeCase(action.name)) {
     edgeCaseResult = applyRacialFeatureEdgeCaseModifications(action, options);
-    debug.log(`🔍 Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+    debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
   }
   // Check combat maneuver edge cases
   else if (isCombatManeuverEdgeCase(action.name)) {
     edgeCaseResult = applyCombatManeuverEdgeCaseModifications(action, options);
-    debug.log(`🔍 Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+    debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
   }
   // Default - no edge cases
   else {
     edgeCaseResult = { options, skipNormalButtons: false };
-    debug.log(`🔍 No edge case for "${action.name}": skipNormalButtons = false`);
+    debug.log(`No edge case for "${action.name}": skipNormalButtons = false`);
   }
 
   return edgeCaseResult;
@@ -1576,7 +1576,7 @@ function buildActionsDisplay(container, actions) {
   container.innerHTML = '';
 
   // DEBUG: Log all actions to see what we have
-  debug.log('🔍 buildActionsDisplay called with actions:', actions.map(a => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
+  debug.log('buildActionsDisplay called with actions:', actions.map(a => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
 
   // Deduplicate actions by name and combine sources (similar to spells)
   const deduplicatedActions = [];
@@ -1589,7 +1589,7 @@ function buildActionsDisplay(container, actions) {
     const actionName = (action.name || '').trim();
     
     if (!actionName) {
-      debug.log('⚠️ Skipping action with no name');
+      debug.log('Skipping action with no name');
       return;
     }
 
@@ -1597,7 +1597,7 @@ function buildActionsDisplay(container, actions) {
       // First occurrence of this action
       actionsByName[actionName] = action;
       deduplicatedActions.push(action);
-      debug.log(`📝 First occurrence of action: "${actionName}"`);
+      debug.log(`First occurrence of action: "${actionName}"`);
     } else {
       // Duplicate action - combine sources and other properties
       const existingAction = actionsByName[actionName];
@@ -1607,7 +1607,7 @@ function buildActionsDisplay(container, actions) {
         existingAction.source = existingAction.source 
           ? existingAction.source + '; ' + action.source 
           : action.source;
-        debug.log(`📝 Combined duplicate action "${actionName}": ${existingAction.source}`);
+        debug.log(`Combined duplicate action "${actionName}": ${existingAction.source}`);
       }
       
       // Combine descriptions if they exist and are different
@@ -1615,30 +1615,30 @@ function buildActionsDisplay(container, actions) {
         existingAction.description = existingAction.description 
           ? existingAction.description + '\n\n' + action.description 
           : action.description;
-        debug.log(`📝 Combined descriptions for "${actionName}"`);
+        debug.log(`Combined descriptions for "${actionName}"`);
       }
       
       // Merge other useful properties
       if (action.uses && !existingAction.uses) {
         existingAction.uses = action.uses;
-        debug.log(`📝 Added uses to "${actionName}"`);
+        debug.log(`Added uses to "${actionName}"`);
       }
       
       if (action.damage && !existingAction.damage) {
         existingAction.damage = action.damage;
-        debug.log(`📝 Added damage to "${actionName}"`);
+        debug.log(`Added damage to "${actionName}"`);
       }
       
       if (action.attackRoll && !existingAction.attackRoll) {
         existingAction.attackRoll = action.attackRoll;
-        debug.log(`📝 Added attackRoll to "${actionName}"`);
+        debug.log(`Added attackRoll to "${actionName}"`);
       }
       
-      debug.log(`🔄 Merged duplicate action: "${actionName}"`);
+      debug.log(`Merged duplicate action: "${actionName}"`);
     }
   });
 
-  debug.log(`📊 Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
+  debug.log(`Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
 
   // Apply filters
   let filteredActions = deduplicatedActions.filter(action => {
@@ -1649,10 +1649,10 @@ function buildActionsDisplay(container, actions) {
       // Skip variants like "Divine Smite Level 1", "Divine Smite (Against Fiends, Critical) Level 1", etc.
       // Keep only the base "Divine Smite" entry
       if (actionName !== 'divine smite' && !actionName.match(/^divine smite$/)) {
-        debug.log(`⏭️ Filtering out duplicate Divine Smite entry: ${action.name}`);
+        debug.log(`Filtering out duplicate Divine Smite entry: ${action.name}`);
         return false;
       } else {
-        debug.log(`✅ Keeping main Divine Smite entry: ${action.name}`);
+        debug.log(`Keeping main Divine Smite entry: ${action.name}`);
       }
     }
     
@@ -1664,11 +1664,11 @@ function buildActionsDisplay(container, actions) {
         .trim();
       const normalizedSearch = 'lay on hands: heal';
       
-      debug.log(`🔍 Found Lay on Hands action: "${action.name}"`);
-      debug.log(`🔍 Normalized action name: "${normalizedActionName}"`);
-      debug.log(`🔍 Normalized search term: "${normalizedSearch}"`);
-      debug.log(`🔍 Do they match? ${normalizedActionName === normalizedSearch}`);
-      debug.log(`🔍 Action object:`, action);
+      debug.log(`Found Lay on Hands action: "${action.name}"`);
+      debug.log(`Normalized action name: "${normalizedActionName}"`);
+      debug.log(`Normalized search term: "${normalizedSearch}"`);
+      debug.log(`Do they match? ${normalizedActionName === normalizedSearch}`);
+      debug.log(`Action object:`, action);
     }
     
     // Filter by action type
@@ -1700,7 +1700,7 @@ function buildActionsDisplay(container, actions) {
     return true;
   });
 
-  debug.log(`🔍 Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
+  debug.log(`Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
 
   // Check if character has Sneak Attack available (from DiceCloud)
   // We only check if it EXISTS, not whether it's enabled on DiceCloud
@@ -1710,13 +1710,13 @@ function buildActionsDisplay(container, actions) {
     a.name === 'Sneak Attack' ||
     a.name.toLowerCase().includes('sneak attack')
   );
-  debug.log('🎯 Sneak Attack search result:', sneakAttackAction);
+  debug.log('Sneak Attack search result:', sneakAttackAction);
   if (sneakAttackAction && sneakAttackAction.damage) {
     sneakAttackDamage = sneakAttackAction.damage;
 
     // Resolve variables in the damage formula for display
     const resolvedDamage = resolveVariablesInFormula(sneakAttackDamage);
-    debug.log(`🎯 Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
+    debug.log(`Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
 
     // Add toggle section at the top of actions
     const toggleSection = document.createElement('div');
@@ -1732,7 +1732,7 @@ function buildActionsDisplay(container, actions) {
     checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
     checkbox.addEventListener('change', (e) => {
       sneakAttackEnabled = e.target.checked;
-      debug.log(`🎯 Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? 'ON' : 'OFF'} (independent of DiceCloud)`);
+      debug.log(`Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? 'ON' : 'OFF'} (independent of DiceCloud)`);
     });
 
     const labelText = document.createElement('span');
@@ -1751,7 +1751,7 @@ function buildActionsDisplay(container, actions) {
   );
 
   if (hasElementalWeapon) {
-    debug.log(`⚔️ Elemental Weapon spell found, adding toggle`);
+    debug.log(`Elemental Weapon spell found, adding toggle`);
 
     // Add toggle section for Elemental Weapon
     const elementalToggleSection = document.createElement('div');
@@ -1767,7 +1767,7 @@ function buildActionsDisplay(container, actions) {
     elementalCheckbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
     elementalCheckbox.addEventListener('change', (e) => {
       elementalWeaponEnabled = e.target.checked;
-      debug.log(`⚔️ Elemental Weapon toggle: ${elementalWeaponEnabled ? 'ON' : 'OFF'}`);
+      debug.log(`Elemental Weapon toggle: ${elementalWeaponEnabled ? 'ON' : 'OFF'}`);
     });
 
     const elementalLabelText = document.createElement('span');
@@ -1785,7 +1785,7 @@ function buildActionsDisplay(container, actions) {
   );
 
   if (hasLuckyFeat) {
-    debug.log(`🎖️ Lucky feat found, adding action button`);
+    debug.log(`Lucky feat found, adding action button`);
 
     // Add action button for Lucky feat
     const luckyActionSection = document.createElement('div');
@@ -1816,14 +1816,14 @@ function buildActionsDisplay(container, actions) {
     const luckyResource = getLuckyResource();
     const luckPointsAvailable = luckyResource ? luckyResource.current : 0;
     luckyButton.innerHTML = `
-      <span style="font-size: 16px;">🎖️</span>
+      <span style="font-size: 16px;"></span>
       <span>Use Lucky Point (${luckPointsAvailable}/3)</span>
     `;
 
     luckyButton.addEventListener('click', () => {
       const currentLuckyResource = getLuckyResource();
       if (!currentLuckyResource || currentLuckyResource.current <= 0) {
-        showNotification('❌ No luck points available!', 'error');
+        showNotification('No luck points available!', 'error');
         return;
       }
 
@@ -1838,7 +1838,7 @@ function buildActionsDisplay(container, actions) {
   filteredActions.forEach((action, index) => {
     // Skip rendering standalone Sneak Attack button if it exists
     if ((action.name === 'Sneak Attack' || action.name.toLowerCase().includes('sneak attack')) && action.actionType === 'feature') {
-      debug.log('⏭️ Skipping standalone Sneak Attack button (using toggle instead)');
+      debug.log('Skipping standalone Sneak Attack button (using toggle instead)');
       return;
     }
 
@@ -1849,7 +1849,7 @@ function buildActionsDisplay(container, actions) {
       const sneakPattern = new RegExp(`\\+?${sneakAttackDamage.replace(/[+\-]/g, '')}`, 'g');
       const cleanedDamage = action.damage.replace(sneakPattern, '');
       if (cleanedDamage !== action.damage) {
-        debug.log(`🧹 Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
+        debug.log(`Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
         action.damage = cleanedDamage;
       }
     }
@@ -1891,7 +1891,7 @@ function buildActionsDisplay(container, actions) {
       // Create simple action button for utility-only actions
       const actionBtn = document.createElement('button');
       actionBtn.className = 'action-btn';
-      actionBtn.textContent = '✨ Use';
+      actionBtn.textContent = 'Use';
       actionBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -1917,27 +1917,27 @@ function buildActionsDisplay(container, actions) {
         const normalizedSearch = 'lay on hands: heal';
         
         if (normalizedActionName === normalizedSearch) {
-          debug.log(`💚 Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-          debug.log(`💚 Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+          debug.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+          debug.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
           const layOnHandsPool = getLayOnHandsResource();
           if (layOnHandsPool) {
             showLayOnHandsModal(layOnHandsPool);
           } else {
-            showNotification('❌ No Lay on Hands pool resource found', 'error');
+            showNotification('No Lay on Hands pool resource found', 'error');
           }
           return;
         }
         
         // Fallback: Catch ANY Lay on Hands action for debugging
         if (action.name.toLowerCase().includes('lay on hands')) {
-          debug.log(`🚨 FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-          debug.log(`🚨 This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-          debug.log(`🚨 Showing modal anyway for debugging`);
+          debug.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+          debug.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+          debug.log(`Showing modal anyway for debugging`);
           const layOnHandsPool = getLayOnHandsResource();
           if (layOnHandsPool) {
             showLayOnHandsModal(layOnHandsPool);
           } else {
-            showNotification('❌ No Lay on Hands pool resource found', 'error');
+            showNotification('No Lay on Hands pool resource found', 'error');
           }
           return;
         }
@@ -1994,27 +1994,27 @@ function buildActionsDisplay(container, actions) {
           const normalizedSearch = 'lay on hands: heal';
           
           if (normalizedActionName === normalizedSearch) {
-            debug.log(`💚 Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-            debug.log(`💚 Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+            debug.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+            debug.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
             const layOnHandsPool = getLayOnHandsResource();
             if (layOnHandsPool) {
               showLayOnHandsModal(layOnHandsPool);
             } else {
-              showNotification('❌ No Lay on Hands pool resource found', 'error');
+              showNotification('No Lay on Hands pool resource found', 'error');
             }
             return;
           }
           
           // Fallback: Catch ANY Lay on Hands action for debugging
           if (action.name.toLowerCase().includes('lay on hands')) {
-            debug.log(`🚨 FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-            debug.log(`🚨 This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-            debug.log(`🚨 Showing modal anyway for debugging`);
+            debug.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+            debug.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+            debug.log(`Showing modal anyway for debugging`);
             const layOnHandsPool = getLayOnHandsResource();
             if (layOnHandsPool) {
               showLayOnHandsModal(layOnHandsPool);
             } else {
-              showNotification('❌ No Lay on Hands pool resource found', 'error');
+              showNotification('No Lay on Hands pool resource found', 'error');
             }
             return;
           }
@@ -2028,13 +2028,13 @@ function buildActionsDisplay(container, actions) {
             let attackFormula = option.formula;
             if (sneakAttackEnabled && sneakAttackDamage && action.attackRoll) {
               attackFormula += `+${sneakAttackDamage}`;
-              debug.log(`🎯 Adding Sneak Attack to ${action.name}: ${attackFormula}`);
+              debug.log(`Adding Sneak Attack to ${action.name}: ${attackFormula}`);
             }
 
             // Add Elemental Weapon if toggle is enabled and this is a weapon attack
             if (elementalWeaponEnabled && elementalWeaponDamage && action.attackRoll) {
               attackFormula += `+${elementalWeaponDamage}`;
-              debug.log(`⚔️ Adding Elemental Weapon to ${action.name}: ${attackFormula}`);
+              debug.log(`Adding Elemental Weapon to ${action.name}: ${attackFormula}`);
             }
             
             roll(`${action.name} Attack`, attackFormula);
@@ -2049,17 +2049,17 @@ function buildActionsDisplay(container, actions) {
             if (kiCost > 0) {
               const kiResource = getKiPointsResource();
               if (!kiResource) {
-                showNotification(`❌ No Ki Points resource found`, 'error');
+                showNotification(`No Ki Points resource found`, 'error');
                 return;
               }
               if (kiResource.current < kiCost) {
-                showNotification(`❌ Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
+                showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
                 return;
               }
               kiResource.current -= kiCost;
               saveCharacterData();
-              debug.log(`✨ Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-              showNotification(`✨ ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+              debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+              showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
               buildSheet(characterData); // Refresh display
             }
 
@@ -2068,17 +2068,17 @@ function buildActionsDisplay(container, actions) {
             if (sorceryCost > 0) {
               const sorceryResource = getSorceryPointsResource();
               if (!sorceryResource) {
-                showNotification(`❌ No Sorcery Points resource found`, 'error');
+                showNotification(`No Sorcery Points resource found`, 'error');
                 return;
               }
               if (sorceryResource.current < sorceryCost) {
-                showNotification(`❌ Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
+                showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
                 return;
               }
               sorceryResource.current -= sorceryCost;
               saveCharacterData();
-              debug.log(`✨ Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-              showNotification(`✨ ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+              debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+              showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
               buildSheet(characterData); // Refresh display
             }
 
@@ -2107,7 +2107,7 @@ function buildActionsDisplay(container, actions) {
     if (actionOptions.length === 0 && !actionOptionsResult.skipNormalButtons) {
       const useBtn = document.createElement('button');
       useBtn.className = 'use-btn';
-      useBtn.textContent = '✨ Use';
+      useBtn.textContent = 'Use';
       useBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -2130,12 +2130,12 @@ function buildActionsDisplay(container, actions) {
           );
 
           if (!channelDivinityResource) {
-            showNotification('❌ No Channel Divinity resource found', 'error');
+            showNotification('No Channel Divinity resource found', 'error');
             return;
           }
 
           if (channelDivinityResource.current <= 0) {
-            showNotification('❌ No Channel Divinity uses remaining!', 'error');
+            showNotification('No Channel Divinity uses remaining!', 'error');
             return;
           }
 
@@ -2155,12 +2155,12 @@ function buildActionsDisplay(container, actions) {
           );
 
           if (!channelDivinityResource) {
-            showNotification('❌ No Channel Divinity resource found', 'error');
+            showNotification('No Channel Divinity resource found', 'error');
             return;
           }
 
           if (channelDivinityResource.current <= 0) {
-            showNotification('❌ No Channel Divinity uses remaining!', 'error');
+            showNotification('No Channel Divinity uses remaining!', 'error');
             return;
           }
 
@@ -2860,17 +2860,17 @@ function buildActionsDisplay(container, actions) {
         if (kiCost > 0) {
           const kiResource = getKiPointsResource();
           if (!kiResource) {
-            showNotification(`❌ No Ki Points resource found`, 'error');
+            showNotification(`No Ki Points resource found`, 'error');
             return;
           }
           if (kiResource.current < kiCost) {
-            showNotification(`❌ Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
+            showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
             return;
           }
           kiResource.current -= kiCost;
           saveCharacterData();
-          debug.log(`✨ Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-          showNotification(`✨ ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+          debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+          showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
           buildSheet(characterData); // Refresh display
         }
 
@@ -2879,17 +2879,17 @@ function buildActionsDisplay(container, actions) {
         if (sorceryCost > 0) {
           const sorceryResource = getSorceryPointsResource();
           if (!sorceryResource) {
-            showNotification(`❌ No Sorcery Points resource found`, 'error');
+            showNotification(`No Sorcery Points resource found`, 'error');
             return;
           }
           if (sorceryResource.current < sorceryCost) {
-            showNotification(`❌ Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
+            showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
             return;
           }
           sorceryResource.current -= sorceryCost;
           saveCharacterData();
-          debug.log(`✨ Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-          showNotification(`✨ ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+          debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+          showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
           buildSheet(characterData); // Refresh display
         }
 
@@ -2903,7 +2903,7 @@ function buildActionsDisplay(container, actions) {
 
         // Mark action as used based on action type
         const actionType = action.actionType || 'action';
-        debug.log(`🎯 Action type for "${action.name}": "${actionType}"`);
+        debug.log(`Action type for "${action.name}": "${actionType}"`);
 
         if (actionType === 'bonus action' || actionType === 'bonus' || actionType === 'Bonus Action' || actionType === 'Bonus') {
           markActionAsUsed('bonus action');
@@ -2920,7 +2920,7 @@ function buildActionsDisplay(container, actions) {
     if (action.description) {
       const detailsBtn = document.createElement('button');
       detailsBtn.className = 'details-btn';
-      detailsBtn.textContent = '📋 Details';
+      detailsBtn.textContent = 'Details';
       detailsBtn.style.cssText = `
         background: #34495e;
         color: white;
@@ -2937,7 +2937,7 @@ function buildActionsDisplay(container, actions) {
         const descDiv = actionCard.querySelector('.action-description');
         if (descDiv) {
           descDiv.style.display = descDiv.style.display === 'none' ? 'block' : 'none';
-          detailsBtn.textContent = descDiv.style.display === 'none' ? '📋 Details' : '📋 Hide';
+          detailsBtn.textContent = descDiv.style.display === 'none' ? 'Details' : 'Hide';
         }
       });
       buttonsDiv.appendChild(detailsBtn);
@@ -2971,10 +2971,10 @@ function buildActionsDisplay(container, actions) {
 /*
 // Calculate total currency from inventory items
 function calculateTotalCurrency(inventory) {
-  console.log('💰💰💰 calculateTotalCurrency called, inventory length:', inventory ? inventory.length : 0);
+  console.log('calculateTotalCurrency called, inventory length:', inventory ? inventory.length : 0);
 
   if (!inventory || inventory.length === 0) {
-    console.log('💰 No inventory, returning zeros');
+    console.log('No inventory, returning zeros');
     return { pp: 0, gp: 0, sp: 0, cp: 0 };
   }
 
@@ -2997,11 +2997,11 @@ function calculateTotalCurrency(inventory) {
     const parentId = item.parent && item.parent.id ? item.parent.id : null;
     const parentName = parentId ? itemMap.get(parentId) || 'Unknown' : 'None';
 
-    console.log(`💰 Item: "${item.name}" | qty: ${quantity} | parent: ${parentName} (${parentId})`);
+    console.log(`Item: "${item.name}" | qty: ${quantity} | parent: ${parentName} (${parentId})`);
 
     // Skip items with no quantity or quantity of 0
     if (!quantity || quantity <= 0) {
-      console.log(`💰 ❌ SKIPPED - quantity is ${quantity}`);
+      console.log(`SKIPPED - quantity is ${quantity}`);
       return;
     }
 
@@ -3015,27 +3015,27 @@ function calculateTotalCurrency(inventory) {
     // ONLY count currency that's inside ANY container (has a parent)
     // Skip root-level currency items (no parent)
     if (!parentId) {
-      console.log(`💰 ❌ SKIPPED CURRENCY - no parent (root-level item)`);
+      console.log(`SKIPPED CURRENCY - no parent (root-level item)`);
       return;
     }
 
     // Count currency by type (inside containers only)
     if (itemName.includes('platinum')) {
-      console.log(`💰💰 ✅ MATCHED PLATINUM in "${parentName}" - adding ${quantity}`, item);
+      console.log(`MATCHED PLATINUM in "${parentName}" - adding ${quantity}`, item);
       pp += quantity;
     } else if (itemName.includes('gold')) {
-      console.log(`💰💰 ✅ MATCHED GOLD in "${parentName}" - adding ${quantity}`, item);
+      console.log(`MATCHED GOLD in "${parentName}" - adding ${quantity}`, item);
       gp += quantity;
     } else if (itemName.includes('silver')) {
-      console.log(`💰💰 ✅ MATCHED SILVER in "${parentName}" - adding ${quantity}`, item);
+      console.log(`MATCHED SILVER in "${parentName}" - adding ${quantity}`, item);
       sp += quantity;
     } else if (itemName.includes('copper')) {
-      console.log(`💰💰 ✅ MATCHED COPPER in "${parentName}" - adding ${quantity}`, item);
+      console.log(`MATCHED COPPER in "${parentName}" - adding ${quantity}`, item);
       cp += quantity;
     }
   });
 
-  console.log(`💰💰💰 FINAL CURRENCY TOTALS: pp=${pp}, gp=${gp}, sp=${sp}, cp=${cp}`);
+  console.log(`FINAL CURRENCY TOTALS: pp=${pp}, gp=${gp}, sp=${sp}, cp=${cp}`);
   return { pp, gp, sp, cp };
 }
 */
@@ -3108,7 +3108,7 @@ function buildInventoryDisplay(container, inventory) {
     return;
   }
 
-  debug.log(`🎒 Building inventory display with ${inventory.length} items`);
+  debug.log(`Building inventory display with ${inventory.length} items`);
 
   // Apply filters
   let filteredInventory = inventory.filter(item => {
@@ -3173,7 +3173,7 @@ function buildInventoryDisplay(container, inventory) {
     container.appendChild(itemCard);
   });
 
-  debug.log(`🎒 Displayed ${filteredInventory.length} items`);
+  debug.log(`Displayed ${filteredInventory.length} items`);
 }
 
 // Create individual inventory item card
@@ -3215,14 +3215,14 @@ function createInventoryCard(item) {
   // Add badges for equipped/attuned
   if (item.equipped) {
     const equippedBadge = document.createElement('span');
-    equippedBadge.textContent = '⚔️ Equipped';
+    equippedBadge.textContent = 'Equipped';
     equippedBadge.style.cssText = 'background: #27ae60; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: bold;';
     nameSection.appendChild(equippedBadge);
   }
 
   if (item.attuned) {
     const attunedBadge = document.createElement('span');
-    attunedBadge.textContent = '✨ Attuned';
+    attunedBadge.textContent = 'Attuned';
     attunedBadge.style.cssText = 'background: #9b59b6; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: bold;';
     nameSection.appendChild(attunedBadge);
   }
@@ -3254,7 +3254,7 @@ function createInventoryCard(item) {
   if (item.weight && item.weight > 0) {
     const weightDiv = document.createElement('div');
     const totalWeight = item.weight * item.quantity;
-    weightDiv.textContent = `⚖️ ${totalWeight} lb${totalWeight !== 1 ? 's' : ''}`;
+    weightDiv.textContent = `${totalWeight} lb${totalWeight !== 1 ? 's' : ''}`;
     weightDiv.style.cssText = 'color: var(--text-secondary); font-size: 0.85em; margin-bottom: 4px;';
     card.appendChild(weightDiv);
   }
@@ -3304,9 +3304,9 @@ function buildCompanionsDisplay(companions) {
   container.innerHTML = '';
 
   companions.forEach(companion => {
-    debug.log('🔍 DEBUG: Companion object in popup:', companion);
-    debug.log('🔍 DEBUG: Companion abilities:', companion.abilities);
-    debug.log('🔍 DEBUG: Companion abilities keys:', Object.keys(companion.abilities));
+    debug.log('DEBUG: Companion object in popup:', companion);
+    debug.log('DEBUG: Companion abilities:', companion.abilities);
+    debug.log('DEBUG: Companion abilities keys:', Object.keys(companion.abilities));
 
     const companionCard = document.createElement('div');
     companionCard.className = 'action-card';
@@ -3320,7 +3320,7 @@ function buildCompanionsDisplay(companions) {
 
     const nameDiv = document.createElement('div');
     nameDiv.innerHTML = `
-      <div class="action-name">🐾 ${companion.name}</div>
+      <div class="action-name">${companion.name}</div>
       <div style="font-size: 0.85em; color: var(--text-secondary); font-style: italic;">
         ${companion.size} ${companion.type}${companion.alignment ? ', ' + companion.alignment : ''}
       </div>
@@ -3390,8 +3390,8 @@ function buildCompanionsDisplay(companions) {
                 <strong>${action.name}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${action.reach}. <em>Hit:</em> ${action.damage}
               </div>
               <div style="display: flex; gap: 8px;">
-                <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">⚔️ Attack</button>
-                <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">💥 Damage</button>
+                <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">Attack</button>
+                <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">Damage</button>
               </div>
             </div>
           </div>
@@ -3435,7 +3435,7 @@ function decrementActionUses(action) {
   const usesRemaining = action.usesLeft !== undefined ? action.usesLeft : (usesTotal - usesUsed);
 
   if (usesRemaining <= 0) {
-    showNotification(`❌ No uses remaining for ${action.name}`, 'error');
+    showNotification(`No uses remaining for ${action.name}`, 'error');
     return false;
   }
 
@@ -3450,7 +3450,7 @@ function decrementActionUses(action) {
   saveCharacterData();
 
   // Show notification
-  showNotification(`✅ Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
+  showNotification(`Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
 
   // Rebuild the actions display to show updated count
   const actionsContainer = document.getElementById('actions-container');
@@ -3464,7 +3464,7 @@ function buildResourcesDisplay() {
 
   if (!characterData || !characterData.resources || characterData.resources.length === 0) {
     container.innerHTML = '<p style="text-align: center; color: #666;">No class resources available</p>';
-    debug.log('⚠️ No resources in character data');
+    debug.log('No resources in character data');
     // Collapse the section when empty
     collapseSectionByContainerId('resources-container');
     return;
@@ -3473,7 +3473,7 @@ function buildResourcesDisplay() {
   // Expand the section when it has content
   expandSectionByContainerId('resources-container');
 
-  debug.log(`📊 Building resources display with ${characterData.resources.length} resources:`, 
+  debug.log(`Building resources display with ${characterData.resources.length} resources:`, 
     characterData.resources.map(r => `${r.name} (${r.current}/${r.max})`));
 
   const resourcesGrid = document.createElement('div');
@@ -3482,18 +3482,18 @@ function buildResourcesDisplay() {
   characterData.resources.forEach(resource => {
     // Skip resources with MAX = 0 (useless paladin amount resources)
     if (resource.max === 0) {
-      debug.log(`⏭️ Skipping resource with MAX = 0: ${resource.name}`);
+      debug.log(`Skipping resource with MAX = 0: ${resource.name}`);
       return;
     }
     
     // Skip Lucky resources since they have their own action button
     const lowerName = resource.name.toLowerCase().trim();
     if (lowerName.includes('lucky point') || lowerName.includes('luck point') || lowerName === 'lucky points' || lowerName === 'lucky') {
-      debug.log(`⏭️ Skipping Lucky resource from display: ${resource.name}`);
+      debug.log(`Skipping Lucky resource from display: ${resource.name}`);
       return;
     }
     
-    debug.log(`📊 Displaying resource: ${resource.name} (${resource.current}/${resource.max})`);
+    debug.log(`Displaying resource: ${resource.name} (${resource.current}/${resource.max})`);
     
     const resourceCard = document.createElement('div');
     resourceCard.className = resource.current > 0 ? 'spell-slot-card' : 'spell-slot-card empty';
@@ -3541,7 +3541,7 @@ function adjustResource(resource) {
   saveCharacterData();
   buildSheet(characterData);
 
-  showNotification(`✅ ${resource.name} updated to ${resource.current}/${resource.max}`);
+  showNotification(`${resource.name} updated to ${resource.current}/${resource.max}`);
 }
 
 function showSpellSlotRestorationModal(channelDivinityResource, maxSlotLevel) {
@@ -3584,7 +3584,7 @@ function showSpellSlotRestorationModal(channelDivinityResource, maxSlotLevel) {
   }
 
   modalContent.innerHTML = `
-    <h3 style="margin: 0 0 15px 0; color: #2c3e50; text-align: center;">🔮 Harness Divine Power</h3>
+    <h3 style="margin: 0 0 15px 0; color: #2c3e50; text-align: center;">Harness Divine Power</h3>
     <p style="text-align: center; margin-bottom: 20px; color: #555; font-size: 0.95em;">
       Choose which spell slot to restore (max level ${maxSlotLevel})
     </p>
@@ -3627,7 +3627,7 @@ function restoreSpellSlot(level, channelDivinityResource) {
   const slotMaxVar = `level${level}SpellSlotsMax`;
 
   if (!characterData.spellSlots) {
-    showNotification('❌ No spell slots available!', 'error');
+    showNotification('No spell slots available!', 'error');
     return;
   }
 
@@ -3635,12 +3635,12 @@ function restoreSpellSlot(level, channelDivinityResource) {
   const max = characterData.spellSlots[slotMaxVar] || 0;
 
   if (max === 0) {
-    showNotification('❌ No spell slots at that level!', 'error');
+    showNotification('No spell slots at that level!', 'error');
     return;
   }
 
   if (current >= max) {
-    showNotification(`❌ Level ${level} spell slots already full!`, 'error');
+    showNotification(`Level ${level} spell slots already full!`, 'error');
     return;
   }
 
@@ -3665,7 +3665,7 @@ function restoreSpellSlot(level, channelDivinityResource) {
   const newCurrent = characterData.spellSlots[slotVar];
   const messageData = {
     action: 'announceSpell',
-    message: `&{template:default} {{name=${colorBanner}${characterData.name} uses Harness Divine Power}} {{🔮=Restored a Level ${level} spell slot! (${newCurrent}/${max})}}`,
+    message: `&{template:default} {{name=${colorBanner}${characterData.name} uses Harness Divine Power}} {{=Restored a Level ${level} spell slot! (${newCurrent}/${max})}}`,
     color: characterData.notificationColor
   };
 
@@ -3674,7 +3674,7 @@ function restoreSpellSlot(level, channelDivinityResource) {
     try {
       window.opener.postMessage(messageData, '*');
     } catch (error) {
-      debug.warn('⚠️ Could not send via window.opener:', error.message);
+      debug.warn('Could not send via window.opener:', error.message);
       browserAPI.runtime.sendMessage({
         action: 'relayRollToRoll20',
         roll: messageData
@@ -3687,8 +3687,8 @@ function restoreSpellSlot(level, channelDivinityResource) {
     });
   }
 
-  showNotification(`🔮 Harness Divine Power! Restored Level ${level} spell slot. Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`);
-  debug.log(`✨ Harness Divine Power used to restore Level ${level} spell slot`);
+  showNotification(`Harness Divine Power! Restored Level ${level} spell slot. Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`);
+  debug.log(`Harness Divine Power used to restore Level ${level} spell slot`);
 }
 
 /**
@@ -3734,7 +3734,7 @@ function showDivineSparkModal(action, channelDivinityResource) {
 
   modalContent.innerHTML = `
     <h3 style="margin-top: 0; margin-bottom: 16px; color: #ffd700; text-align: center;">
-      ✨ Divine Spark
+      Divine Spark
     </h3>
     <p style="margin-bottom: 8px; text-align: center; color: #ccc;">
       Roll: ${numDice}d8 + ${wisdomMod}
@@ -3756,7 +3756,7 @@ function showDivineSparkModal(action, channelDivinityResource) {
         cursor: pointer;
         font-weight: bold;
         transition: all 0.2s;
-      ">💚 Heal Target</button>
+      ">Heal Target</button>
       <button id="divine-spark-necrotic" style="
         padding: 12px 20px;
         font-size: 16px;
@@ -3767,7 +3767,7 @@ function showDivineSparkModal(action, channelDivinityResource) {
         cursor: pointer;
         font-weight: bold;
         transition: all 0.2s;
-      ">🖤 Necrotic Damage</button>
+      ">Necrotic Damage</button>
       <button id="divine-spark-radiant" style="
         padding: 12px 20px;
         font-size: 16px;
@@ -3778,7 +3778,7 @@ function showDivineSparkModal(action, channelDivinityResource) {
         cursor: pointer;
         font-weight: bold;
         transition: all 0.2s;
-      ">✨ Radiant Damage</button>
+      ">Radiant Damage</button>
       <button id="divine-spark-cancel" style="
         padding: 10px 20px;
         font-size: 14px;
@@ -3837,7 +3837,7 @@ function showDivineSparkModal(action, channelDivinityResource) {
       try {
         window.opener.postMessage(messageData, '*');
       } catch (error) {
-        debug.warn('⚠️ Could not send via window.opener:', error.message);
+        debug.warn('Could not send via window.opener:', error.message);
         browserAPI.runtime.sendMessage({
           action: 'relayRollToRoll20',
           roll: messageData
@@ -3851,8 +3851,8 @@ function showDivineSparkModal(action, channelDivinityResource) {
     }
 
     // Show notification
-    showNotification(`✨ Divine Spark (${effectText})! Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`, 'success');
-    debug.log(`✨ Divine Spark used: ${effectText}`);
+    showNotification(`Divine Spark (${effectText})! Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`, 'success');
+    debug.log(`Divine Spark used: ${effectText}`);
 
     // Rebuild sheet to show updated Channel Divinity count
     buildSheet(characterData);
@@ -3907,7 +3907,7 @@ function buildSpellSlotsDisplay() {
 
   if (!characterData || !characterData.spellSlots) {
     container.innerHTML = '<p style="text-align: center; color: #666;">No spell slots available</p>';
-    debug.log('⚠️ No spell slots in character data');
+    debug.log('No spell slots in character data');
     // Collapse the section when empty
     collapseSectionByContainerId('spell-slots-container');
     return;
@@ -3938,7 +3938,7 @@ function buildSpellSlotsDisplay() {
   // Default slot level to 5 (max pact level) if we have slots but couldn't detect level
   const effectivePactLevel = pactMagicSlotLevel || (hasPactMagic ? 5 : 0);
 
-  debug.log(`🔮 Spell slots display - Pact Magic: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
+  debug.log(`Spell slots display - Pact Magic: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
 
   // Add Pact Magic slots first if present
   if (hasPactMagic) {
@@ -4033,12 +4033,12 @@ function buildSpellSlotsDisplay() {
     note.textContent = 'Click a slot to manually adjust';
     container.appendChild(note);
     
-    debug.log(`✨ Spell slots display: ${totalCurrentSlots}/${totalMaxSlots} total slots across ${Math.max(...Array.from({length: 9}, (_, i) => i + 1).filter(level => characterData.spellSlots[`level${level}SpellSlotsMax`] > 0))} levels`);
+    debug.log(`Spell slots display: ${totalCurrentSlots}/${totalMaxSlots} total slots across ${Math.max(...Array.from({length: 9}, (_, i) => i + 1).filter(level => characterData.spellSlots[`level${level}SpellSlotsMax`] > 0))} levels`);
     // Expand the section when it has content
     expandSectionByContainerId('spell-slots-container');
   } else {
     container.innerHTML = '<p style="text-align: center; color: #666;">No spell slots available</p>';
-    debug.log('⚠️ Character has 0 max slots for all levels');
+    debug.log('Character has 0 max slots for all levels');
     // Collapse the section when empty
     collapseSectionByContainerId('spell-slots-container');
   }
@@ -4056,7 +4056,7 @@ function adjustSpellSlot(level, current, max, isPactMagic = false) {
 
   const parsed = parseInt(newValue);
   if (isNaN(parsed) || parsed < 0 || parsed > max) {
-    showNotification('❌ Invalid value', 'error');
+    showNotification('Invalid value', 'error');
     return;
   }
 
@@ -4069,7 +4069,7 @@ function adjustSpellSlot(level, current, max, isPactMagic = false) {
   saveCharacterData();
   buildSheet(characterData);
 
-  showNotification(`✅ ${slotLabel} slots set to ${parsed}/${max}`);
+  showNotification(`${slotLabel} slots set to ${parsed}/${max}`);
 }
 
 function showHPModal() {
@@ -4100,13 +4100,13 @@ function showHPModal() {
       <label style="display: block; margin-bottom: 10px; font-weight: bold; color: #2c3e50;">Action:</label>
       <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
         <button id="hp-toggle-heal" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #27ae60; background: #27ae60; color: white; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          💚 Heal
+          Heal
         </button>
         <button id="hp-toggle-damage" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #bdc3c7; background: white; color: #7f8c8d; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          💔 Damage
+          Damage
         </button>
         <button id="hp-toggle-temp" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #bdc3c7; background: white; color: #7f8c8d; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          🛡️ Temp HP
+          Temp HP
         </button>
       </div>
     </div>
@@ -4180,7 +4180,7 @@ function showHPModal() {
     const amount = parseInt(amountInput.value);
 
     if (isNaN(amount) || amount <= 0) {
-      showNotification('❌ Please enter a valid amount', 'error');
+      showNotification('Please enter a valid amount', 'error');
       return;
     }
 
@@ -4198,14 +4198,14 @@ function showHPModal() {
       if (actualHealing > 0 && characterData.deathSaves && (characterData.deathSaves.successes > 0 || characterData.deathSaves.failures > 0)) {
         characterData.deathSaves.successes = 0;
         characterData.deathSaves.failures = 0;
-        debug.log('♻️ Death saves reset due to healing');
+        debug.log('Death saves reset due to healing');
       }
 
-      showNotification(`💚 Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
+      showNotification(`Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
 
       messageData = {
         action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} regains HP}} {{💚 Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
+        message: `&{template:default} {{name=${colorBanner}${characterData.name} regains HP}} {{Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
         color: characterData.notificationColor
       };
     } else if (actionType === 'damage') {
@@ -4226,8 +4226,8 @@ function showHPModal() {
       }
 
       const damageMsg = tempHPLost > 0
-        ? `💔 Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ''})`
-        : `💔 Took ${actualDamage} damage!`;
+        ? `Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ''})`
+        : `Took ${actualDamage} damage!`;
 
       showNotification(`${damageMsg} (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP})`);
 
@@ -4237,7 +4237,7 @@ function showHPModal() {
 
       messageData = {
         action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} takes damage}} {{💔 Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
+        message: `&{template:default} {{name=${colorBanner}${characterData.name} takes damage}} {{Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ''}/${maxHP}}}`,
         color: characterData.notificationColor
       };
     } else if (actionType === 'temp') {
@@ -4245,15 +4245,15 @@ function showHPModal() {
       const newTempHP = amount;
       if (newTempHP > oldTempHP) {
         characterData.temporaryHP = newTempHP;
-        showNotification(`🛡️ Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
+        showNotification(`Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
 
         messageData = {
           action: 'announceSpell',
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} gains temp HP}} {{🛡️ Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
+          message: `&{template:default} {{name=${colorBanner}${characterData.name} gains temp HP}} {{Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
           color: characterData.notificationColor
         };
       } else {
-        showNotification(`⚠️ Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
+        showNotification(`Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
         modal.remove();
         return; // Don't send message if temp HP wasn't gained
       }
@@ -4266,7 +4266,7 @@ function showHPModal() {
         try {
           window.opener.postMessage(messageData, '*');
         } catch (error) {
-          debug.warn('⚠️ Could not send via window.opener:', error.message);
+          debug.warn('Could not send via window.opener:', error.message);
           // Fallback to background script relay
           browserAPI.runtime.sendMessage({
             action: 'relayRollToRoll20',
@@ -4328,21 +4328,21 @@ function showGainInspirationModal() {
   modalContent.style.cssText = 'background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 350px; max-width: 450px;';
 
   modalContent.innerHTML = `
-    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">⭐ Gain Inspiration</h3>
+    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">Gain Inspiration</h3>
     <p style="text-align: center; margin-bottom: 25px; color: #555;">
       You're about to gain Inspiration! This can be used for:
     </p>
     <div style="margin-bottom: 25px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
       <div style="margin-bottom: 12px;">
-        <strong style="color: #3498db;">📖 D&D 2014:</strong> Gain advantage on an attack roll, saving throw, or ability check
+        <strong style="color: #3498db;">D&D 2014:</strong> Gain advantage on an attack roll, saving throw, or ability check
       </div>
       <div>
-        <strong style="color: #e74c3c;">📖 D&D 2024:</strong> Reroll any die immediately after rolling it
+        <strong style="color: #e74c3c;">D&D 2024:</strong> Reroll any die immediately after rolling it
       </div>
     </div>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
       <button id="gain-inspiration" style="padding: 15px; background: #27ae60; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        ⭐ Gain It
+        Gain It
       </button>
       <button id="cancel-modal" style="padding: 15px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
         Cancel
@@ -4356,7 +4356,7 @@ function showGainInspirationModal() {
   // Gain inspiration button
   document.getElementById('gain-inspiration').addEventListener('click', () => {
     characterData.inspiration = true;
-    const emoji = '⭐';
+    const emoji = '';
 
     debug.log(`${emoji} Inspiration gained`);
     showNotification(`${emoji} Inspiration gained!`);
@@ -4374,7 +4374,7 @@ function showGainInspirationModal() {
       try {
         window.opener.postMessage(messageData, '*');
       } catch (error) {
-        debug.warn('⚠️ Could not send via window.opener:', error.message);
+        debug.warn('Could not send via window.opener:', error.message);
         browserAPI.runtime.sendMessage({
           action: 'relayRollToRoll20',
           roll: messageData
@@ -4419,22 +4419,22 @@ function showUseInspirationModal() {
          <strong>Last Roll:</strong> ${characterData.lastRoll.name}
        </div>`
     : `<div style="margin-bottom: 20px; padding: 12px; background: #ffebee; border-left: 4px solid #e74c3c; border-radius: 4px;">
-         <strong>⚠️ No previous roll to reroll</strong>
+         <strong>No previous roll to reroll</strong>
        </div>`;
 
   modalContent.innerHTML = `
-    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">✨ Use Inspiration</h3>
+    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">Use Inspiration</h3>
     <p style="text-align: center; margin-bottom: 20px; color: #555;">
       How do you want to use your Inspiration?
     </p>
     ${lastRollInfo}
     <div style="display: grid; gap: 12px; margin-bottom: 20px;">
       <button id="use-2014" style="padding: 18px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; text-align: left;">
-        <div style="font-size: 1.1em; margin-bottom: 5px;">📖 D&D 2014 - Advantage</div>
+        <div style="font-size: 1.1em; margin-bottom: 5px;">D&D 2014 - Advantage</div>
         <div style="font-size: 0.85em; opacity: 0.9;">Gain advantage on your next attack roll, saving throw, or ability check</div>
       </button>
       <button id="use-2024" ${!characterData.lastRoll ? 'disabled' : ''} style="padding: 18px; background: ${!characterData.lastRoll ? '#95a5a6' : '#e74c3c'}; color: white; border: none; border-radius: 8px; cursor: ${!characterData.lastRoll ? 'not-allowed' : 'pointer'}; font-weight: bold; text-align: left;">
-        <div style="font-size: 1.1em; margin-bottom: 5px;">📖 D&D 2024 - Reroll</div>
+        <div style="font-size: 1.1em; margin-bottom: 5px;">D&D 2024 - Reroll</div>
         <div style="font-size: 0.85em; opacity: 0.9;">Reroll your last roll and use the new result</div>
       </button>
     </div>
@@ -4449,7 +4449,7 @@ function showUseInspirationModal() {
   // 2014 Advantage button
   document.getElementById('use-2014').addEventListener('click', () => {
     characterData.inspiration = false;
-    const emoji = '✨';
+    const emoji = '';
 
     debug.log(`${emoji} Inspiration spent (2014 - Advantage)`);
     showNotification(`${emoji} Inspiration used! Gain advantage on your next roll.`);
@@ -4467,7 +4467,7 @@ function showUseInspirationModal() {
       try {
         window.opener.postMessage(messageData, '*');
       } catch (error) {
-        debug.warn('⚠️ Could not send via window.opener:', error.message);
+        debug.warn('Could not send via window.opener:', error.message);
         browserAPI.runtime.sendMessage({
           action: 'relayRollToRoll20',
           roll: messageData
@@ -4489,7 +4489,7 @@ function showUseInspirationModal() {
   if (characterData.lastRoll) {
     document.getElementById('use-2024').addEventListener('click', () => {
       characterData.inspiration = false;
-      const emoji = '✨';
+      const emoji = '';
 
       debug.log(`${emoji} Inspiration spent (2024 - Reroll): ${characterData.lastRoll.name}`);
       showNotification(`${emoji} Inspiration used! Rerolling ${characterData.lastRoll.name}...`);
@@ -4507,7 +4507,7 @@ function showUseInspirationModal() {
         try {
           window.opener.postMessage(messageData, '*');
         } catch (error) {
-          debug.warn('⚠️ Could not send via window.opener:', error.message);
+          debug.warn('Could not send via window.opener:', error.message);
           browserAPI.runtime.sendMessage({
             action: 'relayRollToRoll20',
             roll: messageData
@@ -4570,7 +4570,7 @@ function showDeathSavesModal() {
 
     <div style="margin-bottom: 20px;">
       <button id="roll-death-save" style="width: 100%; padding: 15px; font-size: 1.1em; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 15px;">
-        🎲 Roll Death Save
+        Roll Death Save
       </button>
     </div>
 
@@ -4601,7 +4601,7 @@ function showDeathSavesModal() {
   document.getElementById('roll-death-save').addEventListener('click', () => {
     // Roll 1d20 locally to determine outcome
     const rollResult = Math.floor(Math.random() * 20) + 1;
-    debug.log(`🎲 Death Save rolled: ${rollResult}`);
+    debug.log(`Death Save rolled: ${rollResult}`);
 
     // Determine outcome based on D&D 5e rules
     let message = '';
@@ -4614,7 +4614,7 @@ function showDeathSavesModal() {
         characterData.deathSaves.successes += 2;
         if (characterData.deathSaves.successes > 3) characterData.deathSaves.successes = 3;
       }
-      message = `💚 NAT 20! Death Save Success x2 (${characterData.deathSaves.successes}/3)`;
+      message = `NAT 20! Death Save Success x2 (${characterData.deathSaves.successes}/3)`;
       isSuccess = true;
     } else if (rollResult === 1) {
       // Natural 1: counts as 2 failures
@@ -4623,14 +4623,14 @@ function showDeathSavesModal() {
         characterData.deathSaves.failures += 2;
         if (characterData.deathSaves.failures > 3) characterData.deathSaves.failures = 3;
       }
-      message = `💀 NAT 1! Death Save Failure x2 (${characterData.deathSaves.failures}/3)`;
+      message = `NAT 1! Death Save Failure x2 (${characterData.deathSaves.failures}/3)`;
     } else if (rollResult >= 10) {
       // Success
       if (!characterData.deathSaves) characterData.deathSaves = { successes: 0, failures: 0 };
       if (characterData.deathSaves.successes < 3) {
         characterData.deathSaves.successes++;
       }
-      message = `✓ Death Save Success (${characterData.deathSaves.successes}/3)`;
+      message = `Death Save Success (${characterData.deathSaves.successes}/3)`;
       isSuccess = true;
     } else {
       // Failure
@@ -4638,7 +4638,7 @@ function showDeathSavesModal() {
       if (characterData.deathSaves.failures < 3) {
         characterData.deathSaves.failures++;
       }
-      message = `✗ Death Save Failure (${characterData.deathSaves.failures}/3)`;
+      message = `Death Save Failure (${characterData.deathSaves.failures}/3)`;
     }
 
     // Save updated death saves
@@ -4659,7 +4659,7 @@ function showDeathSavesModal() {
     if (characterData.deathSaves.successes < 3) {
       characterData.deathSaves.successes++;
       saveCharacterData();
-      showNotification(`✓ Death Save Success (${characterData.deathSaves.successes}/3)`);
+      showNotification(`Death Save Success (${characterData.deathSaves.successes}/3)`);
       buildSheet(characterData);
       modal.remove();
     }
@@ -4671,7 +4671,7 @@ function showDeathSavesModal() {
     if (characterData.deathSaves.failures < 3) {
       characterData.deathSaves.failures++;
       saveCharacterData();
-      showNotification(`✗ Death Save Failure (${characterData.deathSaves.failures}/3)`);
+      showNotification(`Death Save Failure (${characterData.deathSaves.failures}/3)`);
       buildSheet(characterData);
       modal.remove();
     }
@@ -4681,7 +4681,7 @@ function showDeathSavesModal() {
   document.getElementById('reset-death-saves').addEventListener('click', () => {
     characterData.deathSaves = { successes: 0, failures: 0 };
     saveCharacterData();
-    showNotification('♻️ Death saves reset');
+    showNotification('Death saves reset');
     buildSheet(characterData);
     modal.remove();
   });
@@ -4715,18 +4715,18 @@ function createSpellCard(spell, index) {
   // Build tags string
   let tags = '';
   if (spell.concentration) {
-    tags += '<span class="concentration-tag">🧠 Concentration</span>';
+    tags += '<span class="concentration-tag">Concentration</span>';
   }
   if (spell.ritual) {
-    tags += '<span class="ritual-tag">📖 Ritual</span>';
+    tags += '<span class="ritual-tag">Ritual</span>';
   }
 
   // All spells get a single Cast button that opens a modal with options
-  const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">✨ Cast</button>`;
+  const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Cast</button>`;
 
   // Custom macro override button (for magic items and custom spells) - only shown if setting is enabled
   const overrideButtonHTML = showCustomMacroButtons
-    ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell">⚙️</button>`
+    ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell"></button>`
     : '';
 
   header.innerHTML = `
@@ -4748,7 +4748,7 @@ function createSpellCard(spell, index) {
 
   // Debug spell data
   if (spell.attackRoll || spell.damage) {
-    debug.log(`📝 Spell "${spell.name}" has attack/damage:`, { attackRoll: spell.attackRoll, damage: spell.damage, damageType: spell.damageType });
+    debug.log(`Spell "${spell.name}" has attack/damage:`, { attackRoll: spell.attackRoll, damage: spell.damage, damageType: spell.damageType });
   }
 
   desc.innerHTML = `
@@ -4759,7 +4759,7 @@ function createSpellCard(spell, index) {
     ${spell.school ? `<div><strong>School:</strong> ${spell.school}</div>` : ''}
     ${spell.source ? `<div><strong>Source:</strong> ${spell.source}</div>` : ''}
     ${spell.description ? `<div style="margin-top: 10px;">${spell.description}</div>` : ''}
-    ${spell.formula ? `<button class="roll-btn">🎲 Roll ${spell.formula}</button>` : ''}
+    ${spell.formula ? `<button class="roll-btn">Roll ${spell.formula}</button>` : ''}
   `;
 
   // Toggle functionality
@@ -4788,7 +4788,7 @@ function createSpellCard(spell, index) {
       
       // Check for Divine Smite special handling
       if (spell.name.toLowerCase().includes('divine smite')) {
-        debug.log(`⚡ Divine Smite cast button clicked: ${spell.name}, showing custom modal`);
+        debug.log(`Divine Smite cast button clicked: ${spell.name}, showing custom modal`);
         announceSpellDescription(spell);
         showDivineSmiteModal(spell);
         return;
@@ -4802,29 +4802,29 @@ function createSpellCard(spell, index) {
       const normalizedSearch = 'lay on hands: heal';
       
       if (normalizedSpellName === normalizedSearch) {
-        debug.log(`💚 Lay on Hands: Heal cast button clicked: ${spell.name}, showing custom modal`);
-        debug.log(`💚 Normalized match: "${normalizedSpellName}" === "${normalizedSearch}"`);
+        debug.log(`Lay on Hands: Heal cast button clicked: ${spell.name}, showing custom modal`);
+        debug.log(`Normalized match: "${normalizedSpellName}" === "${normalizedSearch}"`);
         announceSpellDescription(spell);
         const layOnHandsPool = getLayOnHandsResource();
         if (layOnHandsPool) {
           showLayOnHandsModal(layOnHandsPool);
         } else {
-          showNotification('❌ No Lay on Hands pool resource found', 'error');
+          showNotification('No Lay on Hands pool resource found', 'error');
         }
         return;
       }
       
       // Fallback: Catch ANY Lay on Hands action for debugging
       if (spell.name.toLowerCase().includes('lay on hands')) {
-        debug.log(`🚨 FALLBACK: Caught Lay on Hands spell: "${spell.name}"`);
-        debug.log(`🚨 This spell didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-        debug.log(`🚨 Showing modal anyway for debugging`);
+        debug.log(`FALLBACK: Caught Lay on Hands spell: "${spell.name}"`);
+        debug.log(`This spell didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+        debug.log(`Showing modal anyway for debugging`);
         announceSpellDescription(spell);
         const layOnHandsPool = getLayOnHandsResource();
         if (layOnHandsPool) {
           showLayOnHandsModal(layOnHandsPool);
         } else {
-          showNotification('❌ No Lay on Hands pool resource found', 'error');
+          showNotification('No Lay on Hands pool resource found', 'error');
         }
         return;
       }
@@ -4884,7 +4884,7 @@ function validateSpellData(spell) {
 
   // Check if spell has children data
   if (!spell.damageRolls && !spell.attackRoll) {
-    console.log(`ℹ️ Spell "${spell.name}" has no attack or damage data (utility spell)`);
+    console.log(`ℹ Spell "${spell.name}" has no attack or damage data (utility spell)`);
     return { valid: true, issues: [], warnings: [] };
   }
 
@@ -4941,20 +4941,20 @@ function validateSpellData(spell) {
       warnings.push(`Description mentions ${damageMentions.join(', ')} but no damage rolls found`);
     } else if (hasDamageData && !hasDamageMention) {
       // This is fine - description might use variables like "spell level" instead of exact dice
-      console.log(`ℹ️ "${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
+      console.log(`ℹ "${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
     }
   }
 
   if (issues.length > 0) {
-    console.warn(`❌ Validation issues for spell "${spell.name}":`, issues);
+    console.warn(`Validation issues for spell "${spell.name}":`, issues);
   }
 
   if (warnings.length > 0) {
-    console.warn(`⚠️ Validation warnings for spell "${spell.name}":`, warnings);
+    console.warn(`Validation warnings for spell "${spell.name}":`, warnings);
   }
 
   if (issues.length === 0 && warnings.length === 0) {
-    console.log(`✅ Spell "${spell.name}" validated successfully`);
+    console.log(`Spell "${spell.name}" validated successfully`);
   }
 
   return { valid: issues.length === 0, issues, warnings };
@@ -4968,7 +4968,7 @@ function getSpellOptions(spell) {
   const validation = validateSpellData(spell);
 
   // Detailed debug logging to trace damage data
-  console.log(`🔮 getSpellOptions for "${spell.name}":`, {
+  console.log(`getSpellOptions for "${spell.name}":`, {
     attackRoll: spell.attackRoll,
     damageRolls: spell.damageRolls,
     damageRollsLength: spell.damageRolls ? spell.damageRolls.length : 'undefined',
@@ -4990,9 +4990,9 @@ function getSpellOptions(spell) {
 
     options.push({
       type: 'attack',
-      label: '⚔️ Spell Attack',
+      label: 'Spell Attack',
       formula: attackFormula,
-      icon: '⚔️',
+      icon: '',
       color: '#e74c3c'
     });
   }
@@ -5033,7 +5033,7 @@ function getSpellOptions(spell) {
           healingFormula: healingRoll.damage,
           damageType: damageRoll.damageType,
           healingRatio: healingRatio,
-          icon: '💉',
+          icon: '',
           color: 'linear-gradient(135deg, #c0392b 0%, #27ae60 100%)'
         });
       }
@@ -5084,7 +5084,7 @@ function getSpellOptions(spell) {
               formula: roll.damage,
               damageType: choice.damageType,
               index: index,
-              icon: choiceIsTempHP ? '🛡️' : (isHealing ? '💚' : '💥'),
+              icon: choiceIsTempHP ? '' : (isHealing ? '' : ''),
               color: choiceIsTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
             });
           });
@@ -5106,7 +5106,7 @@ function getSpellOptions(spell) {
             formula: roll.damage, // Keep original formula for actual rolling
             damageType: roll.damageType,
             index: index,
-            icon: isTempHP ? '🛡️' : (isHealing ? '💚' : '💥'),
+            icon: isTempHP ? '' : (isHealing ? '' : ''),
             color: isTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
           });
         }
@@ -5115,11 +5115,11 @@ function getSpellOptions(spell) {
   }
 
   // Log options before edge case modifications
-  console.log(`📋 getSpellOptions "${spell.name}" - options before edge cases:`, options.map(o => `${o.type}: ${o.label}`));
+  console.log(`getSpellOptions "${spell.name}" - options before edge cases:`, options.map(o => `${o.type}: ${o.label}`));
 
   // Apply edge case modifications
   const result = applyEdgeCaseModifications(spell, options);
-  console.log(`📋 getSpellOptions "${spell.name}" - final options:`, result.options?.map(o => `${o.type}: ${o.label}`), 'skipNormalButtons:', result.skipNormalButtons);
+  console.log(`getSpellOptions "${spell.name}" - final options:`, result.options?.map(o => `${o.type}: ${o.label}`), 'skipNormalButtons:', result.skipNormalButtons);
   return result;
 }
 
@@ -5195,7 +5195,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
     // Default slot level to 1 if we have slots but couldn't detect level
     const effectivePactLevel = pactMagicSlotLevel || (hasPactMagic ? 5 : 0); // Default to max (5) if level unknown
 
-    debug.log(`🔮 Pact Magic check: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
+    debug.log(`Pact Magic check: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
 
     // Add options for available spell slots (spell level and higher)
     let hasAnySlots = false;
@@ -5213,7 +5213,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
       if (!option.disabled && !firstValidOption) {
         firstValidOption = option;
       }
-      debug.log(`🔮 Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+      debug.log(`Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
     }
 
     // Then add regular spell slots (excluding the pact magic level to avoid duplicates)
@@ -5300,11 +5300,11 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
     const checkboxLabel = document.createElement('span');
     checkboxLabel.style.cssText = 'font-weight: bold; color: #856404;';
     if (isConcentrationRecast) {
-      checkboxLabel.textContent = '🧠 Already concentrating - don\'t consume spell slot';
+      checkboxLabel.textContent = 'Already concentrating - don\'t consume spell slot';
     } else if (wasAlreadyCast) {
-      checkboxLabel.textContent = '⚔️ Spell already active - don\'t consume spell slot';
+      checkboxLabel.textContent = 'Spell already active - don\'t consume spell slot';
     } else {
-      checkboxLabel.textContent = '⚔️ Reuse spell effect without consuming slot (first cast required)';
+      checkboxLabel.textContent = 'Reuse spell effect without consuming slot (first cast required)';
     }
 
     checkboxContainer.appendChild(skipSlotCheckbox);
@@ -5406,14 +5406,14 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
 
     // Get the formula for this option
     let formula = option.type === 'lifesteal' ? option.damageFormula : option.formula;
-    debug.log(`🏷️ getResolvedLabel called with formula: "${formula}", slotLevel: ${selectedSlotLevel}`);
+    debug.log(`getResolvedLabel called with formula: "${formula}", slotLevel: ${selectedSlotLevel}`);
 
     // Replace slotLevel with actual slot level (check for null/undefined, but allow 0)
     // Use case-insensitive regex to handle slotLevel, slotlevel, SlotLevel, etc.
     if (selectedSlotLevel != null && formula && /slotlevel/i.test(formula)) {
       const originalFormula = formula;
       formula = formula.replace(/slotlevel/gi, String(selectedSlotLevel));
-      debug.log(`  ✅ Replaced slotLevel: "${originalFormula}" -> "${formula}"`);
+      debug.log(`  Replaced slotLevel: "${originalFormula}" -> "${formula}"`);
     }
 
     // Replace ~target.level with character level
@@ -5424,7 +5424,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
     // Resolve variables and evaluate math
     formula = resolveVariablesInFormula(formula);
     formula = evaluateMathInFormula(formula);
-    debug.log(`  📊 Final resolved formula: "${formula}"`);
+    debug.log(`  Final resolved formula: "${formula}"`);
 
     // Build label based on option type
     if (option.type === 'lifesteal') {
@@ -5490,9 +5490,9 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
         if (window.opener && !window.opener.closed) {
           try {
             window.opener.postMessage(messageData, '*');
-            debug.log('✅ Custom macro sent via window.opener');
+            debug.log('Custom macro sent via window.opener');
           } catch (error) {
-            debug.warn('⚠️ Could not send via window.opener:', error.message);
+            debug.warn('Could not send via window.opener:', error.message);
           }
         } else {
           browserAPI.runtime.sendMessage({
@@ -5501,7 +5501,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
           });
         }
 
-        showNotification(`✨ ${spell.name} - Custom Macro Sent!`, 'success');
+        showNotification(`${spell.name} - Custom Macro Sent!`, 'success');
         document.body.removeChild(overlay);
       });
 
@@ -5510,7 +5510,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
 
     // If skipNormalButtons is true, don't add normal spell option buttons
     if (customMacros.skipNormalButtons) {
-      debug.log(`⚙️ Skipping normal spell buttons for "${spell.name}" (custom macros only)`);
+      debug.log(`Skipping normal spell buttons for "${spell.name}" (custom macros only)`);
       // Skip the normal options.forEach below
       options = [];
     }
@@ -5578,7 +5578,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
 
         const afterCast = (spell, slot) => {
           usedSlot = slot;
-          showNotification(`✨ ${spell.name} cast successfully!`, 'success');
+          showNotification(`${spell.name} cast successfully!`, 'success');
         };
         // Description announced (if needed), don't announce again in castSpell
         castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
@@ -5698,7 +5698,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
           // After a short delay, prompt for damage dealt to calculate healing
           setTimeout(() => {
             const healingText = option.healingRatio === 'half' ? 'half' : 'the full amount';
-            const damageDealt = prompt(`💉 Lifesteal: Enter the damage dealt\n\nYou regain HP equal to ${healingText} of the damage.`);
+            const damageDealt = prompt(`Lifesteal: Enter the damage dealt\n\nYou regain HP equal to ${healingText} of the damage.`);
 
             if (damageDealt && !isNaN(damageDealt)) {
               const damage = parseInt(damageDealt);
@@ -5713,7 +5713,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
               // Reset death saves if healing from 0 HP
               if (oldHP === 0 && actualHealing > 0) {
                 characterData.deathSaves = { successes: 0, failures: 0 };
-                debug.log('♻️ Death saves reset due to healing');
+                debug.log('Death saves reset due to healing');
               }
 
               saveCharacterData();
@@ -5721,7 +5721,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
 
               // Announce healing
               const colorBanner = getColoredBanner();
-              const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Lifesteal}} {{💉 Damage Dealt=${damage}}} {{💚 HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
+              const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Lifesteal}} {{Damage Dealt=${damage}}} {{HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
 
               const messageData = {
                 action: 'announceSpell',
@@ -5733,7 +5733,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
                 try {
                   window.opener.postMessage(messageData, '*');
                 } catch (error) {
-                  debug.warn('⚠️ Could not send via window.opener:', error.message);
+                  debug.warn('Could not send via window.opener:', error.message);
                 }
               } else {
                 browserAPI.runtime.sendMessage({
@@ -5742,7 +5742,7 @@ function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false
                 });
               }
 
-              showNotification(`💉 Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, 'success');
+              showNotification(`Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, 'success');
             }
           }, 500);
         };
@@ -5886,7 +5886,7 @@ function saveCustomMacros(spellName, macros) {
   }
 
   localStorage.setItem(key, JSON.stringify(allMacros));
-  debug.log(`💾 Saved custom macros for "${spellName}":`, macros);
+  debug.log(`Saved custom macros for "${spellName}":`, macros);
 }
 
 /**
@@ -5923,18 +5923,18 @@ function showCustomMacroModal(spell, spellIndex) {
     </div>
 
     <button id="add-macro-btn" style="padding: 8px 16px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-bottom: 16px;">
-      ➕ Add Macro Button
+      Add Macro Button
     </button>
 
     <div style="margin-top: 24px; padding-top: 16px; border-top: 2px solid #eee; display: flex; gap: 12px; justify-content: flex-end;">
       <button id="clear-macros-btn" style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        🗑️ Clear All
+        Clear All
       </button>
       <button id="cancel-macros-btn" style="padding: 10px 20px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
         Cancel
       </button>
       <button id="save-macros-btn" style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        💾 Save
+        Save
       </button>
     </div>
   `;
@@ -5959,14 +5959,14 @@ function showCustomMacroModal(spell, spellIndex) {
     macroDiv.innerHTML = `
       <div style="margin-bottom: 8px;">
         <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Button Label:</label>
-        <input type="text" class="macro-label" value="${label}" placeholder="e.g., ⚔️ Attack, 💥 Damage, ✨ Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+        <input type="text" class="macro-label" value="${label}" placeholder="e.g., Attack, Damage, Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
       </div>
       <div style="margin-bottom: 8px;">
         <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Macro Text:</label>
         <textarea class="macro-text" placeholder="&{template:default} {{name=My Spell}} {{effect=Custom effect}}" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 13px; font-family: monospace; min-height: 80px;">${macro}</textarea>
       </div>
       <button class="remove-macro-btn" style="padding: 6px 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
-        ❌ Remove
+        Remove
       </button>
     `;
 
@@ -5993,7 +5993,7 @@ function showCustomMacroModal(spell, spellIndex) {
     if (confirm(`Clear all custom macros for "${spell.name}"?`)) {
       saveCustomMacros(spell.name, null);
       document.body.removeChild(overlay);
-      showNotification(`🗑️ Cleared custom macros for ${spell.name}`, 'success');
+      showNotification(`Cleared custom macros for ${spell.name}`, 'success');
     }
   });
 
@@ -6017,7 +6017,7 @@ function showCustomMacroModal(spell, spellIndex) {
     });
 
     document.body.removeChild(overlay);
-    showNotification(`💾 Saved custom macros for ${spell.name}`, 'success');
+    showNotification(`Saved custom macros for ${spell.name}`, 'success');
   });
 
   // Close on overlay click
@@ -6031,10 +6031,10 @@ function showCustomMacroModal(spell, spellIndex) {
 // ===== SPELL CASTING =====
 
 function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, selectedMetamagic = [], skipSlotConsumption = false, skipAnnouncement = false) {
-  debug.log('✨ Attempting to cast:', spell.name, spell, 'at level:', selectedSlotLevel, 'with metamagic:', selectedMetamagic, 'skipSlot:', skipSlotConsumption, 'skipAnnouncement:', skipAnnouncement);
+  debug.log('Attempting to cast:', spell.name, spell, 'at level:', selectedSlotLevel, 'with metamagic:', selectedMetamagic, 'skipSlot:', skipSlotConsumption, 'skipAnnouncement:', skipAnnouncement);
 
   if (!characterData) {
-    showNotification('❌ Character data not available', 'error');
+    showNotification('Character data not available', 'error');
     return;
   }
 
@@ -6068,11 +6068,11 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
   // Cantrips (level 0), magic item spells, free spells, or concentration recast don't need slots
   if (!spell.level || spell.level === 0 || spell.level === '0' || isMagicItemSpell || isFreeSpell || skipSlotConsumption) {
     const reason = skipSlotConsumption ? 'concentration recast' : (isMagicItemSpell ? 'magic item' : (isFreeSpell ? 'free spell' : 'cantrip'));
-    debug.log(`✨ Casting ${reason} (no spell slot needed)`);
+    debug.log(`Casting ${reason} (no spell slot needed)`);
     if (!skipAnnouncement) {
       announceSpellCast(spell, skipSlotConsumption ? 'concentration recast (no slot)' : ((isMagicItemSpell || isFreeSpell) ? `${spell.source} (no slot)` : null));
     }
-    showNotification(`✨ ${skipSlotConsumption ? 'Using' : 'Cast'} ${spell.name}!`);
+    showNotification(`${skipSlotConsumption ? 'Using' : 'Cast'} ${spell.name}!`);
 
     // Handle concentration
     if (spell.concentration && !skipSlotConsumption) {
@@ -6087,7 +6087,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
       if (!castSpells.includes(spell.name)) {
         castSpells.push(spell.name);
         localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-        debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+        debug.log(`Tracked reuseable spell: ${spell.name}`);
       }
     }
 
@@ -6121,7 +6121,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
       // Check both spellSlots and otherVariables for Pact Magic
       currentSlots = slotsObject.pactMagicSlots ?? characterData.otherVariables?.pactMagicSlots ?? 0;
       slotLabel = `Pact Magic (level ${actualLevel})`;
-      debug.log(`🔮 Using Pact Magic slot at level ${actualLevel}, current=${currentSlots}`);
+      debug.log(`Using Pact Magic slot at level ${actualLevel}, current=${currentSlots}`);
     } else {
       // Regular spell slot
       actualLevel = parseInt(selectedSlotLevel);
@@ -6131,7 +6131,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
     }
 
     if (currentSlots <= 0) {
-      showNotification(`❌ No ${slotLabel} remaining!`, 'error');
+      showNotification(`No ${slotLabel} remaining!`, 'error');
       return;
     }
 
@@ -6144,7 +6144,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
       if (characterData.otherVariables?.pactMagicSlots !== undefined) {
         characterData.otherVariables.pactMagicSlots = currentSlots - 1;
       }
-      debug.log(`🔮 Consumed Pact Magic slot: ${currentSlots} -> ${currentSlots - 1}`);
+      debug.log(`Consumed Pact Magic slot: ${currentSlots} -> ${currentSlots - 1}`);
     } else {
       slotsObject[slotVar] = currentSlots - 1;
     }
@@ -6163,7 +6163,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
     if (!skipAnnouncement) {
       announceSpellCast(spell, slotLabel);
     }
-    showNotification(`✨ Cast ${spell.name} using ${slotLabel}!`);
+    showNotification(`Cast ${spell.name} using ${slotLabel}!`);
 
     // Handle concentration
     if (spell.concentration) {
@@ -6178,7 +6178,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
       if (!castSpells.includes(spell.name)) {
         castSpells.push(spell.name);
         localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-        debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+        debug.log(`Tracked reuseable spell: ${spell.name}`);
       }
     }
 
@@ -6194,7 +6194,7 @@ function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, sel
   // No slot level selected - show upcast choice (legacy behavior)
   // Check for Divine Smite special handling
   if (spell.name.toLowerCase().includes('divine smite')) {
-    debug.log(`⚡ Divine Smite spell detected, showing custom modal instead of upcast`);
+    debug.log(`Divine Smite spell detected, showing custom modal instead of upcast`);
     showDivineSmiteModal(spell);
     return;
   }
@@ -6338,7 +6338,7 @@ function showUpcastChoice(spell, originalLevel, afterCast = null) {
   const pactMagicSlotsMax = extractNum(rawPactSlotsMax);
   const effectivePactLevel = extractNum(rawPactLevel) || (pactMagicSlotsMax > 0 ? 5 : 0);
 
-  debug.log('🔮 Pact Magic detection:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
+  debug.log('Pact Magic detection:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
 
   // Add Pact Magic slots first if available and spell level is compatible
   // Show even if depleted (current = 0) - user can still cast with GM permission
@@ -6352,7 +6352,7 @@ function showUpcastChoice(spell, originalLevel, afterCast = null) {
       isPactMagic: true,
       label: `Level ${effectivePactLevel} - Pact Magic`
     });
-    debug.log(`🔮 Added Pact Magic to upcast options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+    debug.log(`Added Pact Magic to upcast options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
   }
 
   // Then check regular spell slots - show all levels with max > 0 (even if depleted)
@@ -6377,14 +6377,14 @@ function showUpcastChoice(spell, originalLevel, afterCast = null) {
   // Check for metamagic options
   const metamagicOptions = getAvailableMetamagic();
   const sorceryPoints = getSorceryPointsResource();
-  debug.log('🔮 Metamagic detection:', {
+  debug.log('Metamagic detection:', {
     metamagicOptions,
     sorceryPoints,
     hasMetamagic: metamagicOptions.length > 0 && sorceryPoints && sorceryPoints.current > 0
   });
   const hasMetamagic = metamagicOptions.length > 0 && sorceryPoints && sorceryPoints.current > 0;
 
-  debug.log('🔮 Available slots for casting:', availableSlots);
+  debug.log('Available slots for casting:', availableSlots);
 
   // Handle case where no spell slots are available - allow casting anyway with warning
   if (availableSlots.length === 0) {
@@ -6464,7 +6464,7 @@ function showUpcastChoice(spell, originalLevel, afterCast = null) {
     dropdownHTML += `
       <div style="margin-bottom: 20px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 2px solid #9b59b6;">
         <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px;" onclick="document.getElementById('metamagic-container').style.display = document.getElementById('metamagic-container').style.display === 'none' ? 'flex' : 'none'; this.querySelector('.toggle-arrow').textContent = document.getElementById('metamagic-container').style.display === 'none' ? '▶' : '▼';">
-          <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">✨ Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
+          <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
           <span class="toggle-arrow" style="color: #9b59b6; font-size: 0.8em;">▼</span>
         </div>
         <div id="metamagic-container" style="display: flex; flex-direction: column; gap: 6px;">
@@ -6583,7 +6583,7 @@ function showUpcastChoice(spell, originalLevel, afterCast = null) {
   confirmBtn.addEventListener('click', () => {
     const selectedIndex = parseInt(selectElement.value);
     const selectedSlot = availableSlots[selectedIndex];
-    debug.log(`🔮 Selected slot from upcast modal:`, selectedSlot);
+    debug.log(`Selected slot from upcast modal:`, selectedSlot);
 
     // Check if slot is depleted
     if (selectedSlot.current <= 0) {
@@ -6659,7 +6659,7 @@ function castWithSlot(spell, slot, metamagicOptions = [], afterCast = null) {
 
       // Deduct sorcery points
       sorceryPoints.current = Math.max(0, sorceryPoints.current - totalMetamagicCost);
-      debug.log(`✨ Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
+      debug.log(`Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
     }
   }
 
@@ -6673,20 +6673,20 @@ function castWithSlot(spell, slot, metamagicOptions = [], afterCast = null) {
   if (slot.noSlotUsed) {
     // Casting without a spell slot (GM override)
     resourceText = `Level ${slot.level} (NO SLOT USED - slot not decremented)`;
-    notificationText = `✨ Cast ${spell.name}! (no spell slot decremented)`;
-    debug.log(`⚠️ Cast without slot - no slot decremented`);
+    notificationText = `Cast ${spell.name}! (no spell slot decremented)`;
+    debug.log(`Cast without slot - no slot decremented`);
   } else if (slot.isPactMagic) {
     resourceText = `Pact Magic (Level ${slot.level})`;
-    debug.log(`✅ Used Pact Magic slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-    notificationText = `✨ Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} Pact slots left)`;
+    debug.log(`Used Pact Magic slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+    notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} Pact slots left)`;
   } else if (slot.level > parseInt(spell.level)) {
     resourceText = `Level ${slot.level} slot (upcast from ${spell.level})`;
-    debug.log(`✅ Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-    notificationText = `✨ Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
+    debug.log(`Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+    notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
   } else {
     resourceText = `Level ${slot.level} slot`;
-    debug.log(`✅ Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-    notificationText = `✨ Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
+    debug.log(`Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+    notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
   }
 
   // Add metamagic to resource text
@@ -6714,7 +6714,7 @@ function castWithSlot(spell, slot, metamagicOptions = [], afterCast = null) {
     if (!castSpells.includes(spell.name)) {
       castSpells.push(spell.name);
       localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-      debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+      debug.log(`Tracked reuseable spell: ${spell.name}`);
     }
   }
 
@@ -6731,7 +6731,7 @@ function castWithSlot(spell, slot, metamagicOptions = [], afterCast = null) {
 
 function useClassResource(resource, spell) {
   if (resource.current <= 0) {
-    showNotification(`❌ No ${resource.name} remaining!`, 'error');
+    showNotification(`No ${resource.name} remaining!`, 'error');
     return false;
   }
 
@@ -6741,8 +6741,8 @@ function useClassResource(resource, spell) {
 
   saveCharacterData();
 
-  debug.log(`✅ Used ${resource.name}. Remaining: ${characterData.otherVariables[resource.varName]}/${resource.max}`);
-  showNotification(`✨ Cast ${spell.name}! (${characterData.otherVariables[resource.varName]}/${resource.max} ${resource.name} left)`);
+  debug.log(`Used ${resource.name}. Remaining: ${characterData.otherVariables[resource.varName]}/${resource.max}`);
+  showNotification(`Cast ${spell.name}! (${characterData.otherVariables[resource.varName]}/${resource.max} ${resource.name} left)`);
 
   // Handle concentration
   if (spell.concentration) {
@@ -6757,7 +6757,7 @@ function useClassResource(resource, spell) {
     if (!castSpells.includes(spell.name)) {
       castSpells.push(spell.name);
       localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-      debug.log(`✅ Tracked reuseable spell: ${spell.name}`);
+      debug.log(`Tracked reuseable spell: ${spell.name}`);
     }
   }
 
@@ -6834,11 +6834,11 @@ function calculateTotalAC() {
     const acMod = effect.modifier.ac;
     if (typeof acMod === 'number') {
       totalAC += acMod;
-      debug.log(`🛡️ Applied AC modifier: ${acMod} from ${effect.name} (${effect.type})`);
+      debug.log(`Applied AC modifier: ${acMod} from ${effect.name} (${effect.type})`);
     }
   }
 
-  debug.log(`🛡️ Total AC calculation: ${baseAC} (base) + modifiers = ${totalAC}`);
+  debug.log(`Total AC calculation: ${baseAC} (base) + modifiers = ${totalAC}`);
   return totalAC;
 }
 
@@ -6852,8 +6852,8 @@ function announceSpellDescription(spell, castLevel = null) {
 
   // Build concentration/ritual tags
   let tags = '';
-  if (spell.concentration) tags += ' 🧠 Concentration';
-  if (spell.ritual) tags += ' 📖 Ritual';
+  if (spell.concentration) tags += ' Concentration';
+  if (spell.ritual) tags += ' Ritual';
 
   let message = `&{template:default} {{name=${colorBanner}${characterData.name} casts ${spell.name}!${tags}}}`;
 
@@ -6912,22 +6912,22 @@ function announceSpellDescription(spell, castLevel = null) {
   if (window.opener && !window.opener.closed) {
     try {
       window.opener.postMessage(messageData, '*');
-      debug.log('✅ Spell description announced via window.opener');
+      debug.log('Spell description announced via window.opener');
     } catch (error) {
-      debug.warn('⚠️ Could not send via window.opener:', error.message);
+      debug.warn('Could not send via window.opener:', error.message);
       // Fall through to background script relay
     }
   } else {
     // Fallback: Use background script to relay to Roll20 (Firefox)
-    debug.log('📡 Using background script to relay spell announcement to Roll20...');
+    debug.log('Using background script to relay spell announcement to Roll20...');
     browserAPI.runtime.sendMessage({
       action: 'relayRollToRoll20',
       roll: messageData
     }, (response) => {
       if (browserAPI.runtime.lastError) {
-        debug.error('❌ Error relaying spell announcement:', browserAPI.runtime.lastError);
+        debug.error('Error relaying spell announcement:', browserAPI.runtime.lastError);
       } else if (response && response.success) {
-        debug.log('✅ Spell description announced to Roll20');
+        debug.log('Spell description announced to Roll20');
       }
     });
   }
@@ -6957,9 +6957,9 @@ function announceSpellCast(spell, resourceUsed) {
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, '*');
-        debug.log('✅ Spell resource usage sent via window.opener');
+        debug.log('Spell resource usage sent via window.opener');
       } catch (error) {
-        debug.warn('⚠️ Could not send via window.opener:', error.message);
+        debug.warn('Could not send via window.opener:', error.message);
       }
     } else {
       browserAPI.runtime.sendMessage({
@@ -6967,7 +6967,7 @@ function announceSpellCast(spell, resourceUsed) {
         roll: messageData
       }, (response) => {
         if (browserAPI.runtime.lastError) {
-          debug.error('❌ Error relaying spell announcement:', browserAPI.runtime.lastError);
+          debug.error('Error relaying spell announcement:', browserAPI.runtime.lastError);
         }
       });
     }
@@ -6987,7 +6987,7 @@ function announceSpellCast(spell, resourceUsed) {
 
 function getAvailableMetamagic() {
   const options = executorGetAvailableMetamagic(characterData);
-  debug.log('🔮 Found metamagic options:', options.map(m => m.name));
+  debug.log('Found metamagic options:', options.map(m => m.name));
   return options;
 }
 
@@ -7076,7 +7076,7 @@ function showDivineSmiteModal(spell) {
   const pactMagicSlotsMax = extractNum(rawPactSlotsMax);
   const effectivePactLevel = extractNum(rawPactLevel) || (pactMagicSlotsMax > 0 ? 5 : 0);
 
-  debug.log('🔮 Pact Magic detection for Divine Smite:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
+  debug.log('Pact Magic detection for Divine Smite:', { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
 
   // Add Pact Magic slots first if available
   // Show even if depleted (current = 0) - user can still cast with GM permission
@@ -7090,7 +7090,7 @@ function showDivineSmiteModal(spell) {
       isPactMagic: true,
       label: `Level ${effectivePactLevel} - Pact Magic (${pactMagicSlots}/${pactMagicSlotsMax})`
     });
-    debug.log(`🔮 Added Pact Magic to Divine Smite options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+    debug.log(`Added Pact Magic to Divine Smite options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
   }
 
   // Then check regular spell slots - show all levels with max > 0 (even if depleted)
@@ -7117,11 +7117,11 @@ function showDivineSmiteModal(spell) {
         isPactMagic: false,
         label: `Level ${level} (${current}/${max})`
       });
-      debug.log(`🔮 Added Level ${level} to Divine Smite options: ${current}/${max}`);
+      debug.log(`Added Level ${level} to Divine Smite options: ${current}/${max}`);
     }
   }
 
-  debug.log('🔮 Available slots for Divine Smite:', availableSlots);
+  debug.log('Available slots for Divine Smite:', availableSlots);
   
   // Sort by level (lowest first)
   availableSlots.sort((a, b) => a.level - b.level);
@@ -7137,7 +7137,7 @@ function showDivineSmiteModal(spell) {
   ).join('');
   
   modalContent.innerHTML = `
-    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">⚡ Divine Smite</h2>
+    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">Divine Smite</h2>
     <p style="margin: 0 0 20px 0; font-size: 0.95em;">
       Expend a spell slot to deal extra radiant damage on a melee weapon hit
     </p>
@@ -7227,7 +7227,7 @@ function showDivineSmiteModal(spell) {
   }
   
   function updateConfirmButton(damageFormula, slot) {
-    let buttonText = '⚡ ';
+    let buttonText = '';
     let modifiers = [];
     
     // Parse the damage formula for readable display
@@ -7309,7 +7309,7 @@ function showDivineSmiteModal(spell) {
     const slot = availableSlots[selectedIndex];
     
     if (slot.current <= 0) {
-      showNotification(`❌ No Level ${slot.level} spell slot available!`, 'error');
+      showNotification(`No Level ${slot.level} spell slot available!`, 'error');
       return;
     }
     
@@ -7354,7 +7354,7 @@ function showDivineSmiteModal(spell) {
     const remaining = slot.isPactMagic ? 
       characterData.spellSlots[slot.slotVar] : 
       characterData.spellSlots[slot.slotVar];
-    showNotification(`⚡ Divine Smite! Used Level ${slot.level} slot (${remaining}/${slot.max} left)`);
+    showNotification(`Divine Smite! Used Level ${slot.level} slot (${remaining}/${slot.max} left)`);
     
     // Remove modal and refresh display
     document.body.removeChild(modal);
@@ -7383,12 +7383,12 @@ function handleLayOnHands(action) {
   const layOnHandsPool = getLayOnHandsResource();
 
   if (!layOnHandsPool) {
-    showNotification(`❌ No Lay on Hands pool resource found`, 'error');
+    showNotification(`No Lay on Hands pool resource found`, 'error');
     return;
   }
 
   if (layOnHandsPool.current <= 0) {
-    showNotification(`❌ No Lay on Hands points remaining!`, 'error');
+    showNotification(`No Lay on Hands points remaining!`, 'error');
     return;
   }
 
@@ -7401,7 +7401,7 @@ function showLayOnHandsModal(layOnHandsPool) {
   const { modal, modalContent, isDarkTheme } = createThemedModal();
   
   modalContent.innerHTML = `
-    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">💚 Lay on Hands</h2>
+    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">Lay on Hands</h2>
     <p style="margin: 0 0 15px 0; font-size: 1.1em;">
       Available Points: <strong>${layOnHandsPool.current}/${layOnHandsPool.max}</strong>
     </p>
@@ -7446,7 +7446,7 @@ function showLayOnHandsModal(layOnHandsPool) {
     const amount = parseInt(amountInput.value);
     
     if (isNaN(amount) || amount < 1 || amount > layOnHandsPool.current) {
-      showNotification(`❌ Please enter a number between 1 and ${layOnHandsPool.current}`, 'error');
+      showNotification(`Please enter a number between 1 and ${layOnHandsPool.current}`, 'error');
       return;
     }
     
@@ -7455,20 +7455,20 @@ function showLayOnHandsModal(layOnHandsPool) {
     saveCharacterData();
     
     // Announce the healing
-    debug.log(`💚 Used ${amount} Lay on Hands points. Remaining: ${layOnHandsPool.current}/${layOnHandsPool.max}`);
+    debug.log(`Used ${amount} Lay on Hands points. Remaining: ${layOnHandsPool.current}/${layOnHandsPool.max}`);
     
     if (amount === 5) {
       announceAction({
         name: 'Lay on Hands',
         description: `Cured disease/poison`
       });
-      showNotification(`💚 Lay on Hands: Cured disease/poison (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
+      showNotification(`Lay on Hands: Cured disease/poison (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
     } else {
       announceAction({
         name: 'Lay on Hands',
         description: `Restored ${amount} HP`
       });
-      showNotification(`💚 Lay on Hands: Restored ${amount} HP (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
+      showNotification(`Lay on Hands: Restored ${amount} HP (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
     }
     
     // Remove modal and refresh display
@@ -7500,7 +7500,7 @@ function handleRecoverSpellSlot(action) {
   const profBonus = characterData.proficiencyBonus || 2;
   const maxLevel = Math.ceil(profBonus / 2);
   
-  debug.log(`🔮 Recover Spell Slot: proficiencyBonus=${profBonus}, maxLevel=${maxLevel}`);
+  debug.log(`Recover Spell Slot: proficiencyBonus=${profBonus}, maxLevel=${maxLevel}`);
   
   // Find available spell slots of eligible levels
   const eligibleSlots = [];
@@ -7519,7 +7519,7 @@ function handleRecoverSpellSlot(action) {
   }
   
   if (eligibleSlots.length === 0) {
-    showNotification(`❌ No spell slots to recover (max level: ${maxLevel})`, 'error');
+    showNotification(`No spell slots to recover (max level: ${maxLevel})`, 'error');
     return;
   }
   
@@ -7541,7 +7541,7 @@ function handleRecoverSpellSlot(action) {
   
   const choiceIndex = parseInt(choice) - 1;
   if (isNaN(choiceIndex) || choiceIndex < 0 || choiceIndex >= eligibleSlots.length) {
-    showNotification('❌ Invalid choice', 'error');
+    showNotification('Invalid choice', 'error');
     return;
   }
   
@@ -7564,7 +7564,7 @@ function recoverSpellSlot(slot, action, maxLevel) {
     actionType: action.actionType || 'bonus'
   });
   
-  showNotification(`🔮 Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, 'success');
+  showNotification(`Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, 'success');
   
   // Refresh display
   buildSheet(characterData);
@@ -7610,10 +7610,10 @@ function getResourceCostsFromAction(action) {
   });
 
   if (costs.length > 0) {
-    debug.log(`💰 Resource costs for ${action.name}:`, costs);
+    debug.log(`Resource costs for ${action.name}:`, costs);
     // Debug: Log each cost with its variableName
     costs.forEach(cost => {
-      debug.log(`   📋 Cost: ${cost.name || 'unnamed'}, variableName: "${cost.variableName}", quantity: ${cost.quantity}`);
+      debug.log(`   Cost: ${cost.name || 'unnamed'}, variableName: "${cost.variableName}", quantity: ${cost.quantity}`);
     });
   }
 
@@ -7629,7 +7629,7 @@ function getKiCostFromAction(action) {
   );
 
   if (kiCost) {
-    debug.log(`💨 Ki cost for ${action.name}: ${kiCost.quantity} ki points`);
+    debug.log(`Ki cost for ${action.name}: ${kiCost.quantity} ki points`);
     return kiCost.quantity;
   }
 
@@ -7644,7 +7644,7 @@ function getSorceryPointCostFromAction(action) {
   );
 
   if (sorceryCost) {
-    debug.log(`✨ Sorcery Point cost for ${action.name}: ${sorceryCost.quantity} SP`);
+    debug.log(`Sorcery Point cost for ${action.name}: ${sorceryCost.quantity} SP`);
     return sorceryCost.quantity;
   }
 
@@ -7667,7 +7667,7 @@ function decrementActionResources(action) {
     }
 
     if (!cost.variableName) {
-      debug.log(`⚠️ Resource cost missing variableName for ${action.name}:`, cost);
+      debug.log(`Resource cost missing variableName for ${action.name}:`, cost);
       continue;
     }
 
@@ -7675,12 +7675,12 @@ function decrementActionResources(action) {
     const resource = findResourceByVariableName(cost.variableName);
 
     if (!resource) {
-      debug.log(`⚠️ Resource not found: ${cost.variableName} for ${action.name}`);
+      debug.log(`Resource not found: ${cost.variableName} for ${action.name}`);
       continue;
     }
 
     if (resource.current < cost.quantity) {
-      showNotification(`❌ Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, 'error');
+      showNotification(`Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, 'error');
       return false;
     }
   }
@@ -7707,8 +7707,8 @@ function decrementActionResources(action) {
         characterData.otherVariables[resource.varName] = resource.current;
       }
 
-      debug.log(`✅ Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
-      showNotification(`✅ Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
+      debug.log(`Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
+      showNotification(`Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
     }
   }
 
@@ -7725,7 +7725,7 @@ function showConvertSlotToPointsModal() {
   const sorceryPoints = getSorceryPointsResource();
 
   if (!sorceryPoints) {
-    showNotification('❌ No Sorcery Points resource found', 'error');
+    showNotification('No Sorcery Points resource found', 'error');
     return;
   }
 
@@ -7743,7 +7743,7 @@ function showConvertSlotToPointsModal() {
   }
 
   if (availableSlots.length === 0) {
-    showNotification('❌ No spell slots available to convert!', 'error');
+    showNotification('No spell slots available to convert!', 'error');
     return;
   }
 
@@ -7799,7 +7799,7 @@ function showConvertSlotToPointsModal() {
     const currentSlots = characterData.spellSlots?.[slotVar] || 0;
 
     if (currentSlots <= 0) {
-      showNotification(`❌ No Level ${selectedLevel} spell slots available!`, 'error');
+      showNotification(`No Level ${selectedLevel} spell slots available!`, 'error');
       return;
     }
 
@@ -7815,11 +7815,11 @@ function showConvertSlotToPointsModal() {
     const maxSlotVar = `level${selectedLevel}SpellSlotsMax`;
     const newSlotCount = characterData.spellSlots[slotVar];
     const maxSlots = characterData.spellSlots[maxSlotVar];
-    showNotification(`✨ Gained ${pointsGained} Sorcery Points! (${sorceryPoints.current}/${sorceryPoints.max} SP, ${newSlotCount}/${maxSlots} slots)`);
+    showNotification(`Gained ${pointsGained} Sorcery Points! (${sorceryPoints.current}/${sorceryPoints.max} SP, ${newSlotCount}/${maxSlots} slots)`);
 
     // Announce to Roll20
     const colorBanner = getColoredBanner();
-    const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic⚡}} {{Action=Convert Spell Slot to Sorcery Points}} {{Result=Expended Level ${selectedLevel} spell slot for ${pointsGained} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
+    const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic}} {{Action=Convert Spell Slot to Sorcery Points}} {{Result=Expended Level ${selectedLevel} spell slot for ${pointsGained} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
 
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({
@@ -7839,7 +7839,7 @@ function showFontOfMagicModal() {
   const sorceryPoints = getSorceryPointsResource();
 
   if (!sorceryPoints) {
-    showNotification('❌ No Sorcery Points resource found', 'error');
+    showNotification('No Sorcery Points resource found', 'error');
     return;
   }
 
@@ -7914,7 +7914,7 @@ function showFontOfMagicModal() {
     const cost = slotCosts[selectedLevel];
 
     if (sorceryPoints.current < cost) {
-      showNotification(`❌ Not enough Sorcery Points! Need ${cost}, have ${sorceryPoints.current}`, 'error');
+      showNotification(`Not enough Sorcery Points! Need ${cost}, have ${sorceryPoints.current}`, 'error');
       return;
     }
 
@@ -7931,11 +7931,11 @@ function showFontOfMagicModal() {
     saveCharacterData();
 
     const currentSlots = characterData.spellSlots[slotVar];
-    showNotification(`✨ Created Level ${selectedLevel} spell slot! (${sorceryPoints.current}/${sorceryPoints.max} SP left, ${currentSlots}/${maxSlots} slots)`);
+    showNotification(`Created Level ${selectedLevel} spell slot! (${sorceryPoints.current}/${sorceryPoints.max} SP left, ${currentSlots}/${maxSlots} slots)`);
 
     // Announce to Roll20
     const colorBanner = getColoredBanner();
-    const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic⚡}} {{Action=Convert Sorcery Points to Spell Slot}} {{Result=Created Level ${selectedLevel} spell slot for ${cost} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
+    const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic}} {{Action=Convert Sorcery Points to Spell Slot}} {{Result=Created Level ${selectedLevel} spell slot for ${cost} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
 
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({
@@ -7957,16 +7957,16 @@ function announceAction(action) {
 
   // Determine action type emoji
   const actionTypeEmoji = {
-    'bonus': '⚡',
-    'reaction': '🛡️',
-    'action': '⚔️',
-    'free': '💨',
-    'legendary': '👑',
-    'lair': '🏰',
-    'other': '✨'
+    'bonus': '',
+    'reaction': '',
+    'action': '',
+    'free': '',
+    'legendary': '',
+    'lair': '',
+    'other': ''
   };
 
-  const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || '✨';
+  const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || '';
   const actionTypeText = action.actionType ? ` (${action.actionType})` : '';
 
   let message = `&{template:default} {{name=${colorBanner}${characterData.name} uses ${action.name}${emoji}}} {{Action Type=${action.actionType || 'Other'}}}`;
@@ -7998,43 +7998,43 @@ function announceAction(action) {
   if (window.opener && !window.opener.closed) {
     try {
       window.opener.postMessage(messageData, '*');
-      showNotification(`✨ ${action.name} used!`);
-      debug.log('✅ Action announcement sent via window.opener');
+      showNotification(`${action.name} used!`);
+      debug.log('Action announcement sent via window.opener');
       return;
     } catch (error) {
-      debug.warn('⚠️ Could not send via window.opener:', error.message);
+      debug.warn('Could not send via window.opener:', error.message);
     }
   }
 
   // Fallback: Use background script to relay to Roll20 (Firefox)
-  debug.log('📡 Using background script to relay action announcement to Roll20...');
+  debug.log('Using background script to relay action announcement to Roll20...');
   browserAPI.runtime.sendMessage({
     action: 'relayRollToRoll20',
     roll: messageData
   }, (response) => {
     if (browserAPI.runtime.lastError) {
-      debug.error('❌ Error relaying action announcement:', browserAPI.runtime.lastError);
-      showNotification('❌ Failed to announce action');
+      debug.error('Error relaying action announcement:', browserAPI.runtime.lastError);
+      showNotification('Failed to announce action');
     } else if (response && response.success) {
-      debug.log('✅ Action announcement relayed to Roll20');
-      showNotification(`✨ ${action.name} used!`);
+      debug.log('Action announcement relayed to Roll20');
+      showNotification(`${action.name} used!`);
     }
   });
 }
 
 function createColorPalette(selectedColor) {
   const colors = [
-    { name: 'Blue', value: '#3498db', emoji: '🔵' },
-    { name: 'Red', value: '#e74c3c', emoji: '🔴' },
-    { name: 'Green', value: '#27ae60', emoji: '🟢' },
-    { name: 'Purple', value: '#9b59b6', emoji: '🟣' },
-    { name: 'Orange', value: '#e67e22', emoji: '🟠' },
-    { name: 'Teal', value: '#1abc9c', emoji: '💠' },
-    { name: 'Pink', value: '#e91e63', emoji: '💖' },
-    { name: 'Yellow', value: '#f1c40f', emoji: '🟡' },
-    { name: 'Grey', value: '#95a5a6', emoji: '⚪' },
-    { name: 'Black', value: '#34495e', emoji: '⚫' },
-    { name: 'Brown', value: '#8b4513', emoji: '🟤' }
+    { name: 'Blue', value: '#3498db', emoji: '' },
+    { name: 'Red', value: '#e74c3c', emoji: '' },
+    { name: 'Green', value: '#27ae60', emoji: '' },
+    { name: 'Purple', value: '#9b59b6', emoji: '' },
+    { name: 'Orange', value: '#e67e22', emoji: '' },
+    { name: 'Teal', value: '#1abc9c', emoji: '' },
+    { name: 'Pink', value: '#e91e63', emoji: '' },
+    { name: 'Yellow', value: '#f1c40f', emoji: '' },
+    { name: 'Grey', value: '#95a5a6', emoji: '' },
+    { name: 'Black', value: '#34495e', emoji: '' },
+    { name: 'Brown', value: '#8b4513', emoji: '' }
   ];
 
   return colors.map(color => {
@@ -8086,7 +8086,7 @@ function initColorPalette() {
       }
     });
     colorPaletteDocumentListenerAdded = true;
-    debug.log('🎨 Added document-level color palette click listener');
+    debug.log('Added document-level color palette click listener');
   }
 
   // Add click handlers to color swatches
@@ -8125,7 +8125,7 @@ function initColorPalette() {
       // Sync to Supabase if available
       syncColorToSupabase(newColor);
       
-      showNotification(`🎨 Notification color changed to ${e.target.title}!`);
+      showNotification(`Notification color changed to ${e.target.title}!`);
     });
   });
 }
@@ -8141,12 +8141,12 @@ async function syncColorToSupabase(color) {
     });
     
     if (response && response.success) {
-      debug.log('🎨 Color synced to Supabase successfully');
+      debug.log('Color synced to Supabase successfully');
     } else {
-      debug.warn('⚠️ Failed to sync color to Supabase:', response?.error);
+      debug.warn('Failed to sync color to Supabase:', response?.error);
     }
   } catch (error) {
-    debug.warn('⚠️ Error syncing color to Supabase:', error);
+    debug.warn('Error syncing color to Supabase:', error);
   }
 }
 
@@ -8160,9 +8160,9 @@ function saveCharacterData() {
     data: characterData,
     slotId: currentSlotId  // CRITICAL: Pass slotId for proper persistence
   }).then(() => {
-    debug.log(`💾 Saved character data to browser storage (slotId: ${currentSlotId})`);
+    debug.log(`Saved character data to browser storage (slotId: ${currentSlotId})`);
   }).catch(err => {
-    debug.error('❌ Failed to save character data:', err);
+    debug.error('Failed to save character data:', err);
   });
 
   // Debounce sync messages to prevent flickering
@@ -8181,7 +8181,7 @@ function saveCharacterData() {
 function sendSyncMessage() {
   // Send sync message to DiceCloud if experimental sync is available
   // Always send sync messages in experimental build - they'll be handled by Roll20 content script
-  debug.log('🔄 Sending character data update to DiceCloud sync...');
+  debug.log('Sending character data update to DiceCloud sync...');
 
   // Extract Channel Divinity from characterData.resources array (this has the current values after use)
   let channelDivinityForSync = null;
@@ -8249,7 +8249,7 @@ function sendSyncMessage() {
       action: 'updateCharacterData',
       data: characterData
     }, '*');
-    debug.log('💾 Sent character data update to parent window');
+    debug.log('Sent character data update to parent window');
 
     // Also send player data to GM Panel for overview tracking
     window.opener.postMessage({
@@ -8266,7 +8266,7 @@ function sendSyncMessage() {
         deathSaves: characterData.deathSaves || null
       }
     }, '*');
-    debug.log('👥 Sent player data update to GM Panel');
+    debug.log('Sent player data update to GM Panel');
   }
 }
 
@@ -8275,11 +8275,11 @@ function resolveVariablesInFormula(formula) {
     return formula;
   }
 
-  debug.log(`🔧 resolveVariablesInFormula called with: "${formula}"`);
+  debug.log(`resolveVariablesInFormula called with: "${formula}"`);
 
   // Check if characterData has otherVariables
   if (!characterData.otherVariables || typeof characterData.otherVariables !== 'object') {
-    debug.log('⚠️ No otherVariables available for formula resolution');
+    debug.log('No otherVariables available for formula resolution');
     return formula;
   }
 
@@ -8305,11 +8305,11 @@ function resolveVariablesInFormula(formula) {
       }
 
       if (value !== null && value !== undefined) {
-        debug.log(`✅ Resolved bare variable: ${varName} = ${value}`);
+        debug.log(`Resolved bare variable: ${varName} = ${value}`);
         return String(value);
       }
     }
-    debug.log(`⚠️ Bare variable not found in otherVariables: ${varName}`);
+    debug.log(`Bare variable not found in otherVariables: ${varName}`);
   }
 
   // Helper function to get variable value (handles dot notation like "bard.level")
@@ -8336,7 +8336,7 @@ function resolveVariablesInFormula(formula) {
       // Return the modifier for the spellcasting ability
       if (spellcastingAbility && characterData.attributeMods && characterData.attributeMods[spellcastingAbility] !== undefined) {
         const modifier = characterData.attributeMods[spellcastingAbility];
-        debug.log(`✅ Resolved ${cleanPath} to ${spellcastingAbility} modifier: ${modifier}`);
+        debug.log(`Resolved ${cleanPath} to ${spellcastingAbility} modifier: ${modifier}`);
         return modifier;
       }
     }
@@ -8348,7 +8348,7 @@ function resolveVariablesInFormula(formula) {
       const spellMod = getVariableValue('#spellList.abilityMod');
       if (spellMod !== null) {
         const spellDC = 8 + profBonus + spellMod;
-        debug.log(`✅ Calculated spell DC: 8 + ${profBonus} + ${spellMod} = ${spellDC}`);
+        debug.log(`Calculated spell DC: 8 + ${profBonus} + ${spellMod} = ${spellDC}`);
         return spellDC;
       }
     }
@@ -8360,7 +8360,7 @@ function resolveVariablesInFormula(formula) {
       const spellMod = getVariableValue('#spellList.abilityMod');
       if (spellMod !== null) {
         const attackBonus = profBonus + spellMod;
-        debug.log(`✅ Calculated spell attack bonus: ${profBonus} + ${spellMod} = ${attackBonus}`);
+        debug.log(`Calculated spell attack bonus: ${profBonus} + ${spellMod} = ${attackBonus}`);
         return attackBonus;
       }
     }
@@ -8416,9 +8416,9 @@ function resolveVariablesInFormula(formula) {
     if (value !== null && typeof value === 'number') {
       resolvedFormula = resolvedFormula.replace(fullMatch, value);
       variablesResolved.push(`${varRef}=${value}`);
-      debug.log(`✅ Resolved DiceCloud reference: ${varRef} = ${value}`);
+      debug.log(`Resolved DiceCloud reference: ${varRef} = ${value}`);
     } else {
-      debug.log(`⚠️ Could not resolve DiceCloud reference: ${varRef}, value: ${value}`);
+      debug.log(`Could not resolve DiceCloud reference: ${varRef}, value: ${value}`);
     }
   }
 
@@ -8444,12 +8444,12 @@ function resolveVariablesInFormula(formula) {
       if (numericValue !== null) {
         resolvedFormula = resolvedFormula.replace(fullMatch, numericValue);
         variablesResolved.push(`${variableName}=${numericValue}`);
-        debug.log(`✅ Resolved variable: ${variableName} = ${numericValue}`);
+        debug.log(`Resolved variable: ${variableName} = ${numericValue}`);
       } else {
-        debug.log(`⚠️ Could not extract numeric value from variable: ${variableName}`, variableValue);
+        debug.log(`Could not extract numeric value from variable: ${variableName}`, variableValue);
       }
     } else {
-      debug.log(`⚠️ Variable not found in otherVariables: ${variableName}`);
+      debug.log(`Variable not found in otherVariables: ${variableName}`);
     }
   }
 
@@ -8505,10 +8505,10 @@ function resolveVariablesInFormula(formula) {
 
         resolvedFormula = resolvedFormula.replace(fullMatch, result);
         variablesResolved.push(`${funcName}{${expression}}=${result}`);
-        debug.log(`✅ Resolved math function: ${funcName}{${expression}} = ${result}`);
+        debug.log(`Resolved math function: ${funcName}{${expression}} = ${result}`);
       }
     } catch (e) {
-      debug.log(`⚠️ Failed to evaluate ${funcName}{${expression}}`, e);
+      debug.log(`Failed to evaluate ${funcName}{${expression}}`, e);
     }
   }
 
@@ -8555,7 +8555,7 @@ function resolveVariablesInFormula(formula) {
     return args;
   }
 
-  debug.log(`🔍 Looking for max/min in formula: "${resolvedFormula}"`);
+  debug.log(`Looking for max/min in formula: "${resolvedFormula}"`);
 
   const maxMinPattern = /(max|min)\(/gi;
 
@@ -8567,31 +8567,31 @@ function resolveVariablesInFormula(formula) {
     // Find the matching closing parenthesis
     const closingParen = findMatchingParen(resolvedFormula, argsStart);
     if (closingParen === -1) {
-      debug.log(`⚠️ No matching closing parenthesis for ${func} at position ${funcStart}`);
+      debug.log(`No matching closing parenthesis for ${func} at position ${funcStart}`);
       continue;
     }
 
     const argsString = resolvedFormula.substring(argsStart, closingParen);
     const fullMatch = resolvedFormula.substring(funcStart, closingParen + 1);
-    debug.log(`🔍 Found max/min match: ${func}(${argsString})`)
+    debug.log(`Found max/min match: ${func}(${argsString})`)
 
     try {
       const args = splitArgs(argsString).map(arg => {
         const trimmed = arg;
-        debug.log(`🔍 Resolving arg: "${trimmed}"`);
+        debug.log(`Resolving arg: "${trimmed}"`);
 
         // Try to parse as number first
         const num = parseFloat(trimmed);
         if (!isNaN(num)) {
-          debug.log(`  ✅ Parsed as number: ${num}`);
+          debug.log(`  Parsed as number: ${num}`);
           return num;
         }
 
         // Try to resolve as simple variable
         const varVal = getVariableValue(trimmed);
-        debug.log(`  🔍 Variable lookup result: ${varVal}`);
+        debug.log(`  Variable lookup result: ${varVal}`);
         if (varVal !== null && typeof varVal === 'number') {
-          debug.log(`  ✅ Resolved as variable: ${varVal}`);
+          debug.log(`  Resolved as variable: ${varVal}`);
           return varVal;
         }
 
@@ -8626,14 +8626,14 @@ function resolveVariablesInFormula(formula) {
         try {
           if (/^[\d\s+\-*/().Math]+$/.test(evalExpression)) {
             const result = eval(evalExpression);
-            debug.log(`  ✅ Evaluated expression "${trimmed}" = ${result}`);
+            debug.log(`  Evaluated expression "${trimmed}" = ${result}`);
             return result;
           }
         } catch (e) {
-          debug.log(`  ❌ Failed to evaluate: "${trimmed}"`, e);
+          debug.log(`  Failed to evaluate: "${trimmed}"`, e);
         }
 
-        debug.log(`  ❌ Could not resolve: "${trimmed}"`);
+        debug.log(`  Could not resolve: "${trimmed}"`);
         return null;
       }).filter(v => v !== null);
 
@@ -8641,12 +8641,12 @@ function resolveVariablesInFormula(formula) {
         const result = func === 'max' ? Math.max(...args) : Math.min(...args);
         resolvedFormula = resolvedFormula.replace(fullMatch, result);
         variablesResolved.push(`${func}(...)=${result}`);
-        debug.log(`✅ Resolved ${func} function: ${fullMatch} = ${result}`);
+        debug.log(`Resolved ${func} function: ${fullMatch} = ${result}`);
         // Reset regex lastIndex since we modified the string
         maxMinPattern.lastIndex = 0;
       }
     } catch (e) {
-      debug.log(`⚠️ Failed to resolve ${func} function: ${fullMatch}`, e);
+      debug.log(`Failed to resolve ${func} function: ${fullMatch}`, e);
     }
   }
 
@@ -8670,7 +8670,7 @@ function resolveVariablesInFormula(formula) {
         const varValue = getVariableValue(condition);
         if (varValue !== null) {
           conditionResult = Boolean(varValue);
-          debug.log(`✅ Evaluated parentheses ternary condition: ${condition} = ${conditionResult}`);
+          debug.log(`Evaluated parentheses ternary condition: ${condition} = ${conditionResult}`);
         }
 
         // Choose the appropriate value
@@ -8679,7 +8679,7 @@ function resolveVariablesInFormula(formula) {
         // Replace the entire match with the chosen value
         resolvedFormula = resolvedFormula.replace(fullMatch, chosenValue);
         variablesResolved.push(`(${condition}?${trueValue}:${falseValue}) = ${chosenValue}`);
-        debug.log(`✅ Resolved parentheses ternary: (${expression}) => ${chosenValue}`);
+        debug.log(`Resolved parentheses ternary: (${expression}) => ${chosenValue}`);
 
         // Reset regex lastIndex since we modified the string
         parenTernaryPattern.lastIndex = 0;
@@ -8720,7 +8720,7 @@ function resolveVariablesInFormula(formula) {
             // Variable doesn't exist, treat as false
             conditionResult = false;
           }
-          debug.log(`✅ Evaluated simple variable condition: ${condition} = ${conditionResult}`);
+          debug.log(`Evaluated simple variable condition: ${condition} = ${conditionResult}`);
         } else {
           // Complex condition with operators
           // Replace variables in condition
@@ -8766,7 +8766,7 @@ function resolveVariablesInFormula(formula) {
           }
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to evaluate ternary condition: ${condition}`, e);
+        debug.log(`Failed to evaluate ternary condition: ${condition}`, e);
       }
 
       // Evaluate the chosen branch
@@ -8876,10 +8876,10 @@ function resolveVariablesInFormula(formula) {
 
         resolvedFormula = resolvedFormula.replace(fullMatch, result);
         variablesResolved.push(`${condition} ? ... : ... = "${result}"`);
-        debug.log(`✅ Resolved complex ternary: ${condition} (${conditionResult}) => "${result}"`);
+        debug.log(`Resolved complex ternary: ${condition} (${conditionResult}) => "${result}"`);
         continue;
       } catch (e) {
-        debug.log(`⚠️ Failed to resolve ternary expression: ${cleanExpr}`, e);
+        debug.log(`Failed to resolve ternary expression: ${cleanExpr}`, e);
       }
     }
 
@@ -8888,7 +8888,7 @@ function resolveVariablesInFormula(formula) {
     if (simpleValue !== null) {
       resolvedFormula = resolvedFormula.replace(fullMatch, simpleValue);
       variablesResolved.push(`${cleanExpr}=${simpleValue}`);
-      debug.log(`✅ Resolved variable: ${cleanExpr} = ${simpleValue}`);
+      debug.log(`Resolved variable: ${cleanExpr} = ${simpleValue}`);
       continue;
     }
 
@@ -8921,7 +8921,7 @@ function resolveVariablesInFormula(formula) {
           if (result === undefined && indexValue > 0) {
             result = arrayValues[indexValue - 1];
             if (result !== undefined) {
-              debug.log(`📊 Array index ${indexValue} out of bounds, using ${indexValue - 1} instead`);
+              debug.log(`Array index ${indexValue} out of bounds, using ${indexValue - 1} instead`);
               indexValue = indexValue - 1;
             }
           }
@@ -8929,16 +8929,16 @@ function resolveVariablesInFormula(formula) {
           if (result !== undefined) {
             resolvedFormula = resolvedFormula.replace(fullMatch, result);
             variablesResolved.push(`array[${indexValue}]=${result}`);
-            debug.log(`✅ Resolved array indexing: ${cleanExpr} = ${result}`);
+            debug.log(`Resolved array indexing: ${cleanExpr} = ${result}`);
             continue;
           } else {
-            debug.log(`⚠️ Array index ${indexValue} out of bounds (array length: ${arrayValues.length})`);
+            debug.log(`Array index ${indexValue} out of bounds (array length: ${arrayValues.length})`);
           }
         } else {
-          debug.log(`⚠️ Could not resolve index variable: ${indexPart}`);
+          debug.log(`Could not resolve index variable: ${indexPart}`);
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to resolve array indexing: ${cleanExpr}`, e);
+        debug.log(`Failed to resolve array indexing: ${cleanExpr}`, e);
       }
     }
 
@@ -8965,11 +8965,11 @@ function resolveVariablesInFormula(formula) {
           const result = func === 'max' ? Math.max(...args) : Math.min(...args);
           resolvedFormula = resolvedFormula.replace(fullMatch, result);
           variablesResolved.push(`${func}(...)=${result}`);
-          debug.log(`✅ Resolved ${func} function: ${cleanExpr} = ${result}`);
+          debug.log(`Resolved ${func} function: ${cleanExpr} = ${result}`);
           continue;
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to resolve ${cleanExpr}`, e);
+        debug.log(`Failed to resolve ${cleanExpr}`, e);
       }
     }
 
@@ -9026,11 +9026,11 @@ function resolveVariablesInFormula(formula) {
 
           resolvedFormula = resolvedFormula.replace(fullMatch, result);
           variablesResolved.push(`${funcName}(${expression})=${result}`);
-          debug.log(`✅ Resolved math function: ${funcName}(${expression}) = ${result}`);
+          debug.log(`Resolved math function: ${funcName}(${expression}) = ${result}`);
           continue;
         }
       } catch (e) {
-        debug.log(`⚠️ Failed to resolve ${cleanExpr}`, e);
+        debug.log(`Failed to resolve ${cleanExpr}`, e);
       }
     }
 
@@ -9063,17 +9063,17 @@ function resolveVariablesInFormula(formula) {
         const result = eval(evalExpression);
         resolvedFormula = resolvedFormula.replace(fullMatch, Math.floor(result));
         variablesResolved.push(`${cleanExpr}=${Math.floor(result)}`);
-        debug.log(`✅ Resolved expression: ${cleanExpr} = ${Math.floor(result)}`);
+        debug.log(`Resolved expression: ${cleanExpr} = ${Math.floor(result)}`);
       } else {
-        debug.log(`⚠️ Could not resolve expression: ${cleanExpr} (eval: ${evalExpression})`);
+        debug.log(`Could not resolve expression: ${cleanExpr} (eval: ${evalExpression})`);
       }
     } catch (e) {
-      debug.log(`⚠️ Failed to evaluate expression: ${cleanExpr}`, e);
+      debug.log(`Failed to evaluate expression: ${cleanExpr}`, e);
     }
   }
 
   if (variablesResolved.length > 0) {
-    debug.log(`🔧 Formula resolution: "${formula}" -> "${resolvedFormula}" (${variablesResolved.join(', ')})`);
+    debug.log(`Formula resolution: "${formula}" -> "${resolvedFormula}" (${variablesResolved.join(', ')})`);
   }
 
   // Strip remaining markdown formatting
@@ -9100,10 +9100,10 @@ function resolveVariablesInFormula(formula) {
         try {
           // Use Function constructor for safe evaluation (no external scope access)
           const result = Function('"use strict"; return (' + resolvedExpr + ')')();
-          debug.log(`✅ Evaluated inline calculation: {${expression}} = ${result}`);
+          debug.log(`Evaluated inline calculation: {${expression}} = ${result}`);
           return result;
         } catch (e) {
-          debug.log(`⚠️ Failed to evaluate inline calculation: {${expression}}`, e);
+          debug.log(`Failed to evaluate inline calculation: {${expression}}`, e);
         }
       }
 
@@ -9112,7 +9112,7 @@ function resolveVariablesInFormula(formula) {
         return resolvedExpr;
       }
     } catch (e) {
-      debug.log(`⚠️ Error processing inline calculation: {${expression}}`, e);
+      debug.log(`Error processing inline calculation: {${expression}}`, e);
     }
 
     // Return original if we couldn't resolve
@@ -9273,12 +9273,12 @@ function evaluateMathInFormula(formula) {
       try {
         const result = safeMathEval(processedFormula);
         if (typeof result === 'number' && !isNaN(result)) {
-          debug.log(`✅ Evaluated simple math: ${currentFormula} = ${result} (iteration ${iterations})`);
+          debug.log(`Evaluated simple math: ${currentFormula} = ${result} (iteration ${iterations})`);
           currentFormula = String(result);
           continue;
         }
       } catch (e) {
-        debug.log(`⚠️ Could not evaluate math expression: ${currentFormula}`, e);
+        debug.log(`Could not evaluate math expression: ${currentFormula}`, e);
       }
     }
 
@@ -9297,19 +9297,19 @@ function evaluateMathInFormula(formula) {
         try {
           const result = safeMathEval(mathPart);
           if (typeof result === 'number' && !isNaN(result)) {
-            debug.log(`✅ Evaluated dice formula math: ${mathPart} = ${result} (iteration ${iterations})`);
+            debug.log(`Evaluated dice formula math: ${mathPart} = ${result} (iteration ${iterations})`);
             currentFormula = String(result) + dicePart;
             continue;
           }
         } catch (e) {
-          debug.log(`⚠️ Could not evaluate dice formula math: ${mathPart}`, e);
+          debug.log(`Could not evaluate dice formula math: ${mathPart}`, e);
         }
       }
     }
   }
 
   if (iterations > 1) {
-    debug.log(`🔄 Formula simplified in ${iterations} iterations: "${formula}" -> "${currentFormula}"`);
+    debug.log(`Formula simplified in ${iterations} iterations: "${formula}" -> "${currentFormula}"`);
   }
 
   return currentFormula;
@@ -9332,7 +9332,7 @@ function applyEffectModifiers(rollName, formula) {
     ...activeConditions.map(name => ({ ...NEGATIVE_EFFECTS.find(e => e.name === name), type: 'debuff' }))
   ].filter(e => e && e.autoApply);
 
-  debug.log(`🎲 Checking effects for roll: ${rollName}`, allEffects);
+  debug.log(`Checking effects for roll: ${rollName}`, allEffects);
 
   for (const effect of allEffects) {
     if (!effect.modifier) continue;
@@ -9406,7 +9406,7 @@ function applyEffectModifiers(rollName, formula) {
     }
 
     if (applied) {
-      debug.log(`✅ Applied ${effect.name} (${effect.type}) to ${rollName}`);
+      debug.log(`Applied ${effect.name} (${effect.type}) to ${rollName}`);
     }
   }
 
@@ -9430,7 +9430,7 @@ function checkOptionalEffects(rollName, formula, onApply) {
 
   if (optionalEffects.length === 0) return;
 
-  debug.log(`🎲 Checking optional effects for roll: ${rollName}`, optionalEffects);
+  debug.log(`Checking optional effects for roll: ${rollName}`, optionalEffects);
 
   const applicableEffects = [];
 
@@ -9489,10 +9489,10 @@ function checkOptionalEffects(rollName, formula, onApply) {
  * Show popup for optional effects
  */
 function showOptionalEffectPopup(effects, rollName, formula, onApply) {
-  debug.log('🎯 Showing optional effect popup for:', effects);
+  debug.log('Showing optional effect popup for:', effects);
 
   if (!document.body) {
-    debug.error('❌ document.body not available for optional effect popup');
+    debug.error('document.body not available for optional effect popup');
     return;
   }
 
@@ -9545,7 +9545,7 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
   `).join('');
 
   popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">🎯</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Optional Effect Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You can apply an optional effect to your <strong>${rollName}</strong> roll:
@@ -9588,11 +9588,11 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
     }
   });
 
-  debug.log('🎯 Optional effect popup displayed');
+  debug.log('Optional effect popup displayed');
 }
 
 function roll(name, formula, prerolledResult = null) {
-  debug.log('🎲 Rolling:', name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : '');
+  debug.log('Rolling:', name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : '');
 
   // Resolve any variables in the formula
   let resolvedFormula = resolveVariablesInFormula(formula);
@@ -9623,7 +9623,7 @@ function roll(name, formula, prerolledResult = null) {
 
   // If there are applicable optional effects, show popup and wait for user choice
   if (hasApplicableOptionalEffects) {
-    debug.log('🎯 Found applicable optional effects, showing popup...');
+    debug.log('Found applicable optional effects, showing popup...');
     checkOptionalEffects(name, resolvedFormula, (chosenEffect) => {
       // Apply the chosen effect and then roll
       const { modifiedFormula, effectNotes } = applyEffectModifiers(name, resolvedFormula);
@@ -9644,7 +9644,7 @@ function roll(name, formula, prerolledResult = null) {
                         rollLower.includes('constitution') || rollLower.includes('intelligence') ||
                         rollLower.includes('wisdom') || rollLower.includes('charisma');
 
-      debug.log(`🎯 Applying chosen effect: ${chosenEffect.name}`, {
+      debug.log(`Applying chosen effect: ${chosenEffect.name}`, {
         modifier: chosenEffect.modifier,
         rollLower: rollLower,
         hasSkillMod: !!chosenEffect.modifier?.skill,
@@ -9656,22 +9656,22 @@ function roll(name, formula, prerolledResult = null) {
       if (chosenEffect.modifier?.skill && isSkillOrAbilityCheck) {
         finalFormula += ` + ${chosenEffect.modifier.skill}`;
         effectNotes.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.skill}]`);
-        debug.log(`✅ Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
+        debug.log(`Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
       } else if (chosenEffect.modifier?.attack && rollLower.includes('attack')) {
         finalFormula += ` + ${chosenEffect.modifier.attack}`;
         effectNotes.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.attack}]`);
-        debug.log(`✅ Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
+        debug.log(`Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
       } else {
-        debug.log(`⚠️ No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes('check')}, attack: ${chosenEffect.modifier?.attack}`);
+        debug.log(`No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes('check')}, attack: ${chosenEffect.modifier?.attack}`);
       }
       
       // Remove the chosen effect from active effects since it's been used
       if (chosenEffect.type === 'buff') {
         activeBuffs = activeBuffs.filter(e => e !== chosenEffect.name);
-        debug.log(`🗑️ Removed buff: ${chosenEffect.name}`);
+        debug.log(`Removed buff: ${chosenEffect.name}`);
       } else if (chosenEffect.type === 'debuff') {
         activeConditions = activeConditions.filter(e => e !== chosenEffect.name);
-        debug.log(`🗑️ Removed debuff: ${chosenEffect.name}`);
+        debug.log(`Removed debuff: ${chosenEffect.name}`);
       }
       updateEffectsDisplay();
 
@@ -9713,14 +9713,14 @@ function applyAdvantageToFormula(formula, effectNotes) {
     // Replace 1d20 with 2d20kh1 (keep highest)
     modifiedFormula = modifiedFormula.replace(/1d20/g, '2d20kh1');
     modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, '2d20kh1');
-    effectNotes.push('[⚡ Advantage]');
-    debug.log('⚡ Applied advantage to roll');
+    effectNotes.push('[Advantage]');
+    debug.log('Applied advantage to roll');
   } else if (advantageState === 'disadvantage') {
     // Replace 1d20 with 2d20kl1 (keep lowest)
     modifiedFormula = modifiedFormula.replace(/1d20/g, '2d20kl1');
     modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, '2d20kl1');
-    effectNotes.push('[⚠️ Disadvantage]');
-    debug.log('⚠️ Applied disadvantage to roll');
+    effectNotes.push('[Disadvantage]');
+    debug.log('Applied disadvantage to roll');
   }
 
   // Reset advantage state after use
@@ -9734,7 +9734,7 @@ function applyAdvantageToFormula(formula, effectNotes) {
  */
 function executeRoll(name, formula, effectNotes, prerolledResult = null) {
   const colorBanner = getColoredBanner();
-  // Format: "🔵 CharacterName rolls Initiative"
+  // Format: "CharacterName rolls Initiative"
   let rollName = `${colorBanner}${characterData.name} rolls ${name}`;
 
   // Add effect notes to roll name if any
@@ -9769,28 +9769,28 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null) {
   if (window.opener && !window.opener.closed) {
     try {
       window.opener.postMessage(messageData, '*');
-      showNotification(`🎲 Rolling ${name}...`);
-      debug.log('✅ Roll sent via window.opener');
+      showNotification(`Rolling ${name}...`);
+      debug.log('Roll sent via window.opener');
       return;
     } catch (error) {
-      debug.warn('⚠️ Could not send via window.opener:', error.message);
+      debug.warn('Could not send via window.opener:', error.message);
     }
   }
 
   // Fallback: Use background script to relay to Roll20 (Firefox)
-  debug.log('📡 Using background script to relay roll to Roll20...');
+  debug.log('Using background script to relay roll to Roll20...');
   browserAPI.runtime.sendMessage({
     action: 'relayRollToRoll20',
     roll: messageData
   }, (response) => {
     if (browserAPI.runtime.lastError) {
-      debug.error('❌ Error relaying roll:', browserAPI.runtime.lastError);
+      debug.error('Error relaying roll:', browserAPI.runtime.lastError);
       showNotification('Failed to send roll. Please try from Roll20 page.', 'error');
     } else if (response && response.success) {
-      debug.log('✅ Roll relayed to Roll20 via background script');
-      showNotification(`🎲 Rolling ${name}...`);
+      debug.log('Roll relayed to Roll20 via background script');
+      showNotification(`Rolling ${name}...`);
     } else {
-      debug.error('❌ Failed to relay roll:', response?.error);
+      debug.error('Failed to relay roll:', response?.error);
       showNotification('Failed to send roll. Make sure Roll20 tab is open.', 'error');
     }
   });
@@ -9806,7 +9806,7 @@ function showNotification(message) {
 
 function takeShortRest() {
   if (!characterData) {
-    showNotification('❌ Character data not available', 'error');
+    showNotification('Character data not available', 'error');
     return;
   }
 
@@ -9814,36 +9814,36 @@ function takeShortRest() {
 
   if (!confirmed) return;
 
-  debug.log('☕ Taking short rest...');
+  debug.log('Taking short rest...');
 
   // Clear temporary HP (RAW: temp HP doesn't persist through rest)
   if (characterData.temporaryHP > 0) {
     characterData.temporaryHP = 0;
-    debug.log('✅ Cleared temporary HP');
+    debug.log('Cleared temporary HP');
   }
 
   // Note: Inspiration is NOT restored on short rest (DM grants it)
-  debug.log(`ℹ️ Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
+  debug.log(`ℹ Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
   // Restore Warlock Pact Magic slots (they recharge on short rest)
   // Check both spellSlots and otherVariables for Pact Magic
   if (characterData.spellSlots && characterData.spellSlots.pactMagicSlotsMax !== undefined) {
     characterData.spellSlots.pactMagicSlots = characterData.spellSlots.pactMagicSlotsMax;
-    debug.log(`✅ Restored Pact Magic slots (spellSlots): ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
+    debug.log(`Restored Pact Magic slots (spellSlots): ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
   }
   if (characterData.otherVariables) {
     if (characterData.otherVariables.pactMagicSlotsMax !== undefined) {
       characterData.otherVariables.pactMagicSlots = characterData.otherVariables.pactMagicSlotsMax;
-      debug.log('✅ Restored Pact Magic slots (otherVariables)');
+      debug.log('Restored Pact Magic slots (otherVariables)');
     }
 
     // Restore Ki points for Monk (short rest feature)
     if (characterData.otherVariables.kiMax !== undefined) {
       characterData.otherVariables.ki = characterData.otherVariables.kiMax;
-      debug.log('✅ Restored Ki points');
+      debug.log('Restored Ki points');
     } else if (characterData.otherVariables.kiPointsMax !== undefined) {
       characterData.otherVariables.kiPoints = characterData.otherVariables.kiPointsMax;
-      debug.log('✅ Restored Ki points');
+      debug.log('Restored Ki points');
     }
 
     // Restore Action Surge, Second Wind (short rest features)
@@ -9867,7 +9867,7 @@ function takeShortRest() {
 
       // Long rest only resources
       if (lowerName.includes('sorcery') || lowerName.includes('rage')) {
-        debug.log(`⏭️ Skipping ${resource.name} (long rest only)`);
+        debug.log(`Skipping ${resource.name} (long rest only)`);
         return;
       }
 
@@ -9879,7 +9879,7 @@ function takeShortRest() {
         characterData.otherVariables[resource.varName] = resource.current;
       }
 
-      debug.log(`✅ Restored ${resource.name} (${resource.current}/${resource.max})`);
+      debug.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
     });
   }
 
@@ -9890,7 +9890,7 @@ function takeShortRest() {
       // Most limited use abilities in D&D 5e recharge on short rest
       if (action.uses && action.usesUsed > 0) {
         action.usesUsed = 0;
-        debug.log(`✅ Reset uses for ${action.name}`);
+        debug.log(`Reset uses for ${action.name}`);
       }
     });
   }
@@ -9898,14 +9898,14 @@ function takeShortRest() {
   saveCharacterData();
   buildSheet(characterData);
 
-  showNotification('☕ Short Rest complete! Resources recharged.');
-  debug.log('✅ Short rest complete');
+  showNotification('Short Rest complete! Resources recharged.');
+  debug.log('Short rest complete');
 
   // Announce to Roll20 with fancy formatting
   const colorBanner = getColoredBanner();
   const messageData = {
     action: 'announceSpell',
-    message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a short rest}} {{=☕ Short rest complete. Resources recharged!}}`,
+    message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a short rest}} {{=Short rest complete. Resources recharged!}}`,
     color: characterData.notificationColor
   };
 
@@ -9914,7 +9914,7 @@ function takeShortRest() {
     try {
       window.opener.postMessage(messageData, '*');
     } catch (error) {
-      debug.warn('⚠️ Could not send via window.opener:', error.message);
+      debug.warn('Could not send via window.opener:', error.message);
       // Fallback to background script relay
       browserAPI.runtime.sendMessage({
         action: 'relayRollToRoll20',
@@ -10012,21 +10012,21 @@ function spendHitDice() {
     const actualHealing = characterData.hitPoints.current - oldHP;
     totalHealed += actualHealing;
 
-    debug.log(`🎲 Rolled ${hitDie}: ${roll} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
+    debug.log(`Rolled ${hitDie}: ${roll} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
 
     // Announce the roll with fancy formatting
     if (window.opener && !window.opener.closed) {
       const colorBanner = getColoredBanner();
       window.opener.postMessage({
         action: 'announceSpell',
-        message: `&{template:default} {{name=${colorBanner}${characterData.name} spends hit dice}} {{Roll=🎲 ${hitDie}: ${roll} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
+        message: `&{template:default} {{name=${colorBanner}${characterData.name} spends hit dice}} {{Roll=${hitDie}: ${roll} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
         color: characterData.notificationColor
       }, '*');
     }
   }
 
   if (diceSpent > 0) {
-    showNotification(`🎲 Spent ${diceSpent} Hit Dice and restored ${totalHealed} HP!`);
+    showNotification(`Spent ${diceSpent} Hit Dice and restored ${totalHealed} HP!`);
   } else {
     showNotification('No Hit Dice spent.');
   }
@@ -10034,7 +10034,7 @@ function spendHitDice() {
 
 function takeLongRest() {
   if (!characterData) {
-    showNotification('❌ Character data not available', 'error');
+    showNotification('Character data not available', 'error');
     return;
   }
 
@@ -10042,24 +10042,24 @@ function takeLongRest() {
 
   if (!confirmed) return;
 
-  debug.log('🌙 Taking long rest...');
+  debug.log('Taking long rest...');
 
   // Initialize hit dice if needed
   initializeHitDice();
 
   // Restore all HP
   characterData.hitPoints.current = characterData.hitPoints.max;
-  debug.log('✅ Restored HP to max');
+  debug.log('Restored HP to max');
 
   // Clear temporary HP (RAW: temp HP doesn't persist through rest)
   if (characterData.temporaryHP > 0) {
     characterData.temporaryHP = 0;
-    debug.log('✅ Cleared temporary HP');
+    debug.log('Cleared temporary HP');
   }
 
   // Note: Inspiration is NOT automatically restored on long rest
   // It must be granted by the DM, so we don't touch it here
-  debug.log(`ℹ️ Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
+  debug.log(`ℹ Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
   // Restore hit dice (half of max, minimum 1)
   const hitDiceRestored = Math.max(1, Math.floor(characterData.hitDice.max / 2));
@@ -10068,7 +10068,7 @@ function takeLongRest() {
     characterData.hitDice.current + hitDiceRestored,
     characterData.hitDice.max
   );
-  debug.log(`✅ Restored ${characterData.hitDice.current - oldHitDice} hit dice (${characterData.hitDice.current}/${characterData.hitDice.max})`);
+  debug.log(`Restored ${characterData.hitDice.current - oldHitDice} hit dice (${characterData.hitDice.current}/${characterData.hitDice.max})`);
 
   // Restore all spell slots
   if (characterData.spellSlots) {
@@ -10079,14 +10079,14 @@ function takeLongRest() {
 
       if (characterData.spellSlots[slotMaxVar] !== undefined) {
         characterData.spellSlots[slotVar] = characterData.spellSlots[slotMaxVar];
-        debug.log(`✅ Restored level ${level} spell slots`);
+        debug.log(`Restored level ${level} spell slots`);
       }
     }
 
     // Also restore Pact Magic slots (Warlock)
     if (characterData.spellSlots.pactMagicSlotsMax !== undefined) {
       characterData.spellSlots.pactMagicSlots = characterData.spellSlots.pactMagicSlotsMax;
-      debug.log(`✅ Restored Pact Magic slots: ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
+      debug.log(`Restored Pact Magic slots: ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
     }
   }
 
@@ -10100,7 +10100,7 @@ function takeLongRest() {
         characterData.otherVariables[resource.varName] = resource.current;
       }
 
-      debug.log(`✅ Restored ${resource.name} (${resource.current}/${resource.max})`);
+      debug.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
     });
   }
 
@@ -10112,7 +10112,7 @@ function takeLongRest() {
         const baseKey = key.replace('Max', '');
         if (characterData.otherVariables[baseKey] !== undefined) {
           characterData.otherVariables[baseKey] = characterData.otherVariables[key];
-          debug.log(`✅ Restored ${baseKey}`);
+          debug.log(`Restored ${baseKey}`);
         }
       }
     });
@@ -10147,7 +10147,7 @@ function takeLongRest() {
     characterData.actions.forEach(action => {
       if (action.uses && action.usesUsed > 0) {
         action.usesUsed = 0;
-        debug.log(`✅ Reset uses for ${action.name}`);
+        debug.log(`Reset uses for ${action.name}`);
       }
     });
   }
@@ -10155,14 +10155,14 @@ function takeLongRest() {
   saveCharacterData();
   buildSheet(characterData);
 
-  showNotification('🌙 Long Rest complete! All resources restored.');
-  debug.log('✅ Long rest complete');
+  showNotification('Long Rest complete! All resources restored.');
+  debug.log('Long rest complete');
 
   // Announce to Roll20 with fancy formatting
   const colorBanner = getColoredBanner();
   const messageData = {
     action: 'announceSpell',
-    message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a long rest}} {{=🌙 Long rest complete!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max} (Fully Restored)}} {{=All spell slots and resources restored!}}`,
+    message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a long rest}} {{=Long rest complete!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max} (Fully Restored)}} {{=All spell slots and resources restored!}}`,
     color: characterData.notificationColor
   };
 
@@ -10171,7 +10171,7 @@ function takeLongRest() {
     try {
       window.opener.postMessage(messageData, '*');
     } catch (error) {
-      debug.warn('⚠️ Could not send via window.opener:', error.message);
+      debug.warn('Could not send via window.opener:', error.message);
       // Fallback to background script relay
       browserAPI.runtime.sendMessage({
         action: 'relayRollToRoll20',
@@ -10265,14 +10265,14 @@ if (document.readyState === 'loading') {
 // This ensures local modifications persist through browser refresh
 window.addEventListener('beforeunload', () => {
   if (characterData && currentSlotId) {
-    debug.log('💾 Saving character data before window closes');
+    debug.log('Saving character data before window closes');
     // Use sendMessage synchronously during unload
     browserAPI.runtime.sendMessage({
       action: 'storeCharacterData',
       data: characterData,
       slotId: currentSlotId  // CRITICAL: Pass slotId for proper persistence
     });
-    debug.log(`✅ Saved character data: ${characterData.name} (slotId: ${currentSlotId})`);
+    debug.log(`Saved character data: ${characterData.name} (slotId: ${currentSlotId})`);
   }
 });
 
@@ -10284,7 +10284,7 @@ window.addEventListener('beforeunload', () => {
  * Initialize combat mechanics (action economy, conditions, concentration)
  */
 function initCombatMechanics() {
-  debug.log('🎮 Initializing combat mechanics...');
+  debug.log('Initializing combat mechanics...');
 
   // Initialize action economy trackers
   initActionEconomy();
@@ -10298,7 +10298,7 @@ function initCombatMechanics() {
   // Initialize GM mode toggle
   initGMMode();
 
-  debug.log('✅ Combat mechanics initialized');
+  debug.log('Combat mechanics initialized');
 }
 
 /**
@@ -10315,7 +10315,7 @@ function initActionEconomy() {
   const roundResetBtn = document.getElementById('round-reset-btn');
 
   if (!actionIndicator) {
-    debug.warn('⚠️ Action economy elements not found');
+    debug.warn('Action economy elements not found');
     return;
   }
 
@@ -10328,7 +10328,7 @@ function initActionEconomy() {
       indicator.addEventListener('click', () => {
         // Check if action is disabled (not your turn)
         if (indicator.dataset.disabled === 'true') {
-          showNotification('⚠️ Only reactions available when it\'s not your turn!');
+          showNotification('Only reactions available when it\'s not your turn!');
           return;
         }
 
@@ -10338,10 +10338,10 @@ function initActionEconomy() {
         // Can only mark as used, not restore manually (use reset buttons for that)
         if (!isUsed) {
           indicator.dataset.used = 'true';
-          debug.log(`🎯 ${actionLabel} used`);
+          debug.log(`${actionLabel} used`);
           postActionToChat(actionLabel, 'used');
         } else {
-          showNotification(`⚠️ Use Turn/Round Reset to restore ${actionLabel}`);
+          showNotification(`Use Turn/Round Reset to restore ${actionLabel}`);
         }
       });
     }
@@ -10353,11 +10353,11 @@ function initActionEconomy() {
       [actionIndicator, bonusActionIndicator, movementIndicator].forEach(indicator => {
         if (indicator) indicator.dataset.used = 'false';
       });
-      debug.log('🔄 Turn reset: Action, Bonus Action, Movement restored');
-      showNotification('🔄 Turn reset!');
+      debug.log('Turn reset: Action, Bonus Action, Movement restored');
+      showNotification('Turn reset!');
 
       // Announce to Roll20 chat
-      postToChatIfOpener(`🔄 ${characterData.name} resets turn actions!`);
+      postToChatIfOpener(`${characterData.name} resets turn actions!`);
 
       // Update Discord
       postActionEconomyToDiscord();
@@ -10370,18 +10370,18 @@ function initActionEconomy() {
       [actionIndicator, bonusActionIndicator, movementIndicator, reactionIndicator].forEach(indicator => {
         if (indicator) indicator.dataset.used = 'false';
       });
-      debug.log('🔄 Round reset: All actions restored');
-      showNotification('🔄 Round reset!');
+      debug.log('Round reset: All actions restored');
+      showNotification('Round reset!');
 
       // Announce to Roll20 chat
-      postToChatIfOpener(`🔄 ${characterData.name} resets all actions!`);
+      postToChatIfOpener(`${characterData.name} resets all actions!`);
 
       // Update Discord
       postActionEconomyToDiscord();
     });
   }
 
-  debug.log('✅ Action economy initialized');
+  debug.log('Action economy initialized');
 }
 
 /**
@@ -10428,21 +10428,21 @@ function updateActionEconomyAvailability() {
     }
   }
 
-  debug.log(`🔄 Action economy updated: isMyTurn=${isMyTurn}, actions=${turnBasedActions.length > 0 ? 'enabled' : 'disabled'}, reaction=${reactionIndicator ? 'enabled' : 'N/A'}`);
+  debug.log(`Action economy updated: isMyTurn=${isMyTurn}, actions=${turnBasedActions.length > 0 ? 'enabled' : 'disabled'}, reaction=${reactionIndicator ? 'enabled' : 'N/A'}`);
 }
 
 /**
  * Activate turn for this character
  */
 function activateTurn() {
-  debug.log('⚔️ Activating turn - setting isMyTurn = true');
+  debug.log('Activating turn - setting isMyTurn = true');
   isMyTurn = true;
 
   // Reset reaction at the start of your turn (one reaction per round)
   const reactionIndicator = document.getElementById('reaction-indicator');
   if (reactionIndicator) {
     reactionIndicator.dataset.used = 'false';
-    debug.log('🔄 Reaction restored (one per round limit)');
+    debug.log('Reaction restored (one per round limit)');
   }
 
   updateActionEconomyAvailability();
@@ -10452,14 +10452,14 @@ function activateTurn() {
   if (actionEconomy) {
     actionEconomy.style.boxShadow = '0 0 20px rgba(78, 205, 196, 0.6)';
     actionEconomy.style.border = '2px solid #4ECDC4';
-    debug.log('⚔️ Added visual highlight to action economy');
+    debug.log('Added visual highlight to action economy');
   }
 
   // Send action economy state to Discord (with fresh actions available)
   // Small delay to ensure action state is updated
   setTimeout(() => postActionEconomyToDiscord(), 100);
 
-  debug.log('⚔️ Turn activated! All actions available.');
+  debug.log('Turn activated! All actions available.');
 }
 
 /**
@@ -10476,7 +10476,7 @@ function deactivateTurn() {
     actionEconomy.style.border = '';
   }
 
-  debug.log('⏸️ Turn ended. Only reaction available.');
+  debug.log('Turn ended. Only reaction available.');
 }
 
 /**
@@ -10485,7 +10485,7 @@ function deactivateTurn() {
  */
 function markActionAsUsed(castingTime) {
   if (!castingTime) {
-    debug.warn('⚠️ No casting time provided to markActionAsUsed');
+    debug.warn('No casting time provided to markActionAsUsed');
     return;
   }
   
@@ -10497,43 +10497,43 @@ function markActionAsUsed(castingTime) {
   // Normalize casting time for comparison (case insensitive)
   const normalizedTime = castingTime.toLowerCase().trim();
   
-  debug.log(`🎯 Marking action as used for casting time: "${castingTime}" (normalized: "${normalizedTime}")`);
-  debug.log(`🎯 Available indicators: Action=${!!actionIndicator}, Bonus=${!!bonusActionIndicator}, Movement=${!!movementIndicator}, Reaction=${!!reactionIndicator}`);
+  debug.log(`Marking action as used for casting time: "${castingTime}" (normalized: "${normalizedTime}")`);
+  debug.log(`Available indicators: Action=${!!actionIndicator}, Bonus=${!!bonusActionIndicator}, Movement=${!!movementIndicator}, Reaction=${!!reactionIndicator}`);
   
   // Mark appropriate action as used based on casting time
   if (normalizedTime.includes('bonus')) {
     if (bonusActionIndicator && bonusActionIndicator.dataset.used !== 'true') {
       bonusActionIndicator.dataset.used = 'true';
-      debug.log(`🎯 Bonus Action used for casting`);
+      debug.log(`Bonus Action used for casting`);
       // Action usage is tracked visually, no need to announce to chat
     } else {
-      debug.log(`⚠️ Bonus Action indicator not found or already used`);
+      debug.log(`Bonus Action indicator not found or already used`);
     }
   } else if (normalizedTime.includes('movement') || normalizedTime.includes('move')) {
     if (movementIndicator && movementIndicator.dataset.used !== 'true') {
       movementIndicator.dataset.used = 'true';
-      debug.log(`🎯 Movement used for casting`);
+      debug.log(`Movement used for casting`);
       // Action usage is tracked visually, no need to announce to chat
     } else {
-      debug.log(`⚠️ Movement indicator not found or already used`);
+      debug.log(`Movement indicator not found or already used`);
     }
   } else if (normalizedTime.includes('reaction')) {
     // Reactions are limited to one per round
     if (reactionIndicator && reactionIndicator.dataset.used !== 'true') {
       reactionIndicator.dataset.used = 'true';
-      debug.log(`🎯 Reaction used for casting (one per round limit)`);
+      debug.log(`Reaction used for casting (one per round limit)`);
       // Action usage is tracked visually, no need to announce to chat
     } else {
-      debug.log(`⚠️ Reaction indicator not found or already used this round`);
+      debug.log(`Reaction indicator not found or already used this round`);
     }
   } else {
     // Default to action for anything else
     if (actionIndicator && actionIndicator.dataset.used !== 'true') {
       actionIndicator.dataset.used = 'true';
-      debug.log(`🎯 Action used for casting`);
+      debug.log(`Action used for casting`);
       // Action usage is tracked visually, no need to announce to chat
     } else {
-      debug.log(`⚠️ Action indicator not found or already used`);
+      debug.log(`Action indicator not found or already used`);
     }
   }
   
@@ -10544,7 +10544,7 @@ function markActionAsUsed(castingTime) {
  * Post action usage to chat
  */
 function postActionToChat(actionLabel, state) {
-  const emoji = state === 'used' ? '❌' : '✅';
+  const emoji = state === 'used' ? '' : '';
   const message = `${emoji} ${characterData.name} ${state === 'used' ? 'uses' : 'restores'} ${actionLabel}`;
   postToChatIfOpener(message);
 
@@ -10587,7 +10587,7 @@ function postActionEconomyToDiscord() {
         actions: actions
       }
     }, '*');
-    debug.log(`🎮 Discord: Posted action economy update for ${characterData.name}`);
+    debug.log(`Discord: Posted action economy update for ${characterData.name}`);
   }
 }
 
@@ -10601,10 +10601,10 @@ function postToChatIfOpener(message) {
         action: 'postChatMessageFromPopup',
         message: message
       }, '*');
-      debug.log(`📤 Posted to chat: ${message}`);
+      debug.log(`Posted to chat: ${message}`);
     }
   } catch (error) {
-    debug.warn('⚠️ Could not post to chat:', error);
+    debug.warn('Could not post to chat:', error);
   }
 }
 
@@ -10616,7 +10616,7 @@ function postToChatIfOpener(message) {
 const POSITIVE_EFFECTS = [
   {
     name: 'Bless',
-    icon: '✨',
+    icon: '',
     color: '#f39c12',
     description: '+1d4 to attack rolls and saving throws',
     modifier: { attack: '1d4', save: '1d4' },
@@ -10624,7 +10624,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Guidance',
-    icon: '🙏',
+    icon: '',
     color: '#3498db',
     description: '+1d4 to one ability check',
     modifier: { skill: '1d4' },
@@ -10632,7 +10632,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Bardic Inspiration (d6)',
-    icon: '🎵',
+    icon: '',
     color: '#9b59b6',
     description: 'Bard levels 1-4: +d6 to ability check, attack, or save',
     modifier: { attack: 'd6', skill: 'd6', save: 'd6' },
@@ -10640,7 +10640,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Bardic Inspiration (d8)',
-    icon: '🎵',
+    icon: '',
     color: '#9b59b6',
     description: 'Bard levels 5-9: +d8 to ability check, attack, or save',
     modifier: { attack: 'd8', skill: 'd8', save: 'd8' },
@@ -10648,7 +10648,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Bardic Inspiration (d10)',
-    icon: '🎵',
+    icon: '',
     color: '#9b59b6',
     description: 'Bard levels 10-14: +d10 to ability check, attack, or save',
     modifier: { attack: 'd10', skill: 'd10', save: 'd10' },
@@ -10656,7 +10656,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Bardic Inspiration (d12)',
-    icon: '🎵',
+    icon: '',
     color: '#9b59b6',
     description: 'Bard levels 15-20: +d12 to ability check, attack, or save',
     modifier: { attack: 'd12', skill: 'd12', save: 'd12' },
@@ -10664,7 +10664,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Haste',
-    icon: '⚡',
+    icon: '',
     color: '#3498db',
     description: '+2 AC, advantage on DEX saves, extra action',
     modifier: { ac: 2, dexSave: 'advantage' },
@@ -10672,7 +10672,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Enlarge',
-    icon: '⬆️',
+    icon: '',
     color: '#27ae60',
     description: '+1d4 weapon damage, advantage on STR checks/saves',
     modifier: { damage: '1d4', strCheck: 'advantage', strSave: 'advantage' },
@@ -10680,7 +10680,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Invisibility',
-    icon: '👻',
+    icon: '',
     color: '#ecf0f1',
     description: 'Advantage on attack rolls, enemies have disadvantage',
     modifier: { attack: 'advantage' },
@@ -10688,7 +10688,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Shield of Faith',
-    icon: '🛡️',
+    icon: '',
     color: '#f39c12',
     description: '+2 AC',
     modifier: { ac: 2 },
@@ -10696,7 +10696,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Heroism',
-    icon: '🦸',
+    icon: '',
     color: '#e67e22',
     description: 'Immune to frightened, temp HP each turn',
     modifier: { frightened: 'immune' },
@@ -10704,7 +10704,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Enhance Ability',
-    icon: '💪',
+    icon: '',
     color: '#27ae60',
     description: 'Advantage on ability checks with chosen ability',
     modifier: { skill: 'advantage' },
@@ -10712,7 +10712,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Aid',
-    icon: '❤️',
+    icon: '',
     color: '#e74c3c',
     description: 'Max HP increased by 5',
     modifier: { maxHp: 5 },
@@ -10720,7 +10720,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'True Strike',
-    icon: '🎯',
+    icon: '',
     color: '#3498db',
     description: 'Advantage on next attack roll',
     modifier: { attack: 'advantage' },
@@ -10728,7 +10728,7 @@ const POSITIVE_EFFECTS = [
   },
   {
     name: 'Faerie Fire',
-    icon: '✨',
+    icon: '',
     color: '#9b59b6',
     description: 'Attackers have advantage against target',
     modifier: {},
@@ -10740,7 +10740,7 @@ const POSITIVE_EFFECTS = [
 const NEGATIVE_EFFECTS = [
   {
     name: 'Bane',
-    icon: '💀',
+    icon: '',
     color: '#e74c3c',
     description: '-1d4 to attack rolls and saving throws',
     modifier: { attack: '-1d4', save: '-1d4' },
@@ -10748,7 +10748,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Poisoned',
-    icon: '☠️',
+    icon: '',
     color: '#27ae60',
     description: 'Disadvantage on attack rolls and ability checks',
     modifier: { attack: 'disadvantage', skill: 'disadvantage' },
@@ -10756,7 +10756,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Frightened',
-    icon: '😱',
+    icon: '',
     color: '#e67e22',
     description: 'Disadvantage on ability checks and attack rolls',
     modifier: { attack: 'disadvantage', skill: 'disadvantage' },
@@ -10764,7 +10764,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Stunned',
-    icon: '💫',
+    icon: '',
     color: '#9b59b6',
     description: 'Incapacitated, auto-fail STR/DEX saves, attackers have advantage',
     modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -10772,7 +10772,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Paralyzed',
-    icon: '🧊',
+    icon: '',
     color: '#34495e',
     description: 'Incapacitated, auto-fail STR/DEX saves, attacks within 5ft are crits',
     modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -10780,7 +10780,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Restrained',
-    icon: '⛓️',
+    icon: '',
     color: '#7f8c8d',
     description: 'Disadvantage on DEX saves and attack rolls',
     modifier: { attack: 'disadvantage', dexSave: 'disadvantage' },
@@ -10788,7 +10788,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Blinded',
-    icon: '🙈',
+    icon: '',
     color: '#34495e',
     description: 'Auto-fail sight checks, disadvantage on attacks',
     modifier: { attack: 'disadvantage', perception: 'disadvantage' },
@@ -10796,7 +10796,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Deafened',
-    icon: '🙉',
+    icon: '',
     color: '#7f8c8d',
     description: 'Auto-fail hearing checks',
     modifier: { perception: 'disadvantage' },
@@ -10804,7 +10804,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Charmed',
-    icon: '💖',
+    icon: '',
     color: '#e91e63',
     description: 'Cannot attack charmer, charmer has advantage on social checks',
     modifier: {},
@@ -10812,7 +10812,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Grappled',
-    icon: '🤼',
+    icon: '',
     color: '#f39c12',
     description: 'Speed becomes 0',
     modifier: { speed: 0 },
@@ -10820,7 +10820,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Prone',
-    icon: '⬇️',
+    icon: '',
     color: '#95a5a6',
     description: 'Disadvantage on attack rolls, melee attacks against you have advantage',
     modifier: { attack: 'disadvantage' },
@@ -10828,7 +10828,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Incapacitated',
-    icon: '😵',
+    icon: '',
     color: '#c0392b',
     description: 'Cannot take actions or reactions',
     modifier: {},
@@ -10836,7 +10836,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Unconscious',
-    icon: '😴',
+    icon: '',
     color: '#34495e',
     description: 'Incapacitated, drop everything, auto-fail STR/DEX saves',
     modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -10844,7 +10844,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Petrified',
-    icon: '🗿',
+    icon: '',
     color: '#95a5a6',
     description: 'Incapacitated, auto-fail STR/DEX saves, resistance to all damage',
     modifier: { strSave: 'fail', dexSave: 'fail' },
@@ -10852,7 +10852,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Slowed',
-    icon: '🐌',
+    icon: '',
     color: '#95a5a6',
     description: 'Speed halved, -2 AC and DEX saves, no reactions',
     modifier: { ac: -2, dexSave: '-2' },
@@ -10860,7 +10860,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Hexed',
-    icon: '🔮',
+    icon: '',
     color: '#9b59b6',
     description: 'Disadvantage on ability checks with chosen ability, extra damage to caster',
     modifier: { skill: 'disadvantage' },
@@ -10868,7 +10868,7 @@ const NEGATIVE_EFFECTS = [
   },
   {
     name: 'Cursed',
-    icon: '😈',
+    icon: '',
     color: '#c0392b',
     description: 'Disadvantage on attacks and saves against caster',
     modifier: { attack: 'disadvantage', save: 'disadvantage' },
@@ -10890,7 +10890,7 @@ function initConditionsManager() {
     });
   }
 
-  debug.log('✅ Effects manager initialized (buffs + debuffs)');
+  debug.log('Effects manager initialized (buffs + debuffs)');
 }
 
 function showEffectsModal() {
@@ -10907,8 +10907,8 @@ function showEffectsModal() {
   header.style.cssText = 'padding: 20px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa;';
   header.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <h3 style="margin: 0; color: #2c3e50;">🎭 Effects & Conditions</h3>
-      <button id="effects-modal-close" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;">✕</button>
+      <h3 style="margin: 0; color: #2c3e50;">Effects & Conditions</h3>
+      <button id="effects-modal-close" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;"></button>
     </div>
   `;
 
@@ -10916,8 +10916,8 @@ function showEffectsModal() {
   const tabNav = document.createElement('div');
   tabNav.style.cssText = 'display: flex; background: #ecf0f1; border-bottom: 2px solid #bdc3c7;';
   tabNav.innerHTML = `
-    <button class="effects-tab-btn" data-tab="buffs" style="flex: 1; padding: 15px; background: white; border: none; border-bottom: 3px solid #27ae60; cursor: pointer; font-weight: bold; font-size: 1em; color: #27ae60; transition: all 0.2s;">✨ Buffs</button>
-    <button class="effects-tab-btn" data-tab="debuffs" style="flex: 1; padding: 15px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 1em; color: #7f8c8d; transition: all 0.2s;">💀 Debuffs</button>
+    <button class="effects-tab-btn" data-tab="buffs" style="flex: 1; padding: 15px; background: white; border: none; border-bottom: 3px solid #27ae60; cursor: pointer; font-weight: bold; font-size: 1em; color: #27ae60; transition: all 0.2s;">Buffs</button>
+    <button class="effects-tab-btn" data-tab="debuffs" style="flex: 1; padding: 15px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 1em; color: #7f8c8d; transition: all 0.2s;">Debuffs</button>
   `;
 
   // Tab content container
@@ -11036,7 +11036,7 @@ function addEffect(effectName, type) {
 
   // Don't add if already active
   if (activeList.includes(effectName)) {
-    showNotification(`⚠️ ${effectName} already active`);
+    showNotification(`${effectName} already active`);
     return;
   }
 
@@ -11052,7 +11052,7 @@ function addEffect(effectName, type) {
 
   updateEffectsDisplay();
   showNotification(`${effect.icon} ${effectName} applied!`);
-  debug.log(`✅ Effect added: ${effectName} (${type})`);
+  debug.log(`Effect added: ${effectName} (${type})`);
 
   // Announce to Roll20 chat
   const message = type === 'positive'
@@ -11083,13 +11083,13 @@ function removeEffect(effectName, type) {
   }
 
   updateEffectsDisplay();
-  showNotification(`✅ ${effectName} removed`);
-  debug.log(`🗑️ Effect removed: ${effectName} (${type})`);
+  showNotification(`${effectName} removed`);
+  debug.log(`Effect removed: ${effectName} (${type})`);
 
   // Announce to Roll20 chat
   const message = type === 'positive'
-    ? `✅ ${characterData.name} loses ${effectName}`
-    : `✅ ${characterData.name} is no longer ${effectName}`;
+    ? `${characterData.name} loses ${effectName}`
+    : `${characterData.name} is no longer ${effectName}`;
   postToChatIfOpener(message);
 
   // Save to character data
@@ -11122,7 +11122,7 @@ function updateEffectsDisplay() {
   // Show buffs section
   if (activeBuffs.length > 0) {
     html += '<div style="margin-bottom: 15px;">';
-    html += '<div style="font-size: 0.85em; font-weight: bold; color: #27ae60; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span>✨</span> BUFFS</div>';
+    html += '<div style="font-size: 0.85em; font-weight: bold; color: #27ae60; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span></span> BUFFS</div>';
     html += activeBuffs.map(effectName => {
       const effect = POSITIVE_EFFECTS.find(e => e.name === effectName);
       return `
@@ -11133,7 +11133,7 @@ function updateEffectsDisplay() {
               <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
               <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
             </div>
-            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">✕</span>
+            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;"></span>
           </div>
         </div>
       `;
@@ -11144,7 +11144,7 @@ function updateEffectsDisplay() {
   // Show debuffs section
   if (activeConditions.length > 0) {
     html += '<div style="margin-bottom: 15px;">';
-    html += '<div style="font-size: 0.85em; font-weight: bold; color: #e74c3c; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span>💀</span> DEBUFFS</div>';
+    html += '<div style="font-size: 0.85em; font-weight: bold; color: #e74c3c; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span></span> DEBUFFS</div>';
     html += activeConditions.map(effectName => {
       const effect = NEGATIVE_EFFECTS.find(e => e.name === effectName);
       return `
@@ -11155,7 +11155,7 @@ function updateEffectsDisplay() {
               <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
               <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
             </div>
-            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">✕</span>
+            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;"></span>
           </div>
         </div>
       `;
@@ -11217,7 +11217,7 @@ function initConcentrationTracker() {
     });
   }
 
-  debug.log('✅ Concentration tracker initialized');
+  debug.log('Concentration tracker initialized');
 }
 
 function setConcentration(spellName) {
@@ -11227,8 +11227,8 @@ function setConcentration(spellName) {
     saveCharacterData();
   }
   updateConcentrationDisplay();
-  showNotification(`🧠 Concentrating on: ${spellName}`);
-  debug.log(`🧠 Concentration set: ${spellName}`);
+  showNotification(`Concentrating on: ${spellName}`);
+  debug.log(`Concentration set: ${spellName}`);
 }
 
 function dropConcentration() {
@@ -11241,8 +11241,8 @@ function dropConcentration() {
     saveCharacterData();
   }
   updateConcentrationDisplay();
-  showNotification(`✅ Dropped concentration on ${spellName}`);
-  debug.log(`🗑️ Concentration dropped: ${spellName}`);
+  showNotification(`Dropped concentration on ${spellName}`);
+  debug.log(`Concentration dropped: ${spellName}`);
 }
 
 function updateConcentrationDisplay() {
@@ -11277,7 +11277,7 @@ function initGMMode() {
           action: 'toggleGMMode',
           enabled: !isActive
         }, '*');
-        debug.log(`👑 GM Mode ${!isActive ? 'enabled' : 'disabled'}`);
+        debug.log(`GM Mode ${!isActive ? 'enabled' : 'disabled'}`);
       } else {
         // Try via background script
         browserAPI.runtime.sendMessage({
@@ -11288,10 +11288,10 @@ function initGMMode() {
 
       // Toggle active state
       gmModeToggle.classList.toggle('active');
-      showNotification(isActive ? '👑 GM Mode disabled' : '👑 GM Mode enabled!');
+      showNotification(isActive ? 'GM Mode disabled' : 'GM Mode enabled!');
     });
 
-    debug.log('✅ GM Mode toggle initialized');
+    debug.log('GM Mode toggle initialized');
   }
 }
 
@@ -11304,7 +11304,7 @@ function initShowToGM() {
   if (showToGMBtn) {
     showToGMBtn.addEventListener('click', () => {
       if (!characterData) {
-        showNotification('⚠️ No character data to share', 'warning');
+        showNotification('No character data to share', 'warning');
         return;
       }
 
@@ -11349,7 +11349,7 @@ function initShowToGM() {
         // Encode the data for safe transmission (handle UTF-8 properly)
         const jsonString = JSON.stringify(broadcastData);
         const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
-        const broadcastMessage = `👑[ROLLCLOUD:CHARACTER:${encodedData}]👑`;
+        const broadcastMessage = `[ROLLCLOUD:CHARACTER:${encodedData}]`;
 
         // Send to Roll20 chat via parent window
         if (window.opener && !window.opener.closed) {
@@ -11358,30 +11358,30 @@ function initShowToGM() {
             message: broadcastMessage
           }, '*');
           
-          showNotification(`👑 ${characterData.name} shared with GM!`, 'success');
-          debug.log('👑 Character broadcast sent to GM:', characterData.name);
+          showNotification(`${characterData.name} shared with GM!`, 'success');
+          debug.log('Character broadcast sent to GM:', characterData.name);
         } else {
           // Try via background script
           browserAPI.runtime.sendMessage({
             action: 'postChatMessageFromPopup',
             message: broadcastMessage
           }).then(() => {
-            showNotification(`👑 ${characterData.name} shared with GM!`, 'success');
-            debug.log('👑 Character broadcast sent via background script:', characterData.name);
+            showNotification(`${characterData.name} shared with GM!`, 'success');
+            debug.log('Character broadcast sent via background script:', characterData.name);
           }).catch(err => {
-            debug.error('❌ Failed to send character broadcast:', err);
-            showNotification('❌ Failed to share with GM', 'error');
+            debug.error('Failed to send character broadcast:', err);
+            showNotification('Failed to share with GM', 'error');
           });
         }
       } catch (error) {
-        debug.error('❌ Error creating character broadcast:', error);
-        showNotification('❌ Failed to prepare character data', 'error');
+        debug.error('Error creating character broadcast:', error);
+        showNotification('Failed to prepare character data', 'error');
       }
     });
 
-    debug.log('✅ Show to GM button initialized in settings');
+    debug.log('Show to GM button initialized in settings');
   } else {
-    debug.warn('⚠️ Show to GM button not found in settings');
+    debug.warn('Show to GM button not found in settings');
   }
 }
 
@@ -11399,28 +11399,28 @@ function initManualSyncButton() {
         response.manifest.name && response.manifest.name.includes('EXPERIMENTAL')) {
       if (syncSection) {
         syncSection.style.display = 'block';
-        debug.log('🧪 DiceCloud sync section shown (experimental build)');
+        debug.log('DiceCloud sync section shown (experimental build)');
       }
     }
   }).catch(err => {
-    debug.log('📦 Not experimental build, hiding sync section');
+    debug.log('Not experimental build, hiding sync section');
   });
 
   if (syncButton) {
     syncButton.addEventListener('click', async () => {
       try {
-        debug.log('🔄 Manual sync button clicked');
+        debug.log('Manual sync button clicked');
 
         // Disable button during sync
         syncButton.disabled = true;
-        syncButton.textContent = '🔄 Syncing...';
+        syncButton.textContent = 'Syncing...';
 
         // Show status
         if (syncStatus) {
           syncStatus.style.display = 'block';
           syncStatus.style.background = 'var(--accent-info)';
           syncStatus.style.color = 'white';
-          syncStatus.textContent = '⏳ Syncing to DiceCloud...';
+          syncStatus.textContent = 'Syncing to DiceCloud...';
         }
 
         // Collect all character data
@@ -11457,16 +11457,16 @@ function initManualSyncButton() {
           }
         };
 
-        debug.log('🔄 Sending manual sync message:', syncMessage);
+        debug.log('Sending manual sync message:', syncMessage);
 
         // Send to Roll20 content script (which will forward to DiceCloud sync)
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage(syncMessage, '*');
-          debug.log('✅ Sync message sent via opener');
+          debug.log('Sync message sent via opener');
         } else {
           // Also try posting to self (in case we're in a popup)
           window.postMessage(syncMessage, '*');
-          debug.log('✅ Sync message sent to self');
+          debug.log('Sync message sent to self');
         }
 
         // Wait a bit for sync to complete
@@ -11475,48 +11475,48 @@ function initManualSyncButton() {
         // Show success
         if (syncStatus) {
           syncStatus.style.background = 'var(--accent-success)';
-          syncStatus.textContent = '✅ Synced successfully!';
+          syncStatus.textContent = 'Synced successfully!';
         }
-        showNotification('✅ Character data synced to DiceCloud!', 'success');
-        debug.log('✅ Manual sync completed');
+        showNotification('Character data synced to DiceCloud!', 'success');
+        debug.log('Manual sync completed');
 
         // Reset button
         setTimeout(() => {
           syncButton.disabled = false;
-          syncButton.textContent = '🔄 Sync to DiceCloud Now';
+          syncButton.textContent = 'Sync to DiceCloud Now';
           if (syncStatus) {
             syncStatus.style.display = 'none';
           }
         }, 2000);
 
       } catch (error) {
-        debug.error('❌ Manual sync failed:', error);
+        debug.error('Manual sync failed:', error);
 
         if (syncStatus) {
           syncStatus.style.display = 'block';
           syncStatus.style.background = 'var(--accent-danger)';
           syncStatus.style.color = 'white';
-          syncStatus.textContent = '❌ Sync failed: ' + error.message;
+          syncStatus.textContent = 'Sync failed: ' + error.message;
         }
-        showNotification('❌ Sync failed: ' + error.message, 'error');
+        showNotification('Sync failed: ' + error.message, 'error');
 
         // Reset button
         syncButton.disabled = false;
-        syncButton.textContent = '🔄 Sync to DiceCloud Now';
+        syncButton.textContent = 'Sync to DiceCloud Now';
       }
     });
 
-    debug.log('✅ Manual sync button initialized');
+    debug.log('Manual sync button initialized');
   } else {
-    debug.warn('⚠️ Manual sync button not found in settings');
+    debug.warn('Manual sync button not found in settings');
   }
 }
 
 // Listen for messages from GM panel (when it's your turn)
 window.addEventListener('message', (event) => {
   if (event.data && event.data.action === 'activateTurn') {
-    debug.log('🎯 Your turn! Activating action economy...');
-    debug.log('🎯 Received activateTurn event:', event.data);
+    debug.log('Your turn! Activating action economy...');
+    debug.log('Received activateTurn event:', event.data);
 
     // Activate turn state
     activateTurn();
@@ -11529,29 +11529,29 @@ window.addEventListener('message', (event) => {
     [actionIndicator, bonusActionIndicator, movementIndicator].forEach(indicator => {
       if (indicator) {
         indicator.dataset.used = 'false';
-        debug.log(`🔄 Reset ${indicator.id} to unused`);
+        debug.log(`Reset ${indicator.id} to unused`);
       }
     });
     
-    debug.log('🔄 Turn reset: Action, Bonus Action, Movement restored (automatic)');
+    debug.log('Turn reset: Action, Bonus Action, Movement restored (automatic)');
 
-    showNotification('⚔️ Your turn!', 'success');
+    showNotification('Your turn!', 'success');
   } else if (event.data && event.data.action === 'deactivateTurn') {
-    debug.log('⏸️ Turn ended. Deactivating action economy...');
-    debug.log('⏸️ Received deactivateTurn event:', event.data);
+    debug.log('Turn ended. Deactivating action economy...');
+    debug.log('Received deactivateTurn event:', event.data);
 
     // Deactivate turn state
     deactivateTurn();
   } else if (event.data && event.data.action === 'rollResult') {
     // Handle roll results from content script for racial traits checking
-    debug.log('🧬 Received rollResult message:', event.data);
+    debug.log('Received rollResult message:', event.data);
     
     if (event.data.checkRacialTraits && (activeRacialTraits.length > 0 || activeFeatTraits.length > 0)) {
       const { rollResult, baseRoll, rollType, rollName } = event.data;
-      debug.log(`🧬 Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
-      debug.log(`🧬 Active racial traits count: ${activeRacialTraits.length}`);
-      debug.log(`🎖️ Active feat traits count: ${activeFeatTraits.length}`);
-      debug.log(`🧬 Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
+      debug.log(`Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
+      debug.log(`Active racial traits count: ${activeRacialTraits.length}`);
+      debug.log(`Active feat traits count: ${activeFeatTraits.length}`);
+      debug.log(`Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
       
       // Check if any racial traits trigger (use baseRoll for the actual d20 roll)
       const racialTraitTriggered = checkRacialTraits(baseRoll, rollType, rollName);
@@ -11568,7 +11568,7 @@ window.addEventListener('message', (event) => {
           const testResult = trait.onRoll(baseRoll, rollType, rollName);
           return testResult === true;
         }));
-        debug.log(`🧬 Racial trait triggered for roll: ${baseRoll}`);
+        debug.log(`Racial trait triggered for roll: ${baseRoll}`);
       }
       
       if (featTraitTriggered) {
@@ -11577,7 +11577,7 @@ window.addEventListener('message', (event) => {
           const testResult = trait.onRoll(baseRoll, rollType, rollName);
           return testResult === true;
         }));
-        debug.log(`🎖️ Feat trait triggered for roll: ${baseRoll}`);
+        debug.log(`Feat trait triggered for roll: ${baseRoll}`);
       }
       
       // Show appropriate popup
@@ -11618,10 +11618,10 @@ window.addEventListener('message', (event) => {
       }
       
       if (!racialTraitTriggered && !featTraitTriggered) {
-        debug.log(`🧬🎖️ No traits triggered for roll: ${baseRoll}`);
+        debug.log(`No traits triggered for roll: ${baseRoll}`);
       }
     } else {
-      debug.log(`🧬 Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
+      debug.log(`Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
     }
   } else if (event.data && event.data.action === 'showHalflingLuckPopup') {
     // Show Halfling Luck reroll popup
@@ -11642,15 +11642,15 @@ let activeRacialTraits = [];
 let activeFeatTraits = [];
 
 function initRacialTraits() {
-  debug.log('🧬 Initializing racial traits...');
-  debug.log('🧬 Character data:', characterData);
-  debug.log('🧬 Character race:', characterData?.race);
+  debug.log('Initializing racial traits...');
+  debug.log('Character data:', characterData);
+  debug.log('Character race:', characterData?.race);
 
   // Reset racial traits
   activeRacialTraits = [];
 
   if (!characterData || !characterData.race) {
-    debug.log('🧬 No race data available');
+    debug.log('No race data available');
     return;
   }
 
@@ -11658,7 +11658,7 @@ function initRacialTraits() {
 
   // Halfling Luck
   if (race.includes('halfling')) {
-    debug.log('🧬 Halfling detected, adding Halfling Luck trait');
+    debug.log('Halfling detected, adding Halfling Luck trait');
     activeRacialTraits.push(HalflingLuck);
   }
 
@@ -11666,50 +11666,50 @@ function initRacialTraits() {
   if (characterData.features && characterData.features.some(f =>
     f.name && f.name.toLowerCase().includes('elven accuracy')
   )) {
-    debug.log('🧝 Elven Accuracy feat detected');
+    debug.log('Elven Accuracy feat detected');
     activeRacialTraits.push(ElvenAccuracy);
   }
 
   // Dwarven Resilience
   if (race.includes('dwarf')) {
-    debug.log('⛏️ Dwarf detected, adding Dwarven Resilience trait');
+    debug.log('Dwarf detected, adding Dwarven Resilience trait');
     activeRacialTraits.push(DwarvenResilience);
   }
 
   // Gnome Cunning
   if (race.includes('gnome')) {
-    debug.log('🎩 Gnome detected, adding Gnome Cunning trait');
+    debug.log('Gnome detected, adding Gnome Cunning trait');
     activeRacialTraits.push(GnomeCunning);
   }
 
-  debug.log(`🧬 Initialized ${activeRacialTraits.length} racial traits`);
+  debug.log(`Initialized ${activeRacialTraits.length} racial traits`);
 }
 
 function initFeatTraits() {
-  debug.log('🎖️ Initializing feat traits...');
-  debug.log('🎖️ Character features:', characterData?.features);
+  debug.log('Initializing feat traits...');
+  debug.log('Character features:', characterData?.features);
 
   // Reset feat traits
   activeFeatTraits = [];
 
   if (!characterData || !characterData.features) {
-    debug.log('🎖️ No features data available');
+    debug.log('No features data available');
     return;
   }
 
   // Lucky feat is now handled as an action, not a trait
-  debug.log('🎖️ Lucky feat will be available as an action button');
+  debug.log('Lucky feat will be available as an action button');
 
-  debug.log(`🎖️ Initialized ${activeFeatTraits.length} feat traits`);
+  debug.log(`Initialized ${activeFeatTraits.length} feat traits`);
 }
 
 function initClassFeatures() {
-  debug.log('⚔️ Initializing class features...');
-  debug.log('⚔️ Character class:', characterData?.class);
-  debug.log('⚔️ Character level:', characterData?.level);
+  debug.log('Initializing class features...');
+  debug.log('Character class:', characterData?.class);
+  debug.log('Character level:', characterData?.level);
 
   if (!characterData) {
-    debug.log('⚔️ No character data available');
+    debug.log('No character data available');
     return;
   }
 
@@ -11718,31 +11718,31 @@ function initClassFeatures() {
 
   // Reliable Talent (Rogue 11+)
   if (characterClass.includes('rogue') && level >= 11) {
-    debug.log('🎯 Rogue 11+ detected, adding Reliable Talent');
+    debug.log('Rogue 11+ detected, adding Reliable Talent');
     activeFeatTraits.push(ReliableTalent);
   }
 
   // Bardic Inspiration (Bard)
   if (characterClass.includes('bard') && level >= 1) {
-    debug.log('🎵 Bard detected, adding Bardic Inspiration');
+    debug.log('Bard detected, adding Bardic Inspiration');
     activeFeatTraits.push(BardicInspiration);
   }
 
   // Jack of All Trades (Bard)
   if (characterClass.includes('bard') && level >= 2) {
-    debug.log('🎵 Bard detected, adding Jack of All Trades');
+    debug.log('Bard detected, adding Jack of All Trades');
     activeFeatTraits.push(JackOfAllTrades);
   }
 
   // Rage Damage Bonus (Barbarian)
   if (characterClass.includes('barbarian')) {
-    debug.log('😡 Barbarian detected, adding Rage Damage Bonus');
+    debug.log('Barbarian detected, adding Rage Damage Bonus');
     activeFeatTraits.push(RageDamageBonus);
   }
 
   // Brutal Critical (Barbarian 9+)
   if (characterClass.includes('barbarian') && level >= 9) {
-    debug.log('💥 Barbarian 9+ detected, adding Brutal Critical');
+    debug.log('Barbarian 9+ detected, adding Brutal Critical');
     activeFeatTraits.push(BrutalCritical);
   }
 
@@ -11753,7 +11753,7 @@ function initClassFeatures() {
       f.name && (f.name.toLowerCase().includes('divination') || f.name.toLowerCase().includes('portent'))
     );
     if (isDivination) {
-      debug.log('🔮 Divination Wizard detected, adding Portent');
+      debug.log('Divination Wizard detected, adding Portent');
       activeFeatTraits.push(PortentDice);
       // Auto-roll portent dice
       PortentDice.rollPortentDice();
@@ -11767,17 +11767,17 @@ function initClassFeatures() {
       f.name && f.name.toLowerCase().includes('wild magic')
     );
     if (isWildMagic) {
-      debug.log('🌀 Wild Magic Sorcerer detected, adding Wild Magic Surge');
+      debug.log('Wild Magic Sorcerer detected, adding Wild Magic Surge');
       activeFeatTraits.push(WildMagicSurge);
     }
   }
 
-  debug.log(`⚔️ Initialized ${activeFeatTraits.length} class feature traits`);
+  debug.log(`Initialized ${activeFeatTraits.length} class feature traits`);
 }
 
 function checkRacialTraits(rollResult, rollType, rollName) {
-  debug.log(`🧬 Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-  debug.log(`🧬 Active racial traits count: ${activeRacialTraits.length}`);
+  debug.log(`Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+  debug.log(`Active racial traits count: ${activeRacialTraits.length}`);
   
   let traitTriggered = false;
   
@@ -11786,7 +11786,7 @@ function checkRacialTraits(rollResult, rollType, rollName) {
       const result = trait.onRoll(rollResult, rollType, rollName);
       if (result) {
         traitTriggered = true;
-        debug.log(`🧬 ${trait.name} triggered!`);
+        debug.log(`${trait.name} triggered!`);
       }
     }
   }
@@ -11795,8 +11795,8 @@ function checkRacialTraits(rollResult, rollType, rollName) {
 }
 
 function checkFeatTraits(rollResult, rollType, rollName) {
-  debug.log(`🎖️ Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-  debug.log(`🎖️ Active feat traits count: ${activeFeatTraits.length}`);
+  debug.log(`Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+  debug.log(`Active feat traits count: ${activeFeatTraits.length}`);
   
   let traitTriggered = false;
   
@@ -11805,7 +11805,7 @@ function checkFeatTraits(rollResult, rollType, rollName) {
       const result = trait.onRoll(rollResult, rollType, rollName);
       if (result) {
         traitTriggered = true;
-        debug.log(`🎖️ ${trait.name} triggered!`);
+        debug.log(`${trait.name} triggered!`);
       }
     }
   }
@@ -11813,7 +11813,7 @@ function checkFeatTraits(rollResult, rollType, rollName) {
   return traitTriggered;
 }
 
-debug.log('✅ Popup script fully loaded');
+debug.log('Popup script fully loaded');
 
 // Helper function to get theme-aware popup colors
 function getPopupThemeColors() {
@@ -11833,16 +11833,16 @@ function getPopupThemeColors() {
 
 // Halfling Luck Popup Functions
 function showHalflingLuckPopup(rollData) {
-  debug.log('🍀 Halfling Luck popup called with:', rollData);
+  debug.log('Halfling Luck popup called with:', rollData);
 
   // Check if document.body exists
   if (!document.body) {
-    debug.error('❌ document.body not available for Halfling Luck popup');
-    showNotification('🍀 Halfling Luck triggered! (Popup failed to display)', 'info');
+    debug.error('document.body not available for Halfling Luck popup');
+    showNotification('Halfling Luck triggered! (Popup failed to display)', 'info');
     return;
   }
 
-  debug.log('🍀 Creating popup overlay...');
+  debug.log('Creating popup overlay...');
 
   // Get theme-aware colors
   const colors = getPopupThemeColors();
@@ -11875,10 +11875,10 @@ function showHalflingLuckPopup(rollData) {
     text-align: center;
   `;
 
-  debug.log('🍀 Setting popup content HTML...');
+  debug.log('Setting popup content HTML...');
 
   popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">🍀</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Halfling Luck!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You rolled a natural 1! As a Halfling, you can reroll this d20.
@@ -11898,7 +11898,7 @@ function showHalflingLuckPopup(rollData) {
         cursor: pointer;
         font-weight: bold;
         font-size: 14px;
-      ">🎲 Reroll</button>
+      ">Reroll</button>
       <button id="halflingKeepBtn" style="
         background: #e74c3c;
         color: white;
@@ -11912,46 +11912,46 @@ function showHalflingLuckPopup(rollData) {
     </div>
   `;
 
-  debug.log('🍀 Appending popup to document.body...');
+  debug.log('Appending popup to document.body...');
 
   popupOverlay.appendChild(popupContent);
   document.body.appendChild(popupOverlay);
   
   // Add event listeners
   document.getElementById('halflingRerollBtn').addEventListener('click', () => {
-    debug.log('🍀 User chose to reroll');
+    debug.log('User chose to reroll');
     performHalflingReroll(rollData);
     document.body.removeChild(popupOverlay);
   });
   
   document.getElementById('halflingKeepBtn').addEventListener('click', () => {
-    debug.log('🍀 User chose to keep roll');
+    debug.log('User chose to keep roll');
     document.body.removeChild(popupOverlay);
   });
   
   // Close on overlay click
   popupOverlay.addEventListener('click', (e) => {
     if (e.target === popupOverlay) {
-      debug.log('🍀 User closed popup');
+      debug.log('User closed popup');
       document.body.removeChild(popupOverlay);
     }
   });
   
-  debug.log('🍀 Halfling Luck popup displayed');
+  debug.log('Halfling Luck popup displayed');
 }
 
 // Lucky Feat Popup Functions
 function showLuckyPopup(rollData) {
-  debug.log('🎖️ Lucky popup called with:', rollData);
+  debug.log('Lucky popup called with:', rollData);
 
   // Check if document.body exists
   if (!document.body) {
-    debug.error('❌ document.body not available for Lucky popup');
-    showNotification('🎖️ Lucky triggered! (Popup failed to display)', 'info');
+    debug.error('document.body not available for Lucky popup');
+    showNotification('Lucky triggered! (Popup failed to display)', 'info');
     return;
   }
 
-  debug.log('🎖️ Creating Lucky popup overlay...');
+  debug.log('Creating Lucky popup overlay...');
 
   // Get theme-aware colors
   const colors = getPopupThemeColors();
@@ -11984,10 +11984,10 @@ function showLuckyPopup(rollData) {
     text-align: center;
   `;
 
-  debug.log('🎖️ Setting Lucky popup content HTML...');
+  debug.log('Setting Lucky popup content HTML...');
 
   popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">🎖️</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: #f39c12;">Lucky Feat!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You rolled a ${rollData.baseRoll}! You have ${rollData.luckPointsRemaining} luck points remaining.
@@ -12009,7 +12009,7 @@ function showLuckyPopup(rollData) {
         font-weight: bold;
         transition: background 0.2s;
       ">
-        🎲 Reroll (Use Luck Point)
+        Reroll (Use Luck Point)
       </button>
       <button id="luckyKeepBtn" style="
         background: #95a5a6;
@@ -12030,7 +12030,7 @@ function showLuckyPopup(rollData) {
   popupOverlay.appendChild(popupContent);
   document.body.appendChild(popupOverlay);
 
-  debug.log('🎖️ Appending Lucky popup to document.body...');
+  debug.log('Appending Lucky popup to document.body...');
 
   // Add event listeners
   const rerollBtn = document.getElementById('luckyRerollBtn');
@@ -12062,18 +12062,18 @@ function showLuckyPopup(rollData) {
     }
   });
 
-  debug.log('🎖️ Lucky popup displayed');
+  debug.log('Lucky popup displayed');
 }
 
 function performLuckyReroll(originalRollData) {
-  debug.log('🎖️ Performing Lucky reroll for:', originalRollData);
+  debug.log('Performing Lucky reroll for:', originalRollData);
   
   // Extract base formula (remove modifiers for the reroll)
   const baseFormula = originalRollData.rollType.replace(/[+-]\d+$/i, '');
   
   // Create a new roll with just the d20
   const rerollData = {
-    name: `🎖️ ${originalRollData.rollName} (Lucky Reroll)`,
+    name: `${originalRollData.rollName} (Lucky Reroll)`,
     formula: baseFormula,
     color: '#f39c12',
     characterName: characterData.name
@@ -12085,7 +12085,7 @@ function performLuckyReroll(originalRollData) {
       action: 'rollFromPopout',
       ...rerollData
     }, '*');
-    debug.log('🎖️ Lucky reroll sent via window.opener');
+    debug.log('Lucky reroll sent via window.opener');
   } else {
     // Fallback: send directly to Roll20 via background script
     browserAPI.runtime.sendMessage({
@@ -12094,21 +12094,21 @@ function performLuckyReroll(originalRollData) {
     });
   }
   
-  showNotification('🎖️ Lucky reroll initiated!', 'success');
+  showNotification('Lucky reroll initiated!', 'success');
 }
 
 // Unified Trait Choice Popup
 function showTraitChoicePopup(rollData) {
-  debug.log('🎯 Trait choice popup called with:', rollData);
+  debug.log('Trait choice popup called with:', rollData);
 
   // Check if document.body exists
   if (!document.body) {
-    debug.error('❌ document.body not available for trait choice popup');
-    showNotification('🎯 Trait choice triggered! (Popup failed to display)', 'info');
+    debug.error('document.body not available for trait choice popup');
+    showNotification('Trait choice triggered! (Popup failed to display)', 'info');
     return;
   }
 
-  debug.log('🎯 Creating trait choice overlay...');
+  debug.log('Creating trait choice overlay...');
 
   // Get theme-aware colors
   const colors = getPopupThemeColors();
@@ -12151,11 +12151,11 @@ function showTraitChoicePopup(rollData) {
     let description = '';
     
     if (trait.name === 'Halfling Luck') {
-      icon = '🍀';
+      icon = '';
       color = '#2D8B83';
       description = 'Reroll natural 1s (must use new roll)';
     } else if (trait.name === 'Lucky') {
-      icon = '🎖️';
+      icon = '';
       color = '#f39c12';
       const luckyResource = getLuckyResource();
       description = `Reroll any roll (${luckyResource?.current || 0}/3 points left)`;
@@ -12188,10 +12188,10 @@ function showTraitChoicePopup(rollData) {
     `;
   });
 
-  debug.log('🎯 Setting trait choice popup content HTML...');
+  debug.log('Setting trait choice popup content HTML...');
 
   popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">🎯</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Multiple Traits Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You rolled a ${rollData.baseRoll}! Choose which trait to use:
@@ -12223,7 +12223,7 @@ function showTraitChoicePopup(rollData) {
   popupOverlay.appendChild(popupContent);
   document.body.appendChild(popupOverlay);
 
-  debug.log('🎯 Appending trait choice popup to document.body...');
+  debug.log('Appending trait choice popup to document.body...');
 
   // Add event listeners
   const traitButtons = document.querySelectorAll('.trait-option-btn');
@@ -12245,7 +12245,7 @@ function showTraitChoicePopup(rollData) {
 
     btn.addEventListener('click', () => {
       const trait = allTraits[index];
-      debug.log(`🎯 User chose trait: ${trait.name}`);
+      debug.log(`User chose trait: ${trait.name}`);
 
       popupOverlay.remove();
 
@@ -12285,16 +12285,16 @@ function showTraitChoicePopup(rollData) {
     }
   });
 
-  debug.log('🎯 Trait choice popup displayed');
+  debug.log('Trait choice popup displayed');
 }
 
 // Wild Magic Surge Popup
 function showWildMagicSurgePopup(d100Roll, effect) {
-  debug.log('🌀 Wild Magic Surge popup called with:', d100Roll, effect);
+  debug.log('Wild Magic Surge popup called with:', d100Roll, effect);
 
   if (!document.body) {
-    debug.error('❌ document.body not available for Wild Magic Surge popup');
-    showNotification(`🌀 Wild Magic Surge! d100: ${d100Roll}`, 'warning');
+    debug.error('document.body not available for Wild Magic Surge popup');
+    showNotification(`Wild Magic Surge! d100: ${d100Roll}`, 'warning');
     return;
   }
 
@@ -12329,7 +12329,7 @@ function showWildMagicSurgePopup(d100Roll, effect) {
   `;
 
   popupContent.innerHTML = `
-    <div style="font-size: 32px; margin-bottom: 16px;">🌀</div>
+    <div style="font-size: 32px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: #9b59b6;">Wild Magic Surge!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       Your spell triggers a wild magic surge!
@@ -12377,7 +12377,7 @@ function showWildMagicSurgePopup(d100Roll, effect) {
 
   // Also announce to Roll20 chat
   const colorBanner = getColoredBanner();
-  const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Wild Magic Surge! 🌀}} {{d100 Roll=${d100Roll}}} {{Effect=${effect}}}`;
+  const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Wild Magic Surge! }} {{d100 Roll=${d100Roll}}} {{Effect=${effect}}}`;
 
   if (window.opener && !window.opener.closed) {
     window.opener.postMessage({
@@ -12386,21 +12386,21 @@ function showWildMagicSurgePopup(d100Roll, effect) {
     }, '*');
   }
 
-  debug.log('🌀 Wild Magic Surge popup displayed');
+  debug.log('Wild Magic Surge popup displayed');
 }
 
 // Bardic Inspiration Popup Functions
 function showBardicInspirationPopup(rollData) {
-  debug.log('🎵 Bardic Inspiration popup called with:', rollData);
+  debug.log('Bardic Inspiration popup called with:', rollData);
 
   // Check if document.body exists
   if (!document.body) {
-    debug.error('❌ document.body not available for Bardic Inspiration popup');
-    showNotification('🎵 Bardic Inspiration available! (Popup failed to display)', 'info');
+    debug.error('document.body not available for Bardic Inspiration popup');
+    showNotification('Bardic Inspiration available! (Popup failed to display)', 'info');
     return;
   }
 
-  debug.log('🎵 Creating Bardic Inspiration popup overlay...');
+  debug.log('Creating Bardic Inspiration popup overlay...');
 
   // Get theme-aware colors
   const colors = getPopupThemeColors();
@@ -12433,10 +12433,10 @@ function showBardicInspirationPopup(rollData) {
     text-align: center;
   `;
 
-  debug.log('🎵 Setting Bardic Inspiration popup content HTML...');
+  debug.log('Setting Bardic Inspiration popup content HTML...');
 
   popupContent.innerHTML = `
-    <div style="font-size: 32px; margin-bottom: 16px;">🎵</div>
+    <div style="font-size: 32px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Bardic Inspiration!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       Add a <strong>${rollData.inspirationDie}</strong> to this roll?
@@ -12448,7 +12448,7 @@ function showBardicInspirationPopup(rollData) {
       <strong>Uses Left:</strong> ${rollData.usesRemaining}
     </div>
     <div style="margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; color: ${colors.text}; font-size: 13px; text-align: left;">
-      <strong>💡 How it works:</strong><br>
+      <strong>How it works:</strong><br>
       • Roll the inspiration die and add it to your total<br>
       • Can be used on ability checks, attack rolls, or saves<br>
       • Only one inspiration die can be used per roll
@@ -12464,7 +12464,7 @@ function showBardicInspirationPopup(rollData) {
         font-weight: bold;
         font-size: 14px;
         transition: background 0.2s;
-      ">🎲 Use Inspiration</button>
+      ">Use Inspiration</button>
       <button id="bardicDeclineBtn" style="
         background: #7f8c8d;
         color: white;
@@ -12479,7 +12479,7 @@ function showBardicInspirationPopup(rollData) {
     </div>
   `;
 
-  debug.log('🎵 Appending Bardic Inspiration popup to document.body...');
+  debug.log('Appending Bardic Inspiration popup to document.body...');
 
   popupOverlay.appendChild(popupContent);
   document.body.appendChild(popupOverlay);
@@ -12504,13 +12504,13 @@ function showBardicInspirationPopup(rollData) {
 
   // Add event listeners
   useBtn.addEventListener('click', () => {
-    debug.log('🎵 User chose to use Bardic Inspiration');
+    debug.log('User chose to use Bardic Inspiration');
     performBardicInspirationRoll(rollData);
     document.body.removeChild(popupOverlay);
   });
 
   declineBtn.addEventListener('click', () => {
-    debug.log('🎵 User declined Bardic Inspiration');
+    debug.log('User declined Bardic Inspiration');
     showNotification('Bardic Inspiration declined', 'info');
     document.body.removeChild(popupOverlay);
   });
@@ -12518,22 +12518,22 @@ function showBardicInspirationPopup(rollData) {
   // Close on overlay click
   popupOverlay.addEventListener('click', (e) => {
     if (e.target === popupOverlay) {
-      debug.log('🎵 User closed Bardic Inspiration popup');
+      debug.log('User closed Bardic Inspiration popup');
       document.body.removeChild(popupOverlay);
     }
   });
 
-  debug.log('🎵 Bardic Inspiration popup displayed');
+  debug.log('Bardic Inspiration popup displayed');
 }
 
 function performBardicInspirationRoll(rollData) {
-  debug.log('🎵 Performing Bardic Inspiration roll with data:', rollData);
+  debug.log('Performing Bardic Inspiration roll with data:', rollData);
 
   // Use one Bardic Inspiration use
   const success = useBardicInspiration();
   if (!success) {
-    debug.error('❌ Failed to use Bardic Inspiration (no uses left?)');
-    showNotification('❌ Failed to use Bardic Inspiration', 'error');
+    debug.error('Failed to use Bardic Inspiration (no uses left?)');
+    showNotification('Failed to use Bardic Inspiration', 'error');
     return;
   }
 
@@ -12541,14 +12541,14 @@ function performBardicInspirationRoll(rollData) {
   const dieSize = parseInt(rollData.inspirationDie.substring(1)); // "d6" -> 6
   const inspirationRoll = Math.floor(Math.random() * dieSize) + 1;
 
-  debug.log(`🎵 Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
+  debug.log(`Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
 
   // Create the roll message
   const inspirationMessage = `/roll ${rollData.inspirationDie}`;
-  const chatMessage = `🎵 Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
+  const chatMessage = `Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
 
   // Show notification
-  showNotification(`🎵 Bardic Inspiration: +${inspirationRoll}!`, 'success');
+  showNotification(`Bardic Inspiration: +${inspirationRoll}!`, 'success');
 
   // Post to Roll20 chat
   browserAPI.runtime.sendMessage({
@@ -12559,16 +12559,16 @@ function performBardicInspirationRoll(rollData) {
     }
   });
 
-  debug.log('🎵 Bardic Inspiration roll complete');
+  debug.log('Bardic Inspiration roll complete');
 }
 
 // Elven Accuracy Popup
 function showElvenAccuracyPopup(rollData) {
-  debug.log('🧝 Elven Accuracy popup called with:', rollData);
+  debug.log('Elven Accuracy popup called with:', rollData);
 
   if (!document.body) {
-    debug.error('❌ document.body not available for Elven Accuracy popup');
-    showNotification('🧝 Elven Accuracy triggered!', 'info');
+    debug.error('document.body not available for Elven Accuracy popup');
+    showNotification('Elven Accuracy triggered!', 'info');
     return;
   }
 
@@ -12603,7 +12603,7 @@ function showElvenAccuracyPopup(rollData) {
   `;
 
   popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">🧝</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: #27ae60;">Elven Accuracy!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You have advantage! Would you like to reroll the lower die?
@@ -12622,7 +12622,7 @@ function showElvenAccuracyPopup(rollData) {
         cursor: pointer;
         font-weight: bold;
         font-size: 14px;
-      ">🎲 Reroll Lower Die</button>
+      ">Reroll Lower Die</button>
       <button id="elvenKeepBtn" style="
         background: #95a5a6;
         color: white;
@@ -12649,13 +12649,13 @@ function showElvenAccuracyPopup(rollData) {
   keepBtn.addEventListener('mouseleave', () => keepBtn.style.background = '#95a5a6');
 
   rerollBtn.addEventListener('click', () => {
-    debug.log('🧝 User chose to reroll with Elven Accuracy');
+    debug.log('User chose to reroll with Elven Accuracy');
     performElvenAccuracyReroll(rollData);
     document.body.removeChild(popupOverlay);
   });
 
   keepBtn.addEventListener('click', () => {
-    debug.log('🧝 User chose to keep original advantage rolls');
+    debug.log('User chose to keep original advantage rolls');
     document.body.removeChild(popupOverlay);
   });
 
@@ -12666,28 +12666,28 @@ function showElvenAccuracyPopup(rollData) {
     }
   });
 
-  debug.log('🧝 Elven Accuracy popup displayed');
+  debug.log('Elven Accuracy popup displayed');
 }
 
 function performElvenAccuracyReroll(originalRollData) {
-  debug.log('🧝 Performing Elven Accuracy reroll for:', originalRollData);
+  debug.log('Performing Elven Accuracy reroll for:', originalRollData);
 
   // Roll a third d20
   const thirdRoll = Math.floor(Math.random() * 20) + 1;
 
   // Create reroll announcement
   const rerollData = {
-    name: `🧝 ${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
+    name: `${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
     formula: '1d20',
     color: '#27ae60',
     characterName: characterData.name
   };
 
-  debug.log('🧝 Third die roll:', thirdRoll);
+  debug.log('Third die roll:', thirdRoll);
 
   // Announce the third die roll to Roll20
   const colorBanner = getColoredBanner();
-  const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Elven Accuracy! 🧝}} {{Action=Reroll lower die}} {{Third d20=${thirdRoll}}} {{=Choose the highest of all three rolls!}}`;
+  const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Elven Accuracy! }} {{Action=Reroll lower die}} {{Third d20=${thirdRoll}}} {{=Choose the highest of all three rolls!}}`;
 
   if (window.opener && !window.opener.closed) {
     window.opener.postMessage({
@@ -12702,16 +12702,16 @@ function performElvenAccuracyReroll(originalRollData) {
     });
   }
 
-  showNotification(`🧝 Elven Accuracy! Third die: ${thirdRoll}`, 'success');
+  showNotification(`Elven Accuracy! Third die: ${thirdRoll}`, 'success');
 }
 
 // Lucky Modal (simple like metamagic)
 function showLuckyModal() {
-  debug.log('🎖️ Lucky modal called');
+  debug.log('Lucky modal called');
 
   const luckyResource = getLuckyResource();
   if (!luckyResource || luckyResource.current <= 0) {
-    showNotification('❌ No luck points available!', 'error');
+    showNotification('No luck points available!', 'error');
     return;
   }
 
@@ -12724,14 +12724,14 @@ function showLuckyModal() {
   modalContent.style.cssText = 'background: white; border-radius: 8px; padding: 20px; max-width: 400px; width: 90%; box-shadow: 0 4px 20px rgba(0,0,0,0.3);';
 
   modalContent.innerHTML = `
-    <h3 style="margin: 0 0 15px 0; color: #f39c12;">🎖️ Use Lucky Point</h3>
+    <h3 style="margin: 0 0 15px 0; color: #f39c12;">Use Lucky Point</h3>
     <p style="margin: 0 0 15px 0; color: #666;">Choose what to use Lucky for:</p>
     <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
       <strong>Luck Points:</strong> ${luckyResource.current}/${luckyResource.max}
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px;">
-      <button id="luckyOffensive" style="padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">⚔️ Attack/Check/Saving Throw</button>
-      <button id="luckyDefensive" style="padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">🛡️ Against Attack on You</button>
+      <button id="luckyOffensive" style="padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Attack/Check/Saving Throw</button>
+      <button id="luckyDefensive" style="padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Against Attack on You</button>
       <button id="luckyCancel" style="padding: 10px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
     </div>
   `;
@@ -12765,18 +12765,18 @@ function showLuckyModal() {
     if (e.target === modal) modal.remove();
   });
 
-  debug.log('🎖️ Lucky modal displayed');
+  debug.log('Lucky modal displayed');
 }
 
 function rollLuckyDie(type) {
-  debug.log(`🎖️ Rolling Lucky d20 for ${type}`);
+  debug.log(`Rolling Lucky d20 for ${type}`);
   
   // Roll a d20
   const luckyRoll = Math.floor(Math.random() * 20) + 1;
   
   // Send the Lucky roll to Roll20 chat
   const rollData = {
-    name: `🎖️ ${characterData.name} uses Lucky`,
+    name: `${characterData.name} uses Lucky`,
     formula: '1d20',
     characterName: characterData.name
   };
@@ -12787,7 +12787,7 @@ function rollLuckyDie(type) {
       action: 'rollFromPopout',
       ...rollData
     }, '*');
-    debug.log('🎖️ Lucky roll sent via window.opener');
+    debug.log('Lucky roll sent via window.opener');
   } else {
     // Fallback: send directly to Roll20 via background script
     browserAPI.runtime.sendMessage({
@@ -12797,16 +12797,16 @@ function rollLuckyDie(type) {
   }
   
   if (type === 'offensive') {
-    showNotification(`🎖️ Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, 'success');
+    showNotification(`Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, 'success');
   } else {
-    showNotification(`🎖️ Lucky defense roll: ${luckyRoll}! Compare against attacker's roll.`, 'success');
+    showNotification(`Lucky defense roll: ${luckyRoll}! Compare against attacker's roll.`, 'success');
   }
   
-  debug.log(`🎖️ Lucky d20 result: ${luckyRoll} - sent to chat`);
+  debug.log(`Lucky d20 result: ${luckyRoll} - sent to chat`);
 }
 
 function performHalflingReroll(originalRollData) {
-  debug.log('🍀 Performing Halfling reroll for:', originalRollData);
+  debug.log('Performing Halfling reroll for:', originalRollData);
   
   // Extract the base formula (remove any modifiers)
   const formula = originalRollData.rollType;
@@ -12814,13 +12814,13 @@ function performHalflingReroll(originalRollData) {
   
   // Create a new roll with just the d20
   const rerollData = {
-    name: `🍀 ${originalRollData.rollName} (Halfling Luck)`,
+    name: `${originalRollData.rollName} (Halfling Luck)`,
     formula: baseFormula,
     color: '#2D8B83',
     characterName: characterData.name
   };
   
-  debug.log('🍀 Reroll data:', rerollData);
+  debug.log('Reroll data:', rerollData);
   
   // Send the reroll request
   if (window.opener && !window.opener.closed) {
@@ -12837,7 +12837,7 @@ function performHalflingReroll(originalRollData) {
     });
   }
   
-  showNotification('🍀 Halfling Luck reroll initiated!', 'success');
+  showNotification('Halfling Luck reroll initiated!', 'success');
 }
 
 // Halfling Luck Racial Trait
@@ -12846,15 +12846,15 @@ const HalflingLuck = {
   description: 'When you roll a 1 on an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll.',
   
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🧬 Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
-    debug.log(`🧬 Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes('d20')}, rollResult === 1: ${parseInt(rollResult) === 1}`);
+    debug.log(`Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes('d20')}, rollResult === 1: ${parseInt(rollResult) === 1}`);
 
     // Convert rollResult to number for comparison
     const numericRollResult = parseInt(rollResult);
     
     // Check if it's a d20 roll and the result is 1
     if (rollType && rollType.includes('d20') && numericRollResult === 1) {
-      debug.log(`🧬 Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
+      debug.log(`Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
 
       // Show the popup with error handling
       try {
@@ -12865,15 +12865,15 @@ const HalflingLuck = {
           rollName: rollName
         });
       } catch (error) {
-        debug.error('❌ Error showing Halfling Luck popup:', error);
+        debug.error('Error showing Halfling Luck popup:', error);
         // Fallback notification
-        showNotification('🍀 Halfling Luck triggered! Check console for details.', 'info');
+        showNotification('Halfling Luck triggered! Check console for details.', 'info');
       }
 
       return true; // Trait triggered
     }
 
-    debug.log(`🧬 Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+    debug.log(`Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
     return false; // No trigger
   }
 };
@@ -12884,28 +12884,28 @@ const LuckyFeat = {
   description: 'You have 3 luck points. When you make an attack roll, ability check, or saving throw, you can spend one luck point to roll an additional d20. You can then choose which of the d20 rolls to use.',
   
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🎖️ Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
     
     // Convert rollResult to number for comparison
     const numericRollResult = parseInt(rollResult);
     
     // Check if it's a d20 roll (attack, ability check, or saving throw)
     if (rollType && rollType.includes('d20')) {
-      debug.log(`🎖️ Lucky: Checking if we should offer reroll for ${numericRollResult}`);
+      debug.log(`Lucky: Checking if we should offer reroll for ${numericRollResult}`);
       
       // Check if character has luck points available
       const luckyResource = getLuckyResource();
       if (!luckyResource || luckyResource.current <= 0) {
-        debug.log(`🎖️ Lucky: No luck points available (${luckyResource?.current || 0})`);
+        debug.log(`Lucky: No luck points available (${luckyResource?.current || 0})`);
         return false;
       }
       
-      debug.log(`🎖️ Lucky: Has ${luckyResource.current} luck points available`);
+      debug.log(`Lucky: Has ${luckyResource.current} luck points available`);
       
       // For Lucky feat, we offer reroll on any roll (not just 1s)
       // But we should prioritize low rolls
       if (numericRollResult <= 10) { // Offer reroll on rolls of 10 or less
-        debug.log(`🎖️ Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
+        debug.log(`Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
         
         // Show the Lucky popup with error handling
         try {
@@ -12917,16 +12917,16 @@ const LuckyFeat = {
             luckPointsRemaining: luckyResource.current
           });
         } catch (error) {
-          debug.error('❌ Error showing Lucky popup:', error);
+          debug.error('Error showing Lucky popup:', error);
           // Fallback notification
-          showNotification('🎖️ Lucky triggered! Check console for details.', 'info');
+          showNotification('Lucky triggered! Check console for details.', 'info');
         }
         
         return true; // Trait triggered
       }
     }
 
-    debug.log(`🎖️ Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+    debug.log(`Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
     return false; // No trigger
   }
 };
@@ -12941,12 +12941,12 @@ const ElvenAccuracy = {
   description: 'Whenever you have advantage on an attack roll using Dexterity, Intelligence, Wisdom, or Charisma, you can reroll one of the dice once.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🧝 Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     // Check if it's an attack roll with advantage using DEX/INT/WIS/CHA
     // The rollType should contain "advantage" and the roll should be an attack
     if (rollType && rollType.includes('advantage') && rollType.includes('attack')) {
-      debug.log(`🧝 Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
+      debug.log(`Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
 
       // Show popup asking if they want to reroll
       showElvenAccuracyPopup({
@@ -12968,13 +12968,13 @@ const DwarvenResilience = {
   description: 'You have advantage on saving throws against poison.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`⛏️ Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     // Check if it's a poison save
     const lowerRollName = rollName.toLowerCase();
     if (rollType && rollType.includes('save') && lowerRollName.includes('poison')) {
-      debug.log(`⛏️ Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
-      showNotification('⛏️ Dwarven Resilience: Advantage on poison saves!', 'success');
+      debug.log(`Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
+      showNotification('Dwarven Resilience: Advantage on poison saves!', 'success');
       return true;
     }
 
@@ -12988,7 +12988,7 @@ const GnomeCunning = {
   description: 'You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🎩 Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     // Check if it's an INT/WIS/CHA save against magic
     const lowerRollName = rollName.toLowerCase();
@@ -13005,8 +13005,8 @@ const GnomeCunning = {
                     lowerRollName.includes('illusion');
 
     if (rollType && rollType.includes('save') && isMentalSave && isMagic) {
-      debug.log(`🎩 Gnome Cunning: TRIGGERED! Auto-applying advantage`);
-      showNotification('🎩 Gnome Cunning: Advantage on mental saves vs magic!', 'success');
+      debug.log(`Gnome Cunning: TRIGGERED! Auto-applying advantage`);
+      showNotification('Gnome Cunning: Advantage on mental saves vs magic!', 'success');
       return true;
     }
 
@@ -13024,14 +13024,14 @@ const ReliableTalent = {
   description: 'Whenever you make an ability check that lets you add your proficiency bonus, you treat a d20 roll of 9 or lower as a 10.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🎯 Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     const numericRollResult = parseInt(rollResult);
 
     // Check if it's a skill check (proficient skills would be marked somehow)
     if (rollType && rollType.includes('skill') && numericRollResult < 10) {
-      debug.log(`🎯 Reliable Talent: TRIGGERED! Minimum roll is 10`);
-      showNotification(`🎯 Reliable Talent: ${numericRollResult} becomes 10!`, 'success');
+      debug.log(`Reliable Talent: TRIGGERED! Minimum roll is 10`);
+      showNotification(`Reliable Talent: ${numericRollResult} becomes 10!`, 'success');
       return true;
     }
 
@@ -13045,15 +13045,15 @@ const JackOfAllTrades = {
   description: 'You can add half your proficiency bonus (rounded down) to any ability check you make that doesn\'t already include your proficiency bonus.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🎵 Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     // This would need to check if the skill is non-proficient
     // For now, we'll show a reminder
     if (rollType && rollType.includes('skill')) {
       const profBonus = characterData.proficiencyBonus || 2;
       const halfProf = Math.floor(profBonus / 2);
-      debug.log(`🎵 Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
-      showNotification(`🎵 Jack: Add +${halfProf} if non-proficient`, 'info');
+      debug.log(`Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
+      showNotification(`Jack: Add +${halfProf} if non-proficient`, 'info');
       return true;
     }
 
@@ -13067,7 +13067,7 @@ const RageDamageBonus = {
   description: 'While raging, you gain bonus damage on melee weapon attacks using Strength.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`😡 Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     // Check if character is raging (would need rage tracking)
     const isRaging = characterData.conditions && characterData.conditions.some(c =>
@@ -13077,8 +13077,8 @@ const RageDamageBonus = {
     if (isRaging && rollType && rollType.includes('attack')) {
       const level = characterData.level || 1;
       const rageDamage = level < 9 ? 2 : level < 16 ? 3 : 4;
-      debug.log(`😡 Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
-      showNotification(`😡 Rage: Add +${rageDamage} damage!`, 'success');
+      debug.log(`Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
+      showNotification(`Rage: Add +${rageDamage} damage!`, 'success');
       return true;
     }
 
@@ -13092,7 +13092,7 @@ const BrutalCritical = {
   description: 'You can roll one additional weapon damage die when determining the extra damage for a critical hit with a melee attack.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`💥 Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     const numericRollResult = parseInt(rollResult);
 
@@ -13100,8 +13100,8 @@ const BrutalCritical = {
     if (rollType && rollType.includes('attack') && numericRollResult === 20) {
       const level = characterData.level || 1;
       const extraDice = level < 13 ? 1 : level < 17 ? 2 : 3;
-      debug.log(`💥 Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
-      showNotification(`💥 Brutal Critical: Roll ${extraDice} extra weapon die!`, 'success');
+      debug.log(`Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
+      showNotification(`Brutal Critical: Roll ${extraDice} extra weapon die!`, 'success');
       return true;
     }
 
@@ -13120,16 +13120,16 @@ const PortentDice = {
     const roll1 = Math.floor(Math.random() * 20) + 1;
     const roll2 = Math.floor(Math.random() * 20) + 1;
     this.portentRolls = [roll1, roll2];
-    debug.log(`🔮 Portent: Rolled ${roll1} and ${roll2}`);
-    showNotification(`🔮 Portent: You rolled ${roll1} and ${roll2}`, 'info');
+    debug.log(`Portent: Rolled ${roll1} and ${roll2}`);
+    showNotification(`Portent: You rolled ${roll1} and ${roll2}`, 'info');
     return this.portentRolls;
   },
 
   usePortentRoll: function(index) {
     if (index >= 0 && index < this.portentRolls.length) {
       const roll = this.portentRolls.splice(index, 1)[0];
-      debug.log(`🔮 Portent: Used portent roll ${roll}`);
-      showNotification(`🔮 Portent: Applied roll of ${roll}`, 'success');
+      debug.log(`Portent: Used portent roll ${roll}`);
+      showNotification(`Portent: Applied roll of ${roll}`, 'success');
       return roll;
     }
     return null;
@@ -13138,7 +13138,7 @@ const PortentDice = {
   onRoll: function(rollResult, rollType, rollName) {
     // Portent is applied manually, not automatically triggered
     if (this.portentRolls.length > 0) {
-      showNotification(`🔮 ${this.portentRolls.length} Portent dice available`, 'info');
+      showNotification(`${this.portentRolls.length} Portent dice available`, 'info');
     }
     return false;
   }
@@ -13256,16 +13256,16 @@ const WildMagicSurge = {
   onSpellCast: function(spellLevel) {
     if (spellLevel >= 1) {
       const surgeRoll = Math.floor(Math.random() * 20) + 1;
-      debug.log(`🌀 Wild Magic: Rolled ${surgeRoll} for surge check`);
+      debug.log(`Wild Magic: Rolled ${surgeRoll} for surge check`);
 
       if (surgeRoll === 1) {
         const surgeTableRoll = Math.floor(Math.random() * 100) + 1;
         const effect = WILD_MAGIC_EFFECTS[surgeTableRoll - 1];
-        debug.log(`🌀 Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
+        debug.log(`Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
         showWildMagicSurgePopup(surgeTableRoll, effect);
         return true;
       } else {
-        showNotification(`🌀 Wild Magic check: ${surgeRoll} (no surge)`, 'info');
+        showNotification(`Wild Magic check: ${surgeRoll} (no surge)`, 'info');
       }
     }
     return false;
@@ -13283,27 +13283,27 @@ const BardicInspiration = {
   description: 'You can inspire others through stirring words or music. As a bonus action, grant an ally a Bardic Inspiration die they can add to an ability check, attack roll, or saving throw.',
 
   onRoll: function(rollResult, rollType, rollName) {
-    debug.log(`🎵 Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+    debug.log(`Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
 
     // Check if it's a d20 roll (ability check, attack, or save)
     if (rollType && rollType.includes('d20')) {
-      debug.log(`🎵 Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
+      debug.log(`Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
 
       // Check if character has Bardic Inspiration uses available
       const inspirationResource = getBardicInspirationResource();
       if (!inspirationResource || inspirationResource.current <= 0) {
-        debug.log(`🎵 Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
+        debug.log(`Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
         return false;
       }
 
-      debug.log(`🎵 Bardic Inspiration: Has ${inspirationResource.current} uses available`);
+      debug.log(`Bardic Inspiration: Has ${inspirationResource.current} uses available`);
 
       // Get the inspiration die size based on bard level
       const level = characterData.level || 1;
       const inspirationDie = level < 5 ? 'd6' : level < 10 ? 'd8' : level < 15 ? 'd10' : 'd12';
 
       // Offer Bardic Inspiration on any d20 roll
-      debug.log(`🎵 Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
+      debug.log(`Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
 
       // Show the Bardic Inspiration popup with error handling
       try {
@@ -13316,22 +13316,22 @@ const BardicInspiration = {
           usesRemaining: inspirationResource.current
         });
       } catch (error) {
-        debug.error('❌ Error showing Bardic Inspiration popup:', error);
+        debug.error('Error showing Bardic Inspiration popup:', error);
         // Fallback notification
-        showNotification(`🎵 Bardic Inspiration available! (${inspirationDie})`, 'info');
+        showNotification(`Bardic Inspiration available! (${inspirationDie})`, 'info');
       }
 
       return true; // Trait triggered
     }
 
-    debug.log(`🎵 Bardic Inspiration: No trigger - Type: ${rollType}`);
+    debug.log(`Bardic Inspiration: No trigger - Type: ${rollType}`);
     return false; // No trigger
   }
 };
 
 function getBardicInspirationResource() {
   if (!characterData || !characterData.resources) {
-    debug.log('🎵 No characterData or resources for Bardic Inspiration detection');
+    debug.log('No characterData or resources for Bardic Inspiration detection');
     return null;
   }
 
@@ -13348,26 +13348,26 @@ function getBardicInspirationResource() {
   });
 
   if (inspirationResource) {
-    debug.log(`🎵 Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
+    debug.log(`Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
   } else {
-    debug.log('🎵 No Bardic Inspiration resource found in character data');
+    debug.log('No Bardic Inspiration resource found in character data');
   }
 
   return inspirationResource;
 }
 
 function useBardicInspiration() {
-  debug.log('🎵 useBardicInspiration called');
+  debug.log('useBardicInspiration called');
   const inspirationResource = getBardicInspirationResource();
-  debug.log('🎵 Bardic Inspiration resource found:', inspirationResource);
+  debug.log('Bardic Inspiration resource found:', inspirationResource);
 
   if (!inspirationResource) {
-    debug.error('❌ No Bardic Inspiration resource found');
+    debug.error('No Bardic Inspiration resource found');
     return false;
   }
 
   if (inspirationResource.current <= 0) {
-    debug.error(`❌ No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
+    debug.error(`No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
     return false;
   }
 
@@ -13375,7 +13375,7 @@ function useBardicInspiration() {
   const oldCurrent = inspirationResource.current;
   inspirationResource.current--;
 
-  debug.log(`✅ Used Bardic Inspiration (${oldCurrent} → ${inspirationResource.current})`);
+  debug.log(`Used Bardic Inspiration (${oldCurrent} → ${inspirationResource.current})`);
 
   // Save to storage
   browserAPI.storage.local.set({ characterData: characterData });
@@ -13388,7 +13388,7 @@ function useBardicInspiration() {
 
 function getLuckyResource() {
   if (!characterData || !characterData.resources) {
-    debug.log('🎖️ No characterData or resources for Lucky detection');
+    debug.log('No characterData or resources for Lucky detection');
     return null;
   }
 
@@ -13404,33 +13404,33 @@ function getLuckyResource() {
   });
 
   if (luckyResource) {
-    debug.log(`🎖️ Found Lucky resource: ${luckyResource.name} (${luckyResource.current}/${luckyResource.max})`);
+    debug.log(`Found Lucky resource: ${luckyResource.name} (${luckyResource.current}/${luckyResource.max})`);
   } else {
-    debug.log('🎖️ No Lucky resource found in character data');
+    debug.log('No Lucky resource found in character data');
   }
 
   return luckyResource;
 }
 
 function useLuckyPoint() {
-  debug.log('🎖️ useLuckyPoint called');
+  debug.log('useLuckyPoint called');
   const luckyResource = getLuckyResource();
-  debug.log('🎖️ Lucky resource found:', luckyResource);
+  debug.log('Lucky resource found:', luckyResource);
   
   if (!luckyResource) {
-    debug.error('❌ No Lucky resource found');
+    debug.error('No Lucky resource found');
     return false;
   }
   
   if (luckyResource.current <= 0) {
-    debug.error(`❌ No Lucky points available (current: ${luckyResource.current})`);
+    debug.error(`No Lucky points available (current: ${luckyResource.current})`);
     return false;
   }
 
   // Decrement Lucky points
   const oldCurrent = luckyResource.current;
   luckyResource.current--;
-  debug.log(`🎖️ Used Lucky point. ${oldCurrent} → ${luckyResource.current}/${luckyResource.max}`);
+  debug.log(`Used Lucky point. ${oldCurrent} → ${luckyResource.current}/${luckyResource.max}`);
   
   // Save character data to preserve state when switching characters
   saveCharacterData();
@@ -13441,7 +13441,7 @@ function useLuckyPoint() {
   // Update Lucky button text
   updateLuckyButtonText();
   
-  debug.log('🎖️ Lucky button updated and character data saved');
+  debug.log('Lucky button updated and character data saved');
   
   return true;
 }
@@ -13452,10 +13452,10 @@ function updateLuckyButtonText() {
     const luckyResource = getLuckyResource();
     const luckPointsAvailable = luckyResource ? luckyResource.current : 0;
     luckyButton.innerHTML = `
-      <span style="font-size: 16px;">🎖️</span>
+      <span style="font-size: 16px;"></span>
       <span>Use Lucky Point (${luckPointsAvailable}/3)</span>
     `;
-    debug.log(`🎖️ Lucky button updated to show ${luckPointsAvailable}/3`);
+    debug.log(`Lucky button updated to show ${luckPointsAvailable}/3`);
   }
 }
 
@@ -13474,7 +13474,7 @@ function saveWindowSize() {
     popupWindowSize: { width, height }
   });
   
-  debug.log(`💾 Saved window size: ${width}x${height}`);
+  debug.log(`Saved window size: ${width}x${height}`);
 }
 
 /**
@@ -13486,10 +13486,10 @@ async function loadWindowSize() {
     if (result.popupWindowSize) {
       const { width, height } = result.popupWindowSize;
       window.resizeTo(width, height);
-      debug.log(`📐 Restored window size: ${width}x${height}`);
+      debug.log(`Restored window size: ${width}x${height}`);
     }
   } catch (error) {
-    debug.warn('⚠️ Could not restore window size:', error);
+    debug.warn('Could not restore window size:', error);
   }
 }
 
@@ -13509,7 +13509,7 @@ function initWindowSizeTracking() {
     }, 500); // Debounce to avoid excessive saves
   });
   
-  debug.log('📐 Window size tracking initialized');
+  debug.log('Window size tracking initialized');
 }
 
 // Initialize window size tracking when DOM is ready
@@ -13532,10 +13532,10 @@ async function loadCustomMacros() {
   try {
     const result = await browserAPI.storage.local.get(['customMacros']);
     customMacros = result.customMacros || [];
-    debug.log(`🎲 Loaded ${customMacros.length} custom macros`);
+    debug.log(`Loaded ${customMacros.length} custom macros`);
     updateMacrosDisplay();
   } catch (error) {
-    debug.error('❌ Failed to load custom macros:', error);
+    debug.error('Failed to load custom macros:', error);
   }
 }
 
@@ -13544,7 +13544,7 @@ async function loadCustomMacros() {
  */
 function saveAllCustomMacros() {
   browserAPI.storage.local.set({ customMacros });
-  debug.log(`💾 Saved ${customMacros.length} custom macros`);
+  debug.log(`Saved ${customMacros.length} custom macros`);
 }
 
 /**
@@ -13563,7 +13563,7 @@ function addCustomMacro(name, formula, description = '') {
   saveAllCustomMacros();
   updateMacrosDisplay();
   
-  debug.log(`✅ Added custom macro: ${name} (${formula})`);
+  debug.log(`Added custom macro: ${name} (${formula})`);
   return macro;
 }
 
@@ -13574,14 +13574,14 @@ function deleteCustomMacro(macroId) {
   customMacros = customMacros.filter(m => m.id !== macroId);
   saveAllCustomMacros();
   updateMacrosDisplay();
-  debug.log(`🗑️ Deleted macro: ${macroId}`);
+  debug.log(`Deleted macro: ${macroId}`);
 }
 
 /**
  * Execute a custom macro (roll the formula)
  */
 function executeMacro(macro) {
-  debug.log(`🎲 Executing macro: ${macro.name} (${macro.formula})`);
+  debug.log(`Executing macro: ${macro.name} (${macro.formula})`);
   
   // Use the existing roll announcement system
   announceAction(
@@ -13636,7 +13636,7 @@ function updateMacrosDisplay() {
           font-weight: bold;
           transition: all 0.2s;
         ">
-          🎲 Roll
+          Roll
         </button>
         <button class="macro-delete-btn" data-macro-id="${macro.id}" style="
           background: var(--accent-danger);
@@ -13647,7 +13647,7 @@ function updateMacrosDisplay() {
           cursor: pointer;
           transition: all 0.2s;
         ">
-          🗑️
+          
         </button>
       </div>
     </div>
@@ -13719,7 +13719,7 @@ function showSettingsModal() {
         justify-content: space-between;
         align-items: center;
       ">
-        <h3 style="margin: 0; color: var(--text-primary);">⚙️ Settings</h3>
+        <h3 style="margin: 0; color: var(--text-primary);">Settings</h3>
         <button id="settings-close-btn" style="
           background: var(--accent-danger);
           color: white;
@@ -13728,7 +13728,7 @@ function showSettingsModal() {
           border-radius: 6px;
           cursor: pointer;
           font-weight: bold;
-        ">✕</button>
+        "></button>
       </div>
       
       <!-- Tabs -->
@@ -13746,7 +13746,7 @@ function showSettingsModal() {
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">🎨 Theme</button>
+        ">Theme</button>
         <button class="settings-tab" data-tab="macros" style="
           flex: 1;
           padding: 12px;
@@ -13756,7 +13756,7 @@ function showSettingsModal() {
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">🎲 Custom Macros</button>
+        ">Custom Macros</button>
         <button class="settings-tab" data-tab="gm" style="
           flex: 1;
           padding: 12px;
@@ -13766,7 +13766,7 @@ function showSettingsModal() {
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">👑 GM Integration</button>
+        ">GM Integration</button>
       </div>
       
       <!-- Content -->
@@ -13792,7 +13792,7 @@ function showSettingsModal() {
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">☀️</span>
+              <span style="font-size: 2em;"></span>
               <span style="font-weight: bold; color: var(--text-primary);">Light</span>
             </button>
             <button class="theme-option" data-theme="dark" style="
@@ -13808,7 +13808,7 @@ function showSettingsModal() {
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">🌙</span>
+              <span style="font-size: 2em;"></span>
               <span style="font-weight: bold; color: var(--text-primary);">Dark</span>
             </button>
             <button class="theme-option active" data-theme="system" style="
@@ -13824,7 +13824,7 @@ function showSettingsModal() {
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">💻</span>
+              <span style="font-size: 2em;"></span>
               <span style="font-weight: bold; color: var(--text-primary);">System</span>
             </button>
           </div>
@@ -13839,7 +13839,7 @@ function showSettingsModal() {
           <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-bottom: 15px;">
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
               <input type="checkbox" id="show-macro-buttons-setting" style="width: 18px; height: 18px;" ${showCustomMacroButtons ? 'checked' : ''}>
-              <span style="color: var(--text-primary); font-weight: bold;">Show ⚙️ macro buttons on spells</span>
+              <span style="color: var(--text-primary); font-weight: bold;">Show macro buttons on spells</span>
             </label>
             <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
               When enabled, shows a gear button on each spell to configure custom Roll20 macros.
@@ -13856,18 +13856,18 @@ function showSettingsModal() {
               border-radius: 6px;
               cursor: pointer;
               font-weight: bold;
-            ">➕ Add Macro</button>
+            ">Add Macro</button>
           </div>
           <div id="custom-macros-container-settings"></div>
         </div>
         
         <!-- GM Integration Tab -->
         <div id="gm-tab-content" class="settings-tab-content" style="display: none;">
-          <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">👑 GM Integration</h4>
+          <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">GM Integration</h4>
 
           <!-- DiceCloud Sync Section -->
           <div id="dicecloud-sync-section" style="background: var(--bg-tertiary); padding: 16px; border-radius: 8px; margin-bottom: 20px; display: none;">
-            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">🔄 DiceCloud Sync</h5>
+            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">DiceCloud Sync</h5>
             <p style="margin: 0 0 15px 0; color: var(--text-secondary); font-size: 0.9em;">
               Manually sync all character data to DiceCloud. This updates HP, spell slots, Channel Divinity, class resources, and all other tracked values.
             </p>
@@ -13884,7 +13884,7 @@ function showSettingsModal() {
               box-shadow: 0 2px 4px rgba(0,0,0,0.2);
               width: 100%;
             ">
-              🔄 Sync to DiceCloud Now
+              Sync to DiceCloud Now
             </button>
             <div id="sync-status" style="margin-top: 10px; padding: 8px; border-radius: 6px; font-size: 0.9em; display: none;"></div>
           </div>
@@ -13907,7 +13907,7 @@ function showSettingsModal() {
               box-shadow: 0 2px 4px rgba(0,0,0,0.2);
               width: 100%;
             ">
-              👑 Share Character with GM
+              Share Character with GM
             </button>
           </div>
           
@@ -14000,7 +14000,7 @@ function showSettingsModal() {
     macroButtonsCheckbox.addEventListener('change', (e) => {
       showCustomMacroButtons = e.target.checked;
       localStorage.setItem('showCustomMacroButtons', showCustomMacroButtons ? 'true' : 'false');
-      debug.log(`⚙️ Custom macro buttons ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
+      debug.log(`Custom macro buttons ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
       // Rebuild spells to show/hide gear buttons
       rebuildSpells();
     });
@@ -14048,7 +14048,7 @@ function showAddMacroModal() {
       width: 90%;
       box-shadow: 0 4px 20px rgba(0,0,0,0.3);
     ">
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary);">🎲 Add Custom Macro</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary);">Add Custom Macro</h3>
       
       <div style="margin-bottom: 16px;">
         <label style="display: block; margin-bottom: 6px; font-weight: bold; color: var(--text-primary);">
@@ -14200,7 +14200,7 @@ function updateMacrosDisplayInSettings() {
           font-weight: bold;
           transition: all 0.2s;
         ">
-          🎲 Roll
+          Roll
         </button>
         <button class="macro-delete-btn" data-macro-id="${macro.id}" style="
           background: var(--accent-danger);
@@ -14211,7 +14211,7 @@ function updateMacrosDisplayInSettings() {
           cursor: pointer;
           transition: all 0.2s;
         ">
-          🗑️
+          
         </button>
       </div>
     </div>
@@ -14253,9 +14253,9 @@ function initCustomMacros() {
   // Load custom macro button setting (default: disabled)
   const savedSetting = localStorage.getItem('showCustomMacroButtons');
   showCustomMacroButtons = savedSetting === 'true';
-  debug.log(`⚙️ Custom macro buttons setting: ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
+  debug.log(`Custom macro buttons setting: ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
 
-  debug.log('🎲 Custom macros system initialized');
+  debug.log('Custom macros system initialized');
 }
 
 /**
@@ -14265,7 +14265,7 @@ function initSettingsButton() {
   const settingsBtn = document.getElementById('settings-btn');
   if (settingsBtn) {
     settingsBtn.addEventListener('click', showSettingsModal);
-    debug.log('⚙️ Settings button initialized');
+    debug.log('Settings button initialized');
   }
 }
 
@@ -14273,7 +14273,7 @@ function initSettingsButton() {
 if (window.opener && !characterData) {
   // Request character data from parent window
   window.opener.postMessage({ action: 'requestCharacterData' }, '*');
-  debug.log('📋 Requested character data from parent window');
+  debug.log('Requested character data from parent window');
 }
 
 // Initialize macros when DOM is ready

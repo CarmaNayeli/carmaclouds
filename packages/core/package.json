@@ -48,7 +48,7 @@
     "url": "https://github.com/CarmaNayeli/carmaclouds.git",
     "directory": "packages/core"
   },
-  "sideEffects": false,
+  "sideEffects": ["./src/common/icons.js"],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",

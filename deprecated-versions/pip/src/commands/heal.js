@@ -35,7 +35,7 @@ export default {
 
       if (!character) {
         return await interaction.editReply({
-          content: '❌ You don\'t have an active character set. Use `/character` to set one.',
+          content: 'You don\'t have an active character set. Use `/character` to set one.',
           flags: 64
         });
       }
@@ -54,7 +54,7 @@ export default {
 
       if (!pairingResponse.ok) {
         return await interaction.editReply({
-          content: '❌ Failed to check extension connection.',
+          content: 'Failed to check extension connection.',
           flags: 64
         });
       }
@@ -63,7 +63,7 @@ export default {
 
       if (pairings.length === 0) {
         return await interaction.editReply({
-          content: '❌ No extension connection found. Use `/rollcloud <code>` to connect your extension.',
+          content: 'No extension connection found. Use `/rollcloud <code>` to connect your extension.',
           flags: 64
         });
       }
@@ -100,13 +100,13 @@ export default {
         const errorBody = await commandResponse.text().catch(() => 'no body');
         console.error('Failed to create heal command:', commandResponse.status, errorBody);
         return await interaction.editReply({
-          content: `❌ Failed to send heal to extension. (${commandResponse.status})`,
+          content: `Failed to send heal to extension. (${commandResponse.status})`,
           flags: 64
         });
       }
 
       const embed = new EmbedBuilder()
-        .setTitle(`💚 ${character.character_name} ${isTemp ? 'gains Temporary HP' : 'is healed'}`)
+        .setTitle(`${character.character_name} ${isTemp ? 'gains Temporary HP' : 'is healed'}`)
         .setColor(isTemp ? 0x3498db : 0x2ecc71)
         .setDescription(
           isTemp
@@ -121,7 +121,7 @@ export default {
     } catch (error) {
       console.error('Heal command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while healing. Please try again.',
+        content: 'An error occurred while healing. Please try again.',
         flags: 64
       });
     }

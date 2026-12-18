@@ -38,7 +38,7 @@ export default {
 
       if (!character) {
         await interaction.editReply({
-          content: '❌ No active character. Use `/character <name>` to set one.'
+          content: 'No active character. Use `/character <name>` to set one.'
         });
         return;
       }
@@ -54,7 +54,7 @@ export default {
           const bar = '█'.repeat(Math.round(percent / 10)) + '░'.repeat(10 - Math.round(percent / 10));
           embed = new EmbedBuilder()
             .setColor(percent > 50 ? 0x2ECC71 : percent > 25 ? 0xF39C12 : 0xE74C3C)
-            .setTitle(`❤️ ${name}'s HP`)
+            .setTitle(`${name}'s HP`)
             .setDescription(`${bar}\n**${hp.current} / ${hp.max}** (${percent}%)`);
           break;
         }
@@ -62,14 +62,14 @@ export default {
         case 'ac':
           embed = new EmbedBuilder()
             .setColor(0x3498DB)
-            .setTitle(`🛡️ ${name}'s AC`)
+            .setTitle(`${name}'s AC`)
             .setDescription(`**${character.armor_class || 10}**`);
           break;
 
         case 'initiative':
           embed = new EmbedBuilder()
             .setColor(0xF39C12)
-            .setTitle(`⚡ ${name}'s Initiative`)
+            .setTitle(`${name}'s Initiative`)
             .setDescription(`**${formatMod(character.initiative || 0)}**`);
           break;
 
@@ -79,15 +79,15 @@ export default {
             .filter(([_, data]) => data && data.max > 0)
             .map(([level, data]) => {
               const lvl = level.replace(/\D/g, '');
-              const filled = '⬛'.repeat(data.current || 0);
-              const empty = '⬜'.repeat(Math.max(0, (data.max || 0) - (data.current || 0)));
+              const filled = ''.repeat(data.current || 0);
+              const empty = ''.repeat(Math.max(0, (data.max || 0) - (data.current || 0)));
               return `**Lv ${lvl}:** ${filled}${empty} (${data.current}/${data.max})`;
             })
             .join('\n');
 
           embed = new EmbedBuilder()
             .setColor(0x8E44AD)
-            .setTitle(`✨ ${name}'s Spell Slots`)
+            .setTitle(`${name}'s Spell Slots`)
             .setDescription(slotLines || 'No spell slots');
           break;
         }
@@ -104,7 +104,7 @@ export default {
 
             embed = new EmbedBuilder()
               .setColor(0x4ECDC4)
-              .setTitle(`📊 ${name}'s ${stat.charAt(0).toUpperCase() + stat.slice(1)}`)
+              .setTitle(`${name}'s ${stat.charAt(0).toUpperCase() + stat.slice(1)}`)
               .addFields(
                 { name: 'Score', value: `**${score}**`, inline: true },
                 { name: 'Modifier', value: `**${formatMod(mod)}**`, inline: true }
@@ -117,7 +117,7 @@ export default {
             const skillMod = character.skills?.[stat] || 0;
             embed = new EmbedBuilder()
               .setColor(0x9B59B6)
-              .setTitle(`📋 ${name}'s ${stat.charAt(0).toUpperCase() + stat.slice(1)}`)
+              .setTitle(`${name}'s ${stat.charAt(0).toUpperCase() + stat.slice(1)}`)
               .setDescription(`**${formatMod(skillMod)}**`);
           }
           break;
@@ -128,12 +128,12 @@ export default {
         embed.setFooter({ text: `${character.class || 'Unknown'} Lv ${character.level}` });
         await interaction.editReply({ embeds: [embed] });
       } else {
-        await interaction.editReply({ content: `❌ Unknown stat: ${stat}` });
+        await interaction.editReply({ content: `Unknown stat: ${stat}` });
       }
 
     } catch (error) {
       console.error('Stats command error:', error);
-      await interaction.editReply({ content: `❌ Error: ${error.message}` });
+      await interaction.editReply({ content: `Error: ${error.message}` });
     }
   }
 };

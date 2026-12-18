@@ -44,44 +44,44 @@
            * Initialize theme manager
            */
           async init() {
-            debug.log("\u{1F3A8} ThemeManager.init() starting...");
+            debug.log("ThemeManager.init() starting...");
             try {
               if (typeof window === "undefined" || !window.matchMedia) {
-                debug.warn("\u26A0\uFE0F window.matchMedia not available, defaulting to light theme");
+                debug.warn("window.matchMedia not available, defaulting to light theme");
                 this.systemPrefersDark = false;
               } else {
                 const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
                 this.systemPrefersDark = darkModeQuery.matches;
-                debug.log("\u{1F3A8} System dark mode query result:", {
+                debug.log("System dark mode query result:", {
                   matches: darkModeQuery.matches,
                   media: darkModeQuery.media,
                   systemPrefersDark: this.systemPrefersDark
                 });
-                console.log("\u{1F3A8} THEME DEBUG: Dark mode query matches:", darkModeQuery.matches);
-                console.log("\u{1F3A8} THEME DEBUG: systemPrefersDark set to:", this.systemPrefersDark);
+                console.log("THEME DEBUG: Dark mode query matches:", darkModeQuery.matches);
+                console.log("THEME DEBUG: systemPrefersDark set to:", this.systemPrefersDark);
                 if (darkModeQuery.media === "not all") {
-                  debug.warn("\u26A0\uFE0F Dark mode media query not supported, defaulting to light theme");
+                  debug.warn("Dark mode media query not supported, defaulting to light theme");
                   this.systemPrefersDark = false;
                 }
                 try {
                   darkModeQuery.addEventListener("change", (e) => {
                     this.systemPrefersDark = e.matches;
-                    debug.log("\u{1F3A8} System dark mode preference changed:", this.systemPrefersDark);
+                    debug.log("System dark mode preference changed:", this.systemPrefersDark);
                     if (this.currentTheme === this.THEMES.SYSTEM) {
                       this.applyTheme(this.THEMES.SYSTEM);
                     }
                   });
                 } catch (listenerError) {
-                  debug.warn("\u26A0\uFE0F Could not add dark mode change listener:", listenerError);
+                  debug.warn("Could not add dark mode change listener:", listenerError);
                 }
               }
             } catch (error) {
-              debug.error("\u274C Error detecting system theme preference:", error);
+              debug.error("Error detecting system theme preference:", error);
               this.systemPrefersDark = false;
             }
             await this.loadThemePreference();
             this.applyTheme(this.currentTheme);
-            debug.log("\u{1F3A8} Theme Manager initialized:", {
+            debug.log("Theme Manager initialized:", {
               currentTheme: this.currentTheme,
               effectiveTheme: this.getEffectiveTheme(this.currentTheme),
               systemPrefersDark: this.systemPrefersDark
@@ -118,7 +118,7 @@
               } else if (typeof localStorage !== "undefined") {
                 localStorage.setItem(storageKey, theme);
               }
-              debug.log("\u{1F4BE} Theme preference saved:", theme);
+              debug.log("Theme preference saved:", theme);
             } catch (error) {
               debug.error("Failed to save theme preference:", error);
             }
@@ -128,18 +128,18 @@
            */
           applyTheme(theme) {
             const effectiveTheme = this.getEffectiveTheme(theme);
-            debug.log("\u{1F3A8} Applying theme:", {
+            debug.log("Applying theme:", {
               requested: theme,
               effective: effectiveTheme,
               systemPrefersDark: this.systemPrefersDark
             });
-            console.log("\u{1F3A8} THEME DEBUG: Applying theme - requested:", theme, "effective:", effectiveTheme, "systemPrefersDark:", this.systemPrefersDark);
+            console.log("THEME DEBUG: Applying theme - requested:", theme, "effective:", effectiveTheme, "systemPrefersDark:", this.systemPrefersDark);
             document.documentElement.classList.remove("theme-light", "theme-dark");
             document.documentElement.classList.add(`theme-${effectiveTheme}`);
             document.documentElement.setAttribute("data-theme", effectiveTheme);
-            console.log("\u{1F3A8} THEME DEBUG: Applied class:", `theme-${effectiveTheme}`, "to document element");
-            console.log("\u{1F3A8} THEME DEBUG: Document classes:", document.documentElement.className);
-            debug.log("\u{1F3A8} Theme applied successfully:", effectiveTheme);
+            console.log("THEME DEBUG: Applied class:", `theme-${effectiveTheme}`, "to document element");
+            console.log("THEME DEBUG: Document classes:", document.documentElement.className);
+            debug.log("Theme applied successfully:", effectiveTheme);
           },
           /**
            * Get the effective theme (resolves 'system' to light/dark)
@@ -199,7 +199,7 @@
                 const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
                 const oldValue = this.systemPrefersDark;
                 this.systemPrefersDark = darkModeQuery.matches;
-                debug.log("\u{1F504} Refreshed system preference:", {
+                debug.log("Refreshed system preference:", {
                   oldValue,
                   newValue: this.systemPrefersDark,
                   mediaQuery: darkModeQuery.media,
@@ -211,7 +211,7 @@
                 return this.systemPrefersDark;
               }
             } catch (error) {
-              debug.error("\u274C Error refreshing system preference:", error);
+              debug.error("Error refreshing system preference:", error);
             }
             return this.systemPrefersDark;
           }
@@ -233,14 +233,14 @@
   });
 
   // ../../packages/core/src/common/browser-polyfill.js
-  console.log("\u{1F310} Loading browser polyfill...");
+  console.log("Loading browser polyfill...");
   var globalScope = typeof window !== "undefined" ? window : self;
   var browserAPI2;
   if (typeof browser !== "undefined" && browser.runtime) {
-    console.log("\u{1F98A} Detected Firefox");
+    console.log("Detected Firefox");
     browserAPI2 = browser;
   } else if (typeof chrome !== "undefined" && chrome.runtime) {
-    console.log("\u{1F310} Detected Chrome");
+    console.log("Detected Chrome");
     const isChromeContextValid = () => {
       try {
         return chrome && chrome.runtime && chrome.runtime.id;
@@ -254,13 +254,13 @@
           if (typeof callback === "function") {
             try {
               if (!isChromeContextValid()) {
-                console.error("\u274C Extension context invalidated");
+                console.error("Extension context invalidated");
                 callback(null);
                 return;
               }
               chrome.runtime.sendMessage(message, callback);
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               callback(null);
             }
             return;
@@ -279,7 +279,7 @@
                 }
               });
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               reject(error);
             }
           });
@@ -291,7 +291,7 @@
               return null;
             return chrome.runtime.getURL(path);
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -301,7 +301,7 @@
               return null;
             return chrome.runtime.getManifest();
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -311,7 +311,7 @@
               return null;
             return chrome.runtime.id;
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -327,17 +327,17 @@
         connectNative: (application) => {
           try {
             if (!isChromeContextValid()) {
-              console.error("\u274C Extension context invalidated");
+              console.error("Extension context invalidated");
               return null;
             }
             const port = chrome.runtime.connectNative(application);
             if (chrome.runtime.lastError) {
-              console.warn("\u26A0\uFE0F Native messaging error:", chrome.runtime.lastError.message);
+              console.warn("Native messaging error:", chrome.runtime.lastError.message);
               return null;
             }
             return port;
           } catch (error) {
-            console.error("\u274C Native messaging error:", error.message);
+            console.error("Native messaging error:", error.message);
             return null;
           }
         }
@@ -446,13 +446,13 @@
           if (typeof callback === "function") {
             try {
               if (!isChromeContextValid()) {
-                console.error("\u274C Extension context invalidated");
+                console.error("Extension context invalidated");
                 callback(null);
                 return;
               }
               chrome.tabs.sendMessage(tabId, message, callback);
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               callback(null);
             }
             return;
@@ -471,7 +471,7 @@
                 }
               });
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               reject(error);
             }
           });
@@ -517,15 +517,15 @@
       }
     };
   } else {
-    console.error("\u274C FATAL: No browser API available!");
+    console.error("FATAL: No browser API available!");
     throw new Error("No browser API available");
   }
   globalScope.browserAPI = browserAPI2;
   if (!globalScope.browserAPI || !globalScope.browserAPI.runtime) {
-    console.error("\u274C FATAL: Browser API not available!");
+    console.error("FATAL: Browser API not available!");
     throw new Error("Browser API not available");
   }
-  console.log("\u2705 Browser API ready:", typeof browser !== "undefined" && browserAPI2 === browser ? "Firefox" : "Chrome");
+  console.log("Browser API ready:", typeof browser !== "undefined" && browserAPI2 === browser ? "Firefox" : "Chrome");
 
   // src/popup-sheet.js
   var import_theme_manager = __toESM(require_theme_manager(), 1);
@@ -541,10 +541,10 @@
     timeEnd: console.timeEnd.bind(console),
     isEnabled: () => true
   };
-  debug2.log("\u2705 Popup HTML loaded");
+  debug2.log("Popup HTML loaded");
   if (typeof import_theme_manager.default !== "undefined") {
     import_theme_manager.default.init().then(() => {
-      debug2.log("\u{1F3A8} Theme system initialized");
+      debug2.log("Theme system initialized");
       const themeButtons = document.querySelectorAll(".theme-btn");
       themeButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -562,7 +562,7 @@
       }
     });
   } else {
-    debug2.warn("\u26A0\uFE0F ThemeManager not available");
+    debug2.warn("ThemeManager not available");
   }
   var characterData = null;
   var currentSlotId = null;
@@ -574,36 +574,36 @@
     const gmModeContainer = document.querySelector(".gm-mode-container");
     if (gmModeContainer) {
       gmModeContainer.style.display = "none";
-      debug2.log("\u{1F451} Hidden GM mode toggle");
+      debug2.log("Hidden GM mode toggle");
     }
     const settingsBtn = document.getElementById("settings-btn");
     if (settingsBtn) {
       settingsBtn.style.display = "none";
-      debug2.log("\u{1F451} Hidden settings button");
+      debug2.log("Hidden settings button");
     }
     const colorPickerContainer = document.querySelector(".color-picker-container");
     if (colorPickerContainer) {
       colorPickerContainer.style.display = "none";
-      debug2.log("\u{1F451} Hidden color picker");
+      debug2.log("Hidden color picker");
     }
     const titleElement = document.querySelector(".char-name-section");
     if (titleElement) {
-      titleElement.innerHTML = titleElement.innerHTML.replace("\u{1F3B2} Character Sheet", "\u{1F3B2} Character Sheet (Read Only)");
+      titleElement.innerHTML = titleElement.innerHTML.replace("Character Sheet", "Character Sheet (Read Only)");
     }
   }
   window.addEventListener("message", async (event) => {
-    debug2.log("\u2705 Received message in popup:", event.data);
+    debug2.log("Received message in popup:", event.data);
     if (event.data && event.data.action === "initCharacterSheet") {
-      debug2.log("\u2705 Initializing character sheet with data:", event.data.data.name);
+      debug2.log("Initializing character sheet with data:", event.data.data.name);
       const isFromGMPanel = event.data.source === "gm-panel";
       if (isFromGMPanel) {
-        debug2.log("\u{1F451} Popup opened from GM panel - hiding GM controls");
+        debug2.log("Popup opened from GM panel - hiding GM controls");
         hideGMControls();
       }
       const initSheet = async () => {
         characterData = event.data.data;
         currentSlotId = await getActiveCharacterId();
-        debug2.log("\u{1F4CB} Current slot ID set to:", currentSlotId);
+        debug2.log("Current slot ID set to:", currentSlotId);
         await loadAndBuildTabs();
         buildSheet(characterData);
         if (typeof displayCharacterPortrait === "function") {
@@ -614,29 +614,29 @@
         initClassFeatures();
         if (characterData && characterData.id) {
           characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-          debug2.log(`\u{1F4C2} Initialized cache for character: ${characterData.name}`);
+          debug2.log(`Initialized cache for character: ${characterData.name}`);
         }
         if (window.opener) {
           window.opener.postMessage({
             action: "registerPopup",
             characterName: event.data.data.name
           }, "*");
-          debug2.log(`\u2705 Sent registration message for: ${event.data.data.name}`);
+          debug2.log(`Sent registration message for: ${event.data.data.name}`);
           setTimeout(() => {
             checkCurrentTurnFromChat(event.data.data.name);
           }, 500);
         } else {
-          debug2.warn(`\u26A0\uFE0F No window.opener available for: ${event.data.data.name}`);
+          debug2.warn(`No window.opener available for: ${event.data.data.name}`);
         }
       };
       if (domReady) {
         await initSheet();
       } else {
-        debug2.log("\u23F3 DOM not ready yet, queuing initialization...");
+        debug2.log("DOM not ready yet, queuing initialization...");
         pendingOperations.push(initSheet);
       }
     } else if (event.data && event.data.action === "loadCharacterData") {
-      debug2.log("\u{1F4CB} Loading character data from GM panel:", event.data.characterData.name);
+      debug2.log("Loading character data from GM panel:", event.data.characterData.name);
       hideGMControls();
       characterData = event.data.characterData;
       const initSheetFromGM = async () => {
@@ -647,13 +647,13 @@
         initClassFeatures();
         if (characterData && characterData.id) {
           characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-          debug2.log(`\u{1F4C2} Initialized cache for character: ${characterData.name}`);
+          debug2.log(`Initialized cache for character: ${characterData.name}`);
         }
       };
       if (domReady) {
         await initSheetFromGM();
       } else {
-        debug2.log("\u23F3 DOM not ready yet, queuing GM panel initialization...");
+        debug2.log("DOM not ready yet, queuing GM panel initialization...");
         pendingOperations.push(initSheetFromGM);
       }
     }
@@ -661,18 +661,18 @@
   function notifyParentReady() {
     try {
       if (window.opener && !window.opener.closed) {
-        debug2.log("\u2705 Sending ready message to parent window...");
+        debug2.log("Sending ready message to parent window...");
         window.opener.postMessage({ action: "popupReady" }, "*");
       } else {
-        debug2.warn("\u26A0\uFE0F No parent window available, waiting for postMessage...");
+        debug2.warn("No parent window available, waiting for postMessage...");
       }
     } catch (error) {
-      debug2.warn("\u26A0\uFE0F Could not notify parent (this is normal):", error.message);
+      debug2.warn("Could not notify parent (this is normal):", error.message);
     }
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", async () => {
-      debug2.log("\u2705 DOM is ready");
+      debug2.log("DOM is ready");
       domReady = true;
       notifyParentReady();
       for (const operation of pendingOperations) {
@@ -681,20 +681,20 @@
       pendingOperations = [];
     });
   } else {
-    debug2.log("\u2705 DOM already ready");
+    debug2.log("DOM already ready");
     domReady = true;
     notifyParentReady();
   }
-  debug2.log("\u2705 Waiting for character data via postMessage...");
+  debug2.log("Waiting for character data via postMessage...");
   setTimeout(() => {
     if (!characterData && domReady) {
-      debug2.log("\u23F1\uFE0F No data received via postMessage, loading from storage...");
+      debug2.log("No data received via postMessage, loading from storage...");
       loadCharacterWithTabs();
     } else if (!characterData && !domReady) {
-      debug2.log("\u23F3 DOM not ready yet, will retry fallback...");
+      debug2.log("DOM not ready yet, will retry fallback...");
       setTimeout(() => {
         if (!characterData) {
-          debug2.log("\u23F1\uFE0F Retry: Loading from storage...");
+          debug2.log("Retry: Loading from storage...");
           loadCharacterWithTabs();
         }
       }, 500);
@@ -702,27 +702,27 @@
   }, 1500);
   async function loadAndBuildTabs() {
     try {
-      debug2.log("\u{1F4CB} Loading character profiles for tabs...");
+      debug2.log("Loading character profiles for tabs...");
       const profilesResponse = await browserAPI.runtime.sendMessage({ action: "getAllCharacterProfiles" });
       const profiles = profilesResponse.success ? profilesResponse.profiles : {};
-      debug2.log("\u{1F4CB} Profiles loaded:", Object.keys(profiles));
+      debug2.log("Profiles loaded:", Object.keys(profiles));
       const activeCharacterId = await getActiveCharacterId();
-      debug2.log("\u{1F4CB} Active character ID:", activeCharacterId);
+      debug2.log("Active character ID:", activeCharacterId);
       buildCharacterTabs(profiles, activeCharacterId);
     } catch (error) {
-      debug2.error("\u274C Failed to load and build tabs:", error);
+      debug2.error("Failed to load and build tabs:", error);
     }
   }
   async function loadCharacterWithTabs() {
     if (!domReady) {
-      debug2.log("\u23F3 DOM not ready, queuing loadCharacterWithTabs...");
+      debug2.log("DOM not ready, queuing loadCharacterWithTabs...");
       pendingOperations.push(loadCharacterWithTabs);
       return;
     }
     try {
       await loadAndBuildTabs();
       currentSlotId = await getActiveCharacterId();
-      debug2.log("\u{1F4CB} Current slot ID set to:", currentSlotId);
+      debug2.log("Current slot ID set to:", currentSlotId);
       let activeCharacter = null;
       if (currentSlotId && currentSlotId.startsWith("db-")) {
         const characterId = currentSlotId.replace("db-", "");
@@ -733,10 +733,10 @@
           });
           if (dbResponse.success) {
             activeCharacter = dbResponse.data;
-            debug2.log("\u2705 Loaded character from database:", activeCharacter.name);
+            debug2.log("Loaded character from database:", activeCharacter.name);
           }
         } catch (dbError) {
-          debug2.warn("\u26A0\uFE0F Failed to load database character:", dbError);
+          debug2.warn("Failed to load database character:", dbError);
         }
       } else {
         const activeResponse = await browserAPI.runtime.sendMessage({ action: "getCharacterData" });
@@ -752,10 +752,10 @@
         initFeatTraits();
         initClassFeatures();
       } else {
-        debug2.error("\u274C No character data found");
+        debug2.error("No character data found");
       }
     } catch (error) {
-      debug2.error("\u274C Failed to load characters:", error);
+      debug2.error("Failed to load characters:", error);
     }
   }
   async function getActiveCharacterId() {
@@ -765,11 +765,11 @@
   function buildCharacterTabs(profiles, activeCharacterId) {
     const tabsContainer = document.getElementById("character-tabs");
     if (!tabsContainer) {
-      debug2.warn("\u26A0\uFE0F character-tabs container not found!");
+      debug2.warn("character-tabs container not found!");
       return;
     }
-    debug2.log(`\u{1F3F7}\uFE0F Building character tabs. Active: ${activeCharacterId}`);
-    debug2.log(`\u{1F4CB} Profiles:`, Object.keys(profiles));
+    debug2.log(`Building character tabs. Active: ${activeCharacterId}`);
+    debug2.log(`Profiles:`, Object.keys(profiles));
     tabsContainer.innerHTML = "";
     const maxSlots = 10;
     const databaseCharacters = Object.entries(profiles).filter(
@@ -777,7 +777,7 @@
     );
     databaseCharacters.forEach(([slotId, charInSlot], index) => {
       const isActive = slotId === activeCharacterId;
-      debug2.log(`\u{1F310} DB Character: ${charInSlot.name} (active: ${isActive})`);
+      debug2.log(`DB Character: ${charInSlot.name} (active: ${isActive})`);
       const tab = document.createElement("div");
       tab.className = "character-tab database-tab";
       if (isActive) {
@@ -785,12 +785,12 @@
       }
       tab.dataset.slotId = slotId;
       tab.innerHTML = `
-      <span class="slot-number">\u{1F310}</span>
+      <span class="slot-number"></span>
       <span class="char-name">${charInSlot.name || "Unknown"}</span>
       <span class="char-details">${charInSlot.level || 1} ${charInSlot.class || "Unknown"}</span>
     `;
       tab.addEventListener("click", (e) => {
-        debug2.log(`\u{1F5B1}\uFE0F Database tab clicked for ${slotId}`, charInSlot.name);
+        debug2.log(`Database tab clicked for ${slotId}`, charInSlot.name);
         switchToCharacter(slotId);
       });
       tabsContainer.appendChild(tab);
@@ -805,7 +805,7 @@
       const slotId = `slot-${slotNum}`;
       const charInSlot = profiles[slotId];
       if (charInSlot) {
-        debug2.log(`  \u{1F4CC} Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
+        debug2.log(`  Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
       }
       const tab = document.createElement("div");
       tab.className = "character-tab";
@@ -818,10 +818,10 @@
         tab.innerHTML = `
         <span class="slot-number">${slotNum}</span>
         <span class="char-name">${charInSlot.name || "Unknown"}</span>
-        <span class="close-tab" title="Clear slot">\u2715</span>
+        <span class="close-tab" title="Clear slot"></span>
       `;
         tab.addEventListener("click", (e) => {
-          debug2.log(`\u{1F5B1}\uFE0F Tab clicked for ${slotId}`, charInSlot.name);
+          debug2.log(`Tab clicked for ${slotId}`, charInSlot.name);
           if (!e.target.classList.contains("close-tab")) {
             switchToCharacter(slotId);
           }
@@ -844,34 +844,34 @@
   function checkCurrentTurnFromChat(characterName) {
     try {
       if (!window.opener) {
-        debug2.warn("\u26A0\uFE0F No window.opener available for turn check");
+        debug2.warn("No window.opener available for turn check");
         return;
       }
       window.opener.postMessage({
         action: "checkCurrentTurn",
         characterName
       }, "*");
-      debug2.log(`\u{1F50D} Requested turn check for: ${characterName}`);
+      debug2.log(`Requested turn check for: ${characterName}`);
     } catch (error) {
-      debug2.warn("\u26A0\uFE0F Error checking current turn:", error);
+      debug2.warn("Error checking current turn:", error);
     }
   }
   async function switchToCharacter(characterId) {
     try {
-      debug2.log(`\u{1F504} Switching to character: ${characterId}`);
+      debug2.log(`Switching to character: ${characterId}`);
       if (characterData && currentSlotId && currentSlotId !== characterId) {
-        debug2.log("\u{1F4BE} Saving current character data before switching");
+        debug2.log("Saving current character data before switching");
         const dataToSave = JSON.parse(JSON.stringify(characterData));
         if (typeof characterCache !== "undefined") {
           characterCache.set(currentSlotId, dataToSave);
-          debug2.log(`\u2705 Cached current character data: ${characterData.name}`);
+          debug2.log(`Cached current character data: ${characterData.name}`);
         }
         await browserAPI.runtime.sendMessage({
           action: "storeCharacterData",
           data: dataToSave,
           slotId: currentSlotId
         });
-        debug2.log(`\u2705 Saved current character data to storage: ${characterData.name}`);
+        debug2.log(`Saved current character data to storage: ${characterData.name}`);
       }
       await setActiveCharacter(characterId);
       currentSlotId = characterId;
@@ -885,13 +885,13 @@
           });
           if (dbResponse.success) {
             newCharacterData = dbResponse.data;
-            debug2.log("\u2705 Loaded database character:", newCharacterData.name);
+            debug2.log("Loaded database character:", newCharacterData.name);
           } else {
             throw new Error(dbResponse.error || "Failed to load database character");
           }
         } catch (dbError) {
-          debug2.error("\u274C Failed to load database character:", dbError);
-          showNotification("\u274C Failed to load character from database", "error");
+          debug2.error("Failed to load database character:", dbError);
+          showNotification("Failed to load character from database", "error");
           return;
         }
       } else {
@@ -901,7 +901,7 @@
         });
         if (response.success) {
           newCharacterData = response.data;
-          debug2.log("\u2705 Loaded local character:", newCharacterData.name);
+          debug2.log("Loaded local character:", newCharacterData.name);
         } else {
           throw new Error(response.error || "Failed to load local character");
         }
@@ -918,7 +918,7 @@
         initRacialTraits();
         initFeatTraits();
         initClassFeatures();
-        debug2.log("\u{1F504} Sending character data update to DiceCloud sync...");
+        debug2.log("Sending character data update to DiceCloud sync...");
         const channelDivinityResource = characterData.resources?.find(
           (r) => r.name && r.name.toLowerCase().includes("channel divinity")
         );
@@ -948,21 +948,21 @@
               debug2.warn(`Failed to send sync to tab ${tab.id}:`, err);
             });
           }
-          debug2.log(`\u{1F4E4} Sent character update to ${tabs.length} Roll20 tabs`);
+          debug2.log(`Sent character update to ${tabs.length} Roll20 tabs`);
         } catch (syncError) {
           debug2.warn("Failed to send sync to Roll20 tabs:", syncError);
         }
         await loadAndBuildTabs();
         const source = characterData.source || "local";
-        const sourceText = source === "database" ? "\u{1F310}" : "\u{1F4BE}";
+        const sourceText = source === "database" ? "" : "";
         showNotification(`${sourceText} Switched to ${characterData.name}`, "success");
-        debug2.log(`\u2705 Successfully switched to character: ${characterData.name}`);
+        debug2.log(`Successfully switched to character: ${characterData.name}`);
       } else {
         throw new Error("No character data available");
       }
     } catch (error) {
-      debug2.error("\u274C Failed to switch character:", error);
-      showNotification("\u274C Failed to switch character", "error");
+      debug2.error("Failed to switch character:", error);
+      showNotification("Failed to switch character", "error");
     }
   }
   async function clearCharacterSlot(slotId, slotNum) {
@@ -974,11 +974,11 @@
         action: "clearCharacterData",
         characterId: slotId
       });
-      showNotification(`\u2705 Slot ${slotNum} cleared`);
+      showNotification(`Slot ${slotNum} cleared`);
       loadCharacterWithTabs();
     } catch (error) {
-      debug2.error("\u274C Failed to clear slot:", error);
-      showNotification("\u274C Failed to clear slot", "error");
+      debug2.error("Failed to clear slot:", error);
+      showNotification("Failed to clear slot", "error");
     }
   }
   var advantageState = "normal";
@@ -1009,9 +1009,9 @@
       await browserAPI.storage.local.set({
         activeCharacterId: characterId
       });
-      console.log(`\u2705 Set active character: ${characterId}`);
+      console.log(`Set active character: ${characterId}`);
     } catch (error) {
-      console.error("\u274C Failed to set active character:", error);
+      console.error("Failed to set active character:", error);
     }
   }
   function setAdvantageState(state) {
@@ -1035,21 +1035,21 @@
       activeBtn.style.background = color;
       activeBtn.style.color = "white";
     }
-    debug2.log(`\u{1F3B2} Advantage state set to: ${state}`);
-    showNotification(`\u{1F3B2} ${state === "advantage" ? "Advantage" : state === "disadvantage" ? "Disadvantage" : "Normal"} rolls selected`);
+    debug2.log(`Advantage state set to: ${state}`);
+    showNotification(`${state === "advantage" ? "Advantage" : state === "disadvantage" ? "Disadvantage" : "Normal"} rolls selected`);
   }
   function buildSheet(data) {
     debug2.log("Building character sheet...");
-    debug2.log("\u{1F4CA} Character data received:", data);
-    debug2.log("\u2728 Spell slots data:", data.spellSlots);
+    debug2.log("Character data received:", data);
+    debug2.log("Spell slots data:", data.spellSlots);
     const charNameEl = document.getElementById("char-name");
     if (!charNameEl) {
-      debug2.error("\u274C Critical DOM elements not found! DOM may not be ready yet.");
-      debug2.log("\u23F3 Queuing buildSheet for when DOM is ready...");
+      debug2.error("Critical DOM elements not found! DOM may not be ready yet.");
+      debug2.log("Queuing buildSheet for when DOM is ready...");
       if (!domReady) {
         pendingOperations.push(() => buildSheet(data));
       } else {
-        debug2.log("\u23F1\uFE0F DOM ready but elements missing - retrying in 100ms...");
+        debug2.log("DOM ready but elements missing - retrying in 100ms...");
         setTimeout(() => buildSheet(data), 100);
       }
       return;
@@ -1057,7 +1057,7 @@
     if (data.concentration) {
       concentratingSpell = data.concentration;
       updateConcentrationDisplay();
-      debug2.log(`\u{1F9E0} Restored concentration: ${concentratingSpell}`);
+      debug2.log(`Restored concentration: ${concentratingSpell}`);
     } else {
       concentratingSpell = null;
       updateConcentrationDisplay();
@@ -1135,8 +1135,8 @@
       data.deathSaves = { successes: 0, failures: 0 };
     }
     deathSavesValue.innerHTML = `
-    <span style="color: var(--accent-success);">\u2713${data.deathSaves.successes || 0}</span> /
-    <span style="color: var(--accent-danger);">\u2717${data.deathSaves.failures || 0}</span>
+    <span style="color: var(--accent-success);">${data.deathSaves.successes || 0}</span> /
+    <span style="color: var(--accent-danger);">${data.deathSaves.failures || 0}</span>
   `;
     if (data.deathSaves.successes > 0 || data.deathSaves.failures > 0) {
       deathSavesDisplay.style.background = "var(--bg-action)";
@@ -1146,11 +1146,11 @@
     const inspirationDisplay = document.getElementById("inspiration-display");
     const inspirationValue = document.getElementById("inspiration-value");
     if (data.inspiration) {
-      inspirationValue.textContent = "\u2B50 Active";
+      inspirationValue.textContent = "Active";
       inspirationValue.style.color = "#f57f17";
       inspirationDisplay.style.background = "#fff9c4";
     } else {
-      inspirationValue.textContent = "\u2606 None";
+      inspirationValue.textContent = "None";
       inspirationValue.style.color = "var(--text-muted)";
       inspirationDisplay.style.background = "var(--bg-tertiary)";
     }
@@ -1260,37 +1260,37 @@
     if (data.activeEffects) {
       activeBuffs = data.activeEffects.buffs || [];
       activeConditions = data.activeEffects.debuffs || [];
-      debug2.log("\u2705 Restored active effects:", { buffs: activeBuffs, debuffs: activeConditions });
+      debug2.log("Restored active effects:", { buffs: activeBuffs, debuffs: activeConditions });
     } else {
       activeBuffs = [];
       activeConditions = [];
     }
     if (data.conditions && Array.isArray(data.conditions) && data.conditions.length > 0) {
-      debug2.log("\u2728 Syncing conditions from Dicecloud:", data.conditions);
+      debug2.log("Syncing conditions from Dicecloud:", data.conditions);
       data.conditions.forEach((condition2) => {
         const conditionName = condition2.name;
         const isPositive = POSITIVE_EFFECTS.some((e) => e.name === conditionName);
         const isNegative = NEGATIVE_EFFECTS.some((e) => e.name === conditionName);
         if (isPositive && !activeBuffs.includes(conditionName)) {
           activeBuffs.push(conditionName);
-          debug2.log(`  \u2705 Added buff from Dicecloud: ${conditionName}`);
+          debug2.log(`  Added buff from Dicecloud: ${conditionName}`);
         } else if (isNegative && !activeConditions.includes(conditionName)) {
           activeConditions.push(conditionName);
-          debug2.log(`  \u2705 Added debuff from Dicecloud: ${conditionName}`);
+          debug2.log(`  Added debuff from Dicecloud: ${conditionName}`);
         }
       });
     }
     updateEffectsDisplay();
     initColorPalette();
     initializeFilters();
-    debug2.log("\u2705 Sheet built successfully");
+    debug2.log("Sheet built successfully");
   }
   function buildSpellsBySource(container, spells) {
-    debug2.log(`\u{1F4DA} buildSpellsBySource called with ${spells.length} spells`);
-    debug2.log(`\u{1F4DA} Spell names: ${spells.map((s) => s.name).join(", ")}`);
+    debug2.log(`buildSpellsBySource called with ${spells.length} spells`);
+    debug2.log(`Spell names: ${spells.map((s) => s.name).join(", ")}`);
     const eldritchBlast = spells.find((s) => s.name && s.name.toLowerCase().includes("eldritch blast"));
     if (eldritchBlast) {
-      console.log("\u26A1 ELDRITCH BLAST DATA IN POPUP:", {
+      console.log("ELDRITCH BLAST DATA IN POPUP:", {
         name: eldritchBlast.name,
         attackRoll: eldritchBlast.attackRoll,
         damageRolls: eldritchBlast.damageRolls,
@@ -1302,10 +1302,10 @@
       const spellName = (spell.name || "").toLowerCase();
       if (spellName.includes("divine smite")) {
         if (spellName !== "divine smite" && !spellName.match(/^divine smite$/)) {
-          debug2.log(`\u23ED\uFE0F Filtering out duplicate Divine Smite spell: ${spell.name}`);
+          debug2.log(`Filtering out duplicate Divine Smite spell: ${spell.name}`);
           return false;
         } else {
-          debug2.log(`\u2705 Keeping main Divine Smite spell: ${spell.name}`);
+          debug2.log(`Keeping main Divine Smite spell: ${spell.name}`);
         }
       }
       if (spellFilters.level !== "all") {
@@ -1344,7 +1344,7 @@
       }
       return true;
     });
-    debug2.log(`\u{1F50D} Filtered ${spells.length} spells to ${filteredSpells.length} spells`);
+    debug2.log(`Filtered ${spells.length} spells to ${filteredSpells.length} spells`);
     const spellsByLevel = {};
     filteredSpells.forEach((spell, index) => {
       spell.index = index;
@@ -1367,7 +1367,7 @@
       const levelSection = document.createElement("div");
       levelSection.style.cssText = "margin-bottom: 20px;";
       const levelHeader = document.createElement("h4");
-      levelHeader.textContent = `\u{1F4DA} ${levelKey}`;
+      levelHeader.textContent = `${levelKey}`;
       levelHeader.style.cssText = "color: #2c3e50; margin-bottom: 10px; padding: 5px; background: #ecf0f1; border-radius: 4px;";
       levelSection.appendChild(levelHeader);
       const sortedSpells = spellsByLevel[levelKey].sort((a, b) => {
@@ -1375,23 +1375,23 @@
       });
       const deduplicatedSpells = [];
       const spellsByName = {};
-      debug2.log(`\u{1F4DA} Deduplicating ${sortedSpells.length} spells in ${levelKey}`);
+      debug2.log(`Deduplicating ${sortedSpells.length} spells in ${levelKey}`);
       sortedSpells.forEach((spell) => {
         const spellName = spell.name || "Unnamed Spell";
         if (!spellsByName[spellName]) {
           spellsByName[spellName] = spell;
           deduplicatedSpells.push(spell);
-          debug2.log(`\u{1F4DA} First occurrence: "${spellName}"`);
+          debug2.log(`First occurrence: "${spellName}"`);
         } else {
           const existingSpell = spellsByName[spellName];
-          debug2.log(`\u{1F4DA} Found duplicate: "${spellName}" - combining sources`);
+          debug2.log(`Found duplicate: "${spellName}" - combining sources`);
           if (spell.source && !existingSpell.source.includes(spell.source)) {
             existingSpell.source += "; " + spell.source;
-            debug2.log(`\u{1F4DA} Combined duplicate spell "${spellName}": ${existingSpell.source}`);
+            debug2.log(`Combined duplicate spell "${spellName}": ${existingSpell.source}`);
           }
         }
       });
-      debug2.log(`\u{1F4DA} After deduplication: ${deduplicatedSpells.length} unique spells in ${levelKey}`);
+      debug2.log(`After deduplication: ${deduplicatedSpells.length} unique spells in ${levelKey}`);
       deduplicatedSpells.forEach((spell) => {
         const spellCard = createSpellCard(spell, spell.index);
         levelSection.appendChild(spellCard);
@@ -1548,14 +1548,14 @@
       }
       options.push({
         type: "attack",
-        label: "\u{1F3AF} Attack",
+        label: "Attack",
         formula: formula2,
-        icon: "\u{1F3AF}",
+        icon: "",
         color: "#e74c3c"
       });
     }
     const isValidDiceFormula = action.damage && (/\d*d\d+/.test(action.damage) || /\d*d\d+/.test(action.damage.replace(/\s*\+\s*/g, "+")));
-    debug2.log(`\u{1F3B2} Action "${action.name}" damage check:`, {
+    debug2.log(`Action "${action.name}" damage check:`, {
       damage: action.damage,
       isValid: isValidDiceFormula,
       attackRoll: action.attackRoll
@@ -1565,96 +1565,96 @@
       const isTempHP = action.damageType && (action.damageType.toLowerCase() === "temphp" || action.damageType.toLowerCase() === "temporary" || action.damageType.toLowerCase().includes("temp"));
       let btnText;
       if (isHealing) {
-        btnText = "\u{1F49A} Heal";
+        btnText = "Heal";
       } else if (action.actionType === "feature" || !action.attackRoll) {
-        btnText = "\u{1F3B2} Roll";
+        btnText = "Roll";
       } else {
-        btnText = "\u{1F4A5} Damage";
+        btnText = "Damage";
       }
       options.push({
         type: isHealing ? "healing" : isTempHP ? "temphp" : "damage",
         label: btnText,
         formula: action.damage,
-        icon: isTempHP ? "\u{1F6E1}\uFE0F" : isHealing ? "\u{1F49A}" : "\u{1F4A5}",
+        icon: isTempHP ? "" : isHealing ? "" : "",
         color: isTempHP ? "#3498db" : isHealing ? "#27ae60" : "#e67e22"
       });
     }
     let edgeCaseResult;
     if (isClassFeatureEdgeCase(action.name)) {
       edgeCaseResult = applyClassFeatureEdgeCaseModifications(action, options);
-      debug2.log(`\u{1F50D} Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+      debug2.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
     } else if (isRacialFeatureEdgeCase(action.name)) {
       edgeCaseResult = applyRacialFeatureEdgeCaseModifications(action, options);
-      debug2.log(`\u{1F50D} Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+      debug2.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
     } else if (isCombatManeuverEdgeCase(action.name)) {
       edgeCaseResult = applyCombatManeuverEdgeCaseModifications(action, options);
-      debug2.log(`\u{1F50D} Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+      debug2.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
     } else {
       edgeCaseResult = { options, skipNormalButtons: false };
-      debug2.log(`\u{1F50D} No edge case for "${action.name}": skipNormalButtons = false`);
+      debug2.log(`No edge case for "${action.name}": skipNormalButtons = false`);
     }
     return edgeCaseResult;
   }
   function buildActionsDisplay(container, actions) {
     container.innerHTML = "";
-    debug2.log("\u{1F50D} buildActionsDisplay called with actions:", actions.map((a) => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
+    debug2.log("buildActionsDisplay called with actions:", actions.map((a) => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
     const deduplicatedActions = [];
     const actionsByName = {};
     const sortedActions = [...actions].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     sortedActions.forEach((action) => {
       const actionName = (action.name || "").trim();
       if (!actionName) {
-        debug2.log("\u26A0\uFE0F Skipping action with no name");
+        debug2.log("Skipping action with no name");
         return;
       }
       if (!actionsByName[actionName]) {
         actionsByName[actionName] = action;
         deduplicatedActions.push(action);
-        debug2.log(`\u{1F4DD} First occurrence of action: "${actionName}"`);
+        debug2.log(`First occurrence of action: "${actionName}"`);
       } else {
         const existingAction = actionsByName[actionName];
         if (action.source && !existingAction.source.includes(action.source)) {
           existingAction.source = existingAction.source ? existingAction.source + "; " + action.source : action.source;
-          debug2.log(`\u{1F4DD} Combined duplicate action "${actionName}": ${existingAction.source}`);
+          debug2.log(`Combined duplicate action "${actionName}": ${existingAction.source}`);
         }
         if (action.description && action.description !== existingAction.description) {
           existingAction.description = existingAction.description ? existingAction.description + "\n\n" + action.description : action.description;
-          debug2.log(`\u{1F4DD} Combined descriptions for "${actionName}"`);
+          debug2.log(`Combined descriptions for "${actionName}"`);
         }
         if (action.uses && !existingAction.uses) {
           existingAction.uses = action.uses;
-          debug2.log(`\u{1F4DD} Added uses to "${actionName}"`);
+          debug2.log(`Added uses to "${actionName}"`);
         }
         if (action.damage && !existingAction.damage) {
           existingAction.damage = action.damage;
-          debug2.log(`\u{1F4DD} Added damage to "${actionName}"`);
+          debug2.log(`Added damage to "${actionName}"`);
         }
         if (action.attackRoll && !existingAction.attackRoll) {
           existingAction.attackRoll = action.attackRoll;
-          debug2.log(`\u{1F4DD} Added attackRoll to "${actionName}"`);
+          debug2.log(`Added attackRoll to "${actionName}"`);
         }
-        debug2.log(`\u{1F504} Merged duplicate action: "${actionName}"`);
+        debug2.log(`Merged duplicate action: "${actionName}"`);
       }
     });
-    debug2.log(`\u{1F4CA} Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
+    debug2.log(`Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
     let filteredActions = deduplicatedActions.filter((action) => {
       const actionName = (action.name || "").toLowerCase();
       if (actionName.includes("divine smite")) {
         if (actionName !== "divine smite" && !actionName.match(/^divine smite$/)) {
-          debug2.log(`\u23ED\uFE0F Filtering out duplicate Divine Smite entry: ${action.name}`);
+          debug2.log(`Filtering out duplicate Divine Smite entry: ${action.name}`);
           return false;
         } else {
-          debug2.log(`\u2705 Keeping main Divine Smite entry: ${action.name}`);
+          debug2.log(`Keeping main Divine Smite entry: ${action.name}`);
         }
       }
       if (actionName.includes("lay on hands")) {
         const normalizedActionName = action.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
         const normalizedSearch = "lay on hands: heal";
-        debug2.log(`\u{1F50D} Found Lay on Hands action: "${action.name}"`);
-        debug2.log(`\u{1F50D} Normalized action name: "${normalizedActionName}"`);
-        debug2.log(`\u{1F50D} Normalized search term: "${normalizedSearch}"`);
-        debug2.log(`\u{1F50D} Do they match? ${normalizedActionName === normalizedSearch}`);
-        debug2.log(`\u{1F50D} Action object:`, action);
+        debug2.log(`Found Lay on Hands action: "${action.name}"`);
+        debug2.log(`Normalized action name: "${normalizedActionName}"`);
+        debug2.log(`Normalized search term: "${normalizedSearch}"`);
+        debug2.log(`Do they match? ${normalizedActionName === normalizedSearch}`);
+        debug2.log(`Action object:`, action);
       }
       if (actionFilters.actionType !== "all") {
         const actionType = (action.actionType || "").toLowerCase();
@@ -1678,15 +1678,15 @@
       }
       return true;
     });
-    debug2.log(`\u{1F50D} Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
+    debug2.log(`Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
     const sneakAttackAction = deduplicatedActions.find(
       (a) => a.name === "Sneak Attack" || a.name.toLowerCase().includes("sneak attack")
     );
-    debug2.log("\u{1F3AF} Sneak Attack search result:", sneakAttackAction);
+    debug2.log("Sneak Attack search result:", sneakAttackAction);
     if (sneakAttackAction && sneakAttackAction.damage) {
       sneakAttackDamage = sneakAttackAction.damage;
       const resolvedDamage = resolveVariablesInFormula(sneakAttackDamage);
-      debug2.log(`\u{1F3AF} Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
+      debug2.log(`Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
       const toggleSection = document.createElement("div");
       toggleSection.style.cssText = "background: #2c3e50; color: white; padding: 10px; border-radius: 5px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;";
       const toggleLabel = document.createElement("label");
@@ -1698,7 +1698,7 @@
       checkbox.style.cssText = "width: 18px; height: 18px; cursor: pointer;";
       checkbox.addEventListener("change", (e) => {
         sneakAttackEnabled = e.target.checked;
-        debug2.log(`\u{1F3AF} Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? "ON" : "OFF"} (independent of DiceCloud)`);
+        debug2.log(`Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? "ON" : "OFF"} (independent of DiceCloud)`);
       });
       const labelText = document.createElement("span");
       labelText.textContent = `Add Sneak Attack (${resolvedDamage}) to weapon damage`;
@@ -1711,7 +1711,7 @@
       (s) => s.name === "Elemental Weapon" || s.spell && s.spell.name === "Elemental Weapon"
     );
     if (hasElementalWeapon) {
-      debug2.log(`\u2694\uFE0F Elemental Weapon spell found, adding toggle`);
+      debug2.log(`Elemental Weapon spell found, adding toggle`);
       const elementalToggleSection = document.createElement("div");
       elementalToggleSection.style.cssText = "background: #8b4513; color: white; padding: 10px; border-radius: 5px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;";
       const elementalToggleLabel = document.createElement("label");
@@ -1723,7 +1723,7 @@
       elementalCheckbox.style.cssText = "width: 18px; height: 18px; cursor: pointer;";
       elementalCheckbox.addEventListener("change", (e) => {
         elementalWeaponEnabled = e.target.checked;
-        debug2.log(`\u2694\uFE0F Elemental Weapon toggle: ${elementalWeaponEnabled ? "ON" : "OFF"}`);
+        debug2.log(`Elemental Weapon toggle: ${elementalWeaponEnabled ? "ON" : "OFF"}`);
       });
       const elementalLabelText = document.createElement("span");
       elementalLabelText.textContent = `Add Elemental Weapon (${elementalWeaponDamage}) to weapon damage`;
@@ -1736,7 +1736,7 @@
       (f) => f.name && f.name.toLowerCase().includes("lucky")
     );
     if (hasLuckyFeat) {
-      debug2.log(`\u{1F396}\uFE0F Lucky feat found, adding action button`);
+      debug2.log(`Lucky feat found, adding action button`);
       const luckyActionSection = document.createElement("div");
       luckyActionSection.style.cssText = "background: #f39c12; color: white; padding: 12px; border-radius: 5px; margin-bottom: 10px;";
       const luckyButton = document.createElement("button");
@@ -1762,13 +1762,13 @@
       const luckyResource = getLuckyResource();
       const luckPointsAvailable = luckyResource ? luckyResource.current : 0;
       luckyButton.innerHTML = `
-      <span style="font-size: 16px;">\u{1F396}\uFE0F</span>
+      <span style="font-size: 16px;"></span>
       <span>Use Lucky Point (${luckPointsAvailable}/3)</span>
     `;
       luckyButton.addEventListener("click", () => {
         const currentLuckyResource = getLuckyResource();
         if (!currentLuckyResource || currentLuckyResource.current <= 0) {
-          showNotification("\u274C No luck points available!", "error");
+          showNotification("No luck points available!", "error");
           return;
         }
         showLuckyModal();
@@ -1778,14 +1778,14 @@
     }
     filteredActions.forEach((action, index) => {
       if ((action.name === "Sneak Attack" || action.name.toLowerCase().includes("sneak attack")) && action.actionType === "feature") {
-        debug2.log("\u23ED\uFE0F Skipping standalone Sneak Attack button (using toggle instead)");
+        debug2.log("Skipping standalone Sneak Attack button (using toggle instead)");
         return;
       }
       if (action.damage && action.attackRoll && sneakAttackDamage) {
         const sneakPattern = new RegExp(`\\+?${sneakAttackDamage.replace(/[+\-]/g, "")}`, "g");
         const cleanedDamage = action.damage.replace(sneakPattern, "");
         if (cleanedDamage !== action.damage) {
-          debug2.log(`\u{1F9F9} Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
+          debug2.log(`Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
           action.damage = cleanedDamage;
         }
       }
@@ -1812,7 +1812,7 @@
       if (actionOptionsResult.skipNormalButtons) {
         const actionBtn = document.createElement("button");
         actionBtn.className = "action-btn";
-        actionBtn.textContent = "\u2728 Use";
+        actionBtn.textContent = "Use";
         actionBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -1831,25 +1831,25 @@
           const normalizedActionName = action.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
           const normalizedSearch = "lay on hands: heal";
           if (normalizedActionName === normalizedSearch) {
-            debug2.log(`\u{1F49A} Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-            debug2.log(`\u{1F49A} Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+            debug2.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+            debug2.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
             const layOnHandsPool = getLayOnHandsResource();
             if (layOnHandsPool) {
               showLayOnHandsModal(layOnHandsPool);
             } else {
-              showNotification("\u274C No Lay on Hands pool resource found", "error");
+              showNotification("No Lay on Hands pool resource found", "error");
             }
             return;
           }
           if (action.name.toLowerCase().includes("lay on hands")) {
-            debug2.log(`\u{1F6A8} FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-            debug2.log(`\u{1F6A8} This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-            debug2.log(`\u{1F6A8} Showing modal anyway for debugging`);
+            debug2.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+            debug2.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+            debug2.log(`Showing modal anyway for debugging`);
             const layOnHandsPool = getLayOnHandsResource();
             if (layOnHandsPool) {
               showLayOnHandsModal(layOnHandsPool);
             } else {
-              showNotification("\u274C No Lay on Hands pool resource found", "error");
+              showNotification("No Lay on Hands pool resource found", "error");
             }
             return;
           }
@@ -1888,25 +1888,25 @@
             const normalizedActionName = action.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
             const normalizedSearch = "lay on hands: heal";
             if (normalizedActionName === normalizedSearch) {
-              debug2.log(`\u{1F49A} Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-              debug2.log(`\u{1F49A} Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+              debug2.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+              debug2.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
               const layOnHandsPool = getLayOnHandsResource();
               if (layOnHandsPool) {
                 showLayOnHandsModal(layOnHandsPool);
               } else {
-                showNotification("\u274C No Lay on Hands pool resource found", "error");
+                showNotification("No Lay on Hands pool resource found", "error");
               }
               return;
             }
             if (action.name.toLowerCase().includes("lay on hands")) {
-              debug2.log(`\u{1F6A8} FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-              debug2.log(`\u{1F6A8} This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-              debug2.log(`\u{1F6A8} Showing modal anyway for debugging`);
+              debug2.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+              debug2.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+              debug2.log(`Showing modal anyway for debugging`);
               const layOnHandsPool = getLayOnHandsResource();
               if (layOnHandsPool) {
                 showLayOnHandsModal(layOnHandsPool);
               } else {
-                showNotification("\u274C No Lay on Hands pool resource found", "error");
+                showNotification("No Lay on Hands pool resource found", "error");
               }
               return;
             }
@@ -1915,11 +1915,11 @@
               let attackFormula = option.formula;
               if (sneakAttackEnabled && sneakAttackDamage && action.attackRoll) {
                 attackFormula += `+${sneakAttackDamage}`;
-                debug2.log(`\u{1F3AF} Adding Sneak Attack to ${action.name}: ${attackFormula}`);
+                debug2.log(`Adding Sneak Attack to ${action.name}: ${attackFormula}`);
               }
               if (elementalWeaponEnabled && elementalWeaponDamage && action.attackRoll) {
                 attackFormula += `+${elementalWeaponDamage}`;
-                debug2.log(`\u2694\uFE0F Adding Elemental Weapon to ${action.name}: ${attackFormula}`);
+                debug2.log(`Adding Elemental Weapon to ${action.name}: ${attackFormula}`);
               }
               roll(`${action.name} Attack`, attackFormula);
             } else if (option.type === "healing" || option.type === "temphp" || option.type === "damage") {
@@ -1930,34 +1930,34 @@
               if (kiCost > 0) {
                 const kiResource = getKiPointsResource();
                 if (!kiResource) {
-                  showNotification(`\u274C No Ki Points resource found`, "error");
+                  showNotification(`No Ki Points resource found`, "error");
                   return;
                 }
                 if (kiResource.current < kiCost) {
-                  showNotification(`\u274C Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
+                  showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
                   return;
                 }
                 kiResource.current -= kiCost;
                 saveCharacterData();
-                debug2.log(`\u2728 Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-                showNotification(`\u2728 ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+                debug2.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+                showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
                 buildSheet(characterData);
               }
               const sorceryCost = getSorceryPointCostFromAction(action);
               if (sorceryCost > 0) {
                 const sorceryResource = getSorceryPointsResource();
                 if (!sorceryResource) {
-                  showNotification(`\u274C No Sorcery Points resource found`, "error");
+                  showNotification(`No Sorcery Points resource found`, "error");
                   return;
                 }
                 if (sorceryResource.current < sorceryCost) {
-                  showNotification(`\u274C Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
+                  showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
                   return;
                 }
                 sorceryResource.current -= sorceryCost;
                 saveCharacterData();
-                debug2.log(`\u2728 Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-                showNotification(`\u2728 ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+                debug2.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+                showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
                 buildSheet(characterData);
               }
               if (!decrementActionResources(action)) {
@@ -1976,7 +1976,7 @@
       if (actionOptions.length === 0 && !actionOptionsResult.skipNormalButtons) {
         const useBtn = document.createElement("button");
         useBtn.className = "use-btn";
-        useBtn.textContent = "\u2728 Use";
+        useBtn.textContent = "Use";
         useBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -1993,11 +1993,11 @@
               (r) => r.name === "Channel Divinity" || r.variableName === "channelDivinityCleric" || r.variableName === "channelDivinityPaladin" || r.variableName === "channelDivinity"
             );
             if (!channelDivinityResource) {
-              showNotification("\u274C No Channel Divinity resource found", "error");
+              showNotification("No Channel Divinity resource found", "error");
               return;
             }
             if (channelDivinityResource.current <= 0) {
-              showNotification("\u274C No Channel Divinity uses remaining!", "error");
+              showNotification("No Channel Divinity uses remaining!", "error");
               return;
             }
             showDivineSparkModal(action, channelDivinityResource);
@@ -2008,11 +2008,11 @@
               (r) => r.name === "Channel Divinity" || r.variableName === "channelDivinityCleric" || r.variableName === "channelDivinityPaladin" || r.variableName === "channelDivinity"
             );
             if (!channelDivinityResource) {
-              showNotification("\u274C No Channel Divinity resource found", "error");
+              showNotification("No Channel Divinity resource found", "error");
               return;
             }
             if (channelDivinityResource.current <= 0) {
-              showNotification("\u274C No Channel Divinity uses remaining!", "error");
+              showNotification("No Channel Divinity uses remaining!", "error");
               return;
             }
             showHarnessDivinePowerModal(action, channelDivinityResource);
@@ -2409,34 +2409,34 @@
           if (kiCost > 0) {
             const kiResource = getKiPointsResource();
             if (!kiResource) {
-              showNotification(`\u274C No Ki Points resource found`, "error");
+              showNotification(`No Ki Points resource found`, "error");
               return;
             }
             if (kiResource.current < kiCost) {
-              showNotification(`\u274C Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
+              showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
               return;
             }
             kiResource.current -= kiCost;
             saveCharacterData();
-            debug2.log(`\u2728 Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-            showNotification(`\u2728 ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+            debug2.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+            showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
             buildSheet(characterData);
           }
           const sorceryCost = getSorceryPointCostFromAction(action);
           if (sorceryCost > 0) {
             const sorceryResource = getSorceryPointsResource();
             if (!sorceryResource) {
-              showNotification(`\u274C No Sorcery Points resource found`, "error");
+              showNotification(`No Sorcery Points resource found`, "error");
               return;
             }
             if (sorceryResource.current < sorceryCost) {
-              showNotification(`\u274C Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
+              showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
               return;
             }
             sorceryResource.current -= sorceryCost;
             saveCharacterData();
-            debug2.log(`\u2728 Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-            showNotification(`\u2728 ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+            debug2.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+            showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
             buildSheet(characterData);
           }
           if (!decrementActionResources(action)) {
@@ -2444,7 +2444,7 @@
           }
           announceAction(action);
           const actionType = action.actionType || "action";
-          debug2.log(`\u{1F3AF} Action type for "${action.name}": "${actionType}"`);
+          debug2.log(`Action type for "${action.name}": "${actionType}"`);
           if (actionType === "bonus action" || actionType === "bonus" || actionType === "Bonus Action" || actionType === "Bonus") {
             markActionAsUsed("bonus action");
           } else if (actionType === "reaction" || actionType === "Reaction") {
@@ -2458,7 +2458,7 @@
       if (action.description) {
         const detailsBtn = document.createElement("button");
         detailsBtn.className = "details-btn";
-        detailsBtn.textContent = "\u{1F4CB} Details";
+        detailsBtn.textContent = "Details";
         detailsBtn.style.cssText = `
         background: #34495e;
         color: white;
@@ -2475,7 +2475,7 @@
           const descDiv = actionCard.querySelector(".action-description");
           if (descDiv) {
             descDiv.style.display = descDiv.style.display === "none" ? "block" : "none";
-            detailsBtn.textContent = descDiv.style.display === "none" ? "\u{1F4CB} Details" : "\u{1F4CB} Hide";
+            detailsBtn.textContent = descDiv.style.display === "none" ? "Details" : "Hide";
           }
         });
         buttonsDiv.appendChild(detailsBtn);
@@ -2502,7 +2502,7 @@
       container.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">No items in inventory</p>';
       return;
     }
-    debug2.log(`\u{1F392} Building inventory display with ${inventory.length} items`);
+    debug2.log(`Building inventory display with ${inventory.length} items`);
     let filteredInventory = inventory.filter((item) => {
       const lowerName = (item.name || "").toLowerCase();
       const coinPatterns = [
@@ -2566,7 +2566,7 @@
       const itemCard = createInventoryCard(item);
       container.appendChild(itemCard);
     });
-    debug2.log(`\u{1F392} Displayed ${filteredInventory.length} items`);
+    debug2.log(`Displayed ${filteredInventory.length} items`);
   }
   function createInventoryCard(item) {
     const card = document.createElement("div");
@@ -2599,13 +2599,13 @@
     nameSection.appendChild(itemName);
     if (item.equipped) {
       const equippedBadge = document.createElement("span");
-      equippedBadge.textContent = "\u2694\uFE0F Equipped";
+      equippedBadge.textContent = "Equipped";
       equippedBadge.style.cssText = "background: #27ae60; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: bold;";
       nameSection.appendChild(equippedBadge);
     }
     if (item.attuned) {
       const attunedBadge = document.createElement("span");
-      attunedBadge.textContent = "\u2728 Attuned";
+      attunedBadge.textContent = "Attuned";
       attunedBadge.style.cssText = "background: #9b59b6; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: bold;";
       nameSection.appendChild(attunedBadge);
     }
@@ -2629,7 +2629,7 @@
     if (item.weight && item.weight > 0) {
       const weightDiv = document.createElement("div");
       const totalWeight = item.weight * item.quantity;
-      weightDiv.textContent = `\u2696\uFE0F ${totalWeight} lb${totalWeight !== 1 ? "s" : ""}`;
+      weightDiv.textContent = `${totalWeight} lb${totalWeight !== 1 ? "s" : ""}`;
       weightDiv.style.cssText = "color: var(--text-secondary); font-size: 0.85em; margin-bottom: 4px;";
       card.appendChild(weightDiv);
     }
@@ -2667,9 +2667,9 @@
     section.style.display = "block";
     container.innerHTML = "";
     companions.forEach((companion) => {
-      debug2.log("\u{1F50D} DEBUG: Companion object in popup:", companion);
-      debug2.log("\u{1F50D} DEBUG: Companion abilities:", companion.abilities);
-      debug2.log("\u{1F50D} DEBUG: Companion abilities keys:", Object.keys(companion.abilities));
+      debug2.log("DEBUG: Companion object in popup:", companion);
+      debug2.log("DEBUG: Companion abilities:", companion.abilities);
+      debug2.log("DEBUG: Companion abilities keys:", Object.keys(companion.abilities));
       const companionCard = document.createElement("div");
       companionCard.className = "action-card";
       companionCard.style.background = "var(--bg-card)";
@@ -2679,7 +2679,7 @@
       header.style.cursor = "pointer";
       const nameDiv = document.createElement("div");
       nameDiv.innerHTML = `
-      <div class="action-name">\u{1F43E} ${companion.name}</div>
+      <div class="action-name">${companion.name}</div>
       <div style="font-size: 0.85em; color: var(--text-secondary); font-style: italic;">
         ${companion.size} ${companion.type}${companion.alignment ? ", " + companion.alignment : ""}
       </div>
@@ -2740,8 +2740,8 @@
                 <strong>${action.name}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${action.reach}. <em>Hit:</em> ${action.damage}
               </div>
               <div style="display: flex; gap: 8px;">
-                <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">\u2694\uFE0F Attack</button>
-                <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">\u{1F4A5} Damage</button>
+                <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">Attack</button>
+                <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">Damage</button>
               </div>
             </div>
           </div>
@@ -2777,7 +2777,7 @@
     const usesUsed = action.usesUsed || 0;
     const usesRemaining = action.usesLeft !== void 0 ? action.usesLeft : usesTotal - usesUsed;
     if (usesRemaining <= 0) {
-      showNotification(`\u274C No uses remaining for ${action.name}`, "error");
+      showNotification(`No uses remaining for ${action.name}`, "error");
       return false;
     }
     action.usesUsed = usesUsed + 1;
@@ -2786,7 +2786,7 @@
     }
     const newRemaining = action.usesLeft !== void 0 ? action.usesLeft : usesTotal - action.usesUsed;
     saveCharacterData();
-    showNotification(`\u2705 Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
+    showNotification(`Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
     const actionsContainer = document.getElementById("actions-container");
     buildActionsDisplay(actionsContainer, characterData.actions);
     return true;
@@ -2795,28 +2795,28 @@
     const container = document.getElementById("resources-container");
     if (!characterData || !characterData.resources || characterData.resources.length === 0) {
       container.innerHTML = '<p style="text-align: center; color: #666;">No class resources available</p>';
-      debug2.log("\u26A0\uFE0F No resources in character data");
+      debug2.log("No resources in character data");
       collapseSectionByContainerId("resources-container");
       return;
     }
     expandSectionByContainerId("resources-container");
     debug2.log(
-      `\u{1F4CA} Building resources display with ${characterData.resources.length} resources:`,
+      `Building resources display with ${characterData.resources.length} resources:`,
       characterData.resources.map((r) => `${r.name} (${r.current}/${r.max})`)
     );
     const resourcesGrid = document.createElement("div");
     resourcesGrid.className = "spell-slots-grid";
     characterData.resources.forEach((resource) => {
       if (resource.max === 0) {
-        debug2.log(`\u23ED\uFE0F Skipping resource with MAX = 0: ${resource.name}`);
+        debug2.log(`Skipping resource with MAX = 0: ${resource.name}`);
         return;
       }
       const lowerName = resource.name.toLowerCase().trim();
       if (lowerName.includes("lucky point") || lowerName.includes("luck point") || lowerName === "lucky points" || lowerName === "lucky") {
-        debug2.log(`\u23ED\uFE0F Skipping Lucky resource from display: ${resource.name}`);
+        debug2.log(`Skipping Lucky resource from display: ${resource.name}`);
         return;
       }
-      debug2.log(`\u{1F4CA} Displaying resource: ${resource.name} (${resource.current}/${resource.max})`);
+      debug2.log(`Displaying resource: ${resource.name} (${resource.current}/${resource.max})`);
       const resourceCard = document.createElement("div");
       resourceCard.className = resource.current > 0 ? "spell-slot-card" : "spell-slot-card empty";
       resourceCard.innerHTML = `
@@ -2855,7 +2855,7 @@ Enter new current value (0-${resource.max}):`);
     }
     saveCharacterData();
     buildSheet(characterData);
-    showNotification(`\u2705 ${resource.name} updated to ${resource.current}/${resource.max}`);
+    showNotification(`${resource.name} updated to ${resource.current}/${resource.max}`);
   }
   function showSpellSlotRestorationModal(channelDivinityResource, maxSlotLevel) {
     const modal = document.createElement("div");
@@ -2888,7 +2888,7 @@ Enter new current value (0-${resource.max}):`);
     `;
     }
     modalContent.innerHTML = `
-    <h3 style="margin: 0 0 15px 0; color: #2c3e50; text-align: center;">\u{1F52E} Harness Divine Power</h3>
+    <h3 style="margin: 0 0 15px 0; color: #2c3e50; text-align: center;">Harness Divine Power</h3>
     <p style="text-align: center; margin-bottom: 20px; color: #555; font-size: 0.95em;">
       Choose which spell slot to restore (max level ${maxSlotLevel})
     </p>
@@ -2922,17 +2922,17 @@ Enter new current value (0-${resource.max}):`);
     const slotVar = `level${level}SpellSlots`;
     const slotMaxVar = `level${level}SpellSlotsMax`;
     if (!characterData.spellSlots) {
-      showNotification("\u274C No spell slots available!", "error");
+      showNotification("No spell slots available!", "error");
       return;
     }
     const current2 = characterData.spellSlots[slotVar] || 0;
     const max = characterData.spellSlots[slotMaxVar] || 0;
     if (max === 0) {
-      showNotification("\u274C No spell slots at that level!", "error");
+      showNotification("No spell slots at that level!", "error");
       return;
     }
     if (current2 >= max) {
-      showNotification(`\u274C Level ${level} spell slots already full!`, "error");
+      showNotification(`Level ${level} spell slots already full!`, "error");
       return;
     }
     characterData.spellSlots[slotVar] = Math.min(current2 + 1, max);
@@ -2948,14 +2948,14 @@ Enter new current value (0-${resource.max}):`);
     const newCurrent = characterData.spellSlots[slotVar];
     const messageData = {
       action: "announceSpell",
-      message: `&{template:default} {{name=${colorBanner}${characterData.name} uses Harness Divine Power}} {{\u{1F52E}=Restored a Level ${level} spell slot! (${newCurrent}/${max})}}`,
+      message: `&{template:default} {{name=${colorBanner}${characterData.name} uses Harness Divine Power}} {{=Restored a Level ${level} spell slot! (${newCurrent}/${max})}}`,
       color: characterData.notificationColor
     };
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, "*");
       } catch (error) {
-        debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+        debug2.warn("Could not send via window.opener:", error.message);
         browserAPI.runtime.sendMessage({
           action: "relayRollToRoll20",
           roll: messageData
@@ -2967,8 +2967,8 @@ Enter new current value (0-${resource.max}):`);
         roll: messageData
       });
     }
-    showNotification(`\u{1F52E} Harness Divine Power! Restored Level ${level} spell slot. Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`);
-    debug2.log(`\u2728 Harness Divine Power used to restore Level ${level} spell slot`);
+    showNotification(`Harness Divine Power! Restored Level ${level} spell slot. Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`);
+    debug2.log(`Harness Divine Power used to restore Level ${level} spell slot`);
   }
   function showDivineSparkModal(action, channelDivinityResource) {
     const modal = document.createElement("div");
@@ -3000,7 +3000,7 @@ Enter new current value (0-${resource.max}):`);
   `;
     modalContent.innerHTML = `
     <h3 style="margin-top: 0; margin-bottom: 16px; color: #ffd700; text-align: center;">
-      \u2728 Divine Spark
+      Divine Spark
     </h3>
     <p style="margin-bottom: 8px; text-align: center; color: #ccc;">
       Roll: ${numDice}d8 + ${wisdomMod}
@@ -3022,7 +3022,7 @@ Enter new current value (0-${resource.max}):`);
         cursor: pointer;
         font-weight: bold;
         transition: all 0.2s;
-      ">\u{1F49A} Heal Target</button>
+      ">Heal Target</button>
       <button id="divine-spark-necrotic" style="
         padding: 12px 20px;
         font-size: 16px;
@@ -3033,7 +3033,7 @@ Enter new current value (0-${resource.max}):`);
         cursor: pointer;
         font-weight: bold;
         transition: all 0.2s;
-      ">\u{1F5A4} Necrotic Damage</button>
+      ">Necrotic Damage</button>
       <button id="divine-spark-radiant" style="
         padding: 12px 20px;
         font-size: 16px;
@@ -3044,7 +3044,7 @@ Enter new current value (0-${resource.max}):`);
         cursor: pointer;
         font-weight: bold;
         transition: all 0.2s;
-      ">\u2728 Radiant Damage</button>
+      ">Radiant Damage</button>
       <button id="divine-spark-cancel" style="
         padding: 10px 20px;
         font-size: 14px;
@@ -3088,7 +3088,7 @@ Enter new current value (0-${resource.max}):`);
         try {
           window.opener.postMessage(messageData, "*");
         } catch (error) {
-          debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+          debug2.warn("Could not send via window.opener:", error.message);
           browserAPI.runtime.sendMessage({
             action: "relayRollToRoll20",
             roll: messageData
@@ -3100,8 +3100,8 @@ Enter new current value (0-${resource.max}):`);
           roll: messageData
         });
       }
-      showNotification(`\u2728 Divine Spark (${effectText})! Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`, "success");
-      debug2.log(`\u2728 Divine Spark used: ${effectText}`);
+      showNotification(`Divine Spark (${effectText})! Channel Divinity: ${channelDivinityResource.current}/${channelDivinityResource.max}`, "success");
+      debug2.log(`Divine Spark used: ${effectText}`);
       buildSheet(characterData);
       modal.remove();
     };
@@ -3138,7 +3138,7 @@ Enter new current value (0-${resource.max}):`);
     const container = document.getElementById("spell-slots-container");
     if (!characterData || !characterData.spellSlots) {
       container.innerHTML = '<p style="text-align: center; color: #666;">No spell slots available</p>';
-      debug2.log("\u26A0\uFE0F No spell slots in character data");
+      debug2.log("No spell slots in character data");
       collapseSectionByContainerId("spell-slots-container");
       return;
     }
@@ -3152,7 +3152,7 @@ Enter new current value (0-${resource.max}):`);
     const pactMagicSlotsMax = characterData.spellSlots?.pactMagicSlotsMax ?? characterData.otherVariables?.pactMagicSlotsMax ?? characterData.otherVariables?.pactSlotMax ?? 0;
     const hasPactMagic = pactMagicSlotsMax > 0;
     const effectivePactLevel = pactMagicSlotLevel || (hasPactMagic ? 5 : 0);
-    debug2.log(`\u{1F52E} Spell slots display - Pact Magic: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
+    debug2.log(`Spell slots display - Pact Magic: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
     if (hasPactMagic) {
       hasAnySlots = true;
       totalCurrentSlots += pactMagicSlots;
@@ -3220,11 +3220,11 @@ Enter new current value (0-${resource.max}):`);
       note.style.cssText = "text-align: center; color: #666; font-size: 0.85em; margin-top: 8px;";
       note.textContent = "Click a slot to manually adjust";
       container.appendChild(note);
-      debug2.log(`\u2728 Spell slots display: ${totalCurrentSlots}/${totalMaxSlots} total slots across ${Math.max(...Array.from({ length: 9 }, (_, i2) => i2 + 1).filter((level) => characterData.spellSlots[`level${level}SpellSlotsMax`] > 0))} levels`);
+      debug2.log(`Spell slots display: ${totalCurrentSlots}/${totalMaxSlots} total slots across ${Math.max(...Array.from({ length: 9 }, (_, i2) => i2 + 1).filter((level) => characterData.spellSlots[`level${level}SpellSlotsMax`] > 0))} levels`);
       expandSectionByContainerId("spell-slots-container");
     } else {
       container.innerHTML = '<p style="text-align: center; color: #666;">No spell slots available</p>';
-      debug2.log("\u26A0\uFE0F Character has 0 max slots for all levels");
+      debug2.log("Character has 0 max slots for all levels");
       collapseSectionByContainerId("spell-slots-container");
     }
   }
@@ -3241,7 +3241,7 @@ Enter new current value (0-${max}):`);
       return;
     const parsed = parseInt(newValue);
     if (isNaN(parsed) || parsed < 0 || parsed > max) {
-      showNotification("\u274C Invalid value", "error");
+      showNotification("Invalid value", "error");
       return;
     }
     if (isPact) {
@@ -3252,7 +3252,7 @@ Enter new current value (0-${max}):`);
     }
     saveCharacterData();
     buildSheet(characterData);
-    showNotification(`\u2705 ${slotLabel} slots set to ${parsed}/${max}`);
+    showNotification(`${slotLabel} slots set to ${parsed}/${max}`);
   }
   function showHPModal() {
     const modal = document.createElement("div");
@@ -3277,13 +3277,13 @@ Enter new current value (0-${max}):`);
       <label style="display: block; margin-bottom: 10px; font-weight: bold; color: #2c3e50;">Action:</label>
       <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
         <button id="hp-toggle-heal" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #27ae60; background: #27ae60; color: white; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          \u{1F49A} Heal
+          Heal
         </button>
         <button id="hp-toggle-damage" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #bdc3c7; background: white; color: #7f8c8d; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          \u{1F494} Damage
+          Damage
         </button>
         <button id="hp-toggle-temp" style="padding: 12px; font-size: 0.9em; font-weight: bold; border: 2px solid #bdc3c7; background: white; color: #7f8c8d; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
-          \u{1F6E1}\uFE0F Temp HP
+          Temp HP
         </button>
       </div>
     </div>
@@ -3342,7 +3342,7 @@ Enter new current value (0-${max}):`);
     document.getElementById("hp-confirm").addEventListener("click", () => {
       const amount = parseInt(amountInput.value);
       if (isNaN(amount) || amount <= 0) {
-        showNotification("\u274C Please enter a valid amount", "error");
+        showNotification("Please enter a valid amount", "error");
         return;
       }
       const oldHP = characterData.hitPoints.current;
@@ -3355,12 +3355,12 @@ Enter new current value (0-${max}):`);
         if (actualHealing > 0 && characterData.deathSaves && (characterData.deathSaves.successes > 0 || characterData.deathSaves.failures > 0)) {
           characterData.deathSaves.successes = 0;
           characterData.deathSaves.failures = 0;
-          debug2.log("\u267B\uFE0F Death saves reset due to healing");
+          debug2.log("Death saves reset due to healing");
         }
-        showNotification(`\u{1F49A} Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP})`);
+        showNotification(`Healed ${actualHealing} HP! (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP})`);
         messageData = {
           action: "announceSpell",
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} regains HP}} {{\u{1F49A} Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP}}}`,
+          message: `&{template:default} {{name=${colorBanner}${characterData.name} regains HP}} {{Healing=${actualHealing} HP}} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP}}}`,
           color: characterData.notificationColor
         };
       } else if (actionType === "damage") {
@@ -3376,26 +3376,26 @@ Enter new current value (0-${max}):`);
           characterData.hitPoints.current = Math.max(currentHP - remainingDamage, 0);
           actualDamage = oldHP - characterData.hitPoints.current;
         }
-        const damageMsg = tempHPLost > 0 ? `\u{1F494} Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ""})` : `\u{1F494} Took ${actualDamage} damage!`;
+        const damageMsg = tempHPLost > 0 ? `Took ${amount} damage! (${tempHPLost} temp HP${actualDamage > 0 ? ` + ${actualDamage} HP` : ""})` : `Took ${actualDamage} damage!`;
         showNotification(`${damageMsg} (${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP})`);
         const damageDetails = tempHPLost > 0 ? `{{Temp HP Lost=${tempHPLost}}}${actualDamage > 0 ? ` {{HP Lost=${actualDamage}}}` : ""}` : `{{HP Lost=${actualDamage}}}`;
         messageData = {
           action: "announceSpell",
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} takes damage}} {{\u{1F494} Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP}}}`,
+          message: `&{template:default} {{name=${colorBanner}${characterData.name} takes damage}} {{Total Damage=${amount}}} ${damageDetails} {{Current HP=${characterData.hitPoints.current}${characterData.temporaryHP > 0 ? `+${characterData.temporaryHP}` : ""}/${maxHP}}}`,
           color: characterData.notificationColor
         };
       } else if (actionType === "temp") {
         const newTempHP = amount;
         if (newTempHP > oldTempHP) {
           characterData.temporaryHP = newTempHP;
-          showNotification(`\u{1F6E1}\uFE0F Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
+          showNotification(`Gained ${newTempHP} temp HP! (${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP})`);
           messageData = {
             action: "announceSpell",
-            message: `&{template:default} {{name=${colorBanner}${characterData.name} gains temp HP}} {{\u{1F6E1}\uFE0F Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
+            message: `&{template:default} {{name=${colorBanner}${characterData.name} gains temp HP}} {{Temp HP=${newTempHP}}} {{Current HP=${characterData.hitPoints.current}+${characterData.temporaryHP}/${maxHP}}}`,
             color: characterData.notificationColor
           };
         } else {
-          showNotification(`\u26A0\uFE0F Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
+          showNotification(`Kept ${oldTempHP} temp HP (higher than ${newTempHP})`);
           modal.remove();
           return;
         }
@@ -3405,7 +3405,7 @@ Enter new current value (0-${max}):`);
           try {
             window.opener.postMessage(messageData, "*");
           } catch (error) {
-            debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+            debug2.warn("Could not send via window.opener:", error.message);
             browserAPI.runtime.sendMessage({
               action: "relayRollToRoll20",
               roll: messageData
@@ -3450,21 +3450,21 @@ Enter new current value (0-${max}):`);
     const modalContent = document.createElement("div");
     modalContent.style.cssText = "background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); min-width: 350px; max-width: 450px;";
     modalContent.innerHTML = `
-    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">\u2B50 Gain Inspiration</h3>
+    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">Gain Inspiration</h3>
     <p style="text-align: center; margin-bottom: 25px; color: #555;">
       You're about to gain Inspiration! This can be used for:
     </p>
     <div style="margin-bottom: 25px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
       <div style="margin-bottom: 12px;">
-        <strong style="color: #3498db;">\u{1F4D6} D&D 2014:</strong> Gain advantage on an attack roll, saving throw, or ability check
+        <strong style="color: #3498db;">D&D 2014:</strong> Gain advantage on an attack roll, saving throw, or ability check
       </div>
       <div>
-        <strong style="color: #e74c3c;">\u{1F4D6} D&D 2024:</strong> Reroll any die immediately after rolling it
+        <strong style="color: #e74c3c;">D&D 2024:</strong> Reroll any die immediately after rolling it
       </div>
     </div>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
       <button id="gain-inspiration" style="padding: 15px; background: #27ae60; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        \u2B50 Gain It
+        Gain It
       </button>
       <button id="cancel-modal" style="padding: 15px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
         Cancel
@@ -3475,7 +3475,7 @@ Enter new current value (0-${max}):`);
     document.body.appendChild(modal);
     document.getElementById("gain-inspiration").addEventListener("click", () => {
       characterData.inspiration = true;
-      const emoji = "\u2B50";
+      const emoji = "";
       debug2.log(`${emoji} Inspiration gained`);
       showNotification(`${emoji} Inspiration gained!`);
       const colorBanner = getColoredBanner();
@@ -3488,7 +3488,7 @@ Enter new current value (0-${max}):`);
         try {
           window.opener.postMessage(messageData, "*");
         } catch (error) {
-          debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+          debug2.warn("Could not send via window.opener:", error.message);
           browserAPI.runtime.sendMessage({
             action: "relayRollToRoll20",
             roll: messageData
@@ -3521,21 +3521,21 @@ Enter new current value (0-${max}):`);
     const lastRollInfo = characterData.lastRoll ? `<div style="margin-bottom: 20px; padding: 12px; background: #e8f5e9; border-left: 4px solid #27ae60; border-radius: 4px;">
          <strong>Last Roll:</strong> ${characterData.lastRoll.name}
        </div>` : `<div style="margin-bottom: 20px; padding: 12px; background: #ffebee; border-left: 4px solid #e74c3c; border-radius: 4px;">
-         <strong>\u26A0\uFE0F No previous roll to reroll</strong>
+         <strong>No previous roll to reroll</strong>
        </div>`;
     modalContent.innerHTML = `
-    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">\u2728 Use Inspiration</h3>
+    <h3 style="margin: 0 0 20px 0; color: #2c3e50; text-align: center;">Use Inspiration</h3>
     <p style="text-align: center; margin-bottom: 20px; color: #555;">
       How do you want to use your Inspiration?
     </p>
     ${lastRollInfo}
     <div style="display: grid; gap: 12px; margin-bottom: 20px;">
       <button id="use-2014" style="padding: 18px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; text-align: left;">
-        <div style="font-size: 1.1em; margin-bottom: 5px;">\u{1F4D6} D&D 2014 - Advantage</div>
+        <div style="font-size: 1.1em; margin-bottom: 5px;">D&D 2014 - Advantage</div>
         <div style="font-size: 0.85em; opacity: 0.9;">Gain advantage on your next attack roll, saving throw, or ability check</div>
       </button>
       <button id="use-2024" ${!characterData.lastRoll ? "disabled" : ""} style="padding: 18px; background: ${!characterData.lastRoll ? "#95a5a6" : "#e74c3c"}; color: white; border: none; border-radius: 8px; cursor: ${!characterData.lastRoll ? "not-allowed" : "pointer"}; font-weight: bold; text-align: left;">
-        <div style="font-size: 1.1em; margin-bottom: 5px;">\u{1F4D6} D&D 2024 - Reroll</div>
+        <div style="font-size: 1.1em; margin-bottom: 5px;">D&D 2024 - Reroll</div>
         <div style="font-size: 0.85em; opacity: 0.9;">Reroll your last roll and use the new result</div>
       </button>
     </div>
@@ -3547,7 +3547,7 @@ Enter new current value (0-${max}):`);
     document.body.appendChild(modal);
     document.getElementById("use-2014").addEventListener("click", () => {
       characterData.inspiration = false;
-      const emoji = "\u2728";
+      const emoji = "";
       debug2.log(`${emoji} Inspiration spent (2014 - Advantage)`);
       showNotification(`${emoji} Inspiration used! Gain advantage on your next roll.`);
       const colorBanner = getColoredBanner();
@@ -3560,7 +3560,7 @@ Enter new current value (0-${max}):`);
         try {
           window.opener.postMessage(messageData, "*");
         } catch (error) {
-          debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+          debug2.warn("Could not send via window.opener:", error.message);
           browserAPI.runtime.sendMessage({
             action: "relayRollToRoll20",
             roll: messageData
@@ -3579,7 +3579,7 @@ Enter new current value (0-${max}):`);
     if (characterData.lastRoll) {
       document.getElementById("use-2024").addEventListener("click", () => {
         characterData.inspiration = false;
-        const emoji = "\u2728";
+        const emoji = "";
         debug2.log(`${emoji} Inspiration spent (2024 - Reroll): ${characterData.lastRoll.name}`);
         showNotification(`${emoji} Inspiration used! Rerolling ${characterData.lastRoll.name}...`);
         const colorBanner = getColoredBanner();
@@ -3592,7 +3592,7 @@ Enter new current value (0-${max}):`);
           try {
             window.opener.postMessage(messageData, "*");
           } catch (error) {
-            debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+            debug2.warn("Could not send via window.opener:", error.message);
             browserAPI.runtime.sendMessage({
               action: "relayRollToRoll20",
               roll: messageData
@@ -3641,7 +3641,7 @@ Enter new current value (0-${max}):`);
 
     <div style="margin-bottom: 20px;">
       <button id="roll-death-save" style="width: 100%; padding: 15px; font-size: 1.1em; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 15px;">
-        \u{1F3B2} Roll Death Save
+        Roll Death Save
       </button>
     </div>
 
@@ -3668,7 +3668,7 @@ Enter new current value (0-${max}):`);
     document.body.appendChild(modal);
     document.getElementById("roll-death-save").addEventListener("click", () => {
       const rollResult = Math.floor(Math.random() * 20) + 1;
-      debug2.log(`\u{1F3B2} Death Save rolled: ${rollResult}`);
+      debug2.log(`Death Save rolled: ${rollResult}`);
       let message = "";
       let isSuccess = false;
       if (rollResult === 20) {
@@ -3679,7 +3679,7 @@ Enter new current value (0-${max}):`);
           if (characterData.deathSaves.successes > 3)
             characterData.deathSaves.successes = 3;
         }
-        message = `\u{1F49A} NAT 20! Death Save Success x2 (${characterData.deathSaves.successes}/3)`;
+        message = `NAT 20! Death Save Success x2 (${characterData.deathSaves.successes}/3)`;
         isSuccess = true;
       } else if (rollResult === 1) {
         if (!characterData.deathSaves)
@@ -3689,14 +3689,14 @@ Enter new current value (0-${max}):`);
           if (characterData.deathSaves.failures > 3)
             characterData.deathSaves.failures = 3;
         }
-        message = `\u{1F480} NAT 1! Death Save Failure x2 (${characterData.deathSaves.failures}/3)`;
+        message = `NAT 1! Death Save Failure x2 (${characterData.deathSaves.failures}/3)`;
       } else if (rollResult >= 10) {
         if (!characterData.deathSaves)
           characterData.deathSaves = { successes: 0, failures: 0 };
         if (characterData.deathSaves.successes < 3) {
           characterData.deathSaves.successes++;
         }
-        message = `\u2713 Death Save Success (${characterData.deathSaves.successes}/3)`;
+        message = `Death Save Success (${characterData.deathSaves.successes}/3)`;
         isSuccess = true;
       } else {
         if (!characterData.deathSaves)
@@ -3704,7 +3704,7 @@ Enter new current value (0-${max}):`);
         if (characterData.deathSaves.failures < 3) {
           characterData.deathSaves.failures++;
         }
-        message = `\u2717 Death Save Failure (${characterData.deathSaves.failures}/3)`;
+        message = `Death Save Failure (${characterData.deathSaves.failures}/3)`;
       }
       saveCharacterData();
       showNotification(message);
@@ -3718,7 +3718,7 @@ Enter new current value (0-${max}):`);
       if (characterData.deathSaves.successes < 3) {
         characterData.deathSaves.successes++;
         saveCharacterData();
-        showNotification(`\u2713 Death Save Success (${characterData.deathSaves.successes}/3)`);
+        showNotification(`Death Save Success (${characterData.deathSaves.successes}/3)`);
         buildSheet(characterData);
         modal.remove();
       }
@@ -3729,7 +3729,7 @@ Enter new current value (0-${max}):`);
       if (characterData.deathSaves.failures < 3) {
         characterData.deathSaves.failures++;
         saveCharacterData();
-        showNotification(`\u2717 Death Save Failure (${characterData.deathSaves.failures}/3)`);
+        showNotification(`Death Save Failure (${characterData.deathSaves.failures}/3)`);
         buildSheet(characterData);
         modal.remove();
       }
@@ -3737,7 +3737,7 @@ Enter new current value (0-${max}):`);
     document.getElementById("reset-death-saves").addEventListener("click", () => {
       characterData.deathSaves = { successes: 0, failures: 0 };
       saveCharacterData();
-      showNotification("\u267B\uFE0F Death saves reset");
+      showNotification("Death saves reset");
       buildSheet(characterData);
       modal.remove();
     });
@@ -3760,13 +3760,13 @@ Enter new current value (0-${max}):`);
     header.className = "spell-header";
     let tags = "";
     if (spell.concentration) {
-      tags += '<span class="concentration-tag">\u{1F9E0} Concentration</span>';
+      tags += '<span class="concentration-tag">Concentration</span>';
     }
     if (spell.ritual) {
-      tags += '<span class="ritual-tag">\u{1F4D6} Ritual</span>';
+      tags += '<span class="ritual-tag">Ritual</span>';
     }
-    const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">\u2728 Cast</button>`;
-    const overrideButtonHTML = showCustomMacroButtons ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell">\u2699\uFE0F</button>` : "";
+    const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Cast</button>`;
+    const overrideButtonHTML = showCustomMacroButtons ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell"></button>` : "";
     header.innerHTML = `
     <div>
       <span style="font-weight: bold;">${spell.name}</span>
@@ -3783,7 +3783,7 @@ Enter new current value (0-${max}):`);
     desc.className = "spell-description";
     desc.id = `spell-desc-${index}`;
     if (spell.attackRoll || spell.damage) {
-      debug2.log(`\u{1F4DD} Spell "${spell.name}" has attack/damage:`, { attackRoll: spell.attackRoll, damage: spell.damage, damageType: spell.damageType });
+      debug2.log(`Spell "${spell.name}" has attack/damage:`, { attackRoll: spell.attackRoll, damage: spell.damage, damageType: spell.damageType });
     }
     desc.innerHTML = `
     ${spell.castingTime ? `<div><strong>Casting Time:</strong> ${spell.castingTime}</div>` : ""}
@@ -3793,7 +3793,7 @@ Enter new current value (0-${max}):`);
     ${spell.school ? `<div><strong>School:</strong> ${spell.school}</div>` : ""}
     ${spell.source ? `<div><strong>Source:</strong> ${spell.source}</div>` : ""}
     ${spell.description ? `<div style="margin-top: 10px;">${spell.description}</div>` : ""}
-    ${spell.formula ? `<button class="roll-btn">\u{1F3B2} Roll ${spell.formula}</button>` : ""}
+    ${spell.formula ? `<button class="roll-btn">Roll ${spell.formula}</button>` : ""}
   `;
     const toggleBtn = header.querySelector(".toggle-btn");
     header.addEventListener("click", (e) => {
@@ -3814,7 +3814,7 @@ Enter new current value (0-${max}):`);
       castModalBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (spell.name.toLowerCase().includes("divine smite")) {
-          debug2.log(`\u26A1 Divine Smite cast button clicked: ${spell.name}, showing custom modal`);
+          debug2.log(`Divine Smite cast button clicked: ${spell.name}, showing custom modal`);
           announceSpellDescription(spell);
           showDivineSmiteModal(spell);
           return;
@@ -3822,27 +3822,27 @@ Enter new current value (0-${max}):`);
         const normalizedSpellName = spell.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
         const normalizedSearch = "lay on hands: heal";
         if (normalizedSpellName === normalizedSearch) {
-          debug2.log(`\u{1F49A} Lay on Hands: Heal cast button clicked: ${spell.name}, showing custom modal`);
-          debug2.log(`\u{1F49A} Normalized match: "${normalizedSpellName}" === "${normalizedSearch}"`);
+          debug2.log(`Lay on Hands: Heal cast button clicked: ${spell.name}, showing custom modal`);
+          debug2.log(`Normalized match: "${normalizedSpellName}" === "${normalizedSearch}"`);
           announceSpellDescription(spell);
           const layOnHandsPool = getLayOnHandsResource();
           if (layOnHandsPool) {
             showLayOnHandsModal(layOnHandsPool);
           } else {
-            showNotification("\u274C No Lay on Hands pool resource found", "error");
+            showNotification("No Lay on Hands pool resource found", "error");
           }
           return;
         }
         if (spell.name.toLowerCase().includes("lay on hands")) {
-          debug2.log(`\u{1F6A8} FALLBACK: Caught Lay on Hands spell: "${spell.name}"`);
-          debug2.log(`\u{1F6A8} This spell didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-          debug2.log(`\u{1F6A8} Showing modal anyway for debugging`);
+          debug2.log(`FALLBACK: Caught Lay on Hands spell: "${spell.name}"`);
+          debug2.log(`This spell didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+          debug2.log(`Showing modal anyway for debugging`);
           announceSpellDescription(spell);
           const layOnHandsPool = getLayOnHandsResource();
           if (layOnHandsPool) {
             showLayOnHandsModal(layOnHandsPool);
           } else {
-            showNotification("\u274C No Lay on Hands pool resource found", "error");
+            showNotification("No Lay on Hands pool resource found", "error");
           }
           return;
         }
@@ -3882,7 +3882,7 @@ Enter new current value (0-${max}):`);
     const issues = [];
     const warnings = [];
     if (!spell.damageRolls && !spell.attackRoll) {
-      console.log(`\u2139\uFE0F Spell "${spell.name}" has no attack or damage data (utility spell)`);
+      console.log(`Spell "${spell.name}" has no attack or damage data (utility spell)`);
       return { valid: true, issues: [], warnings: [] };
     }
     if (spell.attackRoll && spell.attackRoll !== "(none)") {
@@ -3923,23 +3923,23 @@ Enter new current value (0-${max}):`);
       if (hasDamageMention && !hasDamageData) {
         warnings.push(`Description mentions ${damageMentions.join(", ")} but no damage rolls found`);
       } else if (hasDamageData && !hasDamageMention) {
-        console.log(`\u2139\uFE0F "${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
+        console.log(`"${spell.name}" has ${spell.damageRolls.length} damage rolls but description doesn't show explicit dice`);
       }
     }
     if (issues.length > 0) {
-      console.warn(`\u274C Validation issues for spell "${spell.name}":`, issues);
+      console.warn(`Validation issues for spell "${spell.name}":`, issues);
     }
     if (warnings.length > 0) {
-      console.warn(`\u26A0\uFE0F Validation warnings for spell "${spell.name}":`, warnings);
+      console.warn(`Validation warnings for spell "${spell.name}":`, warnings);
     }
     if (issues.length === 0 && warnings.length === 0) {
-      console.log(`\u2705 Spell "${spell.name}" validated successfully`);
+      console.log(`Spell "${spell.name}" validated successfully`);
     }
     return { valid: issues.length === 0, issues, warnings };
   }
   function getSpellOptions(spell) {
     const validation = validateSpellData(spell);
-    console.log(`\u{1F52E} getSpellOptions for "${spell.name}":`, {
+    console.log(`getSpellOptions for "${spell.name}":`, {
       attackRoll: spell.attackRoll,
       damageRolls: spell.damageRolls,
       damageRollsLength: spell.damageRolls ? spell.damageRolls.length : "undefined",
@@ -3956,9 +3956,9 @@ Enter new current value (0-${max}):`);
       }
       options.push({
         type: "attack",
-        label: "\u2694\uFE0F Spell Attack",
+        label: "Spell Attack",
         formula: attackFormula,
-        icon: "\u2694\uFE0F",
+        icon: "",
         color: "#e74c3c"
       });
     }
@@ -3989,7 +3989,7 @@ Enter new current value (0-${max}):`);
             healingFormula: healingRoll.damage,
             damageType: damageRoll.damageType,
             healingRatio,
-            icon: "\u{1F489}",
+            icon: "",
             color: "linear-gradient(135deg, #c0392b 0%, #27ae60 100%)"
           });
         }
@@ -4020,7 +4020,7 @@ Enter new current value (0-${max}):`);
                 formula: roll2.damage,
                 damageType: choice.damageType,
                 index,
-                icon: choiceIsTempHP ? "\u{1F6E1}\uFE0F" : isHealing ? "\u{1F49A}" : "\u{1F4A5}",
+                icon: choiceIsTempHP ? "" : isHealing ? "" : "",
                 color: choiceIsTempHP ? "#3498db" : isHealing ? "#27ae60" : "#e67e22"
               });
             });
@@ -4037,16 +4037,16 @@ Enter new current value (0-${max}):`);
               // Keep original formula for actual rolling
               damageType: roll2.damageType,
               index,
-              icon: isTempHP ? "\u{1F6E1}\uFE0F" : isHealing ? "\u{1F49A}" : "\u{1F4A5}",
+              icon: isTempHP ? "" : isHealing ? "" : "",
               color: isTempHP ? "#3498db" : isHealing ? "#27ae60" : "#e67e22"
             });
           }
         });
       }
     }
-    console.log(`\u{1F4CB} getSpellOptions "${spell.name}" - options before edge cases:`, options.map((o) => `${o.type}: ${o.label}`));
+    console.log(`getSpellOptions "${spell.name}" - options before edge cases:`, options.map((o) => `${o.type}: ${o.label}`));
     const result2 = applyEdgeCaseModifications(spell, options);
-    console.log(`\u{1F4CB} getSpellOptions "${spell.name}" - final options:`, result2.options?.map((o) => `${o.type}: ${o.label}`), "skipNormalButtons:", result2.skipNormalButtons);
+    console.log(`getSpellOptions "${spell.name}" - final options:`, result2.options?.map((o) => `${o.type}: ${o.label}`), "skipNormalButtons:", result2.skipNormalButtons);
     return result2;
   }
   function showSpellModal(spell, spellIndex, options, descriptionAnnounced = false) {
@@ -4086,7 +4086,7 @@ Enter new current value (0-${max}):`);
       const pactMagicSlotsMax = characterData.spellSlots?.pactMagicSlotsMax ?? characterData.otherVariables?.pactMagicSlotsMax ?? characterData.otherVariables?.pactSlotMax ?? 0;
       const hasPactMagic = pactMagicSlotsMax > 0;
       const effectivePactLevel = pactMagicSlotLevel || (hasPactMagic ? 5 : 0);
-      debug2.log(`\u{1F52E} Pact Magic check: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
+      debug2.log(`Pact Magic check: level=${pactMagicSlotLevel} (effective=${effectivePactLevel}), slots=${pactMagicSlots}/${pactMagicSlotsMax}, hasPact=${hasPactMagic}`);
       let hasAnySlots = false;
       let firstValidOption = null;
       if (hasPactMagic && spell.level <= effectivePactLevel) {
@@ -4099,7 +4099,7 @@ Enter new current value (0-${max}):`);
         if (!option.disabled && !firstValidOption) {
           firstValidOption = option;
         }
-        debug2.log(`\u{1F52E} Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+        debug2.log(`Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
       }
       for (let level = spell.level; level <= 9; level++) {
         const slotsProp = `level${level}SpellSlots`;
@@ -4157,11 +4157,11 @@ Enter new current value (0-${max}):`);
       const checkboxLabel = document.createElement("span");
       checkboxLabel.style.cssText = "font-weight: bold; color: #856404;";
       if (isConcentrationRecast) {
-        checkboxLabel.textContent = "\u{1F9E0} Already concentrating - don't consume spell slot";
+        checkboxLabel.textContent = "Already concentrating - don't consume spell slot";
       } else if (wasAlreadyCast) {
-        checkboxLabel.textContent = "\u2694\uFE0F Spell already active - don't consume spell slot";
+        checkboxLabel.textContent = "Spell already active - don't consume spell slot";
       } else {
-        checkboxLabel.textContent = "\u2694\uFE0F Reuse spell effect without consuming slot (first cast required)";
+        checkboxLabel.textContent = "Reuse spell effect without consuming slot (first cast required)";
       }
       checkboxContainer.appendChild(skipSlotCheckbox);
       checkboxContainer.appendChild(checkboxLabel);
@@ -4235,18 +4235,18 @@ Enter new current value (0-${max}):`);
         return option.label;
       }
       let formula2 = option.type === "lifesteal" ? option.damageFormula : option.formula;
-      debug2.log(`\u{1F3F7}\uFE0F getResolvedLabel called with formula: "${formula2}", slotLevel: ${selectedSlotLevel}`);
+      debug2.log(`getResolvedLabel called with formula: "${formula2}", slotLevel: ${selectedSlotLevel}`);
       if (selectedSlotLevel != null && formula2 && /slotlevel/i.test(formula2)) {
         const originalFormula = formula2;
         formula2 = formula2.replace(/slotlevel/gi, String(selectedSlotLevel));
-        debug2.log(`  \u2705 Replaced slotLevel: "${originalFormula}" -> "${formula2}"`);
+        debug2.log(`  Replaced slotLevel: "${originalFormula}" -> "${formula2}"`);
       }
       if (formula2 && formula2.includes("~target.level") && characterData.level) {
         formula2 = formula2.replace(/~target\.level/g, characterData.level);
       }
       formula2 = resolveVariablesInFormula(formula2);
       formula2 = evaluateMathInFormula(formula2);
-      debug2.log(`  \u{1F4CA} Final resolved formula: "${formula2}"`);
+      debug2.log(`  Final resolved formula: "${formula2}"`);
       if (option.type === "lifesteal") {
         let damageTypeLabel = "";
         if (option.damageType && option.damageType !== "untyped") {
@@ -4300,9 +4300,9 @@ Enter new current value (0-${max}):`);
           if (window.opener && !window.opener.closed) {
             try {
               window.opener.postMessage(messageData, "*");
-              debug2.log("\u2705 Custom macro sent via window.opener");
+              debug2.log("Custom macro sent via window.opener");
             } catch (error) {
-              debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+              debug2.warn("Could not send via window.opener:", error.message);
             }
           } else {
             browserAPI.runtime.sendMessage({
@@ -4310,13 +4310,13 @@ Enter new current value (0-${max}):`);
               roll: messageData
             });
           }
-          showNotification(`\u2728 ${spell.name} - Custom Macro Sent!`, "success");
+          showNotification(`${spell.name} - Custom Macro Sent!`, "success");
           document.body.removeChild(overlay);
         });
         optionsContainer.appendChild(btn);
       });
       if (customMacros2.skipNormalButtons) {
-        debug2.log(`\u2699\uFE0F Skipping normal spell buttons for "${spell.name}" (custom macros only)`);
+        debug2.log(`Skipping normal spell buttons for "${spell.name}" (custom macros only)`);
         options = [];
       }
     }
@@ -4365,7 +4365,7 @@ Enter new current value (0-${max}):`);
           }
           const afterCast = (spell2, slot) => {
             usedSlot = slot;
-            showNotification(`\u2728 ${spell2.name} cast successfully!`, "success");
+            showNotification(`${spell2.name} cast successfully!`, "success");
           };
           castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
           spellCast = true;
@@ -4444,7 +4444,7 @@ Enter new current value (0-${max}):`);
             roll(`${spell2.name} - Lifesteal Damage (${option.damageType})`, damageFormula);
             setTimeout(() => {
               const healingText = option.healingRatio === "half" ? "half" : "the full amount";
-              const damageDealt = prompt(`\u{1F489} Lifesteal: Enter the damage dealt
+              const damageDealt = prompt(`Lifesteal: Enter the damage dealt
 
 You regain HP equal to ${healingText} of the damage.`);
               if (damageDealt && !isNaN(damageDealt)) {
@@ -4456,12 +4456,12 @@ You regain HP equal to ${healingText} of the damage.`);
                 const actualHealing = characterData.hitPoints.current - oldHP;
                 if (oldHP === 0 && actualHealing > 0) {
                   characterData.deathSaves = { successes: 0, failures: 0 };
-                  debug2.log("\u267B\uFE0F Death saves reset due to healing");
+                  debug2.log("Death saves reset due to healing");
                 }
                 saveCharacterData();
                 buildSheet(characterData);
                 const colorBanner = getColoredBanner();
-                const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Lifesteal}} {{\u{1F489} Damage Dealt=${damage}}} {{\u{1F49A} HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
+                const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Lifesteal}} {{Damage Dealt=${damage}}} {{HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
                 const messageData = {
                   action: "announceSpell",
                   message,
@@ -4471,7 +4471,7 @@ You regain HP equal to ${healingText} of the damage.`);
                   try {
                     window.opener.postMessage(messageData, "*");
                   } catch (error) {
-                    debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+                    debug2.warn("Could not send via window.opener:", error.message);
                   }
                 } else {
                   browserAPI.runtime.sendMessage({
@@ -4479,7 +4479,7 @@ You regain HP equal to ${healingText} of the damage.`);
                     roll: messageData
                   });
                 }
-                showNotification(`\u{1F489} Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, "success");
+                showNotification(`Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, "success");
               }
             }, 500);
           };
@@ -4579,7 +4579,7 @@ Enter number (1-${option.orChoices.length}):`);
       delete allMacros[spellName];
     }
     localStorage.setItem(key, JSON.stringify(allMacros));
-    debug2.log(`\u{1F4BE} Saved custom macros for "${spellName}":`, macros);
+    debug2.log(`Saved custom macros for "${spellName}":`, macros);
   }
   function showCustomMacroModal(spell, spellIndex) {
     const overlay = document.createElement("div");
@@ -4609,18 +4609,18 @@ Enter number (1-${option.orChoices.length}):`);
     </div>
 
     <button id="add-macro-btn" style="padding: 8px 16px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-bottom: 16px;">
-      \u2795 Add Macro Button
+      Add Macro Button
     </button>
 
     <div style="margin-top: 24px; padding-top: 16px; border-top: 2px solid #eee; display: flex; gap: 12px; justify-content: flex-end;">
       <button id="clear-macros-btn" style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        \u{1F5D1}\uFE0F Clear All
+        Clear All
       </button>
       <button id="cancel-macros-btn" style="padding: 10px 20px; background: #95a5a6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
         Cancel
       </button>
       <button id="save-macros-btn" style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        \u{1F4BE} Save
+        Save
       </button>
     </div>
   `;
@@ -4640,14 +4640,14 @@ Enter number (1-${option.orChoices.length}):`);
       macroDiv.innerHTML = `
       <div style="margin-bottom: 8px;">
         <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Button Label:</label>
-        <input type="text" class="macro-label" value="${label}" placeholder="e.g., \u2694\uFE0F Attack, \u{1F4A5} Damage, \u2728 Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
+        <input type="text" class="macro-label" value="${label}" placeholder="e.g., Attack, Damage, Cast" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 14px;">
       </div>
       <div style="margin-bottom: 8px;">
         <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #333;">Macro Text:</label>
         <textarea class="macro-text" placeholder="&{template:default} {{name=My Spell}} {{effect=Custom effect}}" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 13px; font-family: monospace; min-height: 80px;">${macro}</textarea>
       </div>
       <button class="remove-macro-btn" style="padding: 6px 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
-        \u274C Remove
+        Remove
       </button>
     `;
       const removeBtn = macroDiv.querySelector(".remove-macro-btn");
@@ -4668,7 +4668,7 @@ Enter number (1-${option.orChoices.length}):`);
       if (confirm(`Clear all custom macros for "${spell.name}"?`)) {
         saveCustomMacros(spell.name, null);
         document.body.removeChild(overlay);
-        showNotification(`\u{1F5D1}\uFE0F Cleared custom macros for ${spell.name}`, "success");
+        showNotification(`Cleared custom macros for ${spell.name}`, "success");
       }
     });
     cancelBtn.addEventListener("click", () => {
@@ -4687,7 +4687,7 @@ Enter number (1-${option.orChoices.length}):`);
         skipNormalButtons: skipNormalButtons2
       });
       document.body.removeChild(overlay);
-      showNotification(`\u{1F4BE} Saved custom macros for ${spell.name}`, "success");
+      showNotification(`Saved custom macros for ${spell.name}`, "success");
     });
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) {
@@ -4696,20 +4696,20 @@ Enter number (1-${option.orChoices.length}):`);
     });
   }
   function castSpell(spell, index, afterCast = null, selectedSlotLevel = null, selectedMetamagic = [], skipSlotConsumption = false, skipAnnouncement = false) {
-    debug2.log("\u2728 Attempting to cast:", spell.name, spell, "at level:", selectedSlotLevel, "with metamagic:", selectedMetamagic, "skipSlot:", skipSlotConsumption, "skipAnnouncement:", skipAnnouncement);
+    debug2.log("Attempting to cast:", spell.name, spell, "at level:", selectedSlotLevel, "with metamagic:", selectedMetamagic, "skipSlot:", skipSlotConsumption, "skipAnnouncement:", skipAnnouncement);
     if (!characterData) {
-      showNotification("\u274C Character data not available", "error");
+      showNotification("Character data not available", "error");
       return;
     }
     const isMagicItemSpell = spell.source && (spell.source.toLowerCase().includes("amulet") || spell.source.toLowerCase().includes("ring") || spell.source.toLowerCase().includes("wand") || spell.source.toLowerCase().includes("staff") || spell.source.toLowerCase().includes("rod") || spell.source.toLowerCase().includes("cloak") || spell.source.toLowerCase().includes("boots") || spell.source.toLowerCase().includes("bracers") || spell.source.toLowerCase().includes("gauntlets") || spell.source.toLowerCase().includes("helm") || spell.source.toLowerCase().includes("armor") || spell.source.toLowerCase().includes("weapon") || spell.source.toLowerCase().includes("talisman") || spell.source.toLowerCase().includes("orb") || spell.source.toLowerCase().includes("scroll") || spell.source.toLowerCase().includes("potion"));
     const isFreeSpell = spell.resources && spell.resources.itemsConsumed && spell.resources.itemsConsumed.length > 0;
     if (!spell.level || spell.level === 0 || spell.level === "0" || isMagicItemSpell || isFreeSpell || skipSlotConsumption) {
       const reason = skipSlotConsumption ? "concentration recast" : isMagicItemSpell ? "magic item" : isFreeSpell ? "free spell" : "cantrip";
-      debug2.log(`\u2728 Casting ${reason} (no spell slot needed)`);
+      debug2.log(`Casting ${reason} (no spell slot needed)`);
       if (!skipAnnouncement) {
         announceSpellCast(spell, skipSlotConsumption ? "concentration recast (no slot)" : isMagicItemSpell || isFreeSpell ? `${spell.source} (no slot)` : null);
       }
-      showNotification(`\u2728 ${skipSlotConsumption ? "Using" : "Cast"} ${spell.name}!`);
+      showNotification(`${skipSlotConsumption ? "Using" : "Cast"} ${spell.name}!`);
       if (spell.concentration && !skipSlotConsumption) {
         setConcentration(spell.name);
       }
@@ -4720,7 +4720,7 @@ Enter number (1-${option.orChoices.length}):`);
         if (!castSpells.includes(spell.name)) {
           castSpells.push(spell.name);
           localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-          debug2.log(`\u2705 Tracked reuseable spell: ${spell.name}`);
+          debug2.log(`Tracked reuseable spell: ${spell.name}`);
         }
       }
       if (afterCast && typeof afterCast === "function") {
@@ -4742,7 +4742,7 @@ Enter number (1-${option.orChoices.length}):`);
         slotVar = "pactMagicSlots";
         currentSlots = slotsObject.pactMagicSlots ?? characterData.otherVariables?.pactMagicSlots ?? 0;
         slotLabel = `Pact Magic (level ${actualLevel})`;
-        debug2.log(`\u{1F52E} Using Pact Magic slot at level ${actualLevel}, current=${currentSlots}`);
+        debug2.log(`Using Pact Magic slot at level ${actualLevel}, current=${currentSlots}`);
       } else {
         actualLevel = parseInt(selectedSlotLevel);
         slotVar = `level${actualLevel}SpellSlots`;
@@ -4750,7 +4750,7 @@ Enter number (1-${option.orChoices.length}):`);
         slotLabel = `level ${actualLevel} slot`;
       }
       if (currentSlots <= 0) {
-        showNotification(`\u274C No ${slotLabel} remaining!`, "error");
+        showNotification(`No ${slotLabel} remaining!`, "error");
         return;
       }
       if (isPactMagicSlot) {
@@ -4760,7 +4760,7 @@ Enter number (1-${option.orChoices.length}):`);
         if (characterData.otherVariables?.pactMagicSlots !== void 0) {
           characterData.otherVariables.pactMagicSlots = currentSlots - 1;
         }
-        debug2.log(`\u{1F52E} Consumed Pact Magic slot: ${currentSlots} -> ${currentSlots - 1}`);
+        debug2.log(`Consumed Pact Magic slot: ${currentSlots} -> ${currentSlots - 1}`);
       } else {
         slotsObject[slotVar] = currentSlots - 1;
       }
@@ -4773,7 +4773,7 @@ Enter number (1-${option.orChoices.length}):`);
       if (!skipAnnouncement) {
         announceSpellCast(spell, slotLabel);
       }
-      showNotification(`\u2728 Cast ${spell.name} using ${slotLabel}!`);
+      showNotification(`Cast ${spell.name} using ${slotLabel}!`);
       if (spell.concentration) {
         setConcentration(spell.name);
       }
@@ -4784,7 +4784,7 @@ Enter number (1-${option.orChoices.length}):`);
         if (!castSpells.includes(spell.name)) {
           castSpells.push(spell.name);
           localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-          debug2.log(`\u2705 Tracked reuseable spell: ${spell.name}`);
+          debug2.log(`Tracked reuseable spell: ${spell.name}`);
         }
       }
       if (afterCast && typeof afterCast === "function") {
@@ -4795,7 +4795,7 @@ Enter number (1-${option.orChoices.length}):`);
       return;
     }
     if (spell.name.toLowerCase().includes("divine smite")) {
-      debug2.log(`\u26A1 Divine Smite spell detected, showing custom modal instead of upcast`);
+      debug2.log(`Divine Smite spell detected, showing custom modal instead of upcast`);
       showDivineSmiteModal(spell);
       return;
     }
@@ -4903,7 +4903,7 @@ Enter number (1-${option.orChoices.length}):`);
     const pactMagicSlots = extractNum(rawPactSlots);
     const pactMagicSlotsMax = extractNum(rawPactSlotsMax);
     const effectivePactLevel = extractNum(rawPactLevel) || (pactMagicSlotsMax > 0 ? 5 : 0);
-    debug2.log("\u{1F52E} Pact Magic detection:", { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
+    debug2.log("Pact Magic detection:", { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
     if (pactMagicSlotsMax > 0 && originalLevel <= effectivePactLevel) {
       availableSlots.push({
         level: effectivePactLevel,
@@ -4914,7 +4914,7 @@ Enter number (1-${option.orChoices.length}):`);
         isPactMagic: true,
         label: `Level ${effectivePactLevel} - Pact Magic`
       });
-      debug2.log(`\u{1F52E} Added Pact Magic to upcast options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+      debug2.log(`Added Pact Magic to upcast options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
     }
     for (let level = originalLevel; level <= 9; level++) {
       const slotVar = `level${level}SpellSlots`;
@@ -4930,13 +4930,13 @@ Enter number (1-${option.orChoices.length}):`);
     }
     const metamagicOptions = getAvailableMetamagic();
     const sorceryPoints = getSorceryPointsResource();
-    debug2.log("\u{1F52E} Metamagic detection:", {
+    debug2.log("Metamagic detection:", {
       metamagicOptions,
       sorceryPoints,
       hasMetamagic: metamagicOptions.length > 0 && sorceryPoints && sorceryPoints.current > 0
     });
     const hasMetamagic = metamagicOptions.length > 0 && sorceryPoints && sorceryPoints.current > 0;
-    debug2.log("\u{1F52E} Available slots for casting:", availableSlots);
+    debug2.log("Available slots for casting:", availableSlots);
     if (availableSlots.length === 0) {
       const noSlotsModal = document.createElement("div");
       noSlotsModal.style.cssText = "position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 10000;";
@@ -5003,7 +5003,7 @@ Enter number (1-${option.orChoices.length}):`);
       dropdownHTML += `
       <div style="margin-bottom: 20px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 2px solid #9b59b6;">
         <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px;" onclick="document.getElementById('metamagic-container').style.display = document.getElementById('metamagic-container').style.display === 'none' ? 'flex' : 'none'; this.querySelector('.toggle-arrow').textContent = document.getElementById('metamagic-container').style.display === 'none' ? '\u25B6' : '\u25BC';">
-          <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">\u2728 Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
+          <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
           <span class="toggle-arrow" style="color: #9b59b6; font-size: 0.8em;">\u25BC</span>
         </div>
         <div id="metamagic-container" style="display: flex; flex-direction: column; gap: 6px;">
@@ -5096,7 +5096,7 @@ Enter number (1-${option.orChoices.length}):`);
     confirmBtn.addEventListener("click", () => {
       const selectedIndex = parseInt(selectElement.value);
       const selectedSlot = availableSlots[selectedIndex];
-      debug2.log(`\u{1F52E} Selected slot from upcast modal:`, selectedSlot);
+      debug2.log(`Selected slot from upcast modal:`, selectedSlot);
       if (selectedSlot.current <= 0) {
         modal.remove();
         const warnModal = document.createElement("div");
@@ -5154,7 +5154,7 @@ Enter number (1-${option.orChoices.length}):`);
           metamagicNames.push(meta.name);
         });
         sorceryPoints.current = Math.max(0, sorceryPoints.current - totalMetamagicCost);
-        debug2.log(`\u2728 Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
+        debug2.log(`Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
       }
     }
     saveCharacterData();
@@ -5162,20 +5162,20 @@ Enter number (1-${option.orChoices.length}):`);
     let notificationText;
     if (slot.noSlotUsed) {
       resourceText = `Level ${slot.level} (NO SLOT USED - slot not decremented)`;
-      notificationText = `\u2728 Cast ${spell.name}! (no spell slot decremented)`;
-      debug2.log(`\u26A0\uFE0F Cast without slot - no slot decremented`);
+      notificationText = `Cast ${spell.name}! (no spell slot decremented)`;
+      debug2.log(`Cast without slot - no slot decremented`);
     } else if (slot.isPactMagic) {
       resourceText = `Pact Magic (Level ${slot.level})`;
-      debug2.log(`\u2705 Used Pact Magic slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-      notificationText = `\u2728 Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} Pact slots left)`;
+      debug2.log(`Used Pact Magic slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+      notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} Pact slots left)`;
     } else if (slot.level > parseInt(spell.level)) {
       resourceText = `Level ${slot.level} slot (upcast from ${spell.level})`;
-      debug2.log(`\u2705 Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-      notificationText = `\u2728 Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
+      debug2.log(`Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+      notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
     } else {
       resourceText = `Level ${slot.level} slot`;
-      debug2.log(`\u2705 Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
-      notificationText = `\u2728 Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
+      debug2.log(`Used spell slot. Remaining: ${characterData.spellSlots[slot.slotVar]}/${slot.max}`);
+      notificationText = `Cast ${spell.name}! (${characterData.spellSlots[slot.slotVar]}/${slot.max} slots left)`;
     }
     if (metamagicNames.length > 0) {
       resourceText += ` + ${metamagicNames.join(", ")} (${totalMetamagicCost} SP)`;
@@ -5196,7 +5196,7 @@ Enter number (1-${option.orChoices.length}):`);
       if (!castSpells.includes(spell.name)) {
         castSpells.push(spell.name);
         localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-        debug2.log(`\u2705 Tracked reuseable spell: ${spell.name}`);
+        debug2.log(`Tracked reuseable spell: ${spell.name}`);
       }
     }
     buildSheet(characterData);
@@ -5208,13 +5208,13 @@ Enter number (1-${option.orChoices.length}):`);
   }
   function useClassResource(resource, spell) {
     if (resource.current <= 0) {
-      showNotification(`\u274C No ${resource.name} remaining!`, "error");
+      showNotification(`No ${resource.name} remaining!`, "error");
       return false;
     }
     characterData.otherVariables[resource.varName] = resource.current - 1;
     saveCharacterData();
-    debug2.log(`\u2705 Used ${resource.name}. Remaining: ${characterData.otherVariables[resource.varName]}/${resource.max}`);
-    showNotification(`\u2728 Cast ${spell.name}! (${characterData.otherVariables[resource.varName]}/${resource.max} ${resource.name} left)`);
+    debug2.log(`Used ${resource.name}. Remaining: ${characterData.otherVariables[resource.varName]}/${resource.max}`);
+    showNotification(`Cast ${spell.name}! (${characterData.otherVariables[resource.varName]}/${resource.max} ${resource.name} left)`);
     if (spell.concentration) {
       setConcentration(spell.name);
     }
@@ -5225,7 +5225,7 @@ Enter number (1-${option.orChoices.length}):`);
       if (!castSpells.includes(spell.name)) {
         castSpells.push(spell.name);
         localStorage.setItem(castSpellsKey, JSON.stringify(castSpells));
-        debug2.log(`\u2705 Tracked reuseable spell: ${spell.name}`);
+        debug2.log(`Tracked reuseable spell: ${spell.name}`);
       }
     }
     buildSheet(characterData);
@@ -5273,19 +5273,19 @@ Enter number (1-${option.orChoices.length}):`);
       const acMod = effect.modifier.ac;
       if (typeof acMod === "number") {
         totalAC += acMod;
-        debug2.log(`\u{1F6E1}\uFE0F Applied AC modifier: ${acMod} from ${effect.name} (${effect.type})`);
+        debug2.log(`Applied AC modifier: ${acMod} from ${effect.name} (${effect.type})`);
       }
     }
-    debug2.log(`\u{1F6E1}\uFE0F Total AC calculation: ${baseAC} (base) + modifiers = ${totalAC}`);
+    debug2.log(`Total AC calculation: ${baseAC} (base) + modifiers = ${totalAC}`);
     return totalAC;
   }
   function announceSpellDescription(spell, castLevel = null) {
     const colorBanner = getColoredBanner();
     let tags = "";
     if (spell.concentration)
-      tags += " \u{1F9E0} Concentration";
+      tags += " Concentration";
     if (spell.ritual)
-      tags += " \u{1F4D6} Ritual";
+      tags += " Ritual";
     let message = `&{template:default} {{name=${colorBanner}${characterData.name} casts ${spell.name}!${tags}}}`;
     const spellLevel = parseInt(spell.level) || 0;
     const actualCastLevel = castLevel ? parseInt(castLevel) : spellLevel;
@@ -5326,20 +5326,20 @@ Enter number (1-${option.orChoices.length}):`);
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, "*");
-        debug2.log("\u2705 Spell description announced via window.opener");
+        debug2.log("Spell description announced via window.opener");
       } catch (error) {
-        debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+        debug2.warn("Could not send via window.opener:", error.message);
       }
     } else {
-      debug2.log("\u{1F4E1} Using background script to relay spell announcement to Roll20...");
+      debug2.log("Using background script to relay spell announcement to Roll20...");
       browserAPI.runtime.sendMessage({
         action: "relayRollToRoll20",
         roll: messageData
       }, (response) => {
         if (browserAPI.runtime.lastError) {
-          debug2.error("\u274C Error relaying spell announcement:", browserAPI.runtime.lastError);
+          debug2.error("Error relaying spell announcement:", browserAPI.runtime.lastError);
         } else if (response && response.success) {
-          debug2.log("\u2705 Spell description announced to Roll20");
+          debug2.log("Spell description announced to Roll20");
         }
       });
     }
@@ -5359,9 +5359,9 @@ Enter number (1-${option.orChoices.length}):`);
       if (window.opener && !window.opener.closed) {
         try {
           window.opener.postMessage(messageData, "*");
-          debug2.log("\u2705 Spell resource usage sent via window.opener");
+          debug2.log("Spell resource usage sent via window.opener");
         } catch (error) {
-          debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+          debug2.warn("Could not send via window.opener:", error.message);
         }
       } else {
         browserAPI.runtime.sendMessage({
@@ -5369,7 +5369,7 @@ Enter number (1-${option.orChoices.length}):`);
           roll: messageData
         }, (response) => {
           if (browserAPI.runtime.lastError) {
-            debug2.error("\u274C Error relaying spell announcement:", browserAPI.runtime.lastError);
+            debug2.error("Error relaying spell announcement:", browserAPI.runtime.lastError);
           }
         });
       }
@@ -5382,7 +5382,7 @@ Enter number (1-${option.orChoices.length}):`);
   }
   function getAvailableMetamagic() {
     const options = executorGetAvailableMetamagic(characterData);
-    debug2.log("\u{1F52E} Found metamagic options:", options.map((m) => m.name));
+    debug2.log("Found metamagic options:", options.map((m) => m.name));
     return options;
   }
   function getSorceryPointsResource() {
@@ -5439,7 +5439,7 @@ Enter number (1-${option.orChoices.length}):`);
     const pactMagicSlots = extractNum(rawPactSlots);
     const pactMagicSlotsMax = extractNum(rawPactSlotsMax);
     const effectivePactLevel = extractNum(rawPactLevel) || (pactMagicSlotsMax > 0 ? 5 : 0);
-    debug2.log("\u{1F52E} Pact Magic detection for Divine Smite:", { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
+    debug2.log("Pact Magic detection for Divine Smite:", { rawPactLevel, rawPactSlots, rawPactSlotsMax, pactMagicSlots, pactMagicSlotsMax, effectivePactLevel });
     if (pactMagicSlotsMax > 0) {
       availableSlots.push({
         level: effectivePactLevel,
@@ -5450,7 +5450,7 @@ Enter number (1-${option.orChoices.length}):`);
         isPactMagic: true,
         label: `Level ${effectivePactLevel} - Pact Magic (${pactMagicSlots}/${pactMagicSlotsMax})`
       });
-      debug2.log(`\u{1F52E} Added Pact Magic to Divine Smite options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
+      debug2.log(`Added Pact Magic to Divine Smite options: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
     }
     for (let level = 1; level <= 5; level++) {
       const slotVar = `level${level}SpellSlots`;
@@ -5470,10 +5470,10 @@ Enter number (1-${option.orChoices.length}):`);
           isPactMagic: false,
           label: `Level ${level} (${current2}/${max})`
         });
-        debug2.log(`\u{1F52E} Added Level ${level} to Divine Smite options: ${current2}/${max}`);
+        debug2.log(`Added Level ${level} to Divine Smite options: ${current2}/${max}`);
       }
     }
-    debug2.log("\u{1F52E} Available slots for Divine Smite:", availableSlots);
+    debug2.log("Available slots for Divine Smite:", availableSlots);
     availableSlots.sort((a, b) => a.level - b.level);
     const { modal, modalContent, isDarkTheme } = createThemedModal();
     const slotOptions = availableSlots.map(
@@ -5482,7 +5482,7 @@ Enter number (1-${option.orChoices.length}):`);
     </option>`
     ).join("");
     modalContent.innerHTML = `
-    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">\u26A1 Divine Smite</h2>
+    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">Divine Smite</h2>
     <p style="margin: 0 0 20px 0; font-size: 0.95em;">
       Expend a spell slot to deal extra radiant damage on a melee weapon hit
     </p>
@@ -5557,7 +5557,7 @@ Enter number (1-${option.orChoices.length}):`);
       updateConfirmButton(damageFormula, slot);
     }
     function updateConfirmButton(damageFormula, slot) {
-      let buttonText = "\u26A1 ";
+      let buttonText = "";
       let modifiers = [];
       if (damageFormula.includes("* 2")) {
         const baseMatch = damageFormula.match(/\(([^)]+)\) \* 2/);
@@ -5619,7 +5619,7 @@ Enter number (1-${option.orChoices.length}):`);
       const selectedIndex = parseInt(slotSelect.value);
       const slot = availableSlots[selectedIndex];
       if (slot.current <= 0) {
-        showNotification(`\u274C No Level ${slot.level} spell slot available!`, "error");
+        showNotification(`No Level ${slot.level} spell slot available!`, "error");
         return;
       }
       const level = slot.level;
@@ -5649,7 +5649,7 @@ Enter number (1-${option.orChoices.length}):`);
       });
       roll("Divine Smite", damageFormula);
       const remaining = slot.isPactMagic ? characterData.spellSlots[slot.slotVar] : characterData.spellSlots[slot.slotVar];
-      showNotification(`\u26A1 Divine Smite! Used Level ${slot.level} slot (${remaining}/${slot.max} left)`);
+      showNotification(`Divine Smite! Used Level ${slot.level} slot (${remaining}/${slot.max} left)`);
       document.body.removeChild(modal);
       buildSheet(characterData);
     });
@@ -5668,11 +5668,11 @@ Enter number (1-${option.orChoices.length}):`);
   function handleLayOnHands(action) {
     const layOnHandsPool = getLayOnHandsResource();
     if (!layOnHandsPool) {
-      showNotification(`\u274C No Lay on Hands pool resource found`, "error");
+      showNotification(`No Lay on Hands pool resource found`, "error");
       return;
     }
     if (layOnHandsPool.current <= 0) {
-      showNotification(`\u274C No Lay on Hands points remaining!`, "error");
+      showNotification(`No Lay on Hands points remaining!`, "error");
       return;
     }
     showLayOnHandsModal(layOnHandsPool);
@@ -5680,7 +5680,7 @@ Enter number (1-${option.orChoices.length}):`);
   function showLayOnHandsModal(layOnHandsPool) {
     const { modal, modalContent, isDarkTheme } = createThemedModal();
     modalContent.innerHTML = `
-    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">\u{1F49A} Lay on Hands</h2>
+    <h2 style="margin: 0 0 20px 0; font-size: 1.5em;">Lay on Hands</h2>
     <p style="margin: 0 0 15px 0; font-size: 1.1em;">
       Available Points: <strong>${layOnHandsPool.current}/${layOnHandsPool.max}</strong>
     </p>
@@ -5716,24 +5716,24 @@ Enter number (1-${option.orChoices.length}):`);
     confirmBtn.addEventListener("click", () => {
       const amount = parseInt(amountInput.value);
       if (isNaN(amount) || amount < 1 || amount > layOnHandsPool.current) {
-        showNotification(`\u274C Please enter a number between 1 and ${layOnHandsPool.current}`, "error");
+        showNotification(`Please enter a number between 1 and ${layOnHandsPool.current}`, "error");
         return;
       }
       layOnHandsPool.current -= amount;
       saveCharacterData();
-      debug2.log(`\u{1F49A} Used ${amount} Lay on Hands points. Remaining: ${layOnHandsPool.current}/${layOnHandsPool.max}`);
+      debug2.log(`Used ${amount} Lay on Hands points. Remaining: ${layOnHandsPool.current}/${layOnHandsPool.max}`);
       if (amount === 5) {
         announceAction({
           name: "Lay on Hands",
           description: `Cured disease/poison`
         });
-        showNotification(`\u{1F49A} Lay on Hands: Cured disease/poison (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
+        showNotification(`Lay on Hands: Cured disease/poison (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
       } else {
         announceAction({
           name: "Lay on Hands",
           description: `Restored ${amount} HP`
         });
-        showNotification(`\u{1F49A} Lay on Hands: Restored ${amount} HP (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
+        showNotification(`Lay on Hands: Restored ${amount} HP (${layOnHandsPool.current}/${layOnHandsPool.max} points left)`);
       }
       document.body.removeChild(modal);
       buildSheet(characterData);
@@ -5754,7 +5754,7 @@ Enter number (1-${option.orChoices.length}):`);
   function handleRecoverSpellSlot(action) {
     const profBonus = characterData.proficiencyBonus || 2;
     const maxLevel = Math.ceil(profBonus / 2);
-    debug2.log(`\u{1F52E} Recover Spell Slot: proficiencyBonus=${profBonus}, maxLevel=${maxLevel}`);
+    debug2.log(`Recover Spell Slot: proficiencyBonus=${profBonus}, maxLevel=${maxLevel}`);
     const eligibleSlots = [];
     for (let level = 1; level <= maxLevel && level <= 9; level++) {
       const slotKey = `level${level}SpellSlots`;
@@ -5768,7 +5768,7 @@ Enter number (1-${option.orChoices.length}):`);
       }
     }
     if (eligibleSlots.length === 0) {
-      showNotification(`\u274C No spell slots to recover (max level: ${maxLevel})`, "error");
+      showNotification(`No spell slots to recover (max level: ${maxLevel})`, "error");
       return;
     }
     if (eligibleSlots.length === 1) {
@@ -5790,7 +5790,7 @@ Choose which spell slot to recover:
       return;
     const choiceIndex = parseInt(choice) - 1;
     if (isNaN(choiceIndex) || choiceIndex < 0 || choiceIndex >= eligibleSlots.length) {
-      showNotification("\u274C Invalid choice", "error");
+      showNotification("Invalid choice", "error");
       return;
     }
     const selectedSlot = eligibleSlots[choiceIndex];
@@ -5805,7 +5805,7 @@ Choose which spell slot to recover:
       description,
       actionType: action.actionType || "bonus"
     });
-    showNotification(`\u{1F52E} Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, "success");
+    showNotification(`Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, "success");
     buildSheet(characterData);
   }
   function findResourceByVariableName(variableName) {
@@ -5833,9 +5833,9 @@ Choose which spell slot to recover:
       };
     });
     if (costs.length > 0) {
-      debug2.log(`\u{1F4B0} Resource costs for ${action.name}:`, costs);
+      debug2.log(`Resource costs for ${action.name}:`, costs);
       costs.forEach((cost) => {
-        debug2.log(`   \u{1F4CB} Cost: ${cost.name || "unnamed"}, variableName: "${cost.variableName}", quantity: ${cost.quantity}`);
+        debug2.log(`   Cost: ${cost.name || "unnamed"}, variableName: "${cost.variableName}", quantity: ${cost.quantity}`);
       });
     }
     return costs;
@@ -5846,7 +5846,7 @@ Choose which spell slot to recover:
       (c) => c.variableName === "kiPoints" || c.name.toLowerCase().includes("ki point")
     );
     if (kiCost) {
-      debug2.log(`\u{1F4A8} Ki cost for ${action.name}: ${kiCost.quantity} ki points`);
+      debug2.log(`Ki cost for ${action.name}: ${kiCost.quantity} ki points`);
       return kiCost.quantity;
     }
     return 0;
@@ -5857,7 +5857,7 @@ Choose which spell slot to recover:
       (c) => c.variableName === "sorceryPoints" || c.name.toLowerCase().includes("sorcery point")
     );
     if (sorceryCost) {
-      debug2.log(`\u2728 Sorcery Point cost for ${action.name}: ${sorceryCost.quantity} SP`);
+      debug2.log(`Sorcery Point cost for ${action.name}: ${sorceryCost.quantity} SP`);
       return sorceryCost.quantity;
     }
     return 0;
@@ -5872,16 +5872,16 @@ Choose which spell slot to recover:
         continue;
       }
       if (!cost.variableName) {
-        debug2.log(`\u26A0\uFE0F Resource cost missing variableName for ${action.name}:`, cost);
+        debug2.log(`Resource cost missing variableName for ${action.name}:`, cost);
         continue;
       }
       const resource = findResourceByVariableName(cost.variableName);
       if (!resource) {
-        debug2.log(`\u26A0\uFE0F Resource not found: ${cost.variableName} for ${action.name}`);
+        debug2.log(`Resource not found: ${cost.variableName} for ${action.name}`);
         continue;
       }
       if (resource.current < cost.quantity) {
-        showNotification(`\u274C Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, "error");
+        showNotification(`Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, "error");
         return false;
       }
     }
@@ -5898,8 +5898,8 @@ Choose which spell slot to recover:
         if (characterData.otherVariables && resource.varName) {
           characterData.otherVariables[resource.varName] = resource.current;
         }
-        debug2.log(`\u2705 Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
-        showNotification(`\u2705 Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
+        debug2.log(`Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
+        showNotification(`Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
       }
     }
     saveCharacterData();
@@ -5912,7 +5912,7 @@ Choose which spell slot to recover:
   function showConvertSlotToPointsModal() {
     const sorceryPoints = getSorceryPointsResource();
     if (!sorceryPoints) {
-      showNotification("\u274C No Sorcery Points resource found", "error");
+      showNotification("No Sorcery Points resource found", "error");
       return;
     }
     const availableSlots = [];
@@ -5926,7 +5926,7 @@ Choose which spell slot to recover:
       }
     }
     if (availableSlots.length === 0) {
-      showNotification("\u274C No spell slots available to convert!", "error");
+      showNotification("No spell slots available to convert!", "error");
       return;
     }
     const modal = document.createElement("div");
@@ -5971,7 +5971,7 @@ Choose which spell slot to recover:
       const slotVar = `level${selectedLevel}SpellSlots`;
       const currentSlots = characterData.spellSlots?.[slotVar] || 0;
       if (currentSlots <= 0) {
-        showNotification(`\u274C No Level ${selectedLevel} spell slots available!`, "error");
+        showNotification(`No Level ${selectedLevel} spell slots available!`, "error");
         return;
       }
       characterData.spellSlots[slotVar] -= 1;
@@ -5981,9 +5981,9 @@ Choose which spell slot to recover:
       const maxSlotVar = `level${selectedLevel}SpellSlotsMax`;
       const newSlotCount = characterData.spellSlots[slotVar];
       const maxSlots = characterData.spellSlots[maxSlotVar];
-      showNotification(`\u2728 Gained ${pointsGained} Sorcery Points! (${sorceryPoints.current}/${sorceryPoints.max} SP, ${newSlotCount}/${maxSlots} slots)`);
+      showNotification(`Gained ${pointsGained} Sorcery Points! (${sorceryPoints.current}/${sorceryPoints.max} SP, ${newSlotCount}/${maxSlots} slots)`);
       const colorBanner = getColoredBanner();
-      const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic\u26A1}} {{Action=Convert Spell Slot to Sorcery Points}} {{Result=Expended Level ${selectedLevel} spell slot for ${pointsGained} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
+      const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic}} {{Action=Convert Spell Slot to Sorcery Points}} {{Result=Expended Level ${selectedLevel} spell slot for ${pointsGained} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage({
           action: "roll",
@@ -5999,7 +5999,7 @@ Choose which spell slot to recover:
   function showFontOfMagicModal() {
     const sorceryPoints = getSorceryPointsResource();
     if (!sorceryPoints) {
-      showNotification("\u274C No Sorcery Points resource found", "error");
+      showNotification("No Sorcery Points resource found", "error");
       return;
     }
     const slotCosts = {
@@ -6058,7 +6058,7 @@ Choose which spell slot to recover:
       const selectedLevel = parseInt(selectElement.value);
       const cost = slotCosts[selectedLevel];
       if (sorceryPoints.current < cost) {
-        showNotification(`\u274C Not enough Sorcery Points! Need ${cost}, have ${sorceryPoints.current}`, "error");
+        showNotification(`Not enough Sorcery Points! Need ${cost}, have ${sorceryPoints.current}`, "error");
         return;
       }
       sorceryPoints.current -= cost;
@@ -6068,9 +6068,9 @@ Choose which spell slot to recover:
       characterData.spellSlots[slotVar] = Math.min((characterData.spellSlots[slotVar] || 0) + 1, maxSlots);
       saveCharacterData();
       const currentSlots = characterData.spellSlots[slotVar];
-      showNotification(`\u2728 Created Level ${selectedLevel} spell slot! (${sorceryPoints.current}/${sorceryPoints.max} SP left, ${currentSlots}/${maxSlots} slots)`);
+      showNotification(`Created Level ${selectedLevel} spell slot! (${sorceryPoints.current}/${sorceryPoints.max} SP left, ${currentSlots}/${maxSlots} slots)`);
       const colorBanner = getColoredBanner();
-      const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic\u26A1}} {{Action=Convert Sorcery Points to Spell Slot}} {{Result=Created Level ${selectedLevel} spell slot for ${cost} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
+      const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Font of Magic}} {{Action=Convert Sorcery Points to Spell Slot}} {{Result=Created Level ${selectedLevel} spell slot for ${cost} SP}} {{Sorcery Points=${sorceryPoints.current}/${sorceryPoints.max}}}`;
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage({
           action: "roll",
@@ -6086,15 +6086,15 @@ Choose which spell slot to recover:
   function announceAction(action) {
     const colorBanner = getColoredBanner();
     const actionTypeEmoji = {
-      "bonus": "\u26A1",
-      "reaction": "\u{1F6E1}\uFE0F",
-      "action": "\u2694\uFE0F",
-      "free": "\u{1F4A8}",
-      "legendary": "\u{1F451}",
-      "lair": "\u{1F3F0}",
-      "other": "\u2728"
+      "bonus": "",
+      "reaction": "",
+      "action": "",
+      "free": "",
+      "legendary": "",
+      "lair": "",
+      "other": ""
     };
-    const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || "\u2728";
+    const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || "";
     const actionTypeText = action.actionType ? ` (${action.actionType})` : "";
     let message = `&{template:default} {{name=${colorBanner}${characterData.name} uses ${action.name}${emoji}}} {{Action Type=${action.actionType || "Other"}}}`;
     if (action.description) {
@@ -6116,40 +6116,40 @@ Choose which spell slot to recover:
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, "*");
-        showNotification(`\u2728 ${action.name} used!`);
-        debug2.log("\u2705 Action announcement sent via window.opener");
+        showNotification(`${action.name} used!`);
+        debug2.log("Action announcement sent via window.opener");
         return;
       } catch (error) {
-        debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+        debug2.warn("Could not send via window.opener:", error.message);
       }
     }
-    debug2.log("\u{1F4E1} Using background script to relay action announcement to Roll20...");
+    debug2.log("Using background script to relay action announcement to Roll20...");
     browserAPI.runtime.sendMessage({
       action: "relayRollToRoll20",
       roll: messageData
     }, (response) => {
       if (browserAPI.runtime.lastError) {
-        debug2.error("\u274C Error relaying action announcement:", browserAPI.runtime.lastError);
-        showNotification("\u274C Failed to announce action");
+        debug2.error("Error relaying action announcement:", browserAPI.runtime.lastError);
+        showNotification("Failed to announce action");
       } else if (response && response.success) {
-        debug2.log("\u2705 Action announcement relayed to Roll20");
-        showNotification(`\u2728 ${action.name} used!`);
+        debug2.log("Action announcement relayed to Roll20");
+        showNotification(`${action.name} used!`);
       }
     });
   }
   function createColorPalette(selectedColor) {
     const colors = [
-      { name: "Blue", value: "#3498db", emoji: "\u{1F535}" },
-      { name: "Red", value: "#e74c3c", emoji: "\u{1F534}" },
-      { name: "Green", value: "#27ae60", emoji: "\u{1F7E2}" },
-      { name: "Purple", value: "#9b59b6", emoji: "\u{1F7E3}" },
-      { name: "Orange", value: "#e67e22", emoji: "\u{1F7E0}" },
-      { name: "Teal", value: "#1abc9c", emoji: "\u{1F4A0}" },
-      { name: "Pink", value: "#e91e63", emoji: "\u{1F496}" },
-      { name: "Yellow", value: "#f1c40f", emoji: "\u{1F7E1}" },
-      { name: "Grey", value: "#95a5a6", emoji: "\u26AA" },
-      { name: "Black", value: "#34495e", emoji: "\u26AB" },
-      { name: "Brown", value: "#8b4513", emoji: "\u{1F7E4}" }
+      { name: "Blue", value: "#3498db", emoji: "" },
+      { name: "Red", value: "#e74c3c", emoji: "" },
+      { name: "Green", value: "#27ae60", emoji: "" },
+      { name: "Purple", value: "#9b59b6", emoji: "" },
+      { name: "Orange", value: "#e67e22", emoji: "" },
+      { name: "Teal", value: "#1abc9c", emoji: "" },
+      { name: "Pink", value: "#e91e63", emoji: "" },
+      { name: "Yellow", value: "#f1c40f", emoji: "" },
+      { name: "Grey", value: "#95a5a6", emoji: "" },
+      { name: "Black", value: "#34495e", emoji: "" },
+      { name: "Brown", value: "#8b4513", emoji: "" }
     ];
     return colors.map((color) => {
       const isSelected = color.value === selectedColor;
@@ -6188,7 +6188,7 @@ Choose which spell slot to recover:
         }
       });
       colorPaletteDocumentListenerAdded = true;
-      debug2.log("\u{1F3A8} Added document-level color palette click listener");
+      debug2.log("Added document-level color palette click listener");
     }
     document.querySelectorAll(".color-swatch").forEach((swatch) => {
       swatch.addEventListener("click", (e) => {
@@ -6212,7 +6212,7 @@ Choose which spell slot to recover:
         }
         saveCharacterData();
         syncColorToSupabase(newColor);
-        showNotification(`\u{1F3A8} Notification color changed to ${e.target.title}!`);
+        showNotification(`Notification color changed to ${e.target.title}!`);
       });
     });
   }
@@ -6224,12 +6224,12 @@ Choose which spell slot to recover:
         color
       });
       if (response && response.success) {
-        debug2.log("\u{1F3A8} Color synced to Supabase successfully");
+        debug2.log("Color synced to Supabase successfully");
       } else {
-        debug2.warn("\u26A0\uFE0F Failed to sync color to Supabase:", response?.error);
+        debug2.warn("Failed to sync color to Supabase:", response?.error);
       }
     } catch (error) {
-      debug2.warn("\u26A0\uFE0F Error syncing color to Supabase:", error);
+      debug2.warn("Error syncing color to Supabase:", error);
     }
   }
   var syncDebounceTimer = null;
@@ -6240,9 +6240,9 @@ Choose which spell slot to recover:
       slotId: currentSlotId
       // CRITICAL: Pass slotId for proper persistence
     }).then(() => {
-      debug2.log(`\u{1F4BE} Saved character data to browser storage (slotId: ${currentSlotId})`);
+      debug2.log(`Saved character data to browser storage (slotId: ${currentSlotId})`);
     }).catch((err) => {
-      debug2.error("\u274C Failed to save character data:", err);
+      debug2.error("Failed to save character data:", err);
     });
     if (syncDebounceTimer) {
       clearTimeout(syncDebounceTimer);
@@ -6253,7 +6253,7 @@ Choose which spell slot to recover:
     }, 300);
   }
   function sendSyncMessage() {
-    debug2.log("\u{1F504} Sending character data update to DiceCloud sync...");
+    debug2.log("Sending character data update to DiceCloud sync...");
     let channelDivinityForSync = null;
     const channelDivinityResource = characterData.resources?.find(
       (r) => r.name === "Channel Divinity" || r.variableName === "channelDivinityCleric" || r.variableName === "channelDivinityPaladin" || r.variableName === "channelDivinity" || r.varName === "channelDivinity"
@@ -6304,7 +6304,7 @@ Choose which spell slot to recover:
         action: "updateCharacterData",
         data: characterData
       }, "*");
-      debug2.log("\u{1F4BE} Sent character data update to parent window");
+      debug2.log("Sent character data update to parent window");
       window.opener.postMessage({
         action: "updatePlayerData",
         characterName: characterData.name,
@@ -6319,16 +6319,16 @@ Choose which spell slot to recover:
           deathSaves: characterData.deathSaves || null
         }
       }, "*");
-      debug2.log("\u{1F465} Sent player data update to GM Panel");
+      debug2.log("Sent player data update to GM Panel");
     }
   }
   function resolveVariablesInFormula(formula) {
     if (!formula || typeof formula !== "string") {
       return formula;
     }
-    debug2.log(`\u{1F527} resolveVariablesInFormula called with: "${formula}"`);
+    debug2.log(`resolveVariablesInFormula called with: "${formula}"`);
     if (!characterData.otherVariables || typeof characterData.otherVariables !== "object") {
-      debug2.log("\u26A0\uFE0F No otherVariables available for formula resolution");
+      debug2.log("No otherVariables available for formula resolution");
       return formula;
     }
     let resolvedFormula = formula;
@@ -6347,11 +6347,11 @@ Choose which spell slot to recover:
           value = variableValue.value;
         }
         if (value !== null && value !== void 0) {
-          debug2.log(`\u2705 Resolved bare variable: ${varName} = ${value}`);
+          debug2.log(`Resolved bare variable: ${varName} = ${value}`);
           return String(value);
         }
       }
-      debug2.log(`\u26A0\uFE0F Bare variable not found in otherVariables: ${varName}`);
+      debug2.log(`Bare variable not found in otherVariables: ${varName}`);
     }
     const getVariableValue = (varPath) => {
       const cleanPath = varPath.startsWith("#") ? varPath.substring(1) : varPath;
@@ -6367,7 +6367,7 @@ Choose which spell slot to recover:
         }
         if (spellcastingAbility && characterData.attributeMods && characterData.attributeMods[spellcastingAbility] !== void 0) {
           const modifier = characterData.attributeMods[spellcastingAbility];
-          debug2.log(`\u2705 Resolved ${cleanPath} to ${spellcastingAbility} modifier: ${modifier}`);
+          debug2.log(`Resolved ${cleanPath} to ${spellcastingAbility} modifier: ${modifier}`);
           return modifier;
         }
       }
@@ -6376,7 +6376,7 @@ Choose which spell slot to recover:
         const spellMod = getVariableValue("#spellList.abilityMod");
         if (spellMod !== null) {
           const spellDC = 8 + profBonus + spellMod;
-          debug2.log(`\u2705 Calculated spell DC: 8 + ${profBonus} + ${spellMod} = ${spellDC}`);
+          debug2.log(`Calculated spell DC: 8 + ${profBonus} + ${spellMod} = ${spellDC}`);
           return spellDC;
         }
       }
@@ -6385,7 +6385,7 @@ Choose which spell slot to recover:
         const spellMod = getVariableValue("#spellList.abilityMod");
         if (spellMod !== null) {
           const attackBonus = profBonus + spellMod;
-          debug2.log(`\u2705 Calculated spell attack bonus: ${profBonus} + ${spellMod} = ${attackBonus}`);
+          debug2.log(`Calculated spell attack bonus: ${profBonus} + ${spellMod} = ${attackBonus}`);
           return attackBonus;
         }
       }
@@ -6440,9 +6440,9 @@ Choose which spell slot to recover:
       if (value !== null && typeof value === "number") {
         resolvedFormula = resolvedFormula.replace(fullMatch2, value);
         variablesResolved.push(`${varRef}=${value}`);
-        debug2.log(`\u2705 Resolved DiceCloud reference: ${varRef} = ${value}`);
+        debug2.log(`Resolved DiceCloud reference: ${varRef} = ${value}`);
       } else {
-        debug2.log(`\u26A0\uFE0F Could not resolve DiceCloud reference: ${varRef}, value: ${value}`);
+        debug2.log(`Could not resolve DiceCloud reference: ${varRef}, value: ${value}`);
       }
     }
     const parenthesesPattern = /\(([a-zA-Z_][a-zA-Z0-9_]*)\)/g;
@@ -6460,12 +6460,12 @@ Choose which spell slot to recover:
         if (numericValue !== null) {
           resolvedFormula = resolvedFormula.replace(fullMatch2, numericValue);
           variablesResolved.push(`${variableName}=${numericValue}`);
-          debug2.log(`\u2705 Resolved variable: ${variableName} = ${numericValue}`);
+          debug2.log(`Resolved variable: ${variableName} = ${numericValue}`);
         } else {
-          debug2.log(`\u26A0\uFE0F Could not extract numeric value from variable: ${variableName}`, variableValue);
+          debug2.log(`Could not extract numeric value from variable: ${variableName}`, variableValue);
         }
       } else {
-        debug2.log(`\u26A0\uFE0F Variable not found in otherVariables: ${variableName}`);
+        debug2.log(`Variable not found in otherVariables: ${variableName}`);
       }
     }
     const mathFuncPattern = /(ceil|floor|round|abs)\{([^}]+)\}/gi;
@@ -6510,10 +6510,10 @@ Choose which spell slot to recover:
           }
           resolvedFormula = resolvedFormula.replace(fullMatch, result);
           variablesResolved.push(`${funcName}{${expression}}=${result}`);
-          debug2.log(`\u2705 Resolved math function: ${funcName}{${expression}} = ${result}`);
+          debug2.log(`Resolved math function: ${funcName}{${expression}} = ${result}`);
         }
       } catch (e) {
-        debug2.log(`\u26A0\uFE0F Failed to evaluate ${funcName}{${expression}}`, e);
+        debug2.log(`Failed to evaluate ${funcName}{${expression}}`, e);
       }
     }
     function findMatchingParen(str, startIndex) {
@@ -6553,7 +6553,7 @@ Choose which spell slot to recover:
       }
       return args2;
     }
-    debug2.log(`\u{1F50D} Looking for max/min in formula: "${resolvedFormula}"`);
+    debug2.log(`Looking for max/min in formula: "${resolvedFormula}"`);
     const maxMinPattern = /(max|min)\(/gi;
     while ((match = maxMinPattern.exec(resolvedFormula)) !== null) {
       const func = match[1].toLowerCase();
@@ -6561,25 +6561,25 @@ Choose which spell slot to recover:
       const argsStart = funcStart + match[0].length;
       const closingParen = findMatchingParen(resolvedFormula, argsStart);
       if (closingParen === -1) {
-        debug2.log(`\u26A0\uFE0F No matching closing parenthesis for ${func} at position ${funcStart}`);
+        debug2.log(`No matching closing parenthesis for ${func} at position ${funcStart}`);
         continue;
       }
       const argsString = resolvedFormula.substring(argsStart, closingParen);
       const fullMatch = resolvedFormula.substring(funcStart, closingParen + 1);
-      debug2.log(`\u{1F50D} Found max/min match: ${func}(${argsString})`);
+      debug2.log(`Found max/min match: ${func}(${argsString})`);
       try {
         const args = splitArgs(argsString).map((arg) => {
           const trimmed = arg;
-          debug2.log(`\u{1F50D} Resolving arg: "${trimmed}"`);
+          debug2.log(`Resolving arg: "${trimmed}"`);
           const num = parseFloat(trimmed);
           if (!isNaN(num)) {
-            debug2.log(`  \u2705 Parsed as number: ${num}`);
+            debug2.log(`  Parsed as number: ${num}`);
             return num;
           }
           const varVal = getVariableValue(trimmed);
-          debug2.log(`  \u{1F50D} Variable lookup result: ${varVal}`);
+          debug2.log(`  Variable lookup result: ${varVal}`);
           if (varVal !== null && typeof varVal === "number") {
-            debug2.log(`  \u2705 Resolved as variable: ${varVal}`);
+            debug2.log(`  Resolved as variable: ${varVal}`);
             return varVal;
           }
           let evalExpression = trimmed;
@@ -6604,24 +6604,24 @@ Choose which spell slot to recover:
           try {
             if (/^[\d\s+\-*/().Math]+$/.test(evalExpression)) {
               const result = eval(evalExpression);
-              debug2.log(`  \u2705 Evaluated expression "${trimmed}" = ${result}`);
+              debug2.log(`  Evaluated expression "${trimmed}" = ${result}`);
               return result;
             }
           } catch (e) {
-            debug2.log(`  \u274C Failed to evaluate: "${trimmed}"`, e);
+            debug2.log(`  Failed to evaluate: "${trimmed}"`, e);
           }
-          debug2.log(`  \u274C Could not resolve: "${trimmed}"`);
+          debug2.log(`  Could not resolve: "${trimmed}"`);
           return null;
         }).filter((v) => v !== null);
         if (args.length > 0) {
           const result2 = func === "max" ? Math.max(...args) : Math.min(...args);
           resolvedFormula = resolvedFormula.replace(fullMatch, result2);
           variablesResolved.push(`${func}(...)=${result2}`);
-          debug2.log(`\u2705 Resolved ${func} function: ${fullMatch} = ${result2}`);
+          debug2.log(`Resolved ${func} function: ${fullMatch} = ${result2}`);
           maxMinPattern.lastIndex = 0;
         }
       } catch (e) {
-        debug2.log(`\u26A0\uFE0F Failed to resolve ${func} function: ${fullMatch}`, e);
+        debug2.log(`Failed to resolve ${func} function: ${fullMatch}`, e);
       }
     }
     const parenTernaryPattern = /\(([^)]+\?[^)]+:[^)]+)\)/g;
@@ -6638,12 +6638,12 @@ Choose which spell slot to recover:
           const varValue2 = getVariableValue(condition2);
           if (varValue2 !== null) {
             conditionResult2 = Boolean(varValue2);
-            debug2.log(`\u2705 Evaluated parentheses ternary condition: ${condition2} = ${conditionResult2}`);
+            debug2.log(`Evaluated parentheses ternary condition: ${condition2} = ${conditionResult2}`);
           }
           const chosenValue = conditionResult2 ? trueValue : falseValue;
           resolvedFormula = resolvedFormula.replace(fullMatch2, chosenValue);
           variablesResolved.push(`(${condition2}?${trueValue}:${falseValue}) = ${chosenValue}`);
-          debug2.log(`\u2705 Resolved parentheses ternary: (${expression2}) => ${chosenValue}`);
+          debug2.log(`Resolved parentheses ternary: (${expression2}) => ${chosenValue}`);
           parenTernaryPattern.lastIndex = 0;
         }
       }
@@ -6669,7 +6669,7 @@ Choose which spell slot to recover:
             } else {
               conditionResult = false;
             }
-            debug2.log(`\u2705 Evaluated simple variable condition: ${condition} = ${conditionResult}`);
+            debug2.log(`Evaluated simple variable condition: ${condition} = ${conditionResult}`);
           } else {
             let evalCondition = condition;
             const varPattern = /[a-zA-Z_][a-zA-Z0-9_.]*/g;
@@ -6703,7 +6703,7 @@ Choose which spell slot to recover:
             }
           }
         } catch (e) {
-          debug2.log(`\u26A0\uFE0F Failed to evaluate ternary condition: ${condition}`, e);
+          debug2.log(`Failed to evaluate ternary condition: ${condition}`, e);
         }
         const chosenBranch = conditionResult ? trueBranch : falseBranch;
         let result = "";
@@ -6787,17 +6787,17 @@ Choose which spell slot to recover:
           }
           resolvedFormula = resolvedFormula.replace(fullMatch, result);
           variablesResolved.push(`${condition} ? ... : ... = "${result}"`);
-          debug2.log(`\u2705 Resolved complex ternary: ${condition} (${conditionResult}) => "${result}"`);
+          debug2.log(`Resolved complex ternary: ${condition} (${conditionResult}) => "${result}"`);
           continue;
         } catch (e) {
-          debug2.log(`\u26A0\uFE0F Failed to resolve ternary expression: ${cleanExpr}`, e);
+          debug2.log(`Failed to resolve ternary expression: ${cleanExpr}`, e);
         }
       }
       let simpleValue = getVariableValue(cleanExpr);
       if (simpleValue !== null) {
         resolvedFormula = resolvedFormula.replace(fullMatch, simpleValue);
         variablesResolved.push(`${cleanExpr}=${simpleValue}`);
-        debug2.log(`\u2705 Resolved variable: ${cleanExpr} = ${simpleValue}`);
+        debug2.log(`Resolved variable: ${cleanExpr} = ${simpleValue}`);
         continue;
       }
       const arrayPattern = /^\[([^\]]+)\]\[([^\]]+)\]$/;
@@ -6818,23 +6818,23 @@ Choose which spell slot to recover:
             if (result2 === void 0 && indexValue > 0) {
               result2 = arrayValues[indexValue - 1];
               if (result2 !== void 0) {
-                debug2.log(`\u{1F4CA} Array index ${indexValue} out of bounds, using ${indexValue - 1} instead`);
+                debug2.log(`Array index ${indexValue} out of bounds, using ${indexValue - 1} instead`);
                 indexValue = indexValue - 1;
               }
             }
             if (result2 !== void 0) {
               resolvedFormula = resolvedFormula.replace(fullMatch, result2);
               variablesResolved.push(`array[${indexValue}]=${result2}`);
-              debug2.log(`\u2705 Resolved array indexing: ${cleanExpr} = ${result2}`);
+              debug2.log(`Resolved array indexing: ${cleanExpr} = ${result2}`);
               continue;
             } else {
-              debug2.log(`\u26A0\uFE0F Array index ${indexValue} out of bounds (array length: ${arrayValues.length})`);
+              debug2.log(`Array index ${indexValue} out of bounds (array length: ${arrayValues.length})`);
             }
           } else {
-            debug2.log(`\u26A0\uFE0F Could not resolve index variable: ${indexPart}`);
+            debug2.log(`Could not resolve index variable: ${indexPart}`);
           }
         } catch (e) {
-          debug2.log(`\u26A0\uFE0F Failed to resolve array indexing: ${cleanExpr}`, e);
+          debug2.log(`Failed to resolve array indexing: ${cleanExpr}`, e);
         }
       }
       const maxMinPattern = /^(max|min)\(([^)]+)\)$/i;
@@ -6856,11 +6856,11 @@ Choose which spell slot to recover:
             const result2 = func2 === "max" ? Math.max(...args2) : Math.min(...args2);
             resolvedFormula = resolvedFormula.replace(fullMatch, result2);
             variablesResolved.push(`${func2}(...)=${result2}`);
-            debug2.log(`\u2705 Resolved ${func2} function: ${cleanExpr} = ${result2}`);
+            debug2.log(`Resolved ${func2} function: ${cleanExpr} = ${result2}`);
             continue;
           }
         } catch (e) {
-          debug2.log(`\u26A0\uFE0F Failed to resolve ${cleanExpr}`, e);
+          debug2.log(`Failed to resolve ${cleanExpr}`, e);
         }
       }
       const mathFuncParenPattern = /^(ceil|floor|round|abs)\(([^)]+)\)$/i;
@@ -6905,11 +6905,11 @@ Choose which spell slot to recover:
             }
             resolvedFormula = resolvedFormula.replace(fullMatch, result);
             variablesResolved.push(`${funcName}(${expression})=${result}`);
-            debug2.log(`\u2705 Resolved math function: ${funcName}(${expression}) = ${result}`);
+            debug2.log(`Resolved math function: ${funcName}(${expression}) = ${result}`);
             continue;
           }
         } catch (e) {
-          debug2.log(`\u26A0\uFE0F Failed to resolve ${cleanExpr}`, e);
+          debug2.log(`Failed to resolve ${cleanExpr}`, e);
         }
       }
       let evalExpression = cleanExpr;
@@ -6932,16 +6932,16 @@ Choose which spell slot to recover:
           const result = eval(evalExpression);
           resolvedFormula = resolvedFormula.replace(fullMatch, Math.floor(result));
           variablesResolved.push(`${cleanExpr}=${Math.floor(result)}`);
-          debug2.log(`\u2705 Resolved expression: ${cleanExpr} = ${Math.floor(result)}`);
+          debug2.log(`Resolved expression: ${cleanExpr} = ${Math.floor(result)}`);
         } else {
-          debug2.log(`\u26A0\uFE0F Could not resolve expression: ${cleanExpr} (eval: ${evalExpression})`);
+          debug2.log(`Could not resolve expression: ${cleanExpr} (eval: ${evalExpression})`);
         }
       } catch (e) {
-        debug2.log(`\u26A0\uFE0F Failed to evaluate expression: ${cleanExpr}`, e);
+        debug2.log(`Failed to evaluate expression: ${cleanExpr}`, e);
       }
     }
     if (variablesResolved.length > 0) {
-      debug2.log(`\u{1F527} Formula resolution: "${formula}" -> "${resolvedFormula}" (${variablesResolved.join(", ")})`);
+      debug2.log(`Formula resolution: "${formula}" -> "${resolvedFormula}" (${variablesResolved.join(", ")})`);
     }
     resolvedFormula = resolvedFormula.replace(/\*\*/g, "");
     const inlineCalcPattern = /\{([^}]+)\}/g;
@@ -6956,17 +6956,17 @@ Choose which spell slot to recover:
         if (/[\d+\-*\/()]/.test(resolvedExpr)) {
           try {
             const result2 = Function('"use strict"; return (' + resolvedExpr + ")")();
-            debug2.log(`\u2705 Evaluated inline calculation: {${expression2}} = ${result2}`);
+            debug2.log(`Evaluated inline calculation: {${expression2}} = ${result2}`);
             return result2;
           } catch (e) {
-            debug2.log(`\u26A0\uFE0F Failed to evaluate inline calculation: {${expression2}}`, e);
+            debug2.log(`Failed to evaluate inline calculation: {${expression2}}`, e);
           }
         }
         if (resolvedExpr !== expression2 && !/[a-zA-Z_]/.test(resolvedExpr)) {
           return resolvedExpr;
         }
       } catch (e) {
-        debug2.log(`\u26A0\uFE0F Error processing inline calculation: {${expression2}}`, e);
+        debug2.log(`Error processing inline calculation: {${expression2}}`, e);
       }
       return fullMatch2;
     });
@@ -7083,12 +7083,12 @@ Choose which spell slot to recover:
         try {
           const result2 = safeMathEval(processedFormula);
           if (typeof result2 === "number" && !isNaN(result2)) {
-            debug2.log(`\u2705 Evaluated simple math: ${currentFormula} = ${result2} (iteration ${iterations})`);
+            debug2.log(`Evaluated simple math: ${currentFormula} = ${result2} (iteration ${iterations})`);
             currentFormula = String(result2);
             continue;
           }
         } catch (e) {
-          debug2.log(`\u26A0\uFE0F Could not evaluate math expression: ${currentFormula}`, e);
+          debug2.log(`Could not evaluate math expression: ${currentFormula}`, e);
         }
       }
       const dicePattern = /^(.+?)(d\d+.*)$/i;
@@ -7101,18 +7101,18 @@ Choose which spell slot to recover:
           try {
             const result2 = safeMathEval(mathPart);
             if (typeof result2 === "number" && !isNaN(result2)) {
-              debug2.log(`\u2705 Evaluated dice formula math: ${mathPart} = ${result2} (iteration ${iterations})`);
+              debug2.log(`Evaluated dice formula math: ${mathPart} = ${result2} (iteration ${iterations})`);
               currentFormula = String(result2) + dicePart;
               continue;
             }
           } catch (e) {
-            debug2.log(`\u26A0\uFE0F Could not evaluate dice formula math: ${mathPart}`, e);
+            debug2.log(`Could not evaluate dice formula math: ${mathPart}`, e);
           }
         }
       }
     }
     if (iterations > 1) {
-      debug2.log(`\u{1F504} Formula simplified in ${iterations} iterations: "${formula2}" -> "${currentFormula}"`);
+      debug2.log(`Formula simplified in ${iterations} iterations: "${formula2}" -> "${currentFormula}"`);
     }
     return currentFormula;
   }
@@ -7124,7 +7124,7 @@ Choose which spell slot to recover:
       ...activeBuffs.map((name) => ({ ...POSITIVE_EFFECTS.find((e) => e.name === name), type: "buff" })),
       ...activeConditions.map((name) => ({ ...NEGATIVE_EFFECTS.find((e) => e.name === name), type: "debuff" }))
     ].filter((e) => e && e.autoApply);
-    debug2.log(`\u{1F3B2} Checking effects for roll: ${rollName}`, allEffects);
+    debug2.log(`Checking effects for roll: ${rollName}`, allEffects);
     for (const effect of allEffects) {
       if (!effect.modifier)
         continue;
@@ -7180,7 +7180,7 @@ Choose which spell slot to recover:
         applied = true;
       }
       if (applied) {
-        debug2.log(`\u2705 Applied ${effect.name} (${effect.type}) to ${rollName}`);
+        debug2.log(`Applied ${effect.name} (${effect.type}) to ${rollName}`);
       }
     }
     return { modifiedFormula, effectNotes };
@@ -7193,7 +7193,7 @@ Choose which spell slot to recover:
     ].filter((e) => e && !e.autoApply && e.modifier);
     if (optionalEffects.length === 0)
       return;
-    debug2.log(`\u{1F3B2} Checking optional effects for roll: ${rollName}`, optionalEffects);
+    debug2.log(`Checking optional effects for roll: ${rollName}`, optionalEffects);
     const applicableEffects = [];
     for (const effect of optionalEffects) {
       let applicable = false;
@@ -7221,9 +7221,9 @@ Choose which spell slot to recover:
     }
   }
   function showOptionalEffectPopup(effects, rollName, formula2, onApply) {
-    debug2.log("\u{1F3AF} Showing optional effect popup for:", effects);
+    debug2.log("Showing optional effect popup for:", effects);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for optional effect popup");
+      debug2.error("document.body not available for optional effect popup");
       return;
     }
     const colors = getPopupThemeColors();
@@ -7267,7 +7267,7 @@ Choose which spell slot to recover:
     </div>
   `).join("");
     popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">\u{1F3AF}</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Optional Effect Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You can apply an optional effect to your <strong>${rollName}</strong> roll:
@@ -7300,10 +7300,10 @@ Choose which spell slot to recover:
         document.body.removeChild(popupOverlay);
       }
     });
-    debug2.log("\u{1F3AF} Optional effect popup displayed");
+    debug2.log("Optional effect popup displayed");
   }
   function roll(name, formula2, prerolledResult = null) {
-    debug2.log("\u{1F3B2} Rolling:", name, formula2, prerolledResult ? `(prerolled: ${prerolledResult})` : "");
+    debug2.log("Rolling:", name, formula2, prerolledResult ? `(prerolled: ${prerolledResult})` : "");
     let resolvedFormula2 = resolveVariablesInFormula(formula2);
     const rollLower = name.toLowerCase();
     const optionalEffects = [
@@ -7315,12 +7315,12 @@ Choose which spell slot to recover:
       return isSkillCheck && effect.modifier.skill || rollLower.includes("attack") && effect.modifier.attack;
     });
     if (hasApplicableOptionalEffects) {
-      debug2.log("\u{1F3AF} Found applicable optional effects, showing popup...");
+      debug2.log("Found applicable optional effects, showing popup...");
       checkOptionalEffects(name, resolvedFormula2, (chosenEffect) => {
         const { modifiedFormula: modifiedFormula2, effectNotes: effectNotes2 } = applyEffectModifiers(name, resolvedFormula2);
         let finalFormula = modifiedFormula2;
         const isSkillOrAbilityCheck = rollLower.includes("check") || rollLower.includes("acrobatics") || rollLower.includes("animal") || rollLower.includes("arcana") || rollLower.includes("athletics") || rollLower.includes("deception") || rollLower.includes("history") || rollLower.includes("insight") || rollLower.includes("intimidation") || rollLower.includes("investigation") || rollLower.includes("medicine") || rollLower.includes("nature") || rollLower.includes("perception") || rollLower.includes("performance") || rollLower.includes("persuasion") || rollLower.includes("religion") || rollLower.includes("sleight") || rollLower.includes("stealth") || rollLower.includes("survival") || rollLower.includes("strength") || rollLower.includes("dexterity") || rollLower.includes("constitution") || rollLower.includes("intelligence") || rollLower.includes("wisdom") || rollLower.includes("charisma");
-        debug2.log(`\u{1F3AF} Applying chosen effect: ${chosenEffect.name}`, {
+        debug2.log(`Applying chosen effect: ${chosenEffect.name}`, {
           modifier: chosenEffect.modifier,
           rollLower,
           hasSkillMod: !!chosenEffect.modifier?.skill,
@@ -7330,20 +7330,20 @@ Choose which spell slot to recover:
         if (chosenEffect.modifier?.skill && isSkillOrAbilityCheck) {
           finalFormula += ` + ${chosenEffect.modifier.skill}`;
           effectNotes2.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.skill}]`);
-          debug2.log(`\u2705 Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
+          debug2.log(`Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
         } else if (chosenEffect.modifier?.attack && rollLower.includes("attack")) {
           finalFormula += ` + ${chosenEffect.modifier.attack}`;
           effectNotes2.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.attack}]`);
-          debug2.log(`\u2705 Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
+          debug2.log(`Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
         } else {
-          debug2.log(`\u26A0\uFE0F No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes("check")}, attack: ${chosenEffect.modifier?.attack}`);
+          debug2.log(`No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes("check")}, attack: ${chosenEffect.modifier?.attack}`);
         }
         if (chosenEffect.type === "buff") {
           activeBuffs = activeBuffs.filter((e) => e !== chosenEffect.name);
-          debug2.log(`\u{1F5D1}\uFE0F Removed buff: ${chosenEffect.name}`);
+          debug2.log(`Removed buff: ${chosenEffect.name}`);
         } else if (chosenEffect.type === "debuff") {
           activeConditions = activeConditions.filter((e) => e !== chosenEffect.name);
-          debug2.log(`\u{1F5D1}\uFE0F Removed debuff: ${chosenEffect.name}`);
+          debug2.log(`Removed debuff: ${chosenEffect.name}`);
         }
         updateEffectsDisplay();
         const formulaWithAdvantage2 = applyAdvantageToFormula(finalFormula, effectNotes2);
@@ -7366,13 +7366,13 @@ Choose which spell slot to recover:
     if (advantageState === "advantage") {
       modifiedFormula = modifiedFormula.replace(/1d20/g, "2d20kh1");
       modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, "2d20kh1");
-      effectNotes.push("[\u26A1 Advantage]");
-      debug2.log("\u26A1 Applied advantage to roll");
+      effectNotes.push("[Advantage]");
+      debug2.log("Applied advantage to roll");
     } else if (advantageState === "disadvantage") {
       modifiedFormula = modifiedFormula.replace(/1d20/g, "2d20kl1");
       modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, "2d20kl1");
-      effectNotes.push("[\u26A0\uFE0F Disadvantage]");
-      debug2.log("\u26A0\uFE0F Applied disadvantage to roll");
+      effectNotes.push("[Disadvantage]");
+      debug2.log("Applied disadvantage to roll");
     }
     setTimeout(() => setAdvantageState("normal"), 100);
     return modifiedFormula;
@@ -7404,26 +7404,26 @@ Choose which spell slot to recover:
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, "*");
-        showNotification(`\u{1F3B2} Rolling ${name}...`);
-        debug2.log("\u2705 Roll sent via window.opener");
+        showNotification(`Rolling ${name}...`);
+        debug2.log("Roll sent via window.opener");
         return;
       } catch (error) {
-        debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+        debug2.warn("Could not send via window.opener:", error.message);
       }
     }
-    debug2.log("\u{1F4E1} Using background script to relay roll to Roll20...");
+    debug2.log("Using background script to relay roll to Roll20...");
     browserAPI.runtime.sendMessage({
       action: "relayRollToRoll20",
       roll: messageData
     }, (response) => {
       if (browserAPI.runtime.lastError) {
-        debug2.error("\u274C Error relaying roll:", browserAPI.runtime.lastError);
+        debug2.error("Error relaying roll:", browserAPI.runtime.lastError);
         showNotification("Failed to send roll. Please try from Roll20 page.", "error");
       } else if (response && response.success) {
-        debug2.log("\u2705 Roll relayed to Roll20 via background script");
-        showNotification(`\u{1F3B2} Rolling ${name}...`);
+        debug2.log("Roll relayed to Roll20 via background script");
+        showNotification(`Rolling ${name}...`);
       } else {
-        debug2.error("\u274C Failed to relay roll:", response?.error);
+        debug2.error("Failed to relay roll:", response?.error);
         showNotification("Failed to send roll. Make sure Roll20 tab is open.", "error");
       }
     });
@@ -7437,33 +7437,33 @@ Choose which spell slot to recover:
   }
   function takeShortRest() {
     if (!characterData) {
-      showNotification("\u274C Character data not available", "error");
+      showNotification("Character data not available", "error");
       return;
     }
     const confirmed = confirm("Take a Short Rest?\n\nThis will:\n- Allow you to spend Hit Dice to restore HP\n- Restore Warlock spell slots\n- Restore some class features");
     if (!confirmed)
       return;
-    debug2.log("\u2615 Taking short rest...");
+    debug2.log("Taking short rest...");
     if (characterData.temporaryHP > 0) {
       characterData.temporaryHP = 0;
-      debug2.log("\u2705 Cleared temporary HP");
+      debug2.log("Cleared temporary HP");
     }
-    debug2.log(`\u2139\uFE0F Inspiration status unchanged (${characterData.inspiration ? "active" : "none"})`);
+    debug2.log(`Inspiration status unchanged (${characterData.inspiration ? "active" : "none"})`);
     if (characterData.spellSlots && characterData.spellSlots.pactMagicSlotsMax !== void 0) {
       characterData.spellSlots.pactMagicSlots = characterData.spellSlots.pactMagicSlotsMax;
-      debug2.log(`\u2705 Restored Pact Magic slots (spellSlots): ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
+      debug2.log(`Restored Pact Magic slots (spellSlots): ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
     }
     if (characterData.otherVariables) {
       if (characterData.otherVariables.pactMagicSlotsMax !== void 0) {
         characterData.otherVariables.pactMagicSlots = characterData.otherVariables.pactMagicSlotsMax;
-        debug2.log("\u2705 Restored Pact Magic slots (otherVariables)");
+        debug2.log("Restored Pact Magic slots (otherVariables)");
       }
       if (characterData.otherVariables.kiMax !== void 0) {
         characterData.otherVariables.ki = characterData.otherVariables.kiMax;
-        debug2.log("\u2705 Restored Ki points");
+        debug2.log("Restored Ki points");
       } else if (characterData.otherVariables.kiPointsMax !== void 0) {
         characterData.otherVariables.kiPoints = characterData.otherVariables.kiPointsMax;
-        debug2.log("\u2705 Restored Ki points");
+        debug2.log("Restored Ki points");
       }
       if (characterData.otherVariables.actionSurgeMax !== void 0) {
         characterData.otherVariables.actionSurge = characterData.otherVariables.actionSurgeMax;
@@ -7477,39 +7477,39 @@ Choose which spell slot to recover:
       characterData.resources.forEach((resource) => {
         const lowerName = resource.name.toLowerCase();
         if (lowerName.includes("sorcery") || lowerName.includes("rage")) {
-          debug2.log(`\u23ED\uFE0F Skipping ${resource.name} (long rest only)`);
+          debug2.log(`Skipping ${resource.name} (long rest only)`);
           return;
         }
         resource.current = resource.max;
         if (characterData.otherVariables && resource.varName) {
           characterData.otherVariables[resource.varName] = resource.current;
         }
-        debug2.log(`\u2705 Restored ${resource.name} (${resource.current}/${resource.max})`);
+        debug2.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
       });
     }
     if (characterData.actions) {
       characterData.actions.forEach((action) => {
         if (action.uses && action.usesUsed > 0) {
           action.usesUsed = 0;
-          debug2.log(`\u2705 Reset uses for ${action.name}`);
+          debug2.log(`Reset uses for ${action.name}`);
         }
       });
     }
     saveCharacterData();
     buildSheet(characterData);
-    showNotification("\u2615 Short Rest complete! Resources recharged.");
-    debug2.log("\u2705 Short rest complete");
+    showNotification("Short Rest complete! Resources recharged.");
+    debug2.log("Short rest complete");
     const colorBanner = getColoredBanner();
     const messageData = {
       action: "announceSpell",
-      message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a short rest}} {{=\u2615 Short rest complete. Resources recharged!}}`,
+      message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a short rest}} {{=Short rest complete. Resources recharged!}}`,
       color: characterData.notificationColor
     };
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, "*");
       } catch (error) {
-        debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+        debug2.warn("Could not send via window.opener:", error.message);
         browserAPI.runtime.sendMessage({
           action: "relayRollToRoll20",
           roll: messageData
@@ -7588,58 +7588,58 @@ HP Healed so far: ${totalHealed}`
       );
       const actualHealing = characterData.hitPoints.current - oldHP;
       totalHealed += actualHealing;
-      debug2.log(`\u{1F3B2} Rolled ${hitDie}: ${roll2} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
+      debug2.log(`Rolled ${hitDie}: ${roll2} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
       if (window.opener && !window.opener.closed) {
         const colorBanner = getColoredBanner();
         window.opener.postMessage({
           action: "announceSpell",
-          message: `&{template:default} {{name=${colorBanner}${characterData.name} spends hit dice}} {{Roll=\u{1F3B2} ${hitDie}: ${roll2} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
+          message: `&{template:default} {{name=${colorBanner}${characterData.name} spends hit dice}} {{Roll=${hitDie}: ${roll2} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
           color: characterData.notificationColor
         }, "*");
       }
     }
     if (diceSpent > 0) {
-      showNotification(`\u{1F3B2} Spent ${diceSpent} Hit Dice and restored ${totalHealed} HP!`);
+      showNotification(`Spent ${diceSpent} Hit Dice and restored ${totalHealed} HP!`);
     } else {
       showNotification("No Hit Dice spent.");
     }
   }
   function takeLongRest() {
     if (!characterData) {
-      showNotification("\u274C Character data not available", "error");
+      showNotification("Character data not available", "error");
       return;
     }
     const confirmed = confirm("Take a Long Rest?\n\nThis will:\n- Fully restore HP\n- Restore all spell slots\n- Restore all class features\n- Restore half your hit dice (minimum 1)");
     if (!confirmed)
       return;
-    debug2.log("\u{1F319} Taking long rest...");
+    debug2.log("Taking long rest...");
     initializeHitDice();
     characterData.hitPoints.current = characterData.hitPoints.max;
-    debug2.log("\u2705 Restored HP to max");
+    debug2.log("Restored HP to max");
     if (characterData.temporaryHP > 0) {
       characterData.temporaryHP = 0;
-      debug2.log("\u2705 Cleared temporary HP");
+      debug2.log("Cleared temporary HP");
     }
-    debug2.log(`\u2139\uFE0F Inspiration status unchanged (${characterData.inspiration ? "active" : "none"})`);
+    debug2.log(`Inspiration status unchanged (${characterData.inspiration ? "active" : "none"})`);
     const hitDiceRestored = Math.max(1, Math.floor(characterData.hitDice.max / 2));
     const oldHitDice = characterData.hitDice.current;
     characterData.hitDice.current = Math.min(
       characterData.hitDice.current + hitDiceRestored,
       characterData.hitDice.max
     );
-    debug2.log(`\u2705 Restored ${characterData.hitDice.current - oldHitDice} hit dice (${characterData.hitDice.current}/${characterData.hitDice.max})`);
+    debug2.log(`Restored ${characterData.hitDice.current - oldHitDice} hit dice (${characterData.hitDice.current}/${characterData.hitDice.max})`);
     if (characterData.spellSlots) {
       for (let level = 1; level <= 9; level++) {
         const slotVar = `level${level}SpellSlots`;
         const slotMaxVar = `level${level}SpellSlotsMax`;
         if (characterData.spellSlots[slotMaxVar] !== void 0) {
           characterData.spellSlots[slotVar] = characterData.spellSlots[slotMaxVar];
-          debug2.log(`\u2705 Restored level ${level} spell slots`);
+          debug2.log(`Restored level ${level} spell slots`);
         }
       }
       if (characterData.spellSlots.pactMagicSlotsMax !== void 0) {
         characterData.spellSlots.pactMagicSlots = characterData.spellSlots.pactMagicSlotsMax;
-        debug2.log(`\u2705 Restored Pact Magic slots: ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
+        debug2.log(`Restored Pact Magic slots: ${characterData.spellSlots.pactMagicSlots}/${characterData.spellSlots.pactMagicSlotsMax}`);
       }
     }
     if (characterData.resources && characterData.resources.length > 0) {
@@ -7648,7 +7648,7 @@ HP Healed so far: ${totalHealed}`
         if (characterData.otherVariables && resource.varName) {
           characterData.otherVariables[resource.varName] = resource.current;
         }
-        debug2.log(`\u2705 Restored ${resource.name} (${resource.current}/${resource.max})`);
+        debug2.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
       });
     }
     if (characterData.otherVariables) {
@@ -7657,7 +7657,7 @@ HP Healed so far: ${totalHealed}`
           const baseKey = key.replace("Max", "");
           if (characterData.otherVariables[baseKey] !== void 0) {
             characterData.otherVariables[baseKey] = characterData.otherVariables[key];
-            debug2.log(`\u2705 Restored ${baseKey}`);
+            debug2.log(`Restored ${baseKey}`);
           }
         }
       });
@@ -7684,25 +7684,25 @@ HP Healed so far: ${totalHealed}`
       characterData.actions.forEach((action) => {
         if (action.uses && action.usesUsed > 0) {
           action.usesUsed = 0;
-          debug2.log(`\u2705 Reset uses for ${action.name}`);
+          debug2.log(`Reset uses for ${action.name}`);
         }
       });
     }
     saveCharacterData();
     buildSheet(characterData);
-    showNotification("\u{1F319} Long Rest complete! All resources restored.");
-    debug2.log("\u2705 Long rest complete");
+    showNotification("Long Rest complete! All resources restored.");
+    debug2.log("Long rest complete");
     const colorBanner = getColoredBanner();
     const messageData = {
       action: "announceSpell",
-      message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a long rest}} {{=\u{1F319} Long rest complete!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max} (Fully Restored)}} {{=All spell slots and resources restored!}}`,
+      message: `&{template:default} {{name=${colorBanner}${characterData.name} takes a long rest}} {{=Long rest complete!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max} (Fully Restored)}} {{=All spell slots and resources restored!}}`,
       color: characterData.notificationColor
     };
     if (window.opener && !window.opener.closed) {
       try {
         window.opener.postMessage(messageData, "*");
       } catch (error) {
-        debug2.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+        debug2.warn("Could not send via window.opener:", error.message);
         browserAPI.runtime.sendMessage({
           action: "relayRollToRoll20",
           roll: messageData
@@ -7774,23 +7774,23 @@ HP Healed so far: ${totalHealed}`
   }
   window.addEventListener("beforeunload", () => {
     if (characterData && currentSlotId) {
-      debug2.log("\u{1F4BE} Saving character data before window closes");
+      debug2.log("Saving character data before window closes");
       browserAPI.runtime.sendMessage({
         action: "storeCharacterData",
         data: characterData,
         slotId: currentSlotId
         // CRITICAL: Pass slotId for proper persistence
       });
-      debug2.log(`\u2705 Saved character data: ${characterData.name} (slotId: ${currentSlotId})`);
+      debug2.log(`Saved character data: ${characterData.name} (slotId: ${currentSlotId})`);
     }
   });
   function initCombatMechanics() {
-    debug2.log("\u{1F3AE} Initializing combat mechanics...");
+    debug2.log("Initializing combat mechanics...");
     initActionEconomy();
     initConditionsManager();
     initConcentrationTracker();
     initGMMode();
-    debug2.log("\u2705 Combat mechanics initialized");
+    debug2.log("Combat mechanics initialized");
   }
   var isMyTurn = false;
   function initActionEconomy() {
@@ -7801,7 +7801,7 @@ HP Healed so far: ${totalHealed}`
     const turnResetBtn = document.getElementById("turn-reset-btn");
     const roundResetBtn = document.getElementById("round-reset-btn");
     if (!actionIndicator) {
-      debug2.warn("\u26A0\uFE0F Action economy elements not found");
+      debug2.warn("Action economy elements not found");
       return;
     }
     updateActionEconomyAvailability();
@@ -7809,17 +7809,17 @@ HP Healed so far: ${totalHealed}`
       if (indicator) {
         indicator.addEventListener("click", () => {
           if (indicator.dataset.disabled === "true") {
-            showNotification("\u26A0\uFE0F Only reactions available when it's not your turn!");
+            showNotification("Only reactions available when it's not your turn!");
             return;
           }
           const isUsed = indicator.dataset.used === "true";
           const actionLabel = indicator.querySelector(".action-label").textContent;
           if (!isUsed) {
             indicator.dataset.used = "true";
-            debug2.log(`\u{1F3AF} ${actionLabel} used`);
+            debug2.log(`${actionLabel} used`);
             postActionToChat(actionLabel, "used");
           } else {
-            showNotification(`\u26A0\uFE0F Use Turn/Round Reset to restore ${actionLabel}`);
+            showNotification(`Use Turn/Round Reset to restore ${actionLabel}`);
           }
         });
       }
@@ -7830,9 +7830,9 @@ HP Healed so far: ${totalHealed}`
           if (indicator)
             indicator.dataset.used = "false";
         });
-        debug2.log("\u{1F504} Turn reset: Action, Bonus Action, Movement restored");
-        showNotification("\u{1F504} Turn reset!");
-        postToChatIfOpener(`\u{1F504} ${characterData.name} resets turn actions!`);
+        debug2.log("Turn reset: Action, Bonus Action, Movement restored");
+        showNotification("Turn reset!");
+        postToChatIfOpener(`${characterData.name} resets turn actions!`);
         postActionEconomyToDiscord();
       });
     }
@@ -7842,13 +7842,13 @@ HP Healed so far: ${totalHealed}`
           if (indicator)
             indicator.dataset.used = "false";
         });
-        debug2.log("\u{1F504} Round reset: All actions restored");
-        showNotification("\u{1F504} Round reset!");
-        postToChatIfOpener(`\u{1F504} ${characterData.name} resets all actions!`);
+        debug2.log("Round reset: All actions restored");
+        showNotification("Round reset!");
+        postToChatIfOpener(`${characterData.name} resets all actions!`);
         postActionEconomyToDiscord();
       });
     }
-    debug2.log("\u2705 Action economy initialized");
+    debug2.log("Action economy initialized");
   }
   function updateActionEconomyAvailability() {
     const actionIndicator = document.getElementById("action-indicator");
@@ -7881,25 +7881,25 @@ HP Healed so far: ${totalHealed}`
         reactionIndicator.style.removeProperty("pointer-events");
       }
     }
-    debug2.log(`\u{1F504} Action economy updated: isMyTurn=${isMyTurn}, actions=${turnBasedActions.length > 0 ? "enabled" : "disabled"}, reaction=${reactionIndicator ? "enabled" : "N/A"}`);
+    debug2.log(`Action economy updated: isMyTurn=${isMyTurn}, actions=${turnBasedActions.length > 0 ? "enabled" : "disabled"}, reaction=${reactionIndicator ? "enabled" : "N/A"}`);
   }
   function activateTurn() {
-    debug2.log("\u2694\uFE0F Activating turn - setting isMyTurn = true");
+    debug2.log("Activating turn - setting isMyTurn = true");
     isMyTurn = true;
     const reactionIndicator = document.getElementById("reaction-indicator");
     if (reactionIndicator) {
       reactionIndicator.dataset.used = "false";
-      debug2.log("\u{1F504} Reaction restored (one per round limit)");
+      debug2.log("Reaction restored (one per round limit)");
     }
     updateActionEconomyAvailability();
     const actionEconomy = document.querySelector(".action-economy");
     if (actionEconomy) {
       actionEconomy.style.boxShadow = "0 0 20px rgba(78, 205, 196, 0.6)";
       actionEconomy.style.border = "2px solid #4ECDC4";
-      debug2.log("\u2694\uFE0F Added visual highlight to action economy");
+      debug2.log("Added visual highlight to action economy");
     }
     setTimeout(() => postActionEconomyToDiscord(), 100);
-    debug2.log("\u2694\uFE0F Turn activated! All actions available.");
+    debug2.log("Turn activated! All actions available.");
   }
   function deactivateTurn() {
     isMyTurn = false;
@@ -7909,11 +7909,11 @@ HP Healed so far: ${totalHealed}`
       actionEconomy.style.boxShadow = "";
       actionEconomy.style.border = "";
     }
-    debug2.log("\u23F8\uFE0F Turn ended. Only reaction available.");
+    debug2.log("Turn ended. Only reaction available.");
   }
   function markActionAsUsed(castingTime) {
     if (!castingTime) {
-      debug2.warn("\u26A0\uFE0F No casting time provided to markActionAsUsed");
+      debug2.warn("No casting time provided to markActionAsUsed");
       return;
     }
     const actionIndicator = document.getElementById("action-indicator");
@@ -7921,41 +7921,41 @@ HP Healed so far: ${totalHealed}`
     const movementIndicator = document.getElementById("movement-indicator");
     const reactionIndicator = document.getElementById("reaction-indicator");
     const normalizedTime = castingTime.toLowerCase().trim();
-    debug2.log(`\u{1F3AF} Marking action as used for casting time: "${castingTime}" (normalized: "${normalizedTime}")`);
-    debug2.log(`\u{1F3AF} Available indicators: Action=${!!actionIndicator}, Bonus=${!!bonusActionIndicator}, Movement=${!!movementIndicator}, Reaction=${!!reactionIndicator}`);
+    debug2.log(`Marking action as used for casting time: "${castingTime}" (normalized: "${normalizedTime}")`);
+    debug2.log(`Available indicators: Action=${!!actionIndicator}, Bonus=${!!bonusActionIndicator}, Movement=${!!movementIndicator}, Reaction=${!!reactionIndicator}`);
     if (normalizedTime.includes("bonus")) {
       if (bonusActionIndicator && bonusActionIndicator.dataset.used !== "true") {
         bonusActionIndicator.dataset.used = "true";
-        debug2.log(`\u{1F3AF} Bonus Action used for casting`);
+        debug2.log(`Bonus Action used for casting`);
       } else {
-        debug2.log(`\u26A0\uFE0F Bonus Action indicator not found or already used`);
+        debug2.log(`Bonus Action indicator not found or already used`);
       }
     } else if (normalizedTime.includes("movement") || normalizedTime.includes("move")) {
       if (movementIndicator && movementIndicator.dataset.used !== "true") {
         movementIndicator.dataset.used = "true";
-        debug2.log(`\u{1F3AF} Movement used for casting`);
+        debug2.log(`Movement used for casting`);
       } else {
-        debug2.log(`\u26A0\uFE0F Movement indicator not found or already used`);
+        debug2.log(`Movement indicator not found or already used`);
       }
     } else if (normalizedTime.includes("reaction")) {
       if (reactionIndicator && reactionIndicator.dataset.used !== "true") {
         reactionIndicator.dataset.used = "true";
-        debug2.log(`\u{1F3AF} Reaction used for casting (one per round limit)`);
+        debug2.log(`Reaction used for casting (one per round limit)`);
       } else {
-        debug2.log(`\u26A0\uFE0F Reaction indicator not found or already used this round`);
+        debug2.log(`Reaction indicator not found or already used this round`);
       }
     } else {
       if (actionIndicator && actionIndicator.dataset.used !== "true") {
         actionIndicator.dataset.used = "true";
-        debug2.log(`\u{1F3AF} Action used for casting`);
+        debug2.log(`Action used for casting`);
       } else {
-        debug2.log(`\u26A0\uFE0F Action indicator not found or already used`);
+        debug2.log(`Action indicator not found or already used`);
       }
     }
     updateActionEconomyAvailability();
   }
   function postActionToChat(actionLabel, state) {
-    const emoji = state === "used" ? "\u274C" : "\u2705";
+    const emoji = state === "used" ? "" : "";
     const message = `${emoji} ${characterData.name} ${state === "used" ? "uses" : "restores"} ${actionLabel}`;
     postToChatIfOpener(message);
     postActionEconomyToDiscord();
@@ -7985,7 +7985,7 @@ HP Healed so far: ${totalHealed}`
           actions
         }
       }, "*");
-      debug2.log(`\u{1F3AE} Discord: Posted action economy update for ${characterData.name}`);
+      debug2.log(`Discord: Posted action economy update for ${characterData.name}`);
     }
   }
   function postToChatIfOpener(message) {
@@ -7995,16 +7995,16 @@ HP Healed so far: ${totalHealed}`
           action: "postChatMessageFromPopup",
           message
         }, "*");
-        debug2.log(`\u{1F4E4} Posted to chat: ${message}`);
+        debug2.log(`Posted to chat: ${message}`);
       }
     } catch (error) {
-      debug2.warn("\u26A0\uFE0F Could not post to chat:", error);
+      debug2.warn("Could not post to chat:", error);
     }
   }
   var POSITIVE_EFFECTS = [
     {
       name: "Bless",
-      icon: "\u2728",
+      icon: "",
       color: "#f39c12",
       description: "+1d4 to attack rolls and saving throws",
       modifier: { attack: "1d4", save: "1d4" },
@@ -8012,7 +8012,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Guidance",
-      icon: "\u{1F64F}",
+      icon: "",
       color: "#3498db",
       description: "+1d4 to one ability check",
       modifier: { skill: "1d4" },
@@ -8021,7 +8021,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Bardic Inspiration (d6)",
-      icon: "\u{1F3B5}",
+      icon: "",
       color: "#9b59b6",
       description: "Bard levels 1-4: +d6 to ability check, attack, or save",
       modifier: { attack: "d6", skill: "d6", save: "d6" },
@@ -8029,7 +8029,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Bardic Inspiration (d8)",
-      icon: "\u{1F3B5}",
+      icon: "",
       color: "#9b59b6",
       description: "Bard levels 5-9: +d8 to ability check, attack, or save",
       modifier: { attack: "d8", skill: "d8", save: "d8" },
@@ -8037,7 +8037,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Bardic Inspiration (d10)",
-      icon: "\u{1F3B5}",
+      icon: "",
       color: "#9b59b6",
       description: "Bard levels 10-14: +d10 to ability check, attack, or save",
       modifier: { attack: "d10", skill: "d10", save: "d10" },
@@ -8045,7 +8045,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Bardic Inspiration (d12)",
-      icon: "\u{1F3B5}",
+      icon: "",
       color: "#9b59b6",
       description: "Bard levels 15-20: +d12 to ability check, attack, or save",
       modifier: { attack: "d12", skill: "d12", save: "d12" },
@@ -8053,7 +8053,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Haste",
-      icon: "\u26A1",
+      icon: "",
       color: "#3498db",
       description: "+2 AC, advantage on DEX saves, extra action",
       modifier: { ac: 2, dexSave: "advantage" },
@@ -8061,7 +8061,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Enlarge",
-      icon: "\u2B06\uFE0F",
+      icon: "",
       color: "#27ae60",
       description: "+1d4 weapon damage, advantage on STR checks/saves",
       modifier: { damage: "1d4", strCheck: "advantage", strSave: "advantage" },
@@ -8069,7 +8069,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Invisibility",
-      icon: "\u{1F47B}",
+      icon: "",
       color: "#ecf0f1",
       description: "Advantage on attack rolls, enemies have disadvantage",
       modifier: { attack: "advantage" },
@@ -8077,7 +8077,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Shield of Faith",
-      icon: "\u{1F6E1}\uFE0F",
+      icon: "",
       color: "#f39c12",
       description: "+2 AC",
       modifier: { ac: 2 },
@@ -8085,7 +8085,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Heroism",
-      icon: "\u{1F9B8}",
+      icon: "",
       color: "#e67e22",
       description: "Immune to frightened, temp HP each turn",
       modifier: { frightened: "immune" },
@@ -8093,7 +8093,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Enhance Ability",
-      icon: "\u{1F4AA}",
+      icon: "",
       color: "#27ae60",
       description: "Advantage on ability checks with chosen ability",
       modifier: { skill: "advantage" },
@@ -8101,7 +8101,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Aid",
-      icon: "\u2764\uFE0F",
+      icon: "",
       color: "#e74c3c",
       description: "Max HP increased by 5",
       modifier: { maxHp: 5 },
@@ -8109,7 +8109,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "True Strike",
-      icon: "\u{1F3AF}",
+      icon: "",
       color: "#3498db",
       description: "Advantage on next attack roll",
       modifier: { attack: "advantage" },
@@ -8117,7 +8117,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Faerie Fire",
-      icon: "\u2728",
+      icon: "",
       color: "#9b59b6",
       description: "Attackers have advantage against target",
       modifier: {},
@@ -8127,7 +8127,7 @@ HP Healed so far: ${totalHealed}`
   var NEGATIVE_EFFECTS = [
     {
       name: "Bane",
-      icon: "\u{1F480}",
+      icon: "",
       color: "#e74c3c",
       description: "-1d4 to attack rolls and saving throws",
       modifier: { attack: "-1d4", save: "-1d4" },
@@ -8135,7 +8135,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Poisoned",
-      icon: "\u2620\uFE0F",
+      icon: "",
       color: "#27ae60",
       description: "Disadvantage on attack rolls and ability checks",
       modifier: { attack: "disadvantage", skill: "disadvantage" },
@@ -8143,7 +8143,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Frightened",
-      icon: "\u{1F631}",
+      icon: "",
       color: "#e67e22",
       description: "Disadvantage on ability checks and attack rolls",
       modifier: { attack: "disadvantage", skill: "disadvantage" },
@@ -8151,7 +8151,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Stunned",
-      icon: "\u{1F4AB}",
+      icon: "",
       color: "#9b59b6",
       description: "Incapacitated, auto-fail STR/DEX saves, attackers have advantage",
       modifier: { strSave: "fail", dexSave: "fail" },
@@ -8159,7 +8159,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Paralyzed",
-      icon: "\u{1F9CA}",
+      icon: "",
       color: "#34495e",
       description: "Incapacitated, auto-fail STR/DEX saves, attacks within 5ft are crits",
       modifier: { strSave: "fail", dexSave: "fail" },
@@ -8167,7 +8167,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Restrained",
-      icon: "\u26D3\uFE0F",
+      icon: "",
       color: "#7f8c8d",
       description: "Disadvantage on DEX saves and attack rolls",
       modifier: { attack: "disadvantage", dexSave: "disadvantage" },
@@ -8175,7 +8175,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Blinded",
-      icon: "\u{1F648}",
+      icon: "",
       color: "#34495e",
       description: "Auto-fail sight checks, disadvantage on attacks",
       modifier: { attack: "disadvantage", perception: "disadvantage" },
@@ -8183,7 +8183,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Deafened",
-      icon: "\u{1F649}",
+      icon: "",
       color: "#7f8c8d",
       description: "Auto-fail hearing checks",
       modifier: { perception: "disadvantage" },
@@ -8191,7 +8191,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Charmed",
-      icon: "\u{1F496}",
+      icon: "",
       color: "#e91e63",
       description: "Cannot attack charmer, charmer has advantage on social checks",
       modifier: {},
@@ -8199,7 +8199,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Grappled",
-      icon: "\u{1F93C}",
+      icon: "",
       color: "#f39c12",
       description: "Speed becomes 0",
       modifier: { speed: 0 },
@@ -8207,7 +8207,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Prone",
-      icon: "\u2B07\uFE0F",
+      icon: "",
       color: "#95a5a6",
       description: "Disadvantage on attack rolls, melee attacks against you have advantage",
       modifier: { attack: "disadvantage" },
@@ -8215,7 +8215,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Incapacitated",
-      icon: "\u{1F635}",
+      icon: "",
       color: "#c0392b",
       description: "Cannot take actions or reactions",
       modifier: {},
@@ -8223,7 +8223,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Unconscious",
-      icon: "\u{1F634}",
+      icon: "",
       color: "#34495e",
       description: "Incapacitated, drop everything, auto-fail STR/DEX saves",
       modifier: { strSave: "fail", dexSave: "fail" },
@@ -8231,7 +8231,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Petrified",
-      icon: "\u{1F5FF}",
+      icon: "",
       color: "#95a5a6",
       description: "Incapacitated, auto-fail STR/DEX saves, resistance to all damage",
       modifier: { strSave: "fail", dexSave: "fail" },
@@ -8239,7 +8239,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Slowed",
-      icon: "\u{1F40C}",
+      icon: "",
       color: "#95a5a6",
       description: "Speed halved, -2 AC and DEX saves, no reactions",
       modifier: { ac: -2, dexSave: "-2" },
@@ -8247,7 +8247,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Hexed",
-      icon: "\u{1F52E}",
+      icon: "",
       color: "#9b59b6",
       description: "Disadvantage on ability checks with chosen ability, extra damage to caster",
       modifier: { skill: "disadvantage" },
@@ -8255,7 +8255,7 @@ HP Healed so far: ${totalHealed}`
     },
     {
       name: "Cursed",
-      icon: "\u{1F608}",
+      icon: "",
       color: "#c0392b",
       description: "Disadvantage on attacks and saves against caster",
       modifier: { attack: "disadvantage", save: "disadvantage" },
@@ -8272,7 +8272,7 @@ HP Healed so far: ${totalHealed}`
         showEffectsModal();
       });
     }
-    debug2.log("\u2705 Effects manager initialized (buffs + debuffs)");
+    debug2.log("Effects manager initialized (buffs + debuffs)");
   }
   function showEffectsModal() {
     const modal = document.createElement("div");
@@ -8283,15 +8283,15 @@ HP Healed so far: ${totalHealed}`
     header.style.cssText = "padding: 20px; border-bottom: 2px solid #ecf0f1; background: #f8f9fa;";
     header.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <h3 style="margin: 0; color: #2c3e50;">\u{1F3AD} Effects & Conditions</h3>
-      <button id="effects-modal-close" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;">\u2715</button>
+      <h3 style="margin: 0; color: #2c3e50;">Effects & Conditions</h3>
+      <button id="effects-modal-close" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;"></button>
     </div>
   `;
     const tabNav = document.createElement("div");
     tabNav.style.cssText = "display: flex; background: #ecf0f1; border-bottom: 2px solid #bdc3c7;";
     tabNav.innerHTML = `
-    <button class="effects-tab-btn" data-tab="buffs" style="flex: 1; padding: 15px; background: white; border: none; border-bottom: 3px solid #27ae60; cursor: pointer; font-weight: bold; font-size: 1em; color: #27ae60; transition: all 0.2s;">\u2728 Buffs</button>
-    <button class="effects-tab-btn" data-tab="debuffs" style="flex: 1; padding: 15px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 1em; color: #7f8c8d; transition: all 0.2s;">\u{1F480} Debuffs</button>
+    <button class="effects-tab-btn" data-tab="buffs" style="flex: 1; padding: 15px; background: white; border: none; border-bottom: 3px solid #27ae60; cursor: pointer; font-weight: bold; font-size: 1em; color: #27ae60; transition: all 0.2s;">Buffs</button>
+    <button class="effects-tab-btn" data-tab="debuffs" style="flex: 1; padding: 15px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 1em; color: #7f8c8d; transition: all 0.2s;">Debuffs</button>
   `;
     const tabContent = document.createElement("div");
     tabContent.style.cssText = "padding: 20px; overflow-y: auto; flex: 1;";
@@ -8383,7 +8383,7 @@ HP Healed so far: ${totalHealed}`
     const effectsList = type === "positive" ? POSITIVE_EFFECTS : NEGATIVE_EFFECTS;
     const activeList = type === "positive" ? activeBuffs : activeConditions;
     if (activeList.includes(effectName)) {
-      showNotification(`\u26A0\uFE0F ${effectName} already active`);
+      showNotification(`${effectName} already active`);
       return;
     }
     const effect = effectsList.find((e) => e.name === effectName);
@@ -8395,7 +8395,7 @@ HP Healed so far: ${totalHealed}`
     }
     updateEffectsDisplay();
     showNotification(`${effect.icon} ${effectName} applied!`);
-    debug2.log(`\u2705 Effect added: ${effectName} (${type})`);
+    debug2.log(`Effect added: ${effectName} (${type})`);
     const message = type === "positive" ? `${effect.icon} ${characterData.name} gains ${effectName}!` : `${effect.icon} ${characterData.name} is now ${effectName}!`;
     postToChatIfOpener(message);
     if (!characterData.activeEffects) {
@@ -8417,9 +8417,9 @@ HP Healed so far: ${totalHealed}`
       activeConditions = activeConditions.filter((e) => e !== effectName);
     }
     updateEffectsDisplay();
-    showNotification(`\u2705 ${effectName} removed`);
-    debug2.log(`\u{1F5D1}\uFE0F Effect removed: ${effectName} (${type})`);
-    const message = type === "positive" ? `\u2705 ${characterData.name} loses ${effectName}` : `\u2705 ${characterData.name} is no longer ${effectName}`;
+    showNotification(`${effectName} removed`);
+    debug2.log(`Effect removed: ${effectName} (${type})`);
+    const message = type === "positive" ? `${characterData.name} loses ${effectName}` : `${characterData.name} is no longer ${effectName}`;
     postToChatIfOpener(message);
     if (!characterData.activeEffects) {
       characterData.activeEffects = { buffs: [], debuffs: [] };
@@ -8444,7 +8444,7 @@ HP Healed so far: ${totalHealed}`
     let html = "";
     if (activeBuffs.length > 0) {
       html += '<div style="margin-bottom: 15px;">';
-      html += '<div style="font-size: 0.85em; font-weight: bold; color: #27ae60; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span>\u2728</span> BUFFS</div>';
+      html += '<div style="font-size: 0.85em; font-weight: bold; color: #27ae60; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span></span> BUFFS</div>';
       html += activeBuffs.map((effectName) => {
         const effect = POSITIVE_EFFECTS.find((e) => e.name === effectName);
         return `
@@ -8455,7 +8455,7 @@ HP Healed so far: ${totalHealed}`
               <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
               <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
             </div>
-            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">\u2715</span>
+            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;"></span>
           </div>
         </div>
       `;
@@ -8464,7 +8464,7 @@ HP Healed so far: ${totalHealed}`
     }
     if (activeConditions.length > 0) {
       html += '<div style="margin-bottom: 15px;">';
-      html += '<div style="font-size: 0.85em; font-weight: bold; color: #e74c3c; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span>\u{1F480}</span> DEBUFFS</div>';
+      html += '<div style="font-size: 0.85em; font-weight: bold; color: #e74c3c; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;"><span></span> DEBUFFS</div>';
       html += activeConditions.map((effectName) => {
         const effect = NEGATIVE_EFFECTS.find((e) => e.name === effectName);
         return `
@@ -8475,7 +8475,7 @@ HP Healed so far: ${totalHealed}`
               <div style="font-weight: bold; color: var(--text-primary);">${effect.name}</div>
               <div style="font-size: 0.75em; color: var(--text-secondary); margin-top: 2px;">${effect.description}</div>
             </div>
-            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;">\u2715</span>
+            <span class="effect-badge-remove" style="font-weight: bold; opacity: 0.7; color: #e74c3c;"></span>
           </div>
         </div>
       `;
@@ -8517,7 +8517,7 @@ HP Healed so far: ${totalHealed}`
         dropConcentration();
       });
     }
-    debug2.log("\u2705 Concentration tracker initialized");
+    debug2.log("Concentration tracker initialized");
   }
   function setConcentration(spellName) {
     concentratingSpell = spellName;
@@ -8526,8 +8526,8 @@ HP Healed so far: ${totalHealed}`
       saveCharacterData();
     }
     updateConcentrationDisplay();
-    showNotification(`\u{1F9E0} Concentrating on: ${spellName}`);
-    debug2.log(`\u{1F9E0} Concentration set: ${spellName}`);
+    showNotification(`Concentrating on: ${spellName}`);
+    debug2.log(`Concentration set: ${spellName}`);
   }
   function dropConcentration() {
     if (!concentratingSpell)
@@ -8539,8 +8539,8 @@ HP Healed so far: ${totalHealed}`
       saveCharacterData();
     }
     updateConcentrationDisplay();
-    showNotification(`\u2705 Dropped concentration on ${spellName}`);
-    debug2.log(`\u{1F5D1}\uFE0F Concentration dropped: ${spellName}`);
+    showNotification(`Dropped concentration on ${spellName}`);
+    debug2.log(`Concentration dropped: ${spellName}`);
   }
   function updateConcentrationDisplay() {
     const concentrationIndicator = document.getElementById("concentration-indicator");
@@ -8566,7 +8566,7 @@ HP Healed so far: ${totalHealed}`
             action: "toggleGMMode",
             enabled: !isActive
           }, "*");
-          debug2.log(`\u{1F451} GM Mode ${!isActive ? "enabled" : "disabled"}`);
+          debug2.log(`GM Mode ${!isActive ? "enabled" : "disabled"}`);
         } else {
           browserAPI.runtime.sendMessage({
             action: "toggleGMMode",
@@ -8574,9 +8574,9 @@ HP Healed so far: ${totalHealed}`
           });
         }
         gmModeToggle.classList.toggle("active");
-        showNotification(isActive ? "\u{1F451} GM Mode disabled" : "\u{1F451} GM Mode enabled!");
+        showNotification(isActive ? "GM Mode disabled" : "GM Mode enabled!");
       });
-      debug2.log("\u2705 GM Mode toggle initialized");
+      debug2.log("GM Mode toggle initialized");
     }
   }
   function initShowToGM() {
@@ -8584,7 +8584,7 @@ HP Healed so far: ${totalHealed}`
     if (showToGMBtn) {
       showToGMBtn.addEventListener("click", () => {
         if (!characterData) {
-          showNotification("\u26A0\uFE0F No character data to share", "warning");
+          showNotification("No character data to share", "warning");
           return;
         }
         try {
@@ -8625,34 +8625,34 @@ HP Healed so far: ${totalHealed}`
           };
           const jsonString = JSON.stringify(broadcastData);
           const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
-          const broadcastMessage = `\u{1F451}[ROLLCLOUD:CHARACTER:${encodedData}]\u{1F451}`;
+          const broadcastMessage = `[ROLLCLOUD:CHARACTER:${encodedData}]`;
           if (window.opener && !window.opener.closed) {
             window.opener.postMessage({
               action: "postChatMessageFromPopup",
               message: broadcastMessage
             }, "*");
-            showNotification(`\u{1F451} ${characterData.name} shared with GM!`, "success");
-            debug2.log("\u{1F451} Character broadcast sent to GM:", characterData.name);
+            showNotification(`${characterData.name} shared with GM!`, "success");
+            debug2.log("Character broadcast sent to GM:", characterData.name);
           } else {
             browserAPI.runtime.sendMessage({
               action: "postChatMessageFromPopup",
               message: broadcastMessage
             }).then(() => {
-              showNotification(`\u{1F451} ${characterData.name} shared with GM!`, "success");
-              debug2.log("\u{1F451} Character broadcast sent via background script:", characterData.name);
+              showNotification(`${characterData.name} shared with GM!`, "success");
+              debug2.log("Character broadcast sent via background script:", characterData.name);
             }).catch((err) => {
-              debug2.error("\u274C Failed to send character broadcast:", err);
-              showNotification("\u274C Failed to share with GM", "error");
+              debug2.error("Failed to send character broadcast:", err);
+              showNotification("Failed to share with GM", "error");
             });
           }
         } catch (error) {
-          debug2.error("\u274C Error creating character broadcast:", error);
-          showNotification("\u274C Failed to prepare character data", "error");
+          debug2.error("Error creating character broadcast:", error);
+          showNotification("Failed to prepare character data", "error");
         }
       });
-      debug2.log("\u2705 Show to GM button initialized in settings");
+      debug2.log("Show to GM button initialized in settings");
     } else {
-      debug2.warn("\u26A0\uFE0F Show to GM button not found in settings");
+      debug2.warn("Show to GM button not found in settings");
     }
   }
   function initManualSyncButton() {
@@ -8663,23 +8663,23 @@ HP Healed so far: ${totalHealed}`
       if (response && response.success && response.manifest && response.manifest.name && response.manifest.name.includes("EXPERIMENTAL")) {
         if (syncSection) {
           syncSection.style.display = "block";
-          debug2.log("\u{1F9EA} DiceCloud sync section shown (experimental build)");
+          debug2.log("DiceCloud sync section shown (experimental build)");
         }
       }
     }).catch((err) => {
-      debug2.log("\u{1F4E6} Not experimental build, hiding sync section");
+      debug2.log("Not experimental build, hiding sync section");
     });
     if (syncButton) {
       syncButton.addEventListener("click", async () => {
         try {
-          debug2.log("\u{1F504} Manual sync button clicked");
+          debug2.log("Manual sync button clicked");
           syncButton.disabled = true;
-          syncButton.textContent = "\u{1F504} Syncing...";
+          syncButton.textContent = "Syncing...";
           if (syncStatus) {
             syncStatus.style.display = "block";
             syncStatus.style.background = "var(--accent-info)";
             syncStatus.style.color = "white";
-            syncStatus.textContent = "\u23F3 Syncing to DiceCloud...";
+            syncStatus.textContent = "Syncing to DiceCloud...";
           }
           if (!characterData) {
             throw new Error("No character data available");
@@ -8706,50 +8706,50 @@ HP Healed so far: ${totalHealed}`
               lastRoll: characterData.lastRoll
             }
           };
-          debug2.log("\u{1F504} Sending manual sync message:", syncMessage);
+          debug2.log("Sending manual sync message:", syncMessage);
           if (window.opener && !window.opener.closed) {
             window.opener.postMessage(syncMessage, "*");
-            debug2.log("\u2705 Sync message sent via opener");
+            debug2.log("Sync message sent via opener");
           } else {
             window.postMessage(syncMessage, "*");
-            debug2.log("\u2705 Sync message sent to self");
+            debug2.log("Sync message sent to self");
           }
           await new Promise((resolve) => setTimeout(resolve, 1e3));
           if (syncStatus) {
             syncStatus.style.background = "var(--accent-success)";
-            syncStatus.textContent = "\u2705 Synced successfully!";
+            syncStatus.textContent = "Synced successfully!";
           }
-          showNotification("\u2705 Character data synced to DiceCloud!", "success");
-          debug2.log("\u2705 Manual sync completed");
+          showNotification("Character data synced to DiceCloud!", "success");
+          debug2.log("Manual sync completed");
           setTimeout(() => {
             syncButton.disabled = false;
-            syncButton.textContent = "\u{1F504} Sync to DiceCloud Now";
+            syncButton.textContent = "Sync to DiceCloud Now";
             if (syncStatus) {
               syncStatus.style.display = "none";
             }
           }, 2e3);
         } catch (error) {
-          debug2.error("\u274C Manual sync failed:", error);
+          debug2.error("Manual sync failed:", error);
           if (syncStatus) {
             syncStatus.style.display = "block";
             syncStatus.style.background = "var(--accent-danger)";
             syncStatus.style.color = "white";
-            syncStatus.textContent = "\u274C Sync failed: " + error.message;
+            syncStatus.textContent = "Sync failed: " + error.message;
           }
-          showNotification("\u274C Sync failed: " + error.message, "error");
+          showNotification("Sync failed: " + error.message, "error");
           syncButton.disabled = false;
-          syncButton.textContent = "\u{1F504} Sync to DiceCloud Now";
+          syncButton.textContent = "Sync to DiceCloud Now";
         }
       });
-      debug2.log("\u2705 Manual sync button initialized");
+      debug2.log("Manual sync button initialized");
     } else {
-      debug2.warn("\u26A0\uFE0F Manual sync button not found in settings");
+      debug2.warn("Manual sync button not found in settings");
     }
   }
   window.addEventListener("message", (event) => {
     if (event.data && event.data.action === "activateTurn") {
-      debug2.log("\u{1F3AF} Your turn! Activating action economy...");
-      debug2.log("\u{1F3AF} Received activateTurn event:", event.data);
+      debug2.log("Your turn! Activating action economy...");
+      debug2.log("Received activateTurn event:", event.data);
       activateTurn();
       const actionIndicator = document.getElementById("action-indicator");
       const bonusActionIndicator = document.getElementById("bonus-action-indicator");
@@ -8757,23 +8757,23 @@ HP Healed so far: ${totalHealed}`
       [actionIndicator, bonusActionIndicator, movementIndicator].forEach((indicator) => {
         if (indicator) {
           indicator.dataset.used = "false";
-          debug2.log(`\u{1F504} Reset ${indicator.id} to unused`);
+          debug2.log(`Reset ${indicator.id} to unused`);
         }
       });
-      debug2.log("\u{1F504} Turn reset: Action, Bonus Action, Movement restored (automatic)");
-      showNotification("\u2694\uFE0F Your turn!", "success");
+      debug2.log("Turn reset: Action, Bonus Action, Movement restored (automatic)");
+      showNotification("Your turn!", "success");
     } else if (event.data && event.data.action === "deactivateTurn") {
-      debug2.log("\u23F8\uFE0F Turn ended. Deactivating action economy...");
-      debug2.log("\u23F8\uFE0F Received deactivateTurn event:", event.data);
+      debug2.log("Turn ended. Deactivating action economy...");
+      debug2.log("Received deactivateTurn event:", event.data);
       deactivateTurn();
     } else if (event.data && event.data.action === "rollResult") {
-      debug2.log("\u{1F9EC} Received rollResult message:", event.data);
+      debug2.log("Received rollResult message:", event.data);
       if (event.data.checkRacialTraits && (activeRacialTraits.length > 0 || activeFeatTraits.length > 0)) {
         const { rollResult, baseRoll, rollType, rollName } = event.data;
-        debug2.log(`\u{1F9EC} Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
-        debug2.log(`\u{1F9EC} Active racial traits count: ${activeRacialTraits.length}`);
-        debug2.log(`\u{1F396}\uFE0F Active feat traits count: ${activeFeatTraits.length}`);
-        debug2.log(`\u{1F9EC} Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
+        debug2.log(`Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
+        debug2.log(`Active racial traits count: ${activeRacialTraits.length}`);
+        debug2.log(`Active feat traits count: ${activeFeatTraits.length}`);
+        debug2.log(`Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
         const racialTraitTriggered = checkRacialTraits(baseRoll, rollType, rollName);
         const triggeredRacialTraits = [];
         const featTraitTriggered = checkFeatTraits(baseRoll, rollType, rollName);
@@ -8783,14 +8783,14 @@ HP Healed so far: ${totalHealed}`
             const testResult = trait.onRoll(baseRoll, rollType, rollName);
             return testResult === true;
           }));
-          debug2.log(`\u{1F9EC} Racial trait triggered for roll: ${baseRoll}`);
+          debug2.log(`Racial trait triggered for roll: ${baseRoll}`);
         }
         if (featTraitTriggered) {
           triggeredFeatTraits.push(...activeFeatTraits.filter((trait) => {
             const testResult = trait.onRoll(baseRoll, rollType, rollName);
             return testResult === true;
           }));
-          debug2.log(`\u{1F396}\uFE0F Feat trait triggered for roll: ${baseRoll}`);
+          debug2.log(`Feat trait triggered for roll: ${baseRoll}`);
         }
         if (triggeredRacialTraits.length > 0 || triggeredFeatTraits.length > 0) {
           const allTriggeredTraits = [...triggeredRacialTraits, ...triggeredFeatTraits];
@@ -8825,10 +8825,10 @@ HP Healed so far: ${totalHealed}`
           }
         }
         if (!racialTraitTriggered && !featTraitTriggered) {
-          debug2.log(`\u{1F9EC}\u{1F396}\uFE0F No traits triggered for roll: ${baseRoll}`);
+          debug2.log(`No traits triggered for roll: ${baseRoll}`);
         }
       } else {
-        debug2.log(`\u{1F9EC} Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
+        debug2.log(`Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
       }
     } else if (event.data && event.data.action === "showHalflingLuckPopup") {
       showHalflingLuckPopup(event.data.rollData);
@@ -8841,74 +8841,74 @@ HP Healed so far: ${totalHealed}`
   var activeRacialTraits = [];
   var activeFeatTraits = [];
   function initRacialTraits() {
-    debug2.log("\u{1F9EC} Initializing racial traits...");
-    debug2.log("\u{1F9EC} Character data:", characterData);
-    debug2.log("\u{1F9EC} Character race:", characterData?.race);
+    debug2.log("Initializing racial traits...");
+    debug2.log("Character data:", characterData);
+    debug2.log("Character race:", characterData?.race);
     activeRacialTraits = [];
     if (!characterData || !characterData.race) {
-      debug2.log("\u{1F9EC} No race data available");
+      debug2.log("No race data available");
       return;
     }
     const race = characterData.race.toLowerCase();
     if (race.includes("halfling")) {
-      debug2.log("\u{1F9EC} Halfling detected, adding Halfling Luck trait");
+      debug2.log("Halfling detected, adding Halfling Luck trait");
       activeRacialTraits.push(HalflingLuck);
     }
     if (characterData.features && characterData.features.some(
       (f) => f.name && f.name.toLowerCase().includes("elven accuracy")
     )) {
-      debug2.log("\u{1F9DD} Elven Accuracy feat detected");
+      debug2.log("Elven Accuracy feat detected");
       activeRacialTraits.push(ElvenAccuracy);
     }
     if (race.includes("dwarf")) {
-      debug2.log("\u26CF\uFE0F Dwarf detected, adding Dwarven Resilience trait");
+      debug2.log("Dwarf detected, adding Dwarven Resilience trait");
       activeRacialTraits.push(DwarvenResilience);
     }
     if (race.includes("gnome")) {
-      debug2.log("\u{1F3A9} Gnome detected, adding Gnome Cunning trait");
+      debug2.log("Gnome detected, adding Gnome Cunning trait");
       activeRacialTraits.push(GnomeCunning);
     }
-    debug2.log(`\u{1F9EC} Initialized ${activeRacialTraits.length} racial traits`);
+    debug2.log(`Initialized ${activeRacialTraits.length} racial traits`);
   }
   function initFeatTraits() {
-    debug2.log("\u{1F396}\uFE0F Initializing feat traits...");
-    debug2.log("\u{1F396}\uFE0F Character features:", characterData?.features);
+    debug2.log("Initializing feat traits...");
+    debug2.log("Character features:", characterData?.features);
     activeFeatTraits = [];
     if (!characterData || !characterData.features) {
-      debug2.log("\u{1F396}\uFE0F No features data available");
+      debug2.log("No features data available");
       return;
     }
-    debug2.log("\u{1F396}\uFE0F Lucky feat will be available as an action button");
-    debug2.log(`\u{1F396}\uFE0F Initialized ${activeFeatTraits.length} feat traits`);
+    debug2.log("Lucky feat will be available as an action button");
+    debug2.log(`Initialized ${activeFeatTraits.length} feat traits`);
   }
   function initClassFeatures() {
-    debug2.log("\u2694\uFE0F Initializing class features...");
-    debug2.log("\u2694\uFE0F Character class:", characterData?.class);
-    debug2.log("\u2694\uFE0F Character level:", characterData?.level);
+    debug2.log("Initializing class features...");
+    debug2.log("Character class:", characterData?.class);
+    debug2.log("Character level:", characterData?.level);
     if (!characterData) {
-      debug2.log("\u2694\uFE0F No character data available");
+      debug2.log("No character data available");
       return;
     }
     const characterClass = (characterData.class || "").toLowerCase();
     const level = characterData.level || 1;
     if (characterClass.includes("rogue") && level >= 11) {
-      debug2.log("\u{1F3AF} Rogue 11+ detected, adding Reliable Talent");
+      debug2.log("Rogue 11+ detected, adding Reliable Talent");
       activeFeatTraits.push(ReliableTalent);
     }
     if (characterClass.includes("bard") && level >= 1) {
-      debug2.log("\u{1F3B5} Bard detected, adding Bardic Inspiration");
+      debug2.log("Bard detected, adding Bardic Inspiration");
       activeFeatTraits.push(BardicInspiration);
     }
     if (characterClass.includes("bard") && level >= 2) {
-      debug2.log("\u{1F3B5} Bard detected, adding Jack of All Trades");
+      debug2.log("Bard detected, adding Jack of All Trades");
       activeFeatTraits.push(JackOfAllTrades);
     }
     if (characterClass.includes("barbarian")) {
-      debug2.log("\u{1F621} Barbarian detected, adding Rage Damage Bonus");
+      debug2.log("Barbarian detected, adding Rage Damage Bonus");
       activeFeatTraits.push(RageDamageBonus);
     }
     if (characterClass.includes("barbarian") && level >= 9) {
-      debug2.log("\u{1F4A5} Barbarian 9+ detected, adding Brutal Critical");
+      debug2.log("Barbarian 9+ detected, adding Brutal Critical");
       activeFeatTraits.push(BrutalCritical);
     }
     if (characterClass.includes("wizard") && level >= 2) {
@@ -8916,7 +8916,7 @@ HP Healed so far: ${totalHealed}`
         (f) => f.name && (f.name.toLowerCase().includes("divination") || f.name.toLowerCase().includes("portent"))
       );
       if (isDivination) {
-        debug2.log("\u{1F52E} Divination Wizard detected, adding Portent");
+        debug2.log("Divination Wizard detected, adding Portent");
         activeFeatTraits.push(PortentDice);
         PortentDice.rollPortentDice();
       }
@@ -8926,43 +8926,43 @@ HP Healed so far: ${totalHealed}`
         (f) => f.name && f.name.toLowerCase().includes("wild magic")
       );
       if (isWildMagic) {
-        debug2.log("\u{1F300} Wild Magic Sorcerer detected, adding Wild Magic Surge");
+        debug2.log("Wild Magic Sorcerer detected, adding Wild Magic Surge");
         activeFeatTraits.push(WildMagicSurge);
       }
     }
-    debug2.log(`\u2694\uFE0F Initialized ${activeFeatTraits.length} class feature traits`);
+    debug2.log(`Initialized ${activeFeatTraits.length} class feature traits`);
   }
   function checkRacialTraits(rollResult, rollType, rollName) {
-    debug2.log(`\u{1F9EC} Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-    debug2.log(`\u{1F9EC} Active racial traits count: ${activeRacialTraits.length}`);
+    debug2.log(`Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+    debug2.log(`Active racial traits count: ${activeRacialTraits.length}`);
     let traitTriggered = false;
     for (const trait of activeRacialTraits) {
       if (trait.onRoll && typeof trait.onRoll === "function") {
         const result2 = trait.onRoll(rollResult, rollType, rollName);
         if (result2) {
           traitTriggered = true;
-          debug2.log(`\u{1F9EC} ${trait.name} triggered!`);
+          debug2.log(`${trait.name} triggered!`);
         }
       }
     }
     return traitTriggered;
   }
   function checkFeatTraits(rollResult, rollType, rollName) {
-    debug2.log(`\u{1F396}\uFE0F Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-    debug2.log(`\u{1F396}\uFE0F Active feat traits count: ${activeFeatTraits.length}`);
+    debug2.log(`Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+    debug2.log(`Active feat traits count: ${activeFeatTraits.length}`);
     let traitTriggered = false;
     for (const trait of activeFeatTraits) {
       if (trait.onRoll && typeof trait.onRoll === "function") {
         const result2 = trait.onRoll(rollResult, rollType, rollName);
         if (result2) {
           traitTriggered = true;
-          debug2.log(`\u{1F396}\uFE0F ${trait.name} triggered!`);
+          debug2.log(`${trait.name} triggered!`);
         }
       }
     }
     return traitTriggered;
   }
-  debug2.log("\u2705 Popup script fully loaded");
+  debug2.log("Popup script fully loaded");
   function getPopupThemeColors() {
     const isDarkMode = document.documentElement.classList.contains("theme-dark") || document.documentElement.getAttribute("data-theme") === "dark";
     return {
@@ -8976,13 +8976,13 @@ HP Healed so far: ${totalHealed}`
     };
   }
   function showHalflingLuckPopup(rollData) {
-    debug2.log("\u{1F340} Halfling Luck popup called with:", rollData);
+    debug2.log("Halfling Luck popup called with:", rollData);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for Halfling Luck popup");
-      showNotification("\u{1F340} Halfling Luck triggered! (Popup failed to display)", "info");
+      debug2.error("document.body not available for Halfling Luck popup");
+      showNotification("Halfling Luck triggered! (Popup failed to display)", "info");
       return;
     }
-    debug2.log("\u{1F340} Creating popup overlay...");
+    debug2.log("Creating popup overlay...");
     const colors = getPopupThemeColors();
     const popupOverlay = document.createElement("div");
     popupOverlay.style.cssText = `
@@ -9008,9 +9008,9 @@ HP Healed so far: ${totalHealed}`
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
     text-align: center;
   `;
-    debug2.log("\u{1F340} Setting popup content HTML...");
+    debug2.log("Setting popup content HTML...");
     popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">\u{1F340}</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Halfling Luck!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You rolled a natural 1! As a Halfling, you can reroll this d20.
@@ -9030,7 +9030,7 @@ HP Healed so far: ${totalHealed}`
         cursor: pointer;
         font-weight: bold;
         font-size: 14px;
-      ">\u{1F3B2} Reroll</button>
+      ">Reroll</button>
       <button id="halflingKeepBtn" style="
         background: #e74c3c;
         color: white;
@@ -9043,34 +9043,34 @@ HP Healed so far: ${totalHealed}`
       ">Keep Roll</button>
     </div>
   `;
-    debug2.log("\u{1F340} Appending popup to document.body...");
+    debug2.log("Appending popup to document.body...");
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
     document.getElementById("halflingRerollBtn").addEventListener("click", () => {
-      debug2.log("\u{1F340} User chose to reroll");
+      debug2.log("User chose to reroll");
       performHalflingReroll(rollData);
       document.body.removeChild(popupOverlay);
     });
     document.getElementById("halflingKeepBtn").addEventListener("click", () => {
-      debug2.log("\u{1F340} User chose to keep roll");
+      debug2.log("User chose to keep roll");
       document.body.removeChild(popupOverlay);
     });
     popupOverlay.addEventListener("click", (e) => {
       if (e.target === popupOverlay) {
-        debug2.log("\u{1F340} User closed popup");
+        debug2.log("User closed popup");
         document.body.removeChild(popupOverlay);
       }
     });
-    debug2.log("\u{1F340} Halfling Luck popup displayed");
+    debug2.log("Halfling Luck popup displayed");
   }
   function showLuckyPopup(rollData) {
-    debug2.log("\u{1F396}\uFE0F Lucky popup called with:", rollData);
+    debug2.log("Lucky popup called with:", rollData);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for Lucky popup");
-      showNotification("\u{1F396}\uFE0F Lucky triggered! (Popup failed to display)", "info");
+      debug2.error("document.body not available for Lucky popup");
+      showNotification("Lucky triggered! (Popup failed to display)", "info");
       return;
     }
-    debug2.log("\u{1F396}\uFE0F Creating Lucky popup overlay...");
+    debug2.log("Creating Lucky popup overlay...");
     const colors = getPopupThemeColors();
     const popupOverlay = document.createElement("div");
     popupOverlay.style.cssText = `
@@ -9096,9 +9096,9 @@ HP Healed so far: ${totalHealed}`
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
     text-align: center;
   `;
-    debug2.log("\u{1F396}\uFE0F Setting Lucky popup content HTML...");
+    debug2.log("Setting Lucky popup content HTML...");
     popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">\u{1F396}\uFE0F</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: #f39c12;">Lucky Feat!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You rolled a ${rollData.baseRoll}! You have ${rollData.luckPointsRemaining} luck points remaining.
@@ -9120,7 +9120,7 @@ HP Healed so far: ${totalHealed}`
         font-weight: bold;
         transition: background 0.2s;
       ">
-        \u{1F3B2} Reroll (Use Luck Point)
+        Reroll (Use Luck Point)
       </button>
       <button id="luckyKeepBtn" style="
         background: #95a5a6;
@@ -9139,7 +9139,7 @@ HP Healed so far: ${totalHealed}`
   `;
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
-    debug2.log("\u{1F396}\uFE0F Appending Lucky popup to document.body...");
+    debug2.log("Appending Lucky popup to document.body...");
     const rerollBtn = document.getElementById("luckyRerollBtn");
     const keepBtn = document.getElementById("luckyKeepBtn");
     rerollBtn.addEventListener("mouseenter", () => rerollBtn.style.background = "#e67e22");
@@ -9162,13 +9162,13 @@ HP Healed so far: ${totalHealed}`
         popupOverlay.remove();
       }
     });
-    debug2.log("\u{1F396}\uFE0F Lucky popup displayed");
+    debug2.log("Lucky popup displayed");
   }
   function performLuckyReroll(originalRollData) {
-    debug2.log("\u{1F396}\uFE0F Performing Lucky reroll for:", originalRollData);
+    debug2.log("Performing Lucky reroll for:", originalRollData);
     const baseFormula = originalRollData.rollType.replace(/[+-]\d+$/i, "");
     const rerollData = {
-      name: `\u{1F396}\uFE0F ${originalRollData.rollName} (Lucky Reroll)`,
+      name: `${originalRollData.rollName} (Lucky Reroll)`,
       formula: baseFormula,
       color: "#f39c12",
       characterName: characterData.name
@@ -9178,23 +9178,23 @@ HP Healed so far: ${totalHealed}`
         action: "rollFromPopout",
         ...rerollData
       }, "*");
-      debug2.log("\u{1F396}\uFE0F Lucky reroll sent via window.opener");
+      debug2.log("Lucky reroll sent via window.opener");
     } else {
       browserAPI.runtime.sendMessage({
         action: "relayRollToRoll20",
         roll: rerollData
       });
     }
-    showNotification("\u{1F396}\uFE0F Lucky reroll initiated!", "success");
+    showNotification("Lucky reroll initiated!", "success");
   }
   function showTraitChoicePopup(rollData) {
-    debug2.log("\u{1F3AF} Trait choice popup called with:", rollData);
+    debug2.log("Trait choice popup called with:", rollData);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for trait choice popup");
-      showNotification("\u{1F3AF} Trait choice triggered! (Popup failed to display)", "info");
+      debug2.error("document.body not available for trait choice popup");
+      showNotification("Trait choice triggered! (Popup failed to display)", "info");
       return;
     }
-    debug2.log("\u{1F3AF} Creating trait choice overlay...");
+    debug2.log("Creating trait choice overlay...");
     const colors = getPopupThemeColors();
     const popupOverlay = document.createElement("div");
     popupOverlay.style.cssText = `
@@ -9227,11 +9227,11 @@ HP Healed so far: ${totalHealed}`
       let color = "";
       let description = "";
       if (trait.name === "Halfling Luck") {
-        icon = "\u{1F340}";
+        icon = "";
         color = "#2D8B83";
         description = "Reroll natural 1s (must use new roll)";
       } else if (trait.name === "Lucky") {
-        icon = "\u{1F396}\uFE0F";
+        icon = "";
         color = "#f39c12";
         const luckyResource = getLuckyResource();
         description = `Reroll any roll (${luckyResource?.current || 0}/3 points left)`;
@@ -9262,9 +9262,9 @@ HP Healed so far: ${totalHealed}`
       </button>
     `;
     });
-    debug2.log("\u{1F3AF} Setting trait choice popup content HTML...");
+    debug2.log("Setting trait choice popup content HTML...");
     popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">\u{1F3AF}</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Multiple Traits Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You rolled a ${rollData.baseRoll}! Choose which trait to use:
@@ -9294,7 +9294,7 @@ HP Healed so far: ${totalHealed}`
   `;
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
-    debug2.log("\u{1F3AF} Appending trait choice popup to document.body...");
+    debug2.log("Appending trait choice popup to document.body...");
     const traitButtons = document.querySelectorAll(".trait-option-btn");
     const cancelBtn = document.getElementById("cancelTraitBtn");
     traitButtons.forEach((btn, index) => {
@@ -9309,7 +9309,7 @@ HP Healed so far: ${totalHealed}`
       });
       btn.addEventListener("click", () => {
         const trait = allTraits[index];
-        debug2.log(`\u{1F3AF} User chose trait: ${trait.name}`);
+        debug2.log(`User chose trait: ${trait.name}`);
         popupOverlay.remove();
         if (trait.name === "Halfling Luck") {
           showHalflingLuckPopup({
@@ -9340,13 +9340,13 @@ HP Healed so far: ${totalHealed}`
         popupOverlay.remove();
       }
     });
-    debug2.log("\u{1F3AF} Trait choice popup displayed");
+    debug2.log("Trait choice popup displayed");
   }
   function showWildMagicSurgePopup(d100Roll, effect) {
-    debug2.log("\u{1F300} Wild Magic Surge popup called with:", d100Roll, effect);
+    debug2.log("Wild Magic Surge popup called with:", d100Roll, effect);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for Wild Magic Surge popup");
-      showNotification(`\u{1F300} Wild Magic Surge! d100: ${d100Roll}`, "warning");
+      debug2.error("document.body not available for Wild Magic Surge popup");
+      showNotification(`Wild Magic Surge! d100: ${d100Roll}`, "warning");
       return;
     }
     const colors = getPopupThemeColors();
@@ -9375,7 +9375,7 @@ HP Healed so far: ${totalHealed}`
     text-align: center;
   `;
     popupContent.innerHTML = `
-    <div style="font-size: 32px; margin-bottom: 16px;">\u{1F300}</div>
+    <div style="font-size: 32px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: #9b59b6;">Wild Magic Surge!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       Your spell triggers a wild magic surge!
@@ -9414,23 +9414,23 @@ HP Healed so far: ${totalHealed}`
       }
     });
     const colorBanner = getColoredBanner();
-    const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Wild Magic Surge! \u{1F300}}} {{d100 Roll=${d100Roll}}} {{Effect=${effect}}}`;
+    const message = `&{template:default} {{name=${colorBanner}${characterData.name} - Wild Magic Surge! }} {{d100 Roll=${d100Roll}}} {{Effect=${effect}}}`;
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({
         action: "announceSpell",
         message
       }, "*");
     }
-    debug2.log("\u{1F300} Wild Magic Surge popup displayed");
+    debug2.log("Wild Magic Surge popup displayed");
   }
   function showBardicInspirationPopup(rollData) {
-    debug2.log("\u{1F3B5} Bardic Inspiration popup called with:", rollData);
+    debug2.log("Bardic Inspiration popup called with:", rollData);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for Bardic Inspiration popup");
-      showNotification("\u{1F3B5} Bardic Inspiration available! (Popup failed to display)", "info");
+      debug2.error("document.body not available for Bardic Inspiration popup");
+      showNotification("Bardic Inspiration available! (Popup failed to display)", "info");
       return;
     }
-    debug2.log("\u{1F3B5} Creating Bardic Inspiration popup overlay...");
+    debug2.log("Creating Bardic Inspiration popup overlay...");
     const colors = getPopupThemeColors();
     const popupOverlay = document.createElement("div");
     popupOverlay.style.cssText = `
@@ -9456,9 +9456,9 @@ HP Healed so far: ${totalHealed}`
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
     text-align: center;
   `;
-    debug2.log("\u{1F3B5} Setting Bardic Inspiration popup content HTML...");
+    debug2.log("Setting Bardic Inspiration popup content HTML...");
     popupContent.innerHTML = `
-    <div style="font-size: 32px; margin-bottom: 16px;">\u{1F3B5}</div>
+    <div style="font-size: 32px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Bardic Inspiration!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       Add a <strong>${rollData.inspirationDie}</strong> to this roll?
@@ -9470,7 +9470,7 @@ HP Healed so far: ${totalHealed}`
       <strong>Uses Left:</strong> ${rollData.usesRemaining}
     </div>
     <div style="margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; color: ${colors.text}; font-size: 13px; text-align: left;">
-      <strong>\u{1F4A1} How it works:</strong><br>
+      <strong>How it works:</strong><br>
       \u2022 Roll the inspiration die and add it to your total<br>
       \u2022 Can be used on ability checks, attack rolls, or saves<br>
       \u2022 Only one inspiration die can be used per roll
@@ -9486,7 +9486,7 @@ HP Healed so far: ${totalHealed}`
         font-weight: bold;
         font-size: 14px;
         transition: background 0.2s;
-      ">\u{1F3B2} Use Inspiration</button>
+      ">Use Inspiration</button>
       <button id="bardicDeclineBtn" style="
         background: #7f8c8d;
         color: white;
@@ -9500,7 +9500,7 @@ HP Healed so far: ${totalHealed}`
       ">Decline</button>
     </div>
   `;
-    debug2.log("\u{1F3B5} Appending Bardic Inspiration popup to document.body...");
+    debug2.log("Appending Bardic Inspiration popup to document.body...");
     popupOverlay.appendChild(popupContent);
     document.body.appendChild(popupOverlay);
     const useBtn = document.getElementById("bardicUseBtn");
@@ -9518,37 +9518,37 @@ HP Healed so far: ${totalHealed}`
       declineBtn.style.background = "#7f8c8d";
     });
     useBtn.addEventListener("click", () => {
-      debug2.log("\u{1F3B5} User chose to use Bardic Inspiration");
+      debug2.log("User chose to use Bardic Inspiration");
       performBardicInspirationRoll(rollData);
       document.body.removeChild(popupOverlay);
     });
     declineBtn.addEventListener("click", () => {
-      debug2.log("\u{1F3B5} User declined Bardic Inspiration");
+      debug2.log("User declined Bardic Inspiration");
       showNotification("Bardic Inspiration declined", "info");
       document.body.removeChild(popupOverlay);
     });
     popupOverlay.addEventListener("click", (e) => {
       if (e.target === popupOverlay) {
-        debug2.log("\u{1F3B5} User closed Bardic Inspiration popup");
+        debug2.log("User closed Bardic Inspiration popup");
         document.body.removeChild(popupOverlay);
       }
     });
-    debug2.log("\u{1F3B5} Bardic Inspiration popup displayed");
+    debug2.log("Bardic Inspiration popup displayed");
   }
   function performBardicInspirationRoll(rollData) {
-    debug2.log("\u{1F3B5} Performing Bardic Inspiration roll with data:", rollData);
+    debug2.log("Performing Bardic Inspiration roll with data:", rollData);
     const success = useBardicInspiration();
     if (!success) {
-      debug2.error("\u274C Failed to use Bardic Inspiration (no uses left?)");
-      showNotification("\u274C Failed to use Bardic Inspiration", "error");
+      debug2.error("Failed to use Bardic Inspiration (no uses left?)");
+      showNotification("Failed to use Bardic Inspiration", "error");
       return;
     }
     const dieSize = parseInt(rollData.inspirationDie.substring(1));
     const inspirationRoll = Math.floor(Math.random() * dieSize) + 1;
-    debug2.log(`\u{1F3B5} Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
+    debug2.log(`Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
     const inspirationMessage = `/roll ${rollData.inspirationDie}`;
-    const chatMessage = `\u{1F3B5} Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
-    showNotification(`\u{1F3B5} Bardic Inspiration: +${inspirationRoll}!`, "success");
+    const chatMessage = `Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
+    showNotification(`Bardic Inspiration: +${inspirationRoll}!`, "success");
     browserAPI.runtime.sendMessage({
       action: "rollDice",
       rollData: {
@@ -9556,13 +9556,13 @@ HP Healed so far: ${totalHealed}`
         characterName: characterData.name || "Character"
       }
     });
-    debug2.log("\u{1F3B5} Bardic Inspiration roll complete");
+    debug2.log("Bardic Inspiration roll complete");
   }
   function showElvenAccuracyPopup(rollData) {
-    debug2.log("\u{1F9DD} Elven Accuracy popup called with:", rollData);
+    debug2.log("Elven Accuracy popup called with:", rollData);
     if (!document.body) {
-      debug2.error("\u274C document.body not available for Elven Accuracy popup");
-      showNotification("\u{1F9DD} Elven Accuracy triggered!", "info");
+      debug2.error("document.body not available for Elven Accuracy popup");
+      showNotification("Elven Accuracy triggered!", "info");
       return;
     }
     const colors = getPopupThemeColors();
@@ -9591,7 +9591,7 @@ HP Healed so far: ${totalHealed}`
     text-align: center;
   `;
     popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">\u{1F9DD}</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: #27ae60;">Elven Accuracy!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You have advantage! Would you like to reroll the lower die?
@@ -9610,7 +9610,7 @@ HP Healed so far: ${totalHealed}`
         cursor: pointer;
         font-weight: bold;
         font-size: 14px;
-      ">\u{1F3B2} Reroll Lower Die</button>
+      ">Reroll Lower Die</button>
       <button id="elvenKeepBtn" style="
         background: #95a5a6;
         color: white;
@@ -9632,12 +9632,12 @@ HP Healed so far: ${totalHealed}`
     keepBtn.addEventListener("mouseenter", () => keepBtn.style.background = "#7f8c8d");
     keepBtn.addEventListener("mouseleave", () => keepBtn.style.background = "#95a5a6");
     rerollBtn.addEventListener("click", () => {
-      debug2.log("\u{1F9DD} User chose to reroll with Elven Accuracy");
+      debug2.log("User chose to reroll with Elven Accuracy");
       performElvenAccuracyReroll(rollData);
       document.body.removeChild(popupOverlay);
     });
     keepBtn.addEventListener("click", () => {
-      debug2.log("\u{1F9DD} User chose to keep original advantage rolls");
+      debug2.log("User chose to keep original advantage rolls");
       document.body.removeChild(popupOverlay);
     });
     popupOverlay.addEventListener("click", (e) => {
@@ -9645,20 +9645,20 @@ HP Healed so far: ${totalHealed}`
         document.body.removeChild(popupOverlay);
       }
     });
-    debug2.log("\u{1F9DD} Elven Accuracy popup displayed");
+    debug2.log("Elven Accuracy popup displayed");
   }
   function performElvenAccuracyReroll(originalRollData) {
-    debug2.log("\u{1F9DD} Performing Elven Accuracy reroll for:", originalRollData);
+    debug2.log("Performing Elven Accuracy reroll for:", originalRollData);
     const thirdRoll = Math.floor(Math.random() * 20) + 1;
     const rerollData = {
-      name: `\u{1F9DD} ${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
+      name: `${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
       formula: "1d20",
       color: "#27ae60",
       characterName: characterData.name
     };
-    debug2.log("\u{1F9DD} Third die roll:", thirdRoll);
+    debug2.log("Third die roll:", thirdRoll);
     const colorBanner = getColoredBanner();
-    const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Elven Accuracy! \u{1F9DD}}} {{Action=Reroll lower die}} {{Third d20=${thirdRoll}}} {{=Choose the highest of all three rolls!}}`;
+    const message = `&{template:default} {{name=${colorBanner}${characterData.name} uses Elven Accuracy! }} {{Action=Reroll lower die}} {{Third d20=${thirdRoll}}} {{=Choose the highest of all three rolls!}}`;
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({
         action: "announceSpell",
@@ -9670,13 +9670,13 @@ HP Healed so far: ${totalHealed}`
         roll: { ...rerollData, result: thirdRoll }
       });
     }
-    showNotification(`\u{1F9DD} Elven Accuracy! Third die: ${thirdRoll}`, "success");
+    showNotification(`Elven Accuracy! Third die: ${thirdRoll}`, "success");
   }
   function showLuckyModal() {
-    debug2.log("\u{1F396}\uFE0F Lucky modal called");
+    debug2.log("Lucky modal called");
     const luckyResource = getLuckyResource();
     if (!luckyResource || luckyResource.current <= 0) {
-      showNotification("\u274C No luck points available!", "error");
+      showNotification("No luck points available!", "error");
       return;
     }
     const modal = document.createElement("div");
@@ -9684,14 +9684,14 @@ HP Healed so far: ${totalHealed}`
     const modalContent = document.createElement("div");
     modalContent.style.cssText = "background: white; border-radius: 8px; padding: 20px; max-width: 400px; width: 90%; box-shadow: 0 4px 20px rgba(0,0,0,0.3);";
     modalContent.innerHTML = `
-    <h3 style="margin: 0 0 15px 0; color: #f39c12;">\u{1F396}\uFE0F Use Lucky Point</h3>
+    <h3 style="margin: 0 0 15px 0; color: #f39c12;">Use Lucky Point</h3>
     <p style="margin: 0 0 15px 0; color: #666;">Choose what to use Lucky for:</p>
     <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
       <strong>Luck Points:</strong> ${luckyResource.current}/${luckyResource.max}
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px;">
-      <button id="luckyOffensive" style="padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">\u2694\uFE0F Attack/Check/Saving Throw</button>
-      <button id="luckyDefensive" style="padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">\u{1F6E1}\uFE0F Against Attack on You</button>
+      <button id="luckyOffensive" style="padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Attack/Check/Saving Throw</button>
+      <button id="luckyDefensive" style="padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Against Attack on You</button>
       <button id="luckyCancel" style="padding: 10px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
     </div>
   `;
@@ -9716,13 +9716,13 @@ HP Healed so far: ${totalHealed}`
       if (e.target === modal)
         modal.remove();
     });
-    debug2.log("\u{1F396}\uFE0F Lucky modal displayed");
+    debug2.log("Lucky modal displayed");
   }
   function rollLuckyDie(type) {
-    debug2.log(`\u{1F396}\uFE0F Rolling Lucky d20 for ${type}`);
+    debug2.log(`Rolling Lucky d20 for ${type}`);
     const luckyRoll = Math.floor(Math.random() * 20) + 1;
     const rollData = {
-      name: `\u{1F396}\uFE0F ${characterData.name} uses Lucky`,
+      name: `${characterData.name} uses Lucky`,
       formula: "1d20",
       characterName: characterData.name
     };
@@ -9731,7 +9731,7 @@ HP Healed so far: ${totalHealed}`
         action: "rollFromPopout",
         ...rollData
       }, "*");
-      debug2.log("\u{1F396}\uFE0F Lucky roll sent via window.opener");
+      debug2.log("Lucky roll sent via window.opener");
     } else {
       browserAPI.runtime.sendMessage({
         action: "relayRollToRoll20",
@@ -9739,23 +9739,23 @@ HP Healed so far: ${totalHealed}`
       });
     }
     if (type === "offensive") {
-      showNotification(`\u{1F396}\uFE0F Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, "success");
+      showNotification(`Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, "success");
     } else {
-      showNotification(`\u{1F396}\uFE0F Lucky defense roll: ${luckyRoll}! Compare against attacker's roll.`, "success");
+      showNotification(`Lucky defense roll: ${luckyRoll}! Compare against attacker's roll.`, "success");
     }
-    debug2.log(`\u{1F396}\uFE0F Lucky d20 result: ${luckyRoll} - sent to chat`);
+    debug2.log(`Lucky d20 result: ${luckyRoll} - sent to chat`);
   }
   function performHalflingReroll(originalRollData) {
-    debug2.log("\u{1F340} Performing Halfling reroll for:", originalRollData);
+    debug2.log("Performing Halfling reroll for:", originalRollData);
     const formula2 = originalRollData.rollType;
     const baseFormula = formula2.split("+")[0];
     const rerollData = {
-      name: `\u{1F340} ${originalRollData.rollName} (Halfling Luck)`,
+      name: `${originalRollData.rollName} (Halfling Luck)`,
       formula: baseFormula,
       color: "#2D8B83",
       characterName: characterData.name
     };
-    debug2.log("\u{1F340} Reroll data:", rerollData);
+    debug2.log("Reroll data:", rerollData);
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({
         action: "rollFromPopout",
@@ -9767,17 +9767,17 @@ HP Healed so far: ${totalHealed}`
         roll: rerollData
       });
     }
-    showNotification("\u{1F340} Halfling Luck reroll initiated!", "success");
+    showNotification("Halfling Luck reroll initiated!", "success");
   }
   var HalflingLuck = {
     name: "Halfling Luck",
     description: "When you roll a 1 on an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F9EC} Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
-      debug2.log(`\u{1F9EC} Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes("d20")}, rollResult === 1: ${parseInt(rollResult) === 1}`);
+      debug2.log(`Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes("d20")}, rollResult === 1: ${parseInt(rollResult) === 1}`);
       const numericRollResult = parseInt(rollResult);
       if (rollType && rollType.includes("d20") && numericRollResult === 1) {
-        debug2.log(`\u{1F9EC} Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
+        debug2.log(`Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
         try {
           showHalflingLuckPopup({
             rollResult: numericRollResult,
@@ -9786,12 +9786,12 @@ HP Healed so far: ${totalHealed}`
             rollName
           });
         } catch (error) {
-          debug2.error("\u274C Error showing Halfling Luck popup:", error);
-          showNotification("\u{1F340} Halfling Luck triggered! Check console for details.", "info");
+          debug2.error("Error showing Halfling Luck popup:", error);
+          showNotification("Halfling Luck triggered! Check console for details.", "info");
         }
         return true;
       }
-      debug2.log(`\u{1F9EC} Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+      debug2.log(`Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
       return false;
     }
   };
@@ -9799,18 +9799,18 @@ HP Healed so far: ${totalHealed}`
     name: "Lucky",
     description: "You have 3 luck points. When you make an attack roll, ability check, or saving throw, you can spend one luck point to roll an additional d20. You can then choose which of the d20 rolls to use.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F396}\uFE0F Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       const numericRollResult = parseInt(rollResult);
       if (rollType && rollType.includes("d20")) {
-        debug2.log(`\u{1F396}\uFE0F Lucky: Checking if we should offer reroll for ${numericRollResult}`);
+        debug2.log(`Lucky: Checking if we should offer reroll for ${numericRollResult}`);
         const luckyResource = getLuckyResource();
         if (!luckyResource || luckyResource.current <= 0) {
-          debug2.log(`\u{1F396}\uFE0F Lucky: No luck points available (${luckyResource?.current || 0})`);
+          debug2.log(`Lucky: No luck points available (${luckyResource?.current || 0})`);
           return false;
         }
-        debug2.log(`\u{1F396}\uFE0F Lucky: Has ${luckyResource.current} luck points available`);
+        debug2.log(`Lucky: Has ${luckyResource.current} luck points available`);
         if (numericRollResult <= 10) {
-          debug2.log(`\u{1F396}\uFE0F Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
+          debug2.log(`Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
           try {
             showLuckyPopup({
               rollResult: numericRollResult,
@@ -9820,13 +9820,13 @@ HP Healed so far: ${totalHealed}`
               luckPointsRemaining: luckyResource.current
             });
           } catch (error) {
-            debug2.error("\u274C Error showing Lucky popup:", error);
-            showNotification("\u{1F396}\uFE0F Lucky triggered! Check console for details.", "info");
+            debug2.error("Error showing Lucky popup:", error);
+            showNotification("Lucky triggered! Check console for details.", "info");
           }
           return true;
         }
       }
-      debug2.log(`\u{1F396}\uFE0F Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+      debug2.log(`Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
       return false;
     }
   };
@@ -9834,9 +9834,9 @@ HP Healed so far: ${totalHealed}`
     name: "Elven Accuracy",
     description: "Whenever you have advantage on an attack roll using Dexterity, Intelligence, Wisdom, or Charisma, you can reroll one of the dice once.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F9DD} Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       if (rollType && rollType.includes("advantage") && rollType.includes("attack")) {
-        debug2.log(`\u{1F9DD} Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
+        debug2.log(`Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
         showElvenAccuracyPopup({
           rollName,
           rollType,
@@ -9851,11 +9851,11 @@ HP Healed so far: ${totalHealed}`
     name: "Dwarven Resilience",
     description: "You have advantage on saving throws against poison.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u26CF\uFE0F Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       const lowerRollName = rollName.toLowerCase();
       if (rollType && rollType.includes("save") && lowerRollName.includes("poison")) {
-        debug2.log(`\u26CF\uFE0F Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
-        showNotification("\u26CF\uFE0F Dwarven Resilience: Advantage on poison saves!", "success");
+        debug2.log(`Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
+        showNotification("Dwarven Resilience: Advantage on poison saves!", "success");
         return true;
       }
       return false;
@@ -9865,13 +9865,13 @@ HP Healed so far: ${totalHealed}`
     name: "Gnome Cunning",
     description: "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F3A9} Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       const lowerRollName = rollName.toLowerCase();
       const isMentalSave = lowerRollName.includes("intelligence") || lowerRollName.includes("wisdom") || lowerRollName.includes("charisma") || lowerRollName.includes("int save") || lowerRollName.includes("wis save") || lowerRollName.includes("cha save");
       const isMagic = lowerRollName.includes("spell") || lowerRollName.includes("magic") || lowerRollName.includes("charm") || lowerRollName.includes("illusion");
       if (rollType && rollType.includes("save") && isMentalSave && isMagic) {
-        debug2.log(`\u{1F3A9} Gnome Cunning: TRIGGERED! Auto-applying advantage`);
-        showNotification("\u{1F3A9} Gnome Cunning: Advantage on mental saves vs magic!", "success");
+        debug2.log(`Gnome Cunning: TRIGGERED! Auto-applying advantage`);
+        showNotification("Gnome Cunning: Advantage on mental saves vs magic!", "success");
         return true;
       }
       return false;
@@ -9881,11 +9881,11 @@ HP Healed so far: ${totalHealed}`
     name: "Reliable Talent",
     description: "Whenever you make an ability check that lets you add your proficiency bonus, you treat a d20 roll of 9 or lower as a 10.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F3AF} Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       const numericRollResult = parseInt(rollResult);
       if (rollType && rollType.includes("skill") && numericRollResult < 10) {
-        debug2.log(`\u{1F3AF} Reliable Talent: TRIGGERED! Minimum roll is 10`);
-        showNotification(`\u{1F3AF} Reliable Talent: ${numericRollResult} becomes 10!`, "success");
+        debug2.log(`Reliable Talent: TRIGGERED! Minimum roll is 10`);
+        showNotification(`Reliable Talent: ${numericRollResult} becomes 10!`, "success");
         return true;
       }
       return false;
@@ -9895,12 +9895,12 @@ HP Healed so far: ${totalHealed}`
     name: "Jack of All Trades",
     description: "You can add half your proficiency bonus (rounded down) to any ability check you make that doesn't already include your proficiency bonus.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F3B5} Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       if (rollType && rollType.includes("skill")) {
         const profBonus = characterData.proficiencyBonus || 2;
         const halfProf = Math.floor(profBonus / 2);
-        debug2.log(`\u{1F3B5} Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
-        showNotification(`\u{1F3B5} Jack: Add +${halfProf} if non-proficient`, "info");
+        debug2.log(`Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
+        showNotification(`Jack: Add +${halfProf} if non-proficient`, "info");
         return true;
       }
       return false;
@@ -9910,15 +9910,15 @@ HP Healed so far: ${totalHealed}`
     name: "Rage",
     description: "While raging, you gain bonus damage on melee weapon attacks using Strength.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F621} Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       const isRaging = characterData.conditions && characterData.conditions.some(
         (c) => c.toLowerCase().includes("rage") || c.toLowerCase().includes("raging")
       );
       if (isRaging && rollType && rollType.includes("attack")) {
         const level = characterData.level || 1;
         const rageDamage = level < 9 ? 2 : level < 16 ? 3 : 4;
-        debug2.log(`\u{1F621} Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
-        showNotification(`\u{1F621} Rage: Add +${rageDamage} damage!`, "success");
+        debug2.log(`Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
+        showNotification(`Rage: Add +${rageDamage} damage!`, "success");
         return true;
       }
       return false;
@@ -9928,13 +9928,13 @@ HP Healed so far: ${totalHealed}`
     name: "Brutal Critical",
     description: "You can roll one additional weapon damage die when determining the extra damage for a critical hit with a melee attack.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F4A5} Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       const numericRollResult = parseInt(rollResult);
       if (rollType && rollType.includes("attack") && numericRollResult === 20) {
         const level = characterData.level || 1;
         const extraDice = level < 13 ? 1 : level < 17 ? 2 : 3;
-        debug2.log(`\u{1F4A5} Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
-        showNotification(`\u{1F4A5} Brutal Critical: Roll ${extraDice} extra weapon die!`, "success");
+        debug2.log(`Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
+        showNotification(`Brutal Critical: Roll ${extraDice} extra weapon die!`, "success");
         return true;
       }
       return false;
@@ -9949,22 +9949,22 @@ HP Healed so far: ${totalHealed}`
       const roll1 = Math.floor(Math.random() * 20) + 1;
       const roll2 = Math.floor(Math.random() * 20) + 1;
       this.portentRolls = [roll1, roll2];
-      debug2.log(`\u{1F52E} Portent: Rolled ${roll1} and ${roll2}`);
-      showNotification(`\u{1F52E} Portent: You rolled ${roll1} and ${roll2}`, "info");
+      debug2.log(`Portent: Rolled ${roll1} and ${roll2}`);
+      showNotification(`Portent: You rolled ${roll1} and ${roll2}`, "info");
       return this.portentRolls;
     },
     usePortentRoll: function(index) {
       if (index >= 0 && index < this.portentRolls.length) {
         const roll2 = this.portentRolls.splice(index, 1)[0];
-        debug2.log(`\u{1F52E} Portent: Used portent roll ${roll2}`);
-        showNotification(`\u{1F52E} Portent: Applied roll of ${roll2}`, "success");
+        debug2.log(`Portent: Used portent roll ${roll2}`);
+        showNotification(`Portent: Applied roll of ${roll2}`, "success");
         return roll2;
       }
       return null;
     },
     onRoll: function(rollResult, rollType, rollName) {
       if (this.portentRolls.length > 0) {
-        showNotification(`\u{1F52E} ${this.portentRolls.length} Portent dice available`, "info");
+        showNotification(`${this.portentRolls.length} Portent dice available`, "info");
       }
       return false;
     }
@@ -10077,15 +10077,15 @@ HP Healed so far: ${totalHealed}`
     onSpellCast: function(spellLevel) {
       if (spellLevel >= 1) {
         const surgeRoll = Math.floor(Math.random() * 20) + 1;
-        debug2.log(`\u{1F300} Wild Magic: Rolled ${surgeRoll} for surge check`);
+        debug2.log(`Wild Magic: Rolled ${surgeRoll} for surge check`);
         if (surgeRoll === 1) {
           const surgeTableRoll = Math.floor(Math.random() * 100) + 1;
           const effect = WILD_MAGIC_EFFECTS[surgeTableRoll - 1];
-          debug2.log(`\u{1F300} Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
+          debug2.log(`Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
           showWildMagicSurgePopup(surgeTableRoll, effect);
           return true;
         } else {
-          showNotification(`\u{1F300} Wild Magic check: ${surgeRoll} (no surge)`, "info");
+          showNotification(`Wild Magic check: ${surgeRoll} (no surge)`, "info");
         }
       }
       return false;
@@ -10098,18 +10098,18 @@ HP Healed so far: ${totalHealed}`
     name: "Bardic Inspiration",
     description: "You can inspire others through stirring words or music. As a bonus action, grant an ally a Bardic Inspiration die they can add to an ability check, attack roll, or saving throw.",
     onRoll: function(rollResult, rollType, rollName) {
-      debug2.log(`\u{1F3B5} Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+      debug2.log(`Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
       if (rollType && rollType.includes("d20")) {
-        debug2.log(`\u{1F3B5} Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
+        debug2.log(`Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
         const inspirationResource = getBardicInspirationResource();
         if (!inspirationResource || inspirationResource.current <= 0) {
-          debug2.log(`\u{1F3B5} Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
+          debug2.log(`Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
           return false;
         }
-        debug2.log(`\u{1F3B5} Bardic Inspiration: Has ${inspirationResource.current} uses available`);
+        debug2.log(`Bardic Inspiration: Has ${inspirationResource.current} uses available`);
         const level = characterData.level || 1;
         const inspirationDie = level < 5 ? "d6" : level < 10 ? "d8" : level < 15 ? "d10" : "d12";
-        debug2.log(`\u{1F3B5} Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
+        debug2.log(`Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
         try {
           showBardicInspirationPopup({
             rollResult: parseInt(rollResult),
@@ -10120,18 +10120,18 @@ HP Healed so far: ${totalHealed}`
             usesRemaining: inspirationResource.current
           });
         } catch (error) {
-          debug2.error("\u274C Error showing Bardic Inspiration popup:", error);
-          showNotification(`\u{1F3B5} Bardic Inspiration available! (${inspirationDie})`, "info");
+          debug2.error("Error showing Bardic Inspiration popup:", error);
+          showNotification(`Bardic Inspiration available! (${inspirationDie})`, "info");
         }
         return true;
       }
-      debug2.log(`\u{1F3B5} Bardic Inspiration: No trigger - Type: ${rollType}`);
+      debug2.log(`Bardic Inspiration: No trigger - Type: ${rollType}`);
       return false;
     }
   };
   function getBardicInspirationResource() {
     if (!characterData || !characterData.resources) {
-      debug2.log("\u{1F3B5} No characterData or resources for Bardic Inspiration detection");
+      debug2.log("No characterData or resources for Bardic Inspiration detection");
       return null;
     }
     const inspirationResource = characterData.resources.find((r) => {
@@ -10139,34 +10139,34 @@ HP Healed so far: ${totalHealed}`
       return lowerName.includes("bardic inspiration") || lowerName === "bardic inspiration" || lowerName === "inspiration" || lowerName.includes("inspiration die") || lowerName.includes("inspiration dice");
     });
     if (inspirationResource) {
-      debug2.log(`\u{1F3B5} Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
+      debug2.log(`Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
     } else {
-      debug2.log("\u{1F3B5} No Bardic Inspiration resource found in character data");
+      debug2.log("No Bardic Inspiration resource found in character data");
     }
     return inspirationResource;
   }
   function useBardicInspiration() {
-    debug2.log("\u{1F3B5} useBardicInspiration called");
+    debug2.log("useBardicInspiration called");
     const inspirationResource = getBardicInspirationResource();
-    debug2.log("\u{1F3B5} Bardic Inspiration resource found:", inspirationResource);
+    debug2.log("Bardic Inspiration resource found:", inspirationResource);
     if (!inspirationResource) {
-      debug2.error("\u274C No Bardic Inspiration resource found");
+      debug2.error("No Bardic Inspiration resource found");
       return false;
     }
     if (inspirationResource.current <= 0) {
-      debug2.error(`\u274C No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
+      debug2.error(`No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
       return false;
     }
     const oldCurrent = inspirationResource.current;
     inspirationResource.current--;
-    debug2.log(`\u2705 Used Bardic Inspiration (${oldCurrent} \u2192 ${inspirationResource.current})`);
+    debug2.log(`Used Bardic Inspiration (${oldCurrent} \u2192 ${inspirationResource.current})`);
     browserAPI.storage.local.set({ characterData });
     buildResourcesDisplay();
     return true;
   }
   function getLuckyResource() {
     if (!characterData || !characterData.resources) {
-      debug2.log("\u{1F396}\uFE0F No characterData or resources for Lucky detection");
+      debug2.log("No characterData or resources for Lucky detection");
       return null;
     }
     const luckyResource = characterData.resources.find((r) => {
@@ -10174,31 +10174,31 @@ HP Healed so far: ${totalHealed}`
       return lowerName.includes("lucky point") || lowerName.includes("luck point") || lowerName === "lucky points" || lowerName === "lucky";
     });
     if (luckyResource) {
-      debug2.log(`\u{1F396}\uFE0F Found Lucky resource: ${luckyResource.name} (${luckyResource.current}/${luckyResource.max})`);
+      debug2.log(`Found Lucky resource: ${luckyResource.name} (${luckyResource.current}/${luckyResource.max})`);
     } else {
-      debug2.log("\u{1F396}\uFE0F No Lucky resource found in character data");
+      debug2.log("No Lucky resource found in character data");
     }
     return luckyResource;
   }
   function useLuckyPoint() {
-    debug2.log("\u{1F396}\uFE0F useLuckyPoint called");
+    debug2.log("useLuckyPoint called");
     const luckyResource = getLuckyResource();
-    debug2.log("\u{1F396}\uFE0F Lucky resource found:", luckyResource);
+    debug2.log("Lucky resource found:", luckyResource);
     if (!luckyResource) {
-      debug2.error("\u274C No Lucky resource found");
+      debug2.error("No Lucky resource found");
       return false;
     }
     if (luckyResource.current <= 0) {
-      debug2.error(`\u274C No Lucky points available (current: ${luckyResource.current})`);
+      debug2.error(`No Lucky points available (current: ${luckyResource.current})`);
       return false;
     }
     const oldCurrent = luckyResource.current;
     luckyResource.current--;
-    debug2.log(`\u{1F396}\uFE0F Used Lucky point. ${oldCurrent} \u2192 ${luckyResource.current}/${luckyResource.max}`);
+    debug2.log(`Used Lucky point. ${oldCurrent} \u2192 ${luckyResource.current}/${luckyResource.max}`);
     saveCharacterData();
     buildResourcesDisplay();
     updateLuckyButtonText();
-    debug2.log("\u{1F396}\uFE0F Lucky button updated and character data saved");
+    debug2.log("Lucky button updated and character data saved");
     return true;
   }
   function updateLuckyButtonText() {
@@ -10207,10 +10207,10 @@ HP Healed so far: ${totalHealed}`
       const luckyResource = getLuckyResource();
       const luckPointsAvailable = luckyResource ? luckyResource.current : 0;
       luckyButton.innerHTML = `
-      <span style="font-size: 16px;">\u{1F396}\uFE0F</span>
+      <span style="font-size: 16px;"></span>
       <span>Use Lucky Point (${luckPointsAvailable}/3)</span>
     `;
-      debug2.log(`\u{1F396}\uFE0F Lucky button updated to show ${luckPointsAvailable}/3`);
+      debug2.log(`Lucky button updated to show ${luckPointsAvailable}/3`);
     }
   }
   function saveWindowSize() {
@@ -10219,7 +10219,7 @@ HP Healed so far: ${totalHealed}`
     browserAPI.storage.local.set({
       popupWindowSize: { width, height }
     });
-    debug2.log(`\u{1F4BE} Saved window size: ${width}x${height}`);
+    debug2.log(`Saved window size: ${width}x${height}`);
   }
   async function loadWindowSize() {
     try {
@@ -10227,10 +10227,10 @@ HP Healed so far: ${totalHealed}`
       if (result2.popupWindowSize) {
         const { width, height } = result2.popupWindowSize;
         window.resizeTo(width, height);
-        debug2.log(`\u{1F4D0} Restored window size: ${width}x${height}`);
+        debug2.log(`Restored window size: ${width}x${height}`);
       }
     } catch (error) {
-      debug2.warn("\u26A0\uFE0F Could not restore window size:", error);
+      debug2.warn("Could not restore window size:", error);
     }
   }
   function initWindowSizeTracking() {
@@ -10242,7 +10242,7 @@ HP Healed so far: ${totalHealed}`
         saveWindowSize();
       }, 500);
     });
-    debug2.log("\u{1F4D0} Window size tracking initialized");
+    debug2.log("Window size tracking initialized");
   }
   if (domReady) {
     initWindowSizeTracking();
@@ -10254,15 +10254,15 @@ HP Healed so far: ${totalHealed}`
     try {
       const result2 = await browserAPI.storage.local.get(["customMacros"]);
       customMacros = result2.customMacros || [];
-      debug2.log(`\u{1F3B2} Loaded ${customMacros.length} custom macros`);
+      debug2.log(`Loaded ${customMacros.length} custom macros`);
       updateMacrosDisplay();
     } catch (error) {
-      debug2.error("\u274C Failed to load custom macros:", error);
+      debug2.error("Failed to load custom macros:", error);
     }
   }
   function saveAllCustomMacros() {
     browserAPI.storage.local.set({ customMacros });
-    debug2.log(`\u{1F4BE} Saved ${customMacros.length} custom macros`);
+    debug2.log(`Saved ${customMacros.length} custom macros`);
   }
   function addCustomMacro(name, formula2, description = "") {
     const macro = {
@@ -10275,17 +10275,17 @@ HP Healed so far: ${totalHealed}`
     customMacros.push(macro);
     saveAllCustomMacros();
     updateMacrosDisplay();
-    debug2.log(`\u2705 Added custom macro: ${name} (${formula2})`);
+    debug2.log(`Added custom macro: ${name} (${formula2})`);
     return macro;
   }
   function deleteCustomMacro(macroId) {
     customMacros = customMacros.filter((m) => m.id !== macroId);
     saveAllCustomMacros();
     updateMacrosDisplay();
-    debug2.log(`\u{1F5D1}\uFE0F Deleted macro: ${macroId}`);
+    debug2.log(`Deleted macro: ${macroId}`);
   }
   function executeMacro(macro) {
-    debug2.log(`\u{1F3B2} Executing macro: ${macro.name} (${macro.formula})`);
+    debug2.log(`Executing macro: ${macro.name} (${macro.formula})`);
     announceAction(
       macro.name,
       macro.formula,
@@ -10333,7 +10333,7 @@ HP Healed so far: ${totalHealed}`
           font-weight: bold;
           transition: all 0.2s;
         ">
-          \u{1F3B2} Roll
+          Roll
         </button>
         <button class="macro-delete-btn" data-macro-id="${macro.id}" style="
           background: var(--accent-danger);
@@ -10344,7 +10344,7 @@ HP Healed so far: ${totalHealed}`
           cursor: pointer;
           transition: all 0.2s;
         ">
-          \u{1F5D1}\uFE0F
+          
         </button>
       </div>
     </div>
@@ -10407,7 +10407,7 @@ HP Healed so far: ${totalHealed}`
         justify-content: space-between;
         align-items: center;
       ">
-        <h3 style="margin: 0; color: var(--text-primary);">\u2699\uFE0F Settings</h3>
+        <h3 style="margin: 0; color: var(--text-primary);">Settings</h3>
         <button id="settings-close-btn" style="
           background: var(--accent-danger);
           color: white;
@@ -10416,7 +10416,7 @@ HP Healed so far: ${totalHealed}`
           border-radius: 6px;
           cursor: pointer;
           font-weight: bold;
-        ">\u2715</button>
+        "></button>
       </div>
       
       <!-- Tabs -->
@@ -10434,7 +10434,7 @@ HP Healed so far: ${totalHealed}`
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">\u{1F3A8} Theme</button>
+        ">Theme</button>
         <button class="settings-tab" data-tab="macros" style="
           flex: 1;
           padding: 12px;
@@ -10444,7 +10444,7 @@ HP Healed so far: ${totalHealed}`
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">\u{1F3B2} Custom Macros</button>
+        ">Custom Macros</button>
         <button class="settings-tab" data-tab="gm" style="
           flex: 1;
           padding: 12px;
@@ -10454,7 +10454,7 @@ HP Healed so far: ${totalHealed}`
           font-weight: bold;
           color: var(--text-secondary);
           transition: all 0.2s;
-        ">\u{1F451} GM Integration</button>
+        ">GM Integration</button>
       </div>
       
       <!-- Content -->
@@ -10480,7 +10480,7 @@ HP Healed so far: ${totalHealed}`
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">\u2600\uFE0F</span>
+              <span style="font-size: 2em;"></span>
               <span style="font-weight: bold; color: var(--text-primary);">Light</span>
             </button>
             <button class="theme-option" data-theme="dark" style="
@@ -10496,7 +10496,7 @@ HP Healed so far: ${totalHealed}`
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">\u{1F319}</span>
+              <span style="font-size: 2em;"></span>
               <span style="font-weight: bold; color: var(--text-primary);">Dark</span>
             </button>
             <button class="theme-option active" data-theme="system" style="
@@ -10512,7 +10512,7 @@ HP Healed so far: ${totalHealed}`
               align-items: center;
               gap: 8px;
             ">
-              <span style="font-size: 2em;">\u{1F4BB}</span>
+              <span style="font-size: 2em;"></span>
               <span style="font-weight: bold; color: var(--text-primary);">System</span>
             </button>
           </div>
@@ -10527,7 +10527,7 @@ HP Healed so far: ${totalHealed}`
           <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-bottom: 15px;">
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
               <input type="checkbox" id="show-macro-buttons-setting" style="width: 18px; height: 18px;" ${showCustomMacroButtons ? "checked" : ""}>
-              <span style="color: var(--text-primary); font-weight: bold;">Show \u2699\uFE0F macro buttons on spells</span>
+              <span style="color: var(--text-primary); font-weight: bold;">Show macro buttons on spells</span>
             </label>
             <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
               When enabled, shows a gear button on each spell to configure custom Roll20 macros.
@@ -10544,18 +10544,18 @@ HP Healed so far: ${totalHealed}`
               border-radius: 6px;
               cursor: pointer;
               font-weight: bold;
-            ">\u2795 Add Macro</button>
+            ">Add Macro</button>
           </div>
           <div id="custom-macros-container-settings"></div>
         </div>
         
         <!-- GM Integration Tab -->
         <div id="gm-tab-content" class="settings-tab-content" style="display: none;">
-          <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">\u{1F451} GM Integration</h4>
+          <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">GM Integration</h4>
 
           <!-- DiceCloud Sync Section -->
           <div id="dicecloud-sync-section" style="background: var(--bg-tertiary); padding: 16px; border-radius: 8px; margin-bottom: 20px; display: none;">
-            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">\u{1F504} DiceCloud Sync</h5>
+            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">DiceCloud Sync</h5>
             <p style="margin: 0 0 15px 0; color: var(--text-secondary); font-size: 0.9em;">
               Manually sync all character data to DiceCloud. This updates HP, spell slots, Channel Divinity, class resources, and all other tracked values.
             </p>
@@ -10572,7 +10572,7 @@ HP Healed so far: ${totalHealed}`
               box-shadow: 0 2px 4px rgba(0,0,0,0.2);
               width: 100%;
             ">
-              \u{1F504} Sync to DiceCloud Now
+              Sync to DiceCloud Now
             </button>
             <div id="sync-status" style="margin-top: 10px; padding: 8px; border-radius: 6px; font-size: 0.9em; display: none;"></div>
           </div>
@@ -10595,7 +10595,7 @@ HP Healed so far: ${totalHealed}`
               box-shadow: 0 2px 4px rgba(0,0,0,0.2);
               width: 100%;
             ">
-              \u{1F451} Share Character with GM
+              Share Character with GM
             </button>
           </div>
           
@@ -10666,7 +10666,7 @@ HP Healed so far: ${totalHealed}`
       macroButtonsCheckbox.addEventListener("change", (e) => {
         showCustomMacroButtons = e.target.checked;
         localStorage.setItem("showCustomMacroButtons", showCustomMacroButtons ? "true" : "false");
-        debug2.log(`\u2699\uFE0F Custom macro buttons ${showCustomMacroButtons ? "enabled" : "disabled"}`);
+        debug2.log(`Custom macro buttons ${showCustomMacroButtons ? "enabled" : "disabled"}`);
         rebuildSpells();
       });
     }
@@ -10704,7 +10704,7 @@ HP Healed so far: ${totalHealed}`
       width: 90%;
       box-shadow: 0 4px 20px rgba(0,0,0,0.3);
     ">
-      <h3 style="margin: 0 0 20px 0; color: var(--text-primary);">\u{1F3B2} Add Custom Macro</h3>
+      <h3 style="margin: 0 0 20px 0; color: var(--text-primary);">Add Custom Macro</h3>
       
       <div style="margin-bottom: 16px;">
         <label style="display: block; margin-bottom: 6px; font-weight: bold; color: var(--text-primary);">
@@ -10844,7 +10844,7 @@ HP Healed so far: ${totalHealed}`
           font-weight: bold;
           transition: all 0.2s;
         ">
-          \u{1F3B2} Roll
+          Roll
         </button>
         <button class="macro-delete-btn" data-macro-id="${macro.id}" style="
           background: var(--accent-danger);
@@ -10855,7 +10855,7 @@ HP Healed so far: ${totalHealed}`
           cursor: pointer;
           transition: all 0.2s;
         ">
-          \u{1F5D1}\uFE0F
+          
         </button>
       </div>
     </div>
@@ -10888,19 +10888,19 @@ HP Healed so far: ${totalHealed}`
     loadCustomMacros();
     const savedSetting = localStorage.getItem("showCustomMacroButtons");
     showCustomMacroButtons = savedSetting === "true";
-    debug2.log(`\u2699\uFE0F Custom macro buttons setting: ${showCustomMacroButtons ? "enabled" : "disabled"}`);
-    debug2.log("\u{1F3B2} Custom macros system initialized");
+    debug2.log(`Custom macro buttons setting: ${showCustomMacroButtons ? "enabled" : "disabled"}`);
+    debug2.log("Custom macros system initialized");
   }
   function initSettingsButton() {
     const settingsBtn = document.getElementById("settings-btn");
     if (settingsBtn) {
       settingsBtn.addEventListener("click", showSettingsModal);
-      debug2.log("\u2699\uFE0F Settings button initialized");
+      debug2.log("Settings button initialized");
     }
   }
   if (window.opener && !characterData) {
     window.opener.postMessage({ action: "requestCharacterData" }, "*");
-    debug2.log("\u{1F4CB} Requested character data from parent window");
+    debug2.log("Requested character data from parent window");
   }
   if (domReady) {
     initCustomMacros();

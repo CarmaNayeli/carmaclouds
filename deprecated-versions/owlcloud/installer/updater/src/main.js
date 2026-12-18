@@ -412,7 +412,7 @@ app.whenReady().then(() => {
   releaseMonitor = new GitHubReleaseMonitor(CONFIG.githubApiUrl, notificationSettings.checkInterval);
 
   // Perform immediate startup check regardless of notification settings
-  console.log('🚀 Performing startup release check...');
+  console.log('Performing startup release check...');
   releaseMonitor.checkNow().then(result => {
     console.log('Startup check completed:', result);
 
@@ -1167,7 +1167,7 @@ ipcMain.handle('add-custom-browser', async (event, browserData) => {
       name: browserData.name,
       executablePath: browserData.executablePath,
       fileName: path.basename(browserData.executablePath),
-      icon: browserData.icon || '🌐',
+      icon: browserData.icon || '',
       addedAt: new Date().toISOString()
     };
 

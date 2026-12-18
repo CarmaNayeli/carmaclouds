@@ -99,7 +99,7 @@ For the bot to work properly, it needs these permissions:
 2. Visit https://your-domain.vercel.app/configure-pip
 3. Sign in with Discord
 4. You should see your servers where you have admin permissions
-5. The bot status should show "✅ Pip is in server" for servers where the bot is present
+5. The bot status should show "Pip is in server" for servers where the bot is present
 
 ### Troubleshooting
 
@@ -109,6 +109,6 @@ Check the Vercel function logs for detailed error messages:
 3. Look for any error messages in the API function logs
 
 Common log messages to look for:
-- "❌ No Discord bot token found in environment variables"
-- "❌ Discord API error: 401 Unauthorized"
-- "🔍 Available env vars: ..." (shows which env vars are missing)
+- "No Discord bot token found in environment variables"
+- "Discord API error: 401 Unauthorized"
+- "Available env vars: ..." (shows which env vars are missing)

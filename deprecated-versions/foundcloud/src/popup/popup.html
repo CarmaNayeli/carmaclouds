@@ -11,33 +11,33 @@
     <header>
       <div class="header-content">
         <div class="header-title">
-          <h1>🎲 FoundCloud</h1>
+          <h1>FoundCloud</h1>
           <p class="subtitle">Dice Cloud → Roll20 Bridge</p>
         </div>
         <div class="header-settings">
           <button id="settingsBtn" class="btn btn-secondary settings-btn" title="Settings">
-            ⚙️
+            
           </button>
           <div id="settingsMenu" class="settings-menu hidden">
             <button id="howToBtn" class="settings-item">
-              📖 How to Use
+              How to Use
             </button>
             <button id="exportBtn" class="settings-item">
-              📤 Export Characters
+              Export Characters
             </button>
             <button id="importBtn" class="settings-item">
-              📥 Import Characters
+              Import Characters
             </button>
             <input type="file" id="importFile" accept=".json" style="display: none;">
             <button id="cloudSyncBtn" class="settings-item">
-              ☁️ Sync Account to Cloud
+              Sync Account to Cloud
             </button>
             <div class="settings-divider"></div>
             <button id="logoutBtn" class="settings-item">
-              🚪 Logout
+              Logout
             </button>
             <button id="clearBtn" class="settings-item danger">
-              🗑️ Clear Data
+              Clear Data
             </button>
           </div>
         </div>
@@ -53,7 +53,7 @@
           <!-- Auto-Connect Button (Recommended) -->
           <div style="margin-bottom: 20px;">
             <button type="button" class="btn btn-primary" id="autoConnectBtn" style="width: 100%; padding: 15px; font-size: 1.1em;">
-              🔐 Connect with DiceCloud
+              Connect with DiceCloud
             </button>
             <p class="help-text" style="margin-top: 8px; text-align: center;">
               Works with <strong>Google Sign-In</strong>, username/password, or any login method<br>
@@ -69,7 +69,7 @@
           <!-- Manual Login Form -->
           <details style="margin-top: 15px;">
             <summary style="cursor: pointer; padding: 10px; background: #f5f5f5; border-radius: 5px; font-weight: bold;">
-              🔑 Manual Login (if auto-connect doesn't work)
+              Manual Login (if auto-connect doesn't work)
             </summary>
             <form id="usernameLoginForm" style="margin-top: 15px;">
               <div class="form-group">
@@ -81,7 +81,7 @@
                 <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Your DiceCloud password">
               </div>
               <button type="submit" class="btn btn-primary" id="usernameLoginBtn">
-                🔐 Login to DiceCloud
+                Login to DiceCloud
               </button>
             </form>
           </details>
@@ -98,13 +98,13 @@
             <option value="">No characters synced</option>
           </select>
           <p class="help-text" style="font-size: 0.85em; margin-top: 5px; color: #666;">
-            💡 Sync multiple characters from DiceCloud - switch between them here
+            Sync multiple characters from DiceCloud - switch between them here
           </p>
         </div>
 
         <div id="status" class="status-section">
           <div class="status-indicator">
-            <span id="statusIcon">⏳</span>
+            <span id="statusIcon"></span>
             <span id="statusText">No character data synced</span>
           </div>
         </div>
@@ -131,20 +131,20 @@
 
         <div class="actions">
           <button id="syncBtn" class="btn btn-primary">
-            🔄 Refresh Characters
+            Refresh Characters
           </button>
           <button id="showSheetBtn" class="btn btn-secondary">
-            📋 Show Character Sheet
+            Show Character Sheet
           </button>
           <button id="syncCharacterToCloudBtn" class="btn btn-secondary hidden">
-            ☁️ Sync Character to Cloud
+            Sync Character to Cloud
           </button>
         </div>
 
         <!-- Discord Integration -->
           <details id="discordSettings" style="margin-top: 15px;">
             <summary style="cursor: pointer; padding: 10px; background: #5865F2; color: white; border-radius: 5px; font-weight: bold;">
-              🎮 Discord Integration
+              Discord Integration
             </summary>
             <div style="margin-top: 10px; padding: 12px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 5px;">
 
@@ -154,10 +154,10 @@
                   See turn notifications on your phone via Discord!
                 </p>
                 <button type="button" id="setupDiscordBtn" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1em; margin-bottom: 8px;">
-                  🎮 Setup Discord
+                  Setup Discord
                 </button>
                 <button type="button" id="checkDiscordIntegrationNotConnected" class="btn btn-secondary" style="width: 100%; padding: 8px; font-size: 0.85em;">
-                  🔍 Check Character Status
+                  Check Character Status
                 </button>
               </div>
 
@@ -180,7 +180,7 @@
               <!-- Connected State -->
               <div id="discordConnected" style="display: none;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
-                  <span style="color: #27ae60; font-size: 1.2em;">✓</span>
+                  <span style="color: #27ae60; font-size: 1.2em;"></span>
                   <span style="font-weight: bold;">Connected to Discord!</span>
                 </div>
                 <p style="font-size: 0.85em; color: #666; margin: 0 0 10px 0;">
@@ -192,10 +192,10 @@
                 </label>
                 <div style="display: flex; gap: 8px;">
                   <button type="button" id="testDiscordWebhook" class="btn btn-secondary" style="flex: 1; padding: 8px; font-size: 0.85em;">
-                    🧪 Test
+                    Test
                   </button>
                   <button type="button" id="checkDiscordIntegration" class="btn btn-secondary" style="flex: 1; padding: 8px; font-size: 0.85em;">
-                    🔍 Check Character
+                    Check Character
                   </button>
                   <button type="button" id="disconnectDiscordBtn" class="btn btn-danger" style="flex: 1; padding: 8px; font-size: 0.85em;">
                     Disconnect
@@ -215,7 +215,7 @@
                          placeholder="https://discord.com/api/webhooks/..."
                          style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.8em; box-sizing: border-box; margin-bottom: 6px;">
                   <button type="button" id="saveDiscordWebhook" class="btn btn-secondary" style="width: 100%; padding: 6px; font-size: 0.8em;">
-                    💾 Save Webhook URL
+                    Save Webhook URL
                   </button>
                 </div>
               </details>
@@ -224,7 +224,7 @@
 
           <!-- Experimental Build Instructions (hidden by default) -->
           <div id="experimentalInstructions" class="experimental-instructions hidden" style="margin-top: 15px; padding: 12px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 5px;">
-            <h4 style="margin-top: 0; color: #856404;">🧪 Experimental Features</h4>
+            <h4 style="margin-top: 0; color: #856404;">Experimental Features</h4>
             <ul style="margin-bottom: 10px; color: #856404;">
               <li><strong>Two-Way Sync:</strong> Changes in Roll20 automatically update DiceCloud</li>
               <li><strong>Real-time Updates:</strong> HP, resources, and conditions sync instantly</li>
@@ -243,7 +243,7 @@
             </div>
 
             <p style="margin-bottom: 0; margin-top: 10px; font-size: 0.85em; color: #856404;">
-              <strong>⚠️ Experimental:</strong> These features are in testing - report any issues!
+              <strong>Experimental:</strong> These features are in testing - report any issues!
             </p>
           </div>
         </div>
@@ -253,7 +253,7 @@
     <footer>
       <p class="version" id="versionDisplay"></p>
       <div id="experimentalNotice" class="experimental-notice hidden" style="margin-top: 5px; padding: 8px; background: #ff6b6b; color: white; border-radius: 4px; font-size: 0.85em; text-align: center;">
-        ⚠️ <strong>EXPERIMENTAL BUILD</strong> - Contains two-way sync features
+        <strong>EXPERIMENTAL BUILD</strong> - Contains two-way sync features
       </div>
     </footer>
   </div>
@@ -263,8 +263,8 @@
     <div class="modal-overlay"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3>📦 Choose Character Slot</h3>
-        <button id="closeSlotModal" class="modal-close">✕</button>
+        <h3>Choose Character Slot</h3>
+        <button id="closeSlotModal" class="modal-close"></button>
       </div>
       <div class="modal-body">
         <p class="modal-help">Select which slot to save this character to:</p>

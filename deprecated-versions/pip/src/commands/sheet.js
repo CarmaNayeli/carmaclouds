@@ -32,7 +32,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xF39C12)
-            .setTitle('❌ No Active Character')
+            .setTitle('No Active Character')
             .setDescription(
               'You don\'t have an active character.\n\n' +
               'Use `/character <name>` to set one, or `/characters` to see your list.'
@@ -65,7 +65,7 @@ export default {
     } catch (error) {
       console.error('Sheet command error:', error);
       await interaction.editReply({
-        content: `❌ Error: ${error.message}`
+        content: `Error: ${error.message}`
       });
     }
   }
@@ -80,17 +80,17 @@ function buildOverviewEmbed(char) {
 
   const embed = new EmbedBuilder()
     .setColor(0x4ECDC4)
-    .setTitle(`📜 ${char.character_name}`)
+    .setTitle(`${char.character_name}`)
     .setDescription(
       `**${char.race || 'Unknown'}** ${char.class || 'Unknown'} (Level ${char.level || 1})\n` +
       (char.alignment ? `*${char.alignment}*\n` : '') +
       `\n**Hit Points**\n${hpBar} ${hp.current}/${hp.max}`
     )
     .addFields(
-      { name: '🛡️ AC', value: `${char.armor_class || 10}`, inline: true },
-      { name: '⚡ Initiative', value: formatMod(char.initiative || 0), inline: true },
-      { name: '🏃 Speed', value: `${char.speed || 30} ft`, inline: true },
-      { name: '⭐ Proficiency', value: formatMod(char.proficiency_bonus || 2), inline: true }
+      { name: 'AC', value: `${char.armor_class || 10}`, inline: true },
+      { name: 'Initiative', value: formatMod(char.initiative || 0), inline: true },
+      { name: 'Speed', value: `${char.speed || 30} ft`, inline: true },
+      { name: 'Proficiency', value: formatMod(char.proficiency_bonus || 2), inline: true }
     );
 
   // Quick ability overview
@@ -98,7 +98,7 @@ function buildOverviewEmbed(char) {
     const attrs = char.attributes;
     const mods = char.attribute_mods || {};
     embed.addFields({
-      name: '📊 Abilities',
+      name: 'Abilities',
       value: `STR ${attrs.strength || 10} (${formatMod(mods.strength || 0)}) | ` +
              `DEX ${attrs.dexterity || 10} (${formatMod(mods.dexterity || 0)}) | ` +
              `CON ${attrs.constitution || 10} (${formatMod(mods.constitution || 0)})\n` +
@@ -135,7 +135,7 @@ function buildAbilitiesEmbed(char) {
 
   return new EmbedBuilder()
     .setColor(0x3498DB)
-    .setTitle(`📊 ${char.character_name} - Abilities & Saves`)
+    .setTitle(`${char.character_name} - Abilities & Saves`)
     .addFields(abilityFields)
     .setFooter({ text: `Proficiency Bonus: ${formatMod(char.proficiency_bonus || 2)}` });
 }
@@ -165,7 +165,7 @@ function buildSkillsEmbed(char) {
 
   return new EmbedBuilder()
     .setColor(0x9B59B6)
-    .setTitle(`📋 ${char.character_name} - Skills`)
+    .setTitle(`${char.character_name} - Skills`)
     .addFields(
       { name: '\u200B', value: col1, inline: true },
       { name: '\u200B', value: col2, inline: true }
@@ -186,7 +186,7 @@ function buildSpellsEmbed(char) {
   if (slotEntries.length === 0) {
     return new EmbedBuilder()
       .setColor(0x8E44AD)
-      .setTitle(`✨ ${char.character_name} - Spell Slots`)
+      .setTitle(`${char.character_name} - Spell Slots`)
       .setDescription('No spell slots available.');
   }
 
@@ -194,14 +194,14 @@ function buildSpellsEmbed(char) {
     const lvl = level.replace('level', '').replace('SpellSlots', '').replace('SpellSlotsMax', '');
     const current = data.current || 0;
     const max = data.max || 0;
-    const filled = '⬛'.repeat(current);
-    const empty = '⬜'.repeat(Math.max(0, max - current));
+    const filled = ''.repeat(current);
+    const empty = ''.repeat(Math.max(0, max - current));
     return `**Level ${lvl}:** ${filled}${empty} (${current}/${max})`;
   });
 
   return new EmbedBuilder()
     .setColor(0x8E44AD)
-    .setTitle(`✨ ${char.character_name} - Spell Slots`)
+    .setTitle(`${char.character_name} - Spell Slots`)
     .setDescription(slotLines.join('\n'));
 }
 
@@ -211,7 +211,7 @@ function buildResourcesEmbed(char) {
   if (resources.length === 0) {
     return new EmbedBuilder()
       .setColor(0xE67E22)
-      .setTitle(`⚡ ${char.character_name} - Resources`)
+      .setTitle(`${char.character_name} - Resources`)
       .setDescription('No resources tracked.');
   }
 
@@ -223,7 +223,7 @@ function buildResourcesEmbed(char) {
 
   return new EmbedBuilder()
     .setColor(0xE67E22)
-    .setTitle(`⚡ ${char.character_name} - Resources`)
+    .setTitle(`${char.character_name} - Resources`)
     .setDescription(resourceLines.join('\n'));
 }
 

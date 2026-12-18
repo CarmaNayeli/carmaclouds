@@ -287,7 +287,7 @@ function ManualDownloadContent() {
             href="https://github.com/CarmaNayeli/rollCloud/releases/latest/download/RollCloud-Setup.exe"
             className="flex items-center gap-3 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/40 transition"
           >
-            <span className="text-3xl">&#128187;</span>
+            <span className="text-3xl"></span>
             <div>
               <div className="font-semibold">Windows Installer</div>
               <div className="text-sm text-gray-600 dark:text-gray-400">RollCloud-Setup.exe</div>
@@ -298,7 +298,7 @@ function ManualDownloadContent() {
             href="https://github.com/CarmaNayeli/rollCloud/releases/latest/download/RollCloud-Setup.dmg"
             className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition"
           >
-            <span className="text-3xl">&#127822;</span>
+            <span className="text-3xl"></span>
             <div>
               <div className="font-semibold">macOS Installer</div>
               <div className="text-sm text-gray-600 dark:text-gray-400">RollCloud-Setup.dmg</div>

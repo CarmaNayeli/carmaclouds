@@ -108,18 +108,18 @@
       if (changes.diceCloudToken) {
         const oldVal = changes.diceCloudToken.oldValue;
         const newVal = changes.diceCloudToken.newValue;
-        debug.log("\u{1F501} Storage change: diceCloudToken updated", { hasOld: !!oldVal, hasNew: !!newVal });
+        debug.log("Storage change: diceCloudToken updated", { hasOld: !!oldVal, hasNew: !!newVal });
       }
       if (changes.explicitlyLoggedOut) {
-        debug.log("\u{1F512} Storage change: explicitlyLoggedOut set/cleared", { old: changes.explicitlyLoggedOut.oldValue, new: changes.explicitlyLoggedOut.newValue });
+        debug.log("Storage change: explicitlyLoggedOut set/cleared", { old: changes.explicitlyLoggedOut.oldValue, new: changes.explicitlyLoggedOut.newValue });
       }
     });
-    debug.log("\u{1F6F0}\uFE0F Storage change listener registered for debug");
+    debug.log("Storage change listener registered for debug");
   }
   (async () => {
     try {
       const startupStorage = await storage.get(["diceCloudToken", "diceCloudUserId", "tokenExpires", "username", "explicitlyLoggedOut"]);
-      debug.log("\u{1F680} Background script startup storage state:", {
+      debug.log("Background script startup storage state:", {
         hasToken: !!startupStorage.diceCloudToken,
         tokenLength: startupStorage.diceCloudToken ? startupStorage.diceCloudToken.length : 0,
         tokenStart: startupStorage.diceCloudToken ? startupStorage.diceCloudToken.substring(0, 20) + "..." : "none",
@@ -130,24 +130,24 @@
         allKeys: Object.keys(startupStorage)
       });
       if (startupStorage.diceCloudToken && !startupStorage.explicitlyLoggedOut) {
-        debug.log("\u2705 Service worker restarted with valid auth state");
+        debug.log("Service worker restarted with valid auth state");
         if (startupStorage.tokenExpires) {
           const expiryDate = new Date(startupStorage.tokenExpires);
           const now = /* @__PURE__ */ new Date();
           if (!isNaN(expiryDate.getTime()) && now < expiryDate) {
-            debug.log("\u2705 Token is still valid on startup");
+            debug.log("Token is still valid on startup");
           } else if (isNaN(expiryDate.getTime())) {
-            debug.warn("\u26A0\uFE0F Invalid expiry date on startup, clearing it");
+            debug.warn("Invalid expiry date on startup, clearing it");
             await storage.remove("tokenExpires");
           } else {
-            debug.warn("\u23F0 Token expired on startup, logging out");
+            debug.warn("Token expired on startup, logging out");
             await logout();
           }
         }
       } else if (startupStorage.explicitlyLoggedOut) {
-        debug.log("\u23ED\uFE0F Service worker restarted after explicit logout");
+        debug.log("Service worker restarted after explicit logout");
       } else {
-        debug.log("\u{1F50D} No auth state found on startup");
+        debug.log("No auth state found on startup");
       }
     } catch (error) {
       debug.error("Failed to check startup storage:", error);
@@ -157,57 +157,57 @@
   debug.log("OwlCloud: Background script initialized on", isFirefox ? "Firefox" : "Chrome");
   if (!isFirefox && chrome.runtime && chrome.runtime.onSuspend) {
     chrome.runtime.onSuspend.addListener(() => {
-      debug.log("\u{1F50C} Service worker suspending - saving state...");
+      debug.log("Service worker suspending - saving state...");
     });
   }
   if (!isFirefox && chrome.runtime && chrome.runtime.onSuspendCanceled) {
     chrome.runtime.onSuspendCanceled.addListener(() => {
-      debug.log("\u267B\uFE0F Service worker suspension canceled");
+      debug.log("Service worker suspension canceled");
     });
   }
   if (!isFirefox && chrome.runtime && chrome.runtime.onStartup) {
     chrome.runtime.onStartup.addListener(() => {
-      debug.log("\u{1F680} Chrome startup event received");
+      debug.log("Chrome startup event received");
     });
   }
   var REALTIME_KEEPALIVE_ALARM = "realtimeKeepAlive";
   if (browserAPI.alarms) {
     browserAPI.alarms.onAlarm.addListener(async (alarm) => {
       if (alarm.name === REALTIME_KEEPALIVE_ALARM) {
-        debug.log("\u23F0 Realtime keep-alive alarm triggered");
+        debug.log("Realtime keep-alive alarm triggered");
         const settings = await browserAPI.storage.local.get(["discordWebhookEnabled", "discordPairingId", "discordWebhookUrl"]);
         const hasWebhookIntegration = settings.discordWebhookEnabled && settings.discordWebhookUrl;
         const hasPairingIntegration = settings.discordPairingId;
         if (!hasWebhookIntegration && !hasPairingIntegration) {
-          debug.log("\u23ED\uFE0F No active Discord connection, skipping realtime check");
+          debug.log("No active Discord connection, skipping realtime check");
           return;
         }
         if (!commandRealtimeSocket || commandRealtimeSocket.readyState !== WebSocket.OPEN) {
-          debug.log("\u{1F504} WebSocket disconnected, reconnecting...");
+          debug.log("WebSocket disconnected, reconnecting...");
           await subscribeToCommandRealtime(settings.discordPairingId);
         } else {
-          debug.log("\u2705 WebSocket still connected");
+          debug.log("WebSocket still connected");
         }
         drainPendingCommands();
       }
     });
-    debug.log("\u{1F6F0}\uFE0F Realtime keep-alive alarm listener registered");
+    debug.log("Realtime keep-alive alarm listener registered");
     browserAPI.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === "keepAlive") {
-        debug.log("\u{1F493} Keep-alive alarm triggered");
+        debug.log("Keep-alive alarm triggered");
       }
     });
   }
   function startRealtimeKeepAlive() {
     if (browserAPI.alarms) {
       browserAPI.alarms.create(REALTIME_KEEPALIVE_ALARM, { periodInMinutes: 1 });
-      debug.log("\u23F0 Started realtime keep-alive alarm");
+      debug.log("Started realtime keep-alive alarm");
     }
   }
   function stopRealtimeKeepAlive() {
     if (browserAPI.alarms) {
       browserAPI.alarms.clear(REALTIME_KEEPALIVE_ALARM);
-      debug.log("\u23F0 Stopped realtime keep-alive alarm");
+      debug.log("Stopped realtime keep-alive alarm");
     }
   }
   var keepAliveInterval = null;
@@ -215,18 +215,18 @@
     if (keepAliveInterval) {
       clearInterval(keepAliveInterval);
     }
-    debug.log("\u{1F493} Keeping service worker alive for", durationMs, "ms");
+    debug.log("Keeping service worker alive for", durationMs, "ms");
     if (chrome.alarms) {
       chrome.alarms.create("keepAlive", { delayInMinutes: durationMs / 6e4 });
     } else {
       keepAliveInterval = setInterval(() => {
-        debug.log("\u{1F493} Service worker keep-alive ping");
+        debug.log("Service worker keep-alive ping");
       }, 25e3);
       setTimeout(() => {
         if (keepAliveInterval) {
           clearInterval(keepAliveInterval);
           keepAliveInterval = null;
-          debug.log("\u{1F493} Keep-alive interval cleared");
+          debug.log("Keep-alive interval cleared");
         }
       }, durationMs);
     }
@@ -239,26 +239,26 @@
     if (chrome.alarms) {
       chrome.alarms.clear("keepAlive");
     }
-    debug.log("\u{1F494} Keep-alive stopped");
+    debug.log("Keep-alive stopped");
   }
   if (isFirefox) {
-    debug.log("\u{1F98A} Firefox detected - checking extension context...");
+    debug.log("Firefox detected - checking extension context...");
     try {
       const manifest = browserAPI.runtime.getManifest();
-      debug.log("\u2705 Firefox runtime accessible, version:", manifest.version);
+      debug.log("Firefox runtime accessible, version:", manifest.version);
     } catch (error) {
-      debug.error("\u274C Firefox runtime not accessible:", error);
+      debug.error("Firefox runtime not accessible:", error);
     }
     try {
       browserAPI.storage.local.get(["test"], (result) => {
         if (browserAPI.runtime.lastError) {
-          debug.error("\u274C Firefox storage error:", browserAPI.runtime.lastError);
+          debug.error("Firefox storage error:", browserAPI.runtime.lastError);
         } else {
-          debug.log("\u2705 Firefox storage working");
+          debug.log("Firefox storage working");
         }
       });
     } catch (error) {
-      debug.error("\u274C Firefox storage test error:", error);
+      debug.error("Firefox storage test error:", error);
     }
   }
   var API_BASE = "https://dicecloud.com/api";
@@ -266,7 +266,7 @@
     debug.log("Background received message:", request);
     debug.log("Message sender:", sender);
     if (sender.tab && request.action === "extractAuthToken") {
-      debug.log("\u{1F4E4} Passing extractAuthToken to content script - not handling in background");
+      debug.log("Passing extractAuthToken to content script - not handling in background");
       return false;
     }
     (async () => {
@@ -280,12 +280,12 @@
                 const webhookSettings = await browserAPI.storage.local.get(["discordWebhookEnabled", "discordUserId"]);
                 const shouldAutoSync = request.syncToCloud || webhookSettings.discordWebhookEnabled || webhookSettings.discordUserId;
                 if (shouldAutoSync) {
-                  debug.log("\u2601\uFE0F Auto-syncing character to cloud (Discord connected)");
+                  debug.log("Auto-syncing character to cloud (Discord connected)");
                   await storeCharacterToCloud(request.data, request.pairingCode);
                 }
               }
             } catch (syncError) {
-              debug.warn("\u26A0\uFE0F Auto-sync to cloud failed (non-fatal):", syncError.message);
+              debug.warn("Auto-sync to cloud failed (non-fatal):", syncError.message);
             }
             response = { success: true };
             break;
@@ -367,15 +367,15 @@
             break;
           case "extractAuthToken": {
             if (request.tabId) {
-              debug.log("\u{1F4E4} Forwarding extractAuthToken to tab:", request.tabId);
+              debug.log("Forwarding extractAuthToken to tab:", request.tabId);
               try {
                 const contentResponse = await browserAPI.tabs.sendMessage(request.tabId, {
                   action: "extractAuthToken"
                 });
-                debug.log("\u{1F4E5} Received response from content script:", contentResponse);
+                debug.log("Received response from content script:", contentResponse);
                 response = { success: true, data: contentResponse };
               } catch (error) {
-                debug.error("\u274C Error forwarding to content script:", error);
+                debug.error("Error forwarding to content script:", error);
                 response = { success: false, error: error.message };
               }
             } else {
@@ -400,7 +400,7 @@
           }
           case "setDiscordWebhook": {
             const enabled = request.enabled !== void 0 ? request.enabled : !!request.webhookUrl;
-            debug.log("\u{1F4DD} setDiscordWebhook called:", {
+            debug.log("setDiscordWebhook called:", {
               webhookUrl: request.webhookUrl ? `${request.webhookUrl.substring(0, 50)}...` : "(empty)",
               enabled,
               serverName: request.serverName,
@@ -518,7 +518,7 @@
     return true;
   });
   async function clearExistingAuthData() {
-    debug.log("\u{1F9F9} Clearing existing auth and character data for new login...");
+    debug.log("Clearing existing auth and character data for new login...");
     try {
       await new Promise((resolve, reject) => {
         const keysToRemove = [
@@ -542,9 +542,9 @@
           reject(error);
         }
       });
-      debug.log("\u2705 Existing auth data cleared successfully");
+      debug.log("Existing auth data cleared successfully");
     } catch (error) {
-      debug.error("\u274C Failed to clear existing auth data:", error);
+      debug.error("Failed to clear existing auth data:", error);
     }
   }
   async function loginToDiceCloud(username, password) {
@@ -577,7 +577,7 @@
           tokenExpires: data.tokenExpires,
           username
         };
-        debug.log("\u{1F4DD} Storing auth data:", {
+        debug.log("Storing auth data:", {
           hasToken: !!data.token,
           userId: data.id,
           username
@@ -606,7 +606,7 @@
   async function setApiToken(token, userId = null, tokenExpires = null, username = null) {
     try {
       keepServiceWorkerAlive(3e4);
-      debug.log("\u{1F510} setApiToken called:", {
+      debug.log("setApiToken called:", {
         tokenLength: token ? token.length : 0,
         tokenStart: token ? token.substring(0, 20) + "..." : "none",
         userId,
@@ -628,7 +628,7 @@
         storageData.tokenExpires = tokenExpires;
       }
       await new Promise((resolve, reject) => {
-        debug.log("\u{1F4DD} setApiToken: Storing token data");
+        debug.log("setApiToken: Storing token data");
         try {
           const result = browserAPI.storage.local.set(storageData);
           if (result && typeof result.then === "function") {
@@ -652,7 +652,7 @@
           reject(error);
         }
       });
-      debug.log("\u2705 setApiToken verification:", {
+      debug.log("setApiToken verification:", {
         storedToken: verification.diceCloudToken ? verification.diceCloudToken.substring(0, 20) + "..." : "none",
         storedUserId: verification.diceCloudUserId,
         storedUsername: verification.username,
@@ -670,7 +670,7 @@
   async function getApiToken() {
     try {
       const result = await browserAPI.storage.local.get(["diceCloudToken", "tokenExpires"]);
-      debug.log("\u{1F50D} getApiToken called, storage result:", {
+      debug.log("getApiToken called, storage result:", {
         hasToken: !!result.diceCloudToken,
         tokenLength: result.diceCloudToken ? result.diceCloudToken.length : 0,
         tokenStart: result.diceCloudToken ? result.diceCloudToken.substring(0, 20) + "..." : "none",
@@ -678,7 +678,7 @@
         allKeys: Object.keys(result)
       });
       if (!result.diceCloudToken) {
-        debug.warn("\u274C No diceCloudToken found in storage");
+        debug.warn("No diceCloudToken found in storage");
         return null;
       }
       if (result.tokenExpires) {
@@ -688,24 +688,24 @@
         } else if (typeof result.tokenExpires === "string") {
           expiryDate = new Date(result.tokenExpires);
           if (isNaN(expiryDate.getTime())) {
-            debug.warn("\u26A0\uFE0F Invalid tokenExpires date format:", result.tokenExpires);
+            debug.warn("Invalid tokenExpires date format:", result.tokenExpires);
             expiryDate = null;
           }
         }
         const now = /* @__PURE__ */ new Date();
-        debug.log("\u{1F50D} Token expiry check:", {
+        debug.log("Token expiry check:", {
           tokenExpires: result.tokenExpires,
           expiryDate: expiryDate ? expiryDate.toISOString() : "invalid",
           now: now.toISOString(),
           isExpired: expiryDate ? now >= expiryDate : "unknown"
         });
         if (expiryDate && now >= expiryDate) {
-          debug.warn("\u23F0 API token has expired, logging out");
+          debug.warn("API token has expired, logging out");
           await logout();
           return null;
         }
       }
-      debug.log("\u2705 getApiToken returning valid token");
+      debug.log("getApiToken returning valid token");
       return result.diceCloudToken;
     } catch (error) {
       debug.error("Failed to retrieve API token:", error);
@@ -715,7 +715,7 @@
   async function checkLoginStatus() {
     try {
       const result = await browserAPI.storage.local.get(["diceCloudToken", "username", "tokenExpires", "diceCloudUserId"]);
-      debug.log("\u{1F50D} checkLoginStatus called, storage result:", {
+      debug.log("checkLoginStatus called, storage result:", {
         hasToken: !!result.diceCloudToken,
         tokenLength: result.diceCloudToken ? result.diceCloudToken.length : 0,
         tokenStart: result.diceCloudToken ? result.diceCloudToken.substring(0, 20) + "..." : "none",
@@ -725,7 +725,7 @@
         allKeys: Object.keys(result)
       });
       if (!result.diceCloudToken) {
-        debug.warn("\u274C checkLoginStatus: No diceCloudToken found");
+        debug.warn("checkLoginStatus: No diceCloudToken found");
         return { loggedIn: false };
       }
       if (result.tokenExpires) {
@@ -735,24 +735,24 @@
         } else if (typeof result.tokenExpires === "string") {
           expiryDate = new Date(result.tokenExpires);
           if (isNaN(expiryDate.getTime())) {
-            debug.warn("\u26A0\uFE0F Invalid tokenExpires date format in checkLoginStatus:", result.tokenExpires);
+            debug.warn("Invalid tokenExpires date format in checkLoginStatus:", result.tokenExpires);
             expiryDate = null;
           }
         }
         const now = /* @__PURE__ */ new Date();
-        debug.log("\u{1F50D} Login status expiry check:", {
+        debug.log("Login status expiry check:", {
           tokenExpires: result.tokenExpires,
           expiryDate: expiryDate ? expiryDate.toISOString() : "invalid",
           now: now.toISOString(),
           isExpired: expiryDate ? now >= expiryDate : "unknown"
         });
         if (expiryDate && now >= expiryDate) {
-          debug.warn("\u23F0 Session expired - please login again");
+          debug.warn("Session expired - please login again");
           await logout();
           return { loggedIn: false };
         }
       }
-      debug.log("\u2705 checkLoginStatus: User is logged in");
+      debug.log("checkLoginStatus: User is logged in");
       return {
         loggedIn: true,
         username: result.username || "DiceCloud User",
@@ -765,7 +765,7 @@
   }
   async function logout() {
     try {
-      debug.warn("\u{1F6AA} logout() called - getting current storage state...");
+      debug.warn("logout() called - getting current storage state...");
       const currentState = await new Promise((resolve, reject) => {
         try {
           const result = browserAPI.storage.local.get(["diceCloudToken", "diceCloudUserId", "tokenExpires", "username", "explicitlyLoggedOut"]);
@@ -778,7 +778,7 @@
           reject(error);
         }
       });
-      debug.log("\u{1F50D} Current storage before logout:", {
+      debug.log("Current storage before logout:", {
         hasToken: !!currentState.diceCloudToken,
         tokenLength: currentState.diceCloudToken ? currentState.diceCloudToken.length : 0,
         username: currentState.username,
@@ -787,7 +787,7 @@
         explicitlyLoggedOut: currentState.explicitlyLoggedOut
       });
       await new Promise((resolve, reject) => {
-        debug.log("\u{1F4DD} logout: Setting explicitlyLoggedOut flag");
+        debug.log("logout: Setting explicitlyLoggedOut flag");
         try {
           const result = browserAPI.storage.local.set({ explicitlyLoggedOut: true });
           if (result && typeof result.then === "function") {
@@ -800,7 +800,7 @@
         }
       });
       await new Promise((resolve, reject) => {
-        debug.log("\u{1F5D1}\uFE0F logout: Removing auth tokens");
+        debug.log("logout: Removing auth tokens");
         try {
           const result = browserAPI.storage.local.remove(["diceCloudToken", "diceCloudUserId", "tokenExpires", "username"]);
           if (result && typeof result.then === "function") {
@@ -814,15 +814,15 @@
       });
       try {
         if (typeof SupabaseTokenManager !== "undefined") {
-          debug.log("\u{1F5D1}\uFE0F logout: Removing auth token from Supabase database");
+          debug.log("logout: Removing auth token from Supabase database");
           const tokenManager = new SupabaseTokenManager();
           await tokenManager.deleteToken();
-          debug.log("\u2705 logout: Token removed from Supabase");
+          debug.log("logout: Token removed from Supabase");
         }
       } catch (dbError) {
-        debug.warn("\u26A0\uFE0F logout: Failed to delete token from Supabase (non-fatal):", dbError.message);
+        debug.warn("logout: Failed to delete token from Supabase (non-fatal):", dbError.message);
       }
-      debug.warn("\u{1F6AA} logout() completed - storage cleared");
+      debug.warn("logout() completed - storage cleared");
     } catch (error) {
       debug.error("Failed to logout:", error);
       throw error;
@@ -885,7 +885,7 @@
           characterData.armorClass = characterData.ac;
         }
       } catch (e) {
-        debug.warn("\u26A0\uFE0F Failed to derive armorClass for local save:", e && e.message ? e.message : e);
+        debug.warn("Failed to derive armorClass for local save:", e && e.message ? e.message : e);
       }
       const result = await browserAPI.storage.local.get(["characterProfiles", "activeCharacterId"]);
       const characterProfiles = result.characterProfiles || {};
@@ -896,7 +896,7 @@
             continue;
           const existingId = existingProfile2.id || existingProfile2._id;
           if (existingId === characterId) {
-            debug.log(`\u{1F504} Deduplicating character: "${characterData.name}" found in ${existingSlotId}, removing before saving to ${storageId}`);
+            debug.log(`Deduplicating character: "${characterData.name}" found in ${existingSlotId}, removing before saving to ${storageId}`);
             delete characterProfiles[existingSlotId];
             break;
           }
@@ -905,7 +905,7 @@
       const existingProfile = characterProfiles[storageId];
       if (existingProfile && existingProfile.notificationColor) {
         if (!characterData.notificationColor || characterData.notificationColor === "#3498db") {
-          debug.log(`\u{1F3A8} Preserving existing notification color: ${existingProfile.notificationColor}`);
+          debug.log(`Preserving existing notification color: ${existingProfile.notificationColor}`);
           characterData.notificationColor = existingProfile.notificationColor;
         }
       }
@@ -949,7 +949,7 @@
         if (characterData.source === "database" && characterData._fullData) {
           const fullData = characterData._fullData.raw_dicecloud_data;
           if (fullData && typeof fullData === "object") {
-            debug.log("\u{1F4E6} Extracting full character data from database raw_dicecloud_data");
+            debug.log("Extracting full character data from database raw_dicecloud_data");
             return {
               ...fullData,
               source: "database",
@@ -957,7 +957,7 @@
               notificationColor: characterData._fullData.notification_color || fullData.notificationColor
             };
           } else {
-            debug.warn("\u26A0\uFE0F Database profile missing raw_dicecloud_data, using summary only");
+            debug.warn("Database profile missing raw_dicecloud_data, using summary only");
           }
         }
         return characterData;
@@ -967,11 +967,11 @@
         return extractFullData(characterData);
       }
       const activeCharacterId = result.activeCharacterId;
-      debug.log(`\u{1F3AF} Getting active character: activeCharacterId="${activeCharacterId}"`);
-      debug.log(`\u{1F3AF} Available characters:`, Object.keys(characterProfiles));
+      debug.log(`Getting active character: activeCharacterId="${activeCharacterId}"`);
+      debug.log(`Available characters:`, Object.keys(characterProfiles));
       if (activeCharacterId && characterProfiles[activeCharacterId]) {
         const activeChar = characterProfiles[activeCharacterId];
-        debug.log("\u2705 Retrieved active character data:", {
+        debug.log("Retrieved active character data:", {
           id: activeCharacterId,
           name: activeChar.name || activeChar.character_name,
           class: activeChar.class,
@@ -980,12 +980,12 @@
         return extractFullData(activeChar);
       }
       if (activeCharacterId) {
-        debug.log(`\u{1F50D} Active character not found by key, searching by ID: ${activeCharacterId}`);
+        debug.log(`Active character not found by key, searching by ID: ${activeCharacterId}`);
         for (const [key, profile] of Object.entries(characterProfiles)) {
           if (profile.source !== "database") {
             const charId = profile.id || profile._id || profile.dicecloud_character_id || profile.characterId;
             if (charId === activeCharacterId) {
-              debug.log(`\u2705 Found matching local profile by ID: ${key}`);
+              debug.log(`Found matching local profile by ID: ${key}`);
               return extractFullData(profile);
             }
           }
@@ -994,12 +994,12 @@
           if (profile.source === "database") {
             const charId = profile.id || profile._id || profile.dicecloud_character_id || profile.characterId;
             if (charId === activeCharacterId) {
-              debug.log(`\u2705 Found matching database profile by ID: ${key}`);
+              debug.log(`Found matching database profile by ID: ${key}`);
               return extractFullData(profile);
             }
           }
         }
-        debug.warn(`\u26A0\uFE0F No profile found matching activeCharacterId: ${activeCharacterId}`);
+        debug.warn(`No profile found matching activeCharacterId: ${activeCharacterId}`);
       }
       const characterIds = Object.keys(characterProfiles);
       if (characterIds.length > 0) {
@@ -1032,12 +1032,12 @@
       }, isDuplicate = function(profile, key) {
         const charId = getCharId(profile);
         if (charId && seenCharacterIds.has(charId)) {
-          debug.log(`\u{1F504} Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same char ID as: ${seenCharacterIds.get(charId)}`);
+          debug.log(`Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same char ID as: ${seenCharacterIds.get(charId)}`);
           return true;
         }
         const fp = getFingerprint(profile);
         if (fp && seenFingerprints.has(fp)) {
-          debug.log(`\u{1F504} Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same fingerprint as: ${seenFingerprints.get(fp)}`);
+          debug.log(`Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same fingerprint as: ${seenFingerprints.get(fp)}`);
           return true;
         }
         return false;
@@ -1074,19 +1074,19 @@
               }
               if (useStored) {
                 currentDicecloudUserId = stored.diceCloudUserId;
-                debug.log("\u{1F310} Using cached DiceCloud user from storage:", currentDicecloudUserId);
+                debug.log("Using cached DiceCloud user from storage:", currentDicecloudUserId);
               } else {
-                debug.log("\u{1F501} Cached token expired or invalid, falling back to Supabase lookup");
+                debug.log("Cached token expired or invalid, falling back to Supabase lookup");
               }
             }
           } catch (e) {
-            debug.warn("\u26A0\uFE0F Error reading stored token:", e);
+            debug.warn("Error reading stored token:", e);
           }
           if (!currentDicecloudUserId) {
             const tokenResult = await supabase2.retrieveToken();
             if (tokenResult.success && tokenResult.userId) {
               currentDicecloudUserId = tokenResult.userId;
-              debug.log("\u{1F310} Fetching database characters for DiceCloud user:", currentDicecloudUserId);
+              debug.log("Fetching database characters for DiceCloud user:", currentDicecloudUserId);
             }
           }
           if (currentDicecloudUserId) {
@@ -1101,7 +1101,7 @@
             );
             if (response.ok) {
               const characters = await response.json();
-              debug.log(`\u{1F4E6} Found ${characters.length} characters in database`);
+              debug.log(`Found ${characters.length} characters in database`);
               characters.forEach((character) => {
                 const slotId = `db-${character.dicecloud_character_id}`;
                 databaseCharacters[slotId] = {
@@ -1117,12 +1117,12 @@
                 };
               });
             } else {
-              debug.warn("\u26A0\uFE0F Failed to fetch database characters:", response.status);
+              debug.warn("Failed to fetch database characters:", response.status);
             }
           }
         }
       } catch (dbError) {
-        debug.warn("\u26A0\uFE0F Failed to load database characters:", dbError);
+        debug.warn("Failed to load database characters:", dbError);
       }
       if (!currentDicecloudUserId) {
         try {
@@ -1136,7 +1136,7 @@
           const profile = localProfiles[key];
           const profileOwner = profile.ownerUserId || profile.dicecloudUserId || profile.userId || profile.user_id_dicecloud || null;
           if (profileOwner && profileOwner !== currentDicecloudUserId) {
-            debug.log(`\u{1F6AB} Filtering out character "${profile.name || profile.character_name}" (belongs to ${profileOwner}, current user is ${currentDicecloudUserId})`);
+            debug.log(`Filtering out character "${profile.name || profile.character_name}" (belongs to ${profileOwner}, current user is ${currentDicecloudUserId})`);
             delete localProfiles[key];
           }
         }
@@ -1164,11 +1164,11 @@
           profile.source = "database";
           profile.hasCloudVersion = true;
           profile.cloudSlotId = dbMatch.key;
-          debug.log(`\u2601\uFE0F Local profile "${profile.name || profile.character_name}" has cloud version, marking as database source`);
+          debug.log(`Local profile "${profile.name || profile.character_name}" has cloud version, marking as database source`);
           if (dbMatch.profile.notificationColor || dbMatch.profile.notification_color) {
             const dbColor = dbMatch.profile.notificationColor || dbMatch.profile.notification_color;
             if (profile.notificationColor !== dbColor) {
-              debug.log(`\u{1F3A8} Updating local profile color from database: ${profile.notificationColor} -> ${dbColor}`);
+              debug.log(`Updating local profile color from database: ${profile.notificationColor} -> ${dbColor}`);
               profile.notificationColor = dbColor;
             }
           }
@@ -1179,7 +1179,7 @@
             markSeen(profile, key);
             mergedProfiles[key] = profile;
           } else {
-            debug.log(`\u{1F504} Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same char ID as: ${existingById}`);
+            debug.log(`Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same char ID as: ${existingById}`);
           }
           continue;
         }
@@ -1189,7 +1189,7 @@
             markSeen(profile, key);
             mergedProfiles[key] = profile;
           } else {
-            debug.log(`\u{1F504} Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same fingerprint as: ${existingByFp}`);
+            debug.log(`Skipping duplicate "${profile.name || profile.character_name}" (key: ${key}), same fingerprint as: ${existingByFp}`);
           }
           continue;
         }
@@ -1201,10 +1201,10 @@
           markSeen(profile, key);
           mergedProfiles[key] = profile;
         } else {
-          debug.log(`\u{1F512} Skipping database character ${key} because a local version exists (but marked with cloud source)`);
+          debug.log(`Skipping database character ${key} because a local version exists (but marked with cloud source)`);
         }
       }
-      debug.log("\u{1F4CB} Character profiles loaded:", {
+      debug.log("Character profiles loaded:", {
         local: Object.keys(localProfiles).length,
         database: Object.keys(databaseCharacters).length,
         deduplicated: Object.keys(mergedProfiles).length
@@ -1235,11 +1235,11 @@
             }
             if (useStored) {
               userFilter = `&user_id_dicecloud=eq.${stored.diceCloudUserId}`;
-              debug.log("\u{1F310} Using cached DiceCloud user for DB query:", stored.diceCloudUserId);
+              debug.log("Using cached DiceCloud user for DB query:", stored.diceCloudUserId);
             }
           }
         } catch (e) {
-          debug.warn("\u26A0\uFE0F Error reading stored user for DB query:", e);
+          debug.warn("Error reading stored user for DB query:", e);
         }
         if (!userFilter) {
           const tokenResult = await supabase2.retrieveToken();
@@ -1282,13 +1282,13 @@
       if (rawData && typeof rawData === "string") {
         try {
           rawData = JSON.parse(rawData);
-          debug.log("\u{1F4E6} Parsed raw_dicecloud_data from JSON string");
+          debug.log("Parsed raw_dicecloud_data from JSON string");
         } catch (parseError) {
-          debug.warn("\u26A0\uFE0F raw_dicecloud_data is a string but not valid JSON:", parseError.message);
+          debug.warn("raw_dicecloud_data is a string but not valid JSON:", parseError.message);
           rawData = null;
         }
       }
-      debug.log("\u{1F50D} POST-RETRIEVE: raw_dicecloud_data from Supabase:", {
+      debug.log("POST-RETRIEVE: raw_dicecloud_data from Supabase:", {
         hasRawData: !!rawData,
         rawDataType: typeof rawData,
         rawDataIsArray: Array.isArray(rawData),
@@ -1326,7 +1326,7 @@
         if (dbCharacter.notification_color) {
           fullCharacter.notificationColor = dbCharacter.notification_color;
         }
-        debug.log("\u{1F50D} Database character data check:", {
+        debug.log("Database character data check:", {
           name: fullCharacter.name,
           hasSpells: !!fullCharacter.spells,
           spellsIsArray: Array.isArray(fullCharacter.spells),
@@ -1344,18 +1344,18 @@
           } catch (e) {
             sample = "[unserializable fullCharacter]";
           }
-          debug.log("\u2705 Loaded full character from database raw_dicecloud_data:", fullCharacter.name, {
+          debug.log("Loaded full character from database raw_dicecloud_data:", fullCharacter.name, {
             keys,
             sample: sample && sample.slice ? sample.slice(0, 2e3) : sample,
             lastUpdated: fullCharacter.lastUpdated
           });
         } catch (e) {
-          debug.log("\u2705 Loaded full character from database raw_dicecloud_data:", fullCharacter.name);
+          debug.log("Loaded full character from database raw_dicecloud_data:", fullCharacter.name);
         }
         return fullCharacter;
       }
-      debug.warn("\u26A0\uFE0F No raw_dicecloud_data found (type:", typeof rawData, "), using database fields directly");
-      debug.warn("\u26A0\uFE0F DB record keys:", Object.keys(dbCharacter));
+      debug.warn("No raw_dicecloud_data found (type:", typeof rawData, "), using database fields directly");
+      debug.warn("DB record keys:", Object.keys(dbCharacter));
       const characterData = {
         // Use the exact database field names to maintain consistency
         id: dbCharacter.dicecloud_character_id,
@@ -1386,10 +1386,10 @@
         source: "database",
         lastUpdated: dbCharacter.updated_at
       };
-      debug.log("\u2705 Loaded character from database (individual fields):", characterData.name);
+      debug.log("Loaded character from database (individual fields):", characterData.name);
       return characterData;
     } catch (error) {
-      debug.error("\u274C Failed to get character data from database:", error);
+      debug.error("Failed to get character data from database:", error);
       throw error;
     }
   }
@@ -1398,8 +1398,8 @@
       const result = await browserAPI.storage.local.get(["characterProfiles"]);
       const characterProfiles = result.characterProfiles || {};
       const characterData = characterProfiles[characterId];
-      debug.log(`\u{1F3AF} Setting active character: ${characterId}`);
-      debug.log(`\u{1F3AF} Character data:`, characterData ? {
+      debug.log(`Setting active character: ${characterId}`);
+      debug.log(`Character data:`, characterData ? {
         name: characterData.name || characterData.character_name,
         class: characterData.class,
         level: characterData.level
@@ -1407,12 +1407,12 @@
       await browserAPI.storage.local.set({
         activeCharacterId: characterId
       });
-      debug.log(`\u2705 Active character set to: ${characterId}`);
+      debug.log(`Active character set to: ${characterId}`);
       if (characterData && characterData.id) {
         try {
           await markCharacterActiveInSupabase(characterData.id, characterData.name || characterData.character_name);
         } catch (error) {
-          debug.warn("\u26A0\uFE0F Failed to mark character as active in Supabase:", error);
+          debug.warn("Failed to mark character as active in Supabase:", error);
         }
       }
       try {
@@ -1422,10 +1422,10 @@
             action: "characterSelected",
             character: characterData
           });
-          debug.log(`\u{1F4E8} Notified Owlbear tab ${tab.id} of character selection`);
+          debug.log(`Notified Owlbear tab ${tab.id} of character selection`);
         }
       } catch (error) {
-        debug.log("\u2139\uFE0F No Owlbear tabs to notify (this is normal if not on Owlbear)");
+        debug.log("No Owlbear tabs to notify (this is normal if not on Owlbear)");
       }
     } catch (error) {
       debug.error("Failed to set active character:", error);
@@ -1437,16 +1437,16 @@
       const result = await browserAPI.storage.local.get(["characterProfiles", "activeCharacterId"]);
       const activeCharacterId = result.activeCharacterId;
       if (!activeCharacterId) {
-        debug.log("\u{1F4CB} No active character set");
+        debug.log("No active character set");
         return null;
       }
       const characterProfiles = result.characterProfiles || {};
       const characterData = characterProfiles[activeCharacterId];
       if (!characterData) {
-        debug.warn(`\u26A0\uFE0F Active character ${activeCharacterId} not found in profiles`);
+        debug.warn(`Active character ${activeCharacterId} not found in profiles`);
         return null;
       }
-      debug.log(`\u{1F3AF} Retrieved active character: ${characterData.name || characterData.character_name}`);
+      debug.log(`Retrieved active character: ${characterData.name || characterData.character_name}`);
       return characterData;
     } catch (error) {
       debug.error("Failed to get active character:", error);
@@ -1459,7 +1459,7 @@
       return;
     }
     try {
-      debug.log(`\u{1F3AF} Marking character as active in Supabase: ${characterName} (${characterId})`);
+      debug.log(`Marking character as active in Supabase: ${characterName} (${characterId})`);
       const pairingResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/clouds_characters?dicecloud_character_id=eq.${characterId}&select=discord_user_id`,
         {
@@ -1499,21 +1499,21 @@
               }
             );
             if (updateResponse.ok) {
-              debug.log(`\u2705 Successfully marked ${characterName} as active in Supabase`);
+              debug.log(`Successfully marked ${characterName} as active in Supabase`);
             } else {
-              debug.warn(`\u26A0\uFE0F Failed to update active status in Supabase: ${updateResponse.status}`);
+              debug.warn(`Failed to update active status in Supabase: ${updateResponse.status}`);
             }
           } else {
-            debug.warn(`\u26A0\uFE0F Character ${characterName} not linked to Discord user, cannot mark as active`);
+            debug.warn(`Character ${characterName} not linked to Discord user, cannot mark as active`);
           }
         } else {
-          debug.warn(`\u26A0\uFE0F Character ${characterId} not found in Supabase`);
+          debug.warn(`Character ${characterId} not found in Supabase`);
         }
       } else {
-        debug.warn(`\u26A0\uFE0F Failed to query Supabase for character: ${pairingResponse.status}`);
+        debug.warn(`Failed to query Supabase for character: ${pairingResponse.status}`);
       }
     } catch (error) {
-      debug.error("\u274C Error marking character as active in Supabase:", error);
+      debug.error("Error marking character as active in Supabase:", error);
     }
   }
   async function clearCharacterData(characterId = null) {
@@ -1574,7 +1574,7 @@
       if (!isSupabaseConfigured()) {
         throw new Error("Supabase not configured");
       }
-      debug.log(`\u{1F5D1}\uFE0F Deleting character from cloud: ${characterId}`);
+      debug.log(`Deleting character from cloud: ${characterId}`);
       const cleanId = characterId.startsWith("db-") ? characterId.replace("db-", "") : characterId;
       const idsToTry = [cleanId];
       if (cleanId !== characterId) {
@@ -1597,15 +1597,15 @@
         if (response.ok) {
           const deletedRows = await response.json();
           if (deletedRows && deletedRows.length > 0) {
-            debug.log(`\u2705 Deleted ${deletedRows.length} record(s) from cloud with ID: ${idToDelete}`);
+            debug.log(`Deleted ${deletedRows.length} record(s) from cloud with ID: ${idToDelete}`);
             deleted = true;
           }
         }
       }
       if (!deleted) {
-        debug.warn(`\u26A0\uFE0F No records found in cloud for character: ${characterId}`);
+        debug.warn(`No records found in cloud for character: ${characterId}`);
       }
-      debug.log(`\u2705 Character delete from cloud completed: ${characterId}`);
+      debug.log(`Character delete from cloud completed: ${characterId}`);
       return { success: true };
     } catch (error) {
       debug.error("Failed to delete character from cloud:", error);
@@ -1644,7 +1644,7 @@
             debug.log("Supabase not configured; skipping automatic resync");
             return;
           }
-          debug.log("\u{1F501} Attempting automatic character resync after update (Discord connected)");
+          debug.log("Attempting automatic character resync after update (Discord connected)");
           keepServiceWorkerAlive(6e4);
           const activeChar = await getCharacterData();
           if (!activeChar) {
@@ -1653,12 +1653,12 @@
           }
           const res = await storeCharacterToCloud(activeChar);
           if (res && res.success) {
-            debug.log("\u2705 Automatic resync successful after update");
+            debug.log("Automatic resync successful after update");
           } else {
-            debug.warn("\u26A0\uFE0F Automatic resync failed after update:", res && res.error);
+            debug.warn("Automatic resync failed after update:", res && res.error);
           }
         } catch (err) {
-          debug.warn("\u26A0\uFE0F Automatic resync encountered an error on update:", err);
+          debug.warn("Automatic resync encountered an error on update:", err);
         } finally {
           setTimeout(() => stopKeepAlive(), 5e3);
         }
@@ -1667,20 +1667,20 @@
   });
   async function openExtensionPopup() {
     try {
-      debug.log("\u{1F680} Opening extension popup after installation...");
+      debug.log("Opening extension popup after installation...");
       if (!isFirefox) {
         browserAPI.runtime.openOptionsPage();
-        debug.log("\u2705 Opened options page for Chrome");
+        debug.log("Opened options page for Chrome");
       } else {
         try {
           browserAPI.runtime.openOptionsPage();
-          debug.log("\u2705 Opened options page for Firefox");
+          debug.log("Opened options page for Firefox");
         } catch (error) {
-          debug.log("\u26A0\uFE0F Could not open options page:", error);
+          debug.log("Could not open options page:", error);
         }
       }
     } catch (error) {
-      debug.log("\u274C Error opening popup/options:", error);
+      debug.log("Error opening popup/options:", error);
     }
   }
   async function setDiscordWebhookSettings(webhookUrl, enabled = true, serverName = null) {
@@ -1692,14 +1692,14 @@
       if (serverName) {
         settings.discordServerName = serverName;
       }
-      debug.log("\u{1F4DD} Saving Discord webhook settings:", {
+      debug.log("Saving Discord webhook settings:", {
         webhookUrl: webhookUrl ? `${webhookUrl.substring(0, 50)}...` : "(empty)",
         enabled,
         serverName
       });
       await browserAPI.storage.local.set(settings);
       const verification = await browserAPI.storage.local.get(["discordWebhookUrl", "discordWebhookEnabled"]);
-      debug.log("\u2705 Discord webhook settings verified:", {
+      debug.log("Discord webhook settings verified:", {
         storedUrl: verification.discordWebhookUrl ? `${verification.discordWebhookUrl.substring(0, 50)}...` : "(empty)",
         storedEnabled: verification.discordWebhookEnabled
       });
@@ -1707,7 +1707,7 @@
         try {
           const stored = await browserAPI.storage.local.get(["discordPairingId"]);
           if (stored.discordPairingId) {
-            debug.log("\u2601\uFE0F Syncing webhook URL to pairing record:", stored.discordPairingId);
+            debug.log("Syncing webhook URL to pairing record:", stored.discordPairingId);
             await fetch(
               `${SUPABASE_URL}/rest/v1/clouds_pairings?id=eq.${stored.discordPairingId}`,
               {
@@ -1721,10 +1721,10 @@
                 body: JSON.stringify({ webhook_url: webhookUrl })
               }
             );
-            debug.log("\u2705 Webhook URL synced to pairing");
+            debug.log("Webhook URL synced to pairing");
           }
         } catch (syncError) {
-          debug.warn("\u26A0\uFE0F Failed to sync webhook to pairing:", syncError.message);
+          debug.warn("Failed to sync webhook to pairing:", syncError.message);
         }
       }
     } catch (error) {
@@ -1757,7 +1757,7 @@
       }
       const testEmbed = {
         embeds: [{
-          title: "\u{1F3B2} OwlCloud Connected!",
+          title: "OwlCloud Connected!",
           description: "Discord webhook integration is working correctly.",
           color: 5164484,
           // Teal color matching the extension theme
@@ -1773,15 +1773,15 @@
         body: JSON.stringify(testEmbed)
       });
       if (response.ok || response.status === 204) {
-        debug.log("\u2705 Discord webhook test successful");
+        debug.log("Discord webhook test successful");
         return { success: true };
       } else {
         const errorText = await response.text();
-        debug.warn("\u274C Discord webhook test failed:", response.status, errorText);
+        debug.warn("Discord webhook test failed:", response.status, errorText);
         return { success: false, error: `HTTP ${response.status}: ${errorText}` };
       }
     } catch (error) {
-      debug.error("\u274C Discord webhook test error:", error);
+      debug.error("Discord webhook test error:", error);
       return { success: false, error: error.message };
     }
   }
@@ -1807,21 +1807,21 @@
         body: JSON.stringify(message)
       });
       if (response.ok || response.status === 204) {
-        debug.log("\u2705 Posted to Discord:", payload.type);
+        debug.log("Posted to Discord:", payload.type);
         return { success: true };
       } else {
         const errorText = await response.text();
-        debug.warn("\u274C Discord post failed:", response.status);
+        debug.warn("Discord post failed:", response.status);
         return { success: false, error: `HTTP ${response.status}` };
       }
     } catch (error) {
-      debug.error("\u274C Discord post error:", error);
+      debug.error("Discord post error:", error);
       return { success: false, error: error.message };
     }
   }
   function buildDiscordMessage(payload) {
     const { type, characterName, combatant, round, actions, initiative } = payload;
-    const getIcon = (used) => used ? "\u274C" : "\u2705";
+    const getIcon = (used) => used ? "" : "";
     const buildActionStatus = (acts) => {
       if (!acts)
         return null;
@@ -1851,7 +1851,7 @@
       const actionStatus = buildActionStatus(actions);
       return {
         embeds: [{
-          title: `\u{1F3B2} ${characterName}'s Turn`,
+          title: `${characterName}'s Turn`,
           description: actionStatus || "Combat turn started!",
           color: 5164484,
           // Teal - active turn
@@ -1868,7 +1868,7 @@
     if (type === "turnEnd") {
       return {
         embeds: [{
-          title: `\u23F8\uFE0F ${characterName}'s Turn Ended`,
+          title: `${characterName}'s Turn Ended`,
           color: 9807270,
           // Gray - inactive
           fields: [
@@ -1884,7 +1884,7 @@
       const hasUsedActions = actions && (actions.action || actions.bonus);
       return {
         embeds: [{
-          title: `\u2694\uFE0F ${characterName}`,
+          title: `${characterName}`,
           description: actionStatus,
           color: hasUsedActions ? 15965202 : 5164484,
           // Orange if actions used, teal if available
@@ -1900,7 +1900,7 @@
     if (type === "combatStart") {
       return {
         embeds: [{
-          title: "\u2694\uFE0F Combat Started!",
+          title: "Combat Started!",
           description: combatant ? `First up: **${combatant}**` : "Roll for initiative!",
           color: 15158332,
           // Red - combat
@@ -1912,7 +1912,7 @@
     if (type === "roundChange") {
       return {
         embeds: [{
-          title: `\u{1F504} Round ${round}`,
+          title: `Round ${round}`,
           description: combatant ? `Current turn: **${combatant}**` : "New round begins!",
           color: 10181046,
           // Purple - round change
@@ -1925,7 +1925,7 @@
       const rollDisplay = rollString.replace(/\[\[([^\]]+)\]/g, "$1");
       return {
         embeds: [{
-          title: `\u{1F3B2} ${characterName} rolls ${rollName}`,
+          title: `${characterName} rolls ${rollName}`,
           description: `**${rollDisplay}**`,
           color: 5164484,
           // Teal - roll
@@ -1938,7 +1938,7 @@
       };
     }
     return {
-      content: payload.message || `\u{1F3B2} ${characterName || "Unknown"}: ${type}`
+      content: payload.message || `${characterName || "Unknown"}: ${type}`
     };
   }
   async function linkDiscordUserToAuthTokens(discordUserId, discordUsername, discordGlobalName) {
@@ -1961,7 +1961,7 @@
         hash = hash & hash;
       }
       const visitorId = "user_" + Math.abs(hash).toString(36);
-      debug.log("\u{1F517} Linking Discord user to auth_tokens:", discordUserId, discordUsername, discordGlobalName, "for browser:", visitorId);
+      debug.log("Linking Discord user to auth_tokens:", discordUserId, discordUsername, discordGlobalName, "for browser:", visitorId);
       const upsertPayload = {
         user_id: visitorId,
         discord_user_id: discordUserId,
@@ -1987,7 +1987,7 @@
         }
       );
       if (response.ok) {
-        debug.log("\u2705 Discord user linked to auth_tokens via POST");
+        debug.log("Discord user linked to auth_tokens via POST");
         const authResult = await browserAPI.storage.local.get(["diceCloudUserId"]);
         if (authResult.diceCloudUserId) {
           await linkDiscordUserToCharacters(discordUserId, authResult.diceCloudUserId);
@@ -1996,7 +1996,7 @@
       } else {
         const errorText = await response.text();
         if (response.status === 409 && errorText.includes("auth_tokens_user_id_key")) {
-          debug.log("\u26A0\uFE0F Auth token exists, trying PATCH update:", visitorId);
+          debug.log("Auth token exists, trying PATCH update:", visitorId);
           const patchResponse = await fetch(
             `${SUPABASE_URL}/rest/v1/auth_tokens?user_id=eq.${encodeURIComponent(visitorId)}`,
             {
@@ -2011,7 +2011,7 @@
             }
           );
           if (patchResponse.ok) {
-            debug.log("\u2705 Discord user linked to auth_tokens via PATCH");
+            debug.log("Discord user linked to auth_tokens via PATCH");
             const authResult = await browserAPI.storage.local.get(["diceCloudUserId"]);
             if (authResult.diceCloudUserId) {
               await linkDiscordUserToCharacters(discordUserId, authResult.diceCloudUserId);
@@ -2019,15 +2019,15 @@
             return { success: true };
           } else {
             const patchError = await patchResponse.text();
-            debug.error("\u274C PATCH also failed:", patchResponse.status, patchError);
+            debug.error("PATCH also failed:", patchResponse.status, patchError);
             return { success: false, error: patchError };
           }
         }
-        debug.error("\u274C Failed to link Discord user:", response.status, errorText);
+        debug.error("Failed to link Discord user:", response.status, errorText);
         return { success: false, error: errorText };
       }
     } catch (error) {
-      debug.error("\u274C Error linking Discord user:", error);
+      debug.error("Error linking Discord user:", error);
       return { success: false, error: error.message };
     }
   }
@@ -2035,7 +2035,7 @@
     if (!isSupabaseConfigured())
       return;
     try {
-      debug.log("\u{1F517} Linking Discord user to existing characters:", discordUserId);
+      debug.log("Linking Discord user to existing characters:", discordUserId);
       const response = await fetch(
         `${SUPABASE_URL}/rest/v1/clouds_characters?user_id_dicecloud=eq.${diceCloudUserId}&discord_user_id=eq.not_linked`,
         {
@@ -2053,12 +2053,12 @@
         }
       );
       if (response.ok) {
-        debug.log("\u2705 Updated existing characters with Discord user ID");
+        debug.log("Updated existing characters with Discord user ID");
       } else {
-        debug.warn("\u26A0\uFE0F Could not update existing characters:", response.status);
+        debug.warn("Could not update existing characters:", response.status);
       }
     } catch (error) {
-      debug.warn("\u26A0\uFE0F Error updating existing characters:", error);
+      debug.warn("Error updating existing characters:", error);
     }
   }
   async function storeCharacterToCloud(characterData, pairingCode = null) {
@@ -2071,7 +2071,7 @@
       };
     }
     try {
-      debug.log("\u{1F3AD} Storing character in Supabase:", characterData.name || characterData.id);
+      debug.log("Storing character in Supabase:", characterData.name || characterData.id);
       const screenDimensions = typeof screen !== "undefined" && screen ? `${screen.width}x${screen.height}` : "0x0";
       const browserFingerprint = [
         navigator.userAgent,
@@ -2091,11 +2091,11 @@
         const stored = await browserAPI.storage.local.get(["diceCloudUserId"]);
         dicecloudUserId = stored.diceCloudUserId || null;
         if (dicecloudUserId) {
-          debug.log("\u2705 Got DiceCloud user ID from storage:", dicecloudUserId);
+          debug.log("Got DiceCloud user ID from storage:", dicecloudUserId);
         }
       }
       if (!dicecloudUserId) {
-        debug.error("\u274C Cannot store character to cloud: no DiceCloud user ID available");
+        debug.error("Cannot store character to cloud: no DiceCloud user ID available");
         return {
           success: false,
           error: "Cannot sync to cloud: not logged in to DiceCloud. Please login first."
@@ -2113,7 +2113,7 @@
         return /^[A-Za-z0-9]{17}$/.test(id);
       };
       if (resolvedCharId && isStorageKey(resolvedCharId)) {
-        debug.warn(`\u26A0\uFE0F Character ID "${resolvedCharId}" looks like a storage key, not a DiceCloud ID`);
+        debug.warn(`Character ID "${resolvedCharId}" looks like a storage key, not a DiceCloud ID`);
         const nested = characterData.raw_dicecloud_data || characterData._fullData || {};
         const possibleIds = [
           nested.dicecloud_character_id,
@@ -2129,7 +2129,7 @@
         const realId = possibleIds.find(isDiceCloudId) || possibleIds[0];
         if (realId) {
           resolvedCharId = realId;
-          debug.log(`\u2705 Resolved real DiceCloud character ID: ${resolvedCharId}`);
+          debug.log(`Resolved real DiceCloud character ID: ${resolvedCharId}`);
         } else {
           const fingerprint = `${dicecloudUserId}-${characterData.name}-${characterData.class}-${characterData.level}`;
           let fpHash = 0;
@@ -2139,7 +2139,7 @@
             fpHash = fpHash & fpHash;
           }
           resolvedCharId = `fp-${Math.abs(fpHash).toString(36)}`;
-          debug.warn(`\u26A0\uFE0F Using fingerprint ID for dedup: ${resolvedCharId}`);
+          debug.warn(`Using fingerprint ID for dedup: ${resolvedCharId}`);
         }
       }
       const prepareRawForPayload = (data) => {
@@ -2173,7 +2173,7 @@
           if (candidate && typeof candidate === "object")
             return candidate;
         } catch (e) {
-          debug.warn("\u26A0\uFE0F Error while preparing raw_dicecloud_data for payload:", e && e.message ? e.message : e);
+          debug.warn("Error while preparing raw_dicecloud_data for payload:", e && e.message ? e.message : e);
         }
         return data;
       };
@@ -2199,7 +2199,7 @@
         return fallback;
       };
       const preparedRaw = prepareRawForPayload(characterData);
-      debug.log("\u{1F50D} PRE-SAVE: Prepared raw_dicecloud_data check:", {
+      debug.log("PRE-SAVE: Prepared raw_dicecloud_data check:", {
         hasSpells: !!preparedRaw.spells,
         spellsIsArray: Array.isArray(preparedRaw.spells),
         spellsLength: preparedRaw.spells?.length,
@@ -2255,7 +2255,7 @@
           const pairings = await pairingResponse.json();
           if (pairings.length > 0) {
             payload.discord_user_id = pairings[0].discord_user_id;
-            debug.log("\u2705 Linked to pairing:", pairings[0].id);
+            debug.log("Linked to pairing:", pairings[0].id);
           }
         }
       } else {
@@ -2274,11 +2274,11 @@
             const authTokens = await authResponse.json();
             if (authTokens.length > 0 && authTokens[0].discord_user_id) {
               discordUserId = authTokens[0].discord_user_id;
-              debug.log("\u2705 Found Discord user ID from auth_tokens:", discordUserId);
+              debug.log("Found Discord user ID from auth_tokens:", discordUserId);
             }
           }
         } catch (error) {
-          debug.warn("\u26A0\uFE0F Failed to check auth_tokens:", error.message);
+          debug.warn("Failed to check auth_tokens:", error.message);
         }
         if (!discordUserId && payload.user_id_dicecloud) {
           try {
@@ -2295,8 +2295,8 @@
               const pairings = await pairingResponse.json();
               if (pairings.length > 0 && pairings[0].discord_user_id) {
                 discordUserId = pairings[0].discord_user_id;
-                debug.log("\u2705 Found Discord user ID from pairings:", discordUserId);
-                debug.log("\u2705 Linked to pairing:", pairings[0].id);
+                debug.log("Found Discord user ID from pairings:", discordUserId);
+                debug.log("Linked to pairing:", pairings[0].id);
                 await linkDiscordUserToAuthTokens(
                   discordUserId,
                   pairings[0].discord_username,
@@ -2305,14 +2305,14 @@
                 if (pairings[0].webhook_url) {
                   const currentSettings = await getDiscordWebhookSettings();
                   if (!currentSettings.webhookUrl) {
-                    debug.log("\u2705 Restoring webhook URL from pairing");
+                    debug.log("Restoring webhook URL from pairing");
                     await setDiscordWebhookSettings(pairings[0].webhook_url, true);
                   }
                 }
               }
             }
           } catch (error) {
-            debug.warn("\u26A0\uFE0F Failed to check pairings:", error.message);
+            debug.warn("Failed to check pairings:", error.message);
           }
         }
         if (!discordUserId) {
@@ -2332,8 +2332,8 @@
                 const pairings = await pairingResponse.json();
                 if (pairings.length > 0 && pairings[0].discord_user_id) {
                   discordUserId = pairings[0].discord_user_id;
-                  debug.log("\u2705 Found Discord user ID from stored pairing:", discordUserId);
-                  debug.log("\u2705 Linked to pairing:", pairings[0].id);
+                  debug.log("Found Discord user ID from stored pairing:", discordUserId);
+                  debug.log("Linked to pairing:", pairings[0].id);
                   await linkDiscordUserToAuthTokens(
                     discordUserId,
                     pairings[0].discord_username,
@@ -2342,7 +2342,7 @@
                   if (pairings[0].webhook_url) {
                     const currentSettings = await getDiscordWebhookSettings();
                     if (!currentSettings.webhookUrl) {
-                      debug.log("\u2705 Restoring webhook URL from stored pairing");
+                      debug.log("Restoring webhook URL from stored pairing");
                       await setDiscordWebhookSettings(pairings[0].webhook_url, true);
                     }
                   }
@@ -2350,15 +2350,15 @@
               }
             }
           } catch (error) {
-            debug.warn("\u26A0\uFE0F Failed to check stored pairing:", error.message);
+            debug.warn("Failed to check stored pairing:", error.message);
           }
         }
         payload.discord_user_id = discordUserId || "not_linked";
         if (!discordUserId) {
-          debug.log("\u26A0\uFE0F No Discord user ID found from any source, using placeholder");
+          debug.log("No Discord user ID found from any source, using placeholder");
         }
       }
-      debug.log("\u{1F4E4} Sending character payload to Supabase:", payload.character_name);
+      debug.log("Sending character payload to Supabase:", payload.character_name);
       try {
         const raw = payload.raw_dicecloud_data;
         const rawKeys = raw && typeof raw === "object" && !Array.isArray(raw) ? Object.keys(raw) : [];
@@ -2373,7 +2373,7 @@
         } catch (e) {
           rawSample = "[unserializable raw_dicecloud_data]";
         }
-        debug.log("\u{1F501} storeCharacterToCloud payload preview", {
+        debug.log("storeCharacterToCloud payload preview", {
           dicecloud_character_id: payload.dicecloud_character_id,
           character_name: payload.character_name,
           raw_keys_count: rawKeys.length,
@@ -2381,7 +2381,7 @@
           raw_sample: rawSample && rawSample.slice ? rawSample.slice(0, 2e3) : rawSample
         });
       } catch (e) {
-        debug.warn("\u26A0\uFE0F Failed to produce storeCharacterToCloud payload preview:", e && e.message ? e.message : e);
+        debug.warn("Failed to produce storeCharacterToCloud payload preview:", e && e.message ? e.message : e);
       }
       try {
         const deleteResponse = await fetch(
@@ -2396,10 +2396,10 @@
           }
         );
         if (deleteResponse.ok) {
-          debug.log("\u{1F9F9} Cleaned up existing character records before insert");
+          debug.log("Cleaned up existing character records before insert");
         }
       } catch (deleteError) {
-        debug.warn("\u26A0\uFE0F Failed to cleanup existing records:", deleteError.message);
+        debug.warn("Failed to cleanup existing records:", deleteError.message);
       }
       const response = await fetch(
         `${SUPABASE_URL}/rest/v1/clouds_characters`,
@@ -2416,7 +2416,7 @@
       );
       if (!response.ok) {
         const errorText = await response.text();
-        debug.log("\u26A0\uFE0F Character POST failed, trying PATCH:", response.status, errorText);
+        debug.log("Character POST failed, trying PATCH:", response.status, errorText);
         const updateResponse = await fetch(
           `${SUPABASE_URL}/rest/v1/clouds_characters?dicecloud_character_id=eq.${characterData.id}`,
           {
@@ -2432,20 +2432,20 @@
         );
         if (!updateResponse.ok) {
           const patchError = await updateResponse.text();
-          debug.error("\u274C Character PATCH also failed:", updateResponse.status, patchError);
+          debug.error("Character PATCH also failed:", updateResponse.status, patchError);
           throw new Error(`Character update failed: ${patchError}`);
         }
-        debug.log("\u2705 Character updated via PATCH");
+        debug.log("Character updated via PATCH");
       } else {
-        debug.log("\u2705 Character inserted via POST");
+        debug.log("Character inserted via POST");
       }
-      debug.log("\u2705 Character stored in Supabase:", characterData.name);
+      debug.log("Character stored in Supabase:", characterData.name);
       await browserAPI.storage.local.set({
         lastSyncTime: (/* @__PURE__ */ new Date()).toISOString()
       });
       return { success: true };
     } catch (error) {
-      debug.error("\u274C Failed to store character in Supabase:", error);
+      debug.error("Failed to store character in Supabase:", error);
       return { success: false, error: error.message };
     }
   }
@@ -2459,7 +2459,7 @@
       };
     }
     try {
-      debug.log("\u{1F3A8} Syncing character color to Supabase:", characterId, color);
+      debug.log("Syncing character color to Supabase:", characterId, color);
       const response = await fetch(
         `${SUPABASE_URL}/rest/v1/clouds_characters?dicecloud_character_id=eq.${characterId}`,
         {
@@ -2477,27 +2477,27 @@
       );
       if (!response.ok) {
         const errorText = await response.text();
-        debug.error("\u274C Failed to sync color to Supabase:", response.status, errorText);
+        debug.error("Failed to sync color to Supabase:", response.status, errorText);
         return { success: false, error: `Sync failed: ${response.status}` };
       }
-      debug.log("\u2705 Character color synced to Supabase successfully");
+      debug.log("Character color synced to Supabase successfully");
       return { success: true };
     } catch (error) {
-      debug.error("\u274C Failed to sync character color to Supabase:", error);
+      debug.error("Failed to sync character color to Supabase:", error);
       return { success: false, error: error.message };
     }
   }
   async function checkDiscordCharacterIntegration(characterName, characterId) {
     try {
-      debug.log(`\u{1F50D} Checking Discord integration for character: ${characterName} (${characterId})`);
+      debug.log(`Checking Discord integration for character: ${characterName} (${characterId})`);
       const webhookResult = await getDiscordWebhookSettings();
       const pairingResult = await browserAPI.storage.local.get(["discordPairingId", "discordPairingCode"]);
-      debug.log(`\u{1F50D} Webhook result:`, { hasUrl: !!webhookResult.webhookUrl, enabled: webhookResult.enabled });
-      debug.log(`\u{1F50D} Pairing result:`, { hasPairingId: !!pairingResult.discordPairingId, hasCode: !!pairingResult.discordPairingCode });
+      debug.log(`Webhook result:`, { hasUrl: !!webhookResult.webhookUrl, enabled: webhookResult.enabled });
+      debug.log(`Pairing result:`, { hasPairingId: !!pairingResult.discordPairingId, hasCode: !!pairingResult.discordPairingCode });
       const hasWebhookIntegration = webhookResult.webhookUrl && webhookResult.enabled;
       const hasPairingIntegration = pairingResult.discordPairingId || pairingResult.discordPairingCode;
       if (!hasWebhookIntegration && !hasPairingIntegration) {
-        debug.log("\u274C Discord integration not configured - no webhook or pairing found");
+        debug.log("Discord integration not configured - no webhook or pairing found");
         return {
           success: true,
           found: false,
@@ -2509,20 +2509,20 @@
       if (hasWebhookIntegration) {
         const webhookUrl = new URL(webhookResult.webhookUrl);
         const botId = webhookUrl.pathname.split("/")[2];
-        debug.log(`\u{1F916} Checking with bot ID: ${botId} for character: ${characterName}`);
+        debug.log(`Checking with bot ID: ${botId} for character: ${characterName}`);
       } else if (hasPairingIntegration) {
-        debug.log(`\u{1F916} Checking with pairing system for character: ${characterName}`);
+        debug.log(`Checking with pairing system for character: ${characterName}`);
         serverName = "Discord Server (Paired)";
       }
       const characterData = await getCharacterData();
       const activeCharacterName = characterData?.character_name || characterData?.name;
-      debug.log(`\u{1F50D} Character comparison: Discord="${characterName}" vs Active="${activeCharacterName}"`);
-      debug.log(`\u{1F50D} Active character data:`, characterData);
+      debug.log(`Character comparison: Discord="${characterName}" vs Active="${activeCharacterName}"`);
+      debug.log(`Active character data:`, characterData);
       const normalizedDiscordName = characterName?.trim().toLowerCase();
       const normalizedActiveName = activeCharacterName?.trim().toLowerCase();
-      debug.log(`\u{1F50D} Normalized comparison: Discord="${normalizedDiscordName}" vs Active="${normalizedActiveName}"`);
+      debug.log(`Normalized comparison: Discord="${normalizedDiscordName}" vs Active="${normalizedActiveName}"`);
       if (characterData && normalizedDiscordName && normalizedActiveName && normalizedDiscordName === normalizedActiveName) {
-        debug.log(`\u2705 Character ${characterName} found in local storage and matches Discord integration`);
+        debug.log(`Character ${characterName} found in local storage and matches Discord integration`);
         return {
           success: true,
           found: true,
@@ -2537,8 +2537,8 @@
           }
         };
       } else {
-        debug.log(`\u274C Character ${characterName} not found in local storage or doesn't match active character`);
-        debug.log(`\u274C Comparison failed: "${normalizedDiscordName}" !== "${normalizedActiveName}"`);
+        debug.log(`Character ${characterName} not found in local storage or doesn't match active character`);
+        debug.log(`Comparison failed: "${normalizedDiscordName}" !== "${normalizedActiveName}"`);
         return {
           success: true,
           found: false,
@@ -2553,7 +2553,7 @@
         };
       }
     } catch (error) {
-      debug.error("\u274C Error checking Discord character integration:", error);
+      debug.error("Error checking Discord character integration:", error);
       return {
         success: false,
         error: error.message
@@ -2562,7 +2562,7 @@
   }
   async function fetchFromDiceCloudAPI(url, token) {
     try {
-      debug.log("\u{1F50C} Fetching from DiceCloud API:", url);
+      debug.log("Fetching from DiceCloud API:", url);
       const headers = {
         "Content-Type": "application/json"
       };
@@ -2575,14 +2575,14 @@
       });
       if (!response.ok) {
         const errorText = await response.text();
-        debug.error("\u274C DiceCloud API fetch failed:", response.status, errorText);
+        debug.error("DiceCloud API fetch failed:", response.status, errorText);
         return { success: false, error: `API error: ${response.status}` };
       }
       const data = await response.json();
-      debug.log("\u2705 DiceCloud API fetch successful");
+      debug.log("DiceCloud API fetch successful");
       return { success: true, data };
     } catch (error) {
-      debug.error("\u274C Failed to fetch from DiceCloud API:", error);
+      debug.error("Failed to fetch from DiceCloud API:", error);
       return { success: false, error: error.message };
     }
   }
@@ -2603,11 +2603,11 @@
     }
     const projectRef = SUPABASE_URL.replace("https://", "").split(".")[0];
     const wsUrl = `wss://${projectRef}.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_ANON_KEY}&vsn=1.0.0`;
-    debug.log("\u{1F50C} Connecting to Supabase Realtime for pairing:", pairingCode);
+    debug.log("Connecting to Supabase Realtime for pairing:", pairingCode);
     try {
       realtimeSocket = new WebSocket(wsUrl);
       realtimeSocket.onopen = () => {
-        debug.log("\u2705 Realtime WebSocket connected");
+        debug.log("Realtime WebSocket connected");
         const joinMessage = {
           topic: `realtime:public:clouds_pairings:pairing_code=eq.${pairingCode}`,
           event: "phx_join",
@@ -2640,25 +2640,25 @@
       realtimeSocket.onmessage = async (event) => {
         try {
           const message = JSON.parse(event.data);
-          debug.log("\u{1F4E8} Realtime message:", message.event);
+          debug.log("Realtime message:", message.event);
           if (message.event === "postgres_changes" && message.payload?.data?.record) {
             const record = message.payload.data.record;
             if (record.status === "connected" && record.discord_user_id) {
-              debug.log("\u{1F389} Pairing completed via Realtime! Discord user:", record.discord_user_id);
+              debug.log("Pairing completed via Realtime! Discord user:", record.discord_user_id);
               await linkDiscordUserToAuthTokens(
                 record.discord_user_id,
                 record.discord_username,
                 record.discord_global_name
               );
               if (record.webhook_url) {
-                debug.log("\u{1F4DD} Saving webhook URL from Realtime:", record.webhook_url.substring(0, 50) + "...");
+                debug.log("Saving webhook URL from Realtime:", record.webhook_url.substring(0, 50) + "...");
                 await setDiscordWebhookSettings(record.webhook_url, true, record.discord_guild_name);
                 await browserAPI.storage.local.set({
                   currentPairingId: record.id,
                   discordPairingId: record.id
                 });
                 subscribeToCommandRealtime(record.id);
-                debug.log("\u2705 Discord webhook and pairing ID saved from Realtime");
+                debug.log("Discord webhook and pairing ID saved from Realtime");
               }
               try {
                 await browserAPI.runtime.sendMessage({
@@ -2684,7 +2684,7 @@
         debug.warn("Realtime WebSocket error:", error);
       };
       realtimeSocket.onclose = () => {
-        debug.log("\u{1F50C} Realtime WebSocket closed");
+        debug.log("Realtime WebSocket closed");
         if (realtimeHeartbeat) {
           clearInterval(realtimeHeartbeat);
           realtimeHeartbeat = null;
@@ -2704,7 +2704,7 @@
       realtimeHeartbeat = null;
     }
     currentPairingCode = null;
-    debug.log("\u{1F50C} Unsubscribed from Realtime pairing updates");
+    debug.log("Unsubscribed from Realtime pairing updates");
   }
   async function createDiscordPairing(code, diceCloudUsername, diceCloudUserId) {
     if (!isSupabaseConfigured()) {
@@ -2732,10 +2732,10 @@
             }
           );
           if (expireResponse.ok) {
-            debug.log("\u{1F9F9} Expired old pairings (pending + connected) for user:", diceCloudUserId);
+            debug.log("Expired old pairings (pending + connected) for user:", diceCloudUserId);
           }
         } catch (expireError) {
-          debug.warn("\u26A0\uFE0F Could not expire old pairings:", expireError.message);
+          debug.warn("Could not expire old pairings:", expireError.message);
         }
       }
       const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_pairings`, {
@@ -2755,16 +2755,16 @@
         })
       });
       if (response.ok) {
-        debug.log("\u2705 Discord pairing created:", code, "for DiceCloud user:", diceCloudUserId);
+        debug.log("Discord pairing created:", code, "for DiceCloud user:", diceCloudUserId);
         subscribeToRealtimePairing(code);
         return { success: true, code };
       } else {
         const error = await response.text();
-        debug.error("\u274C Failed to create pairing:", error);
+        debug.error("Failed to create pairing:", error);
         return { success: false, error: "Failed to create pairing code" };
       }
     } catch (error) {
-      debug.error("\u274C Supabase error:", error);
+      debug.error("Supabase error:", error);
       return { success: false, error: error.message };
     }
   }
@@ -2787,7 +2787,7 @@
         if (data.length > 0) {
           const pairing = data[0];
           if (pairing.status === "connected" && pairing.webhook_url) {
-            debug.log("\u2705 Discord pairing connected!");
+            debug.log("Discord pairing connected!");
             return {
               success: true,
               connected: true,
@@ -2810,7 +2810,7 @@
         return { success: false, error: "Failed to check pairing" };
       }
     } catch (error) {
-      debug.error("\u274C Supabase check error:", error);
+      debug.error("Supabase check error:", error);
       return { success: false, error: error.message };
     }
   }
@@ -2855,10 +2855,10 @@
           return await getUserCharactersFromCloud(settings.pairingId);
         }
       }
-      debug.log(`\u{1F4CB} Retrieved ${characters.length} characters from cloud`);
+      debug.log(`Retrieved ${characters.length} characters from cloud`);
       return characters;
     } catch (error) {
-      debug.error("\u274C Error getting user characters from cloud:", error);
+      debug.error("Error getting user characters from cloud:", error);
       return [];
     }
   }
@@ -2876,7 +2876,7 @@
       return;
     }
     if (!isSupabaseConfigured()) {
-      debug.warn("Supabase not configured \u2014 cannot subscribe to commands");
+      debug.warn("Supabase not configured - cannot subscribe to commands");
       return;
     }
     if (commandRealtimeSocket && commandRealtimeSocket.readyState === WebSocket.OPEN && currentPairingId === pairingId) {
@@ -2887,11 +2887,11 @@
     currentPairingId = pairingId;
     const projectRef = SUPABASE_URL.replace("https://", "").split(".")[0];
     const wsUrl = `wss://${projectRef}.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_ANON_KEY}&vsn=1.0.0`;
-    debug.log("\u{1F50C} Connecting to Supabase Realtime for commands, pairing:", pairingId);
+    debug.log("Connecting to Supabase Realtime for commands, pairing:", pairingId);
     try {
       commandRealtimeSocket = new WebSocket(wsUrl);
       commandRealtimeSocket.onopen = () => {
-        debug.log("\u2705 Command Realtime WebSocket connected");
+        debug.log("Command Realtime WebSocket connected");
         const topic = `realtime:public:clouds_commands`;
         const joinMessage = {
           topic,
@@ -2900,18 +2900,18 @@
             config: {
               postgres_changes: [{
                 event: "INSERT",
-                // ✅ Listen for new commands being inserted
+                // Listen for new commands being inserted
                 schema: "public",
                 table: "clouds_commands",
-                // ✅ Correct table
+                // Correct table
                 filter: `pairing_id=eq.${pairingId}`
-                // ✅ Only this pairing's commands
+                // Only this pairing's commands
               }]
             }
           },
           ref: "cmd_1"
         };
-        debug.log("\u{1F4E4} Subscribing to postgres_changes:", JSON.stringify(joinMessage, null, 2));
+        debug.log("Subscribing to postgres_changes:", JSON.stringify(joinMessage, null, 2));
         commandRealtimeSocket.send(JSON.stringify(joinMessage));
         startRealtimeKeepAlive();
         commandRealtimeHeartbeat = setInterval(() => {
@@ -2930,39 +2930,39 @@
       commandRealtimeSocket.onmessage = async (event) => {
         try {
           const message = JSON.parse(event.data);
-          debug.log("\u{1F4E8} RAW Realtime message:", JSON.stringify(message).substring(0, 500));
+          debug.log("RAW Realtime message:", JSON.stringify(message).substring(0, 500));
           if (message.event === "phx_reply") {
             if (message.payload?.status === "ok") {
-              debug.log("\u2705 Realtime subscription confirmed for topic:", message.topic || "unknown");
+              debug.log("Realtime subscription confirmed for topic:", message.topic || "unknown");
             } else {
-              debug.error("\u274C Realtime subscription FAILED:", message.payload?.response || message.payload);
+              debug.error("Realtime subscription FAILED:", message.payload?.response || message.payload);
             }
             return;
           }
           if (message.event === "system" && message.payload?.status === "ok") {
-            debug.log("\u2705 Realtime system ready:", message.payload?.message || "connected");
+            debug.log("Realtime system ready:", message.payload?.message || "connected");
             return;
           }
           if (message.event === "postgres_changes") {
             const payload = message.payload;
-            debug.log("\u{1F4E5} postgres_changes event received:", payload?.data?.type || "unknown type");
+            debug.log("postgres_changes event received:", payload?.data?.type || "unknown type");
             if (payload?.data?.type === "INSERT" && payload.data.record) {
               const record = payload.data.record;
-              debug.log("\u{1F4E5} New command inserted! Type:", record.command_type, "ID:", record.id);
+              debug.log("New command inserted! Type:", record.command_type, "ID:", record.id);
               if (record.status === "pending") {
-                debug.log("\u26A1 Executing command:", record.command_type);
+                debug.log("Executing command:", record.command_type);
                 await executeCommand(record);
               } else {
-                debug.log("\u23ED\uFE0F Skipping command with status:", record.status);
+                debug.log("Skipping command with status:", record.status);
               }
             }
             return;
           }
           if (message.event === "broadcast") {
             const record = message.payload?.record ?? message.payload?.new ?? message.payload;
-            debug.log("\u{1F4E5} Broadcast received! Record:", JSON.stringify(record).substring(0, 300));
+            debug.log("Broadcast received! Record:", JSON.stringify(record).substring(0, 300));
             if (record && record.status === "pending") {
-              debug.log("\u{1F4E5} Realtime command received via broadcast:", record.command_type, record.id);
+              debug.log("Realtime command received via broadcast:", record.command_type, record.id);
               await executeCommand(record);
             }
           }
@@ -2974,13 +2974,13 @@
         debug.warn("Command Realtime WebSocket error:", error);
       };
       commandRealtimeSocket.onclose = () => {
-        debug.log("\u{1F50C} Command Realtime WebSocket closed");
+        debug.log("Command Realtime WebSocket closed");
         if (commandRealtimeHeartbeat) {
           clearInterval(commandRealtimeHeartbeat);
           commandRealtimeHeartbeat = null;
         }
         if (currentPairingId) {
-          debug.log("\u23F3 Scheduling command realtime reconnect in 5s...");
+          debug.log("Scheduling command realtime reconnect in 5s...");
           commandRealtimeReconnectTimeout = setTimeout(() => {
             if (currentPairingId) {
               subscribeToCommandRealtime(currentPairingId);
@@ -3006,7 +3006,7 @@
       clearInterval(commandRealtimeHeartbeat);
       commandRealtimeHeartbeat = null;
     }
-    debug.log("\u{1F507} Unsubscribed from command Realtime");
+    debug.log("Unsubscribed from command Realtime");
   }
   async function drainPendingCommands() {
     if (!isSupabaseConfigured() || !currentPairingId)
@@ -3027,7 +3027,7 @@
       }
       const commands = await response.json();
       if (commands.length > 0) {
-        debug.log(`\u{1F4E5} Draining ${commands.length} pending command(s)`);
+        debug.log(`Draining ${commands.length} pending command(s)`);
         for (const command of commands) {
           await executeCommand(command);
         }
@@ -3037,7 +3037,7 @@
     }
   }
   async function executeCommand(command) {
-    debug.log("\u26A1 Executing command:", command.command_type, command);
+    debug.log("Executing command:", command.command_type, command);
     try {
       await updateCommandStatus(command.id, "processing");
       let result;
@@ -3083,9 +3083,9 @@
         result.success ? "completed" : "failed",
         result
       );
-      debug.log("\u2705 Command executed:", command.command_type, result);
+      debug.log("Command executed:", command.command_type, result);
     } catch (error) {
-      debug.error("\u274C Command execution failed:", error);
+      debug.error("Command execution failed:", error);
       await updateCommandStatus(command.id, "failed", null, error.message);
     }
   }
@@ -3094,7 +3094,7 @@
     const rollString2 = command_data.roll_string || "1d20";
     const rollName2 = action_name || command_data.roll_name || "Roll";
     const characterName = command_data.character_name || "Unknown";
-    debug.log("\u{1F3B2} Rolling in Discord:", rollString2, rollName2);
+    debug.log("Rolling in Discord:", rollString2, rollName2);
     try {
       const payload = {
         type: "roll",
@@ -3105,35 +3105,35 @@
       };
       const result = await postToDiscordWebhook(payload);
       if (result.success) {
-        debug.log("\u2705 Roll posted to Discord:", rollName2);
+        debug.log("Roll posted to Discord:", rollName2);
         return { success: true, message: `Rolled ${rollName2} in Discord` };
       } else {
-        debug.error("\u274C Failed to post roll to Discord:", result.error);
+        debug.error("Failed to post roll to Discord:", result.error);
         return { success: false, message: `Failed to roll in Discord: ${result.error}` };
       }
     } catch (error) {
-      debug.error("\u274C Error executing rollhere command:", error);
+      debug.error("Error executing rollhere command:", error);
       return { success: false, message: `Error: ${error.message}` };
     }
   }
   async function executeRollCommand(command) {
     const { action_name } = command;
     const rollName2 = action_name || "Discord Roll";
-    debug.warn("\u274C Roll command not supported - Roll20 integration removed");
+    debug.warn("Roll command not supported - Roll20 integration removed");
     return { success: false, message: `Roll command not supported: ${rollName2}` };
   }
   async function executeUseActionCommand(command, actionType) {
     const { action_name } = command;
-    debug.warn("\u274C Use action command not supported - Roll20 integration removed");
+    debug.warn("Use action command not supported - Roll20 integration removed");
     return { success: false, message: `Use action command not supported: ${actionType} ${action_name}` };
   }
   async function executeEndTurnCommand(command) {
-    debug.warn("\u274C End turn command not supported - Roll20 integration removed");
+    debug.warn("End turn command not supported - Roll20 integration removed");
     return { success: false, message: "End turn command not supported" };
   }
   async function executeUseAbilityCommand(command) {
     const { action_name } = command;
-    debug.warn("\u274C Use ability command not supported - Roll20 integration removed");
+    debug.warn("Use ability command not supported - Roll20 integration removed");
     return { success: false, message: `Use ability command not supported: ${action_name}` };
   }
   async function executeCastCommand(command) {
@@ -3144,7 +3144,7 @@
         debug.warn(`No character data found for Discord command: ${command_data.character_name}`);
         return { success: false, error: "Character not found" };
       }
-      debug.warn("\u274C Cast spell command not supported - Roll20 integration removed");
+      debug.warn("Cast spell command not supported - Roll20 integration removed");
       return { success: false, message: `Cast spell command not supported: ${action_name}` };
     } catch (error) {
       debug.error("Error executing Discord cast command:", error);
@@ -3153,7 +3153,7 @@
   }
   async function executeHealCommand(command) {
     const { command_data } = command;
-    debug.warn("\u274C Heal command not supported - Roll20 integration removed");
+    debug.warn("Heal command not supported - Roll20 integration removed");
     return {
       success: false,
       message: command_data.is_temp ? `Temp HP command not supported` : `Heal command not supported`
@@ -3161,7 +3161,7 @@
   }
   async function executeTakeDamageCommand(command) {
     const { command_data } = command;
-    debug.warn("\u274C Take damage command not supported - Roll20 integration removed");
+    debug.warn("Take damage command not supported - Roll20 integration removed");
     return {
       success: false,
       message: `Take damage command not supported`
@@ -3169,7 +3169,7 @@
   }
   async function executeRestCommand(command) {
     const { command_data } = command;
-    debug.warn("\u274C Rest command not supported - Roll20 integration removed");
+    debug.warn("Rest command not supported - Roll20 integration removed");
     return {
       success: false,
       message: `Rest command not supported`
@@ -3198,18 +3198,18 @@
       const result = await browserAPI.storage.local.get(["characterProfiles", "activeCharacterId"]);
       const characterProfiles = result.characterProfiles || {};
       const activeCharacterId = result.activeCharacterId;
-      debug.log(`\u{1F3AF} Discord command looking for character: ${characterName}, activeCharacterId: ${activeCharacterId}`);
+      debug.log(`Discord command looking for character: ${characterName}, activeCharacterId: ${activeCharacterId}`);
       if (activeCharacterId && characterProfiles[activeCharacterId]) {
         const activeChar = characterProfiles[activeCharacterId];
         if (!characterName || activeChar.character?.name === characterName || activeChar.name === characterName) {
-          debug.log(`\u{1F4E5} Using active character for Discord command: ${activeChar.character?.name || activeChar.name}`);
+          debug.log(`Using active character for Discord command: ${activeChar.character?.name || activeChar.name}`);
           return activeChar.character || activeChar;
         }
       }
       if (characterName && characterProfiles) {
         for (const [id, profile] of Object.entries(characterProfiles)) {
           if (profile.type === "dicecloud" && (profile.character?.name === characterName || profile.name === characterName)) {
-            debug.log(`\u{1F4E5} Found character by name in local storage for ${characterName}`);
+            debug.log(`Found character by name in local storage for ${characterName}`);
             return profile.character || profile;
           }
         }
@@ -3228,7 +3228,7 @@
           const responseText = await response.text();
           const data = safeJsonParse(responseText);
           if (data && Array.isArray(data) && data.length > 0) {
-            debug.log(`\u{1F4E5} Retrieved character data from Supabase for ${characterName}`);
+            debug.log(`Retrieved character data from Supabase for ${characterName}`);
             return data[0].character_data;
           }
         }
@@ -3296,7 +3296,7 @@
       );
       if (response.ok) {
         const result = await response.json();
-        debug.log("\u{1F9F9} Command cleanup completed:", result);
+        debug.log("Command cleanup completed:", result);
       } else {
         debug.warn("Failed to run command cleanup:", response.status);
       }
@@ -3322,9 +3322,9 @@
       );
       if (response.ok) {
         const metrics = await response.json();
-        debug.log("\u{1F4CA} Command health metrics:", metrics);
+        debug.log("Command health metrics:", metrics);
         if (metrics.cleanup_needed && metrics.length > 0) {
-          debug.log("\u{1F9F9} Cleanup needed, running automatic cleanup...");
+          debug.log("Cleanup needed, running automatic cleanup...");
           await cleanupDiscordCommands();
         }
         return metrics[0] || metrics;
@@ -3354,14 +3354,14 @@
   (async () => {
     try {
       const settings = await browserAPI.storage.local.get(["discordWebhookEnabled", "discordPairingId", "discordWebhookUrl"]);
-      debug.log("\u{1F504} Auto-start check - webhookEnabled:", settings.discordWebhookEnabled, "pairingId:", settings.discordPairingId ? "set" : "not set", "webhookUrl:", settings.discordWebhookUrl ? "set" : "not set");
+      debug.log("Auto-start check - webhookEnabled:", settings.discordWebhookEnabled, "pairingId:", settings.discordPairingId ? "set" : "not set", "webhookUrl:", settings.discordWebhookUrl ? "set" : "not set");
       const hasWebhookIntegration = settings.discordWebhookEnabled && settings.discordWebhookUrl;
       const hasPairingIntegration = settings.discordPairingId;
       if (hasWebhookIntegration || hasPairingIntegration) {
-        debug.log("\u2705 Discord integration detected, auto-starting command realtime subscription...");
+        debug.log("Discord integration detected, auto-starting command realtime subscription...");
         await subscribeToCommandRealtime(settings.discordPairingId);
       } else {
-        debug.log("\u23ED\uFE0F Skipping auto-start - no Discord integration configured (webhook:", hasWebhookIntegration, "pairing:", hasPairingIntegration);
+        debug.log("Skipping auto-start - no Discord integration configured (webhook:", hasWebhookIntegration, "pairing:", hasPairingIntegration);
       }
     } catch (error) {
       debug.warn("Failed to auto-start command realtime:", error);
@@ -3383,7 +3383,7 @@
         installerPort = null;
       });
       installerPort.postMessage({ type: "ping" });
-      debug.log("\u2705 Connected to installer via native messaging");
+      debug.log("Connected to installer via native messaging");
       return installerPort;
     } catch (error) {
       debug.warn("Failed to connect to installer:", error);
@@ -3393,14 +3393,14 @@
   function handleInstallerMessage(message) {
     switch (message.type) {
       case "pong":
-        debug.log("\u2705 Installer is available, requesting pairing code...");
+        debug.log("Installer is available, requesting pairing code...");
         if (installerPort) {
           installerPort.postMessage({ type: "getPairingCode" });
         }
         break;
       case "pairingCode":
         if (message.code) {
-          debug.log("\u{1F4E5} Received pairing code from installer:", message.code);
+          debug.log("Received pairing code from installer:", message.code);
           handleInstallerPairingCode(message.code, message.username);
         } else {
           debug.log("No pairing code available from installer (code is null)");
@@ -3421,10 +3421,10 @@
         const loginStatus = await checkLoginStatus();
         diceCloudUsername = loginStatus.username || "DiceCloud User";
       }
-      debug.log("\u{1F4E4} Creating Discord pairing with code:", code, "username:", diceCloudUsername);
+      debug.log("Creating Discord pairing with code:", code, "username:", diceCloudUsername);
       const result = await createDiscordPairing(code, diceCloudUsername);
       if (result.success) {
-        debug.log("\u2705 Pairing created from installer code");
+        debug.log("Pairing created from installer code");
         broadcastToPopup({
           action: "installerPairingStarted",
           code

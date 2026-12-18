@@ -1,6 +1,6 @@
 (() => {
   // src/popup-sheet.js
-  debug.log("\u2705 Popup HTML loaded");
+  debug.log("Popup HTML loaded");
   function cropToCircle(imageUrl, size = 200) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -38,7 +38,7 @@
   }
   if (typeof ThemeManager !== "undefined") {
     ThemeManager.init().then(() => {
-      debug.log("\u{1F3A8} Theme system initialized");
+      debug.log("Theme system initialized");
       const themeButtons = document.querySelectorAll(".theme-btn");
       themeButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -56,22 +56,22 @@
       }
     });
   } else {
-    debug.warn("\u26A0\uFE0F ThemeManager not available");
+    debug.warn("ThemeManager not available");
   }
   var characterData = null;
   var domReady = false;
   var pendingOperations = [];
   window.addEventListener("message", async (event) => {
-    debug.log("\u2705 Received message in popup:", event.data);
+    debug.log("Received message in popup:", event.data);
     if (event.data && event.data.action === "initCharacterSheet") {
-      debug.log("\u2705 Initializing character sheet with data:", event.data.data.name);
+      debug.log("Initializing character sheet with data:", event.data.data.name);
       const isFromGMPanel = event.data.source === "gm-panel";
       if (isFromGMPanel) {
-        debug.log("\u{1F451} Popup opened from GM panel - hiding GM controls");
+        debug.log("Popup opened from GM panel - hiding GM controls");
         hideGMControls();
         setTimeout(() => {
           deactivateTurn();
-          debug.log("\u23F8\uFE0F Action economy initialized as disabled (combat may be active)");
+          debug.log("Action economy initialized as disabled (combat may be active)");
         }, 100);
       }
       const initSheet = async () => {
@@ -79,23 +79,23 @@
         const hasSpells = Array.isArray(characterData.spells);
         const hasActions = Array.isArray(characterData.actions);
         if (!hasSpells || !hasActions) {
-          debug.warn("\u26A0\uFE0F Character data from initCharacterSheet is incomplete");
+          debug.warn("Character data from initCharacterSheet is incomplete");
           debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
-          showNotification("\u26A0\uFE0F Character data incomplete. Please resync from DiceCloud.", "error");
+          showNotification("Character data incomplete. Please resync from DiceCloud.", "error");
           return;
         }
         globalThis.currentSlotId = await getActiveCharacterId();
-        debug.log("\u{1F4CB} Current slot ID set to:", globalThis.currentSlotId);
+        debug.log("Current slot ID set to:", globalThis.currentSlotId);
         await loadAndBuildTabs();
         if (typeof buildSheet === "function") {
           buildSheet(characterData);
         } else {
-          debug.warn("\u26A0\uFE0F buildSheet function not available");
+          debug.warn("buildSheet function not available");
         }
         if (typeof displayCharacterPortrait === "function") {
           displayCharacterPortrait("char-portrait", characterData, 120);
         } else {
-          debug.warn("\u26A0\uFE0F displayCharacterPortrait function not available");
+          debug.warn("displayCharacterPortrait function not available");
         }
         initRacialTraits();
         initFeatTraits();
@@ -105,53 +105,53 @@
           if (typeof updateConcentrationDisplay === "function") {
             updateConcentrationDisplay();
           }
-          debug.log(`\u{1F9E0} Restored concentration: ${characterData.concentrationSpell}`);
+          debug.log(`Restored concentration: ${characterData.concentrationSpell}`);
         }
         if (characterData && characterData.id) {
           characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-          debug.log(`\u{1F4C2} Initialized cache for character: ${characterData.name}`);
+          debug.log(`Initialized cache for character: ${characterData.name}`);
         }
         if (window.opener) {
           window.opener.postMessage({
             action: "registerPopup",
             characterName: event.data.data.name
           }, "*");
-          debug.log(`\u2705 Sent registration message for: ${event.data.data.name}`);
+          debug.log(`Sent registration message for: ${event.data.data.name}`);
           setTimeout(() => {
             checkCurrentTurnFromChat(event.data.data.name);
           }, 500);
         } else {
-          debug.warn(`\u26A0\uFE0F No window.opener available for: ${event.data.data.name}`);
+          debug.warn(`No window.opener available for: ${event.data.data.name}`);
         }
       };
       if (domReady) {
         await initSheet();
       } else {
-        debug.log("\u23F3 DOM not ready yet, queuing initialization...");
+        debug.log("DOM not ready yet, queuing initialization...");
         pendingOperations.push(initSheet);
       }
     } else if (event.data && event.data.action === "loadCharacterData") {
-      debug.log("\u{1F4CB} Loading character data from GM panel:", event.data.characterData.name);
+      debug.log("Loading character data from GM panel:", event.data.characterData.name);
       hideGMControls();
       characterData = event.data.characterData;
       const hasSpells = Array.isArray(characterData.spells);
       const hasActions = Array.isArray(characterData.actions);
       if (!hasSpells || !hasActions) {
-        debug.warn("\u26A0\uFE0F Shared character data is incomplete");
+        debug.warn("Shared character data is incomplete");
         debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
-        showNotification("\u26A0\uFE0F Shared character data incomplete. Player needs to resync from DiceCloud.", "error");
+        showNotification("Shared character data incomplete. Player needs to resync from DiceCloud.", "error");
         return;
       }
       const initSheetFromGM = async () => {
         const tabsContainer = document.getElementById("character-tabs");
         if (tabsContainer) {
           tabsContainer.style.display = "none";
-          debug.log("\u{1F512} Hidden character tabs for standalone GM view");
+          debug.log("Hidden character tabs for standalone GM view");
         }
         if (typeof buildSheet === "function") {
           buildSheet(characterData);
         } else {
-          debug.warn("\u26A0\uFE0F buildSheet function not available");
+          debug.warn("buildSheet function not available");
         }
         initRacialTraits();
         initFeatTraits();
@@ -161,48 +161,48 @@
           if (typeof updateConcentrationDisplay === "function") {
             updateConcentrationDisplay();
           }
-          debug.log(`\u{1F9E0} Restored concentration: ${characterData.concentrationSpell}`);
+          debug.log(`Restored concentration: ${characterData.concentrationSpell}`);
         }
         if (characterData && characterData.id) {
           characterCache.set(characterData.id, JSON.parse(JSON.stringify(characterData)));
-          debug.log(`\u{1F4C2} Initialized cache for character: ${characterData.name}`);
+          debug.log(`Initialized cache for character: ${characterData.name}`);
         }
         if (window.opener) {
           window.opener.postMessage({
             action: "registerPopup",
             characterName: characterData.name
           }, "*");
-          debug.log(`\u2705 Sent registration message for: ${characterData.name}`);
+          debug.log(`Sent registration message for: ${characterData.name}`);
         } else {
-          debug.log(`\u2139\uFE0F Standalone sheet (no window.opener) for: ${characterData.name}`);
+          debug.log(`Standalone sheet (no window.opener) for: ${characterData.name}`);
         }
       };
       if (domReady) {
         await initSheetFromGM();
       } else {
-        debug.log("\u23F3 DOM not ready yet, queuing GM panel initialization...");
+        debug.log("DOM not ready yet, queuing GM panel initialization...");
         pendingOperations.push(initSheetFromGM);
       }
     } else if (event.data && event.data.action === "requestStatusData") {
-      debug.log("\u{1F4CA} Status bar requesting data");
+      debug.log("Status bar requesting data");
       sendStatusUpdate(event.source);
     }
   });
   function notifyParentReady() {
     try {
       if (window.opener && !window.opener.closed) {
-        debug.log("\u2705 Sending ready message to parent window...");
+        debug.log("Sending ready message to parent window...");
         window.opener.postMessage({ action: "popupReady" }, "*");
       } else {
-        debug.warn("\u26A0\uFE0F No parent window available, waiting for postMessage...");
+        debug.warn("No parent window available, waiting for postMessage...");
       }
     } catch (error) {
-      debug.warn("\u26A0\uFE0F Could not notify parent (this is normal):", error.message);
+      debug.warn("Could not notify parent (this is normal):", error.message);
     }
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", async () => {
-      debug.log("\u2705 DOM is ready");
+      debug.log("DOM is ready");
       domReady = true;
       notifyParentReady();
       for (const operation of pendingOperations) {
@@ -211,20 +211,20 @@
       pendingOperations = [];
     });
   } else {
-    debug.log("\u2705 DOM already ready");
+    debug.log("DOM already ready");
     domReady = true;
     notifyParentReady();
   }
-  debug.log("\u2705 Waiting for character data via postMessage...");
+  debug.log("Waiting for character data via postMessage...");
   setTimeout(() => {
     if (!characterData && domReady) {
-      debug.log("\u23F1\uFE0F No data received via postMessage, loading from storage...");
+      debug.log("No data received via postMessage, loading from storage...");
       loadCharacterWithTabs();
     } else if (!characterData && !domReady) {
-      debug.log("\u23F3 DOM not ready yet, will retry fallback...");
+      debug.log("DOM not ready yet, will retry fallback...");
       setTimeout(() => {
         if (!characterData) {
-          debug.log("\u23F1\uFE0F Retry: Loading from storage...");
+          debug.log("Retry: Loading from storage...");
           loadCharacterWithTabs();
         }
       }, 500);
@@ -232,7 +232,7 @@
   }, 1500);
   setTimeout(() => {
     if (!characterData) {
-      debug.warn("\u23F0 Loading timeout - no character data after 10 seconds");
+      debug.warn("Loading timeout - no character data after 10 seconds");
       showLoadingError();
     }
   }, 1e4);
@@ -242,7 +242,7 @@
       return;
     loadingOverlay.innerHTML = `
     <div style="text-align: center; color: var(--text-primary); max-width: 450px; padding: 20px;">
-      <div style="font-size: 4em; margin-bottom: 20px;">\u26A0\uFE0F</div>
+      <div style="font-size: 4em; margin-bottom: 20px;"></div>
       <div style="font-size: 1.3em; font-weight: bold; margin-bottom: 15px; color: var(--accent-danger);">
         No Valid Character Data Found
       </div>
@@ -268,14 +268,14 @@
         box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
         transition: transform 0.2s, box-shadow 0.2s;
       " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(52, 152, 219, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(52, 152, 219, 0.3)';">
-        \u{1F504} Try Again
+        Try Again
       </button>
     </div>
   `;
     const tryAgainBtn = document.getElementById("try-again-btn");
     if (tryAgainBtn) {
       tryAgainBtn.addEventListener("click", () => {
-        debug.log("\u{1F504} Try again button clicked - reloading character data...");
+        debug.log("Try again button clicked - reloading character data...");
         loadingOverlay.innerHTML = `
         <div style="display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 auto 20px;">
           <div style="width: 100%; height: 100%; border: 4px solid var(--border-subtle); border-top: 4px solid var(--accent-primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
@@ -293,7 +293,7 @@
         loadCharacterWithTabs();
         setTimeout(() => {
           if (!characterData) {
-            debug.warn("\u23F0 Retry timeout - still no character data");
+            debug.warn("Retry timeout - still no character data");
             showLoadingError();
           }
         }, 1e4);
@@ -302,27 +302,27 @@
   }
   async function loadAndBuildTabs() {
     try {
-      debug.log("\u{1F4CB} Loading character profiles for tabs...");
+      debug.log("Loading character profiles for tabs...");
       const profilesResponse = await browserAPI.runtime.sendMessage({ action: "getAllCharacterProfiles" });
       const profiles = profilesResponse.success ? profilesResponse.profiles : {};
-      debug.log("\u{1F4CB} Profiles loaded:", Object.keys(profiles));
+      debug.log("Profiles loaded:", Object.keys(profiles));
       const activeCharacterId = await getActiveCharacterId();
-      debug.log("\u{1F4CB} Active character ID:", activeCharacterId);
+      debug.log("Active character ID:", activeCharacterId);
       buildCharacterTabs(profiles, activeCharacterId);
     } catch (error) {
-      debug.error("\u274C Failed to load and build tabs:", error);
+      debug.error("Failed to load and build tabs:", error);
     }
   }
   async function loadCharacterWithTabs() {
     if (!domReady) {
-      debug.log("\u23F3 DOM not ready, queuing loadCharacterWithTabs...");
+      debug.log("DOM not ready, queuing loadCharacterWithTabs...");
       pendingOperations.push(loadCharacterWithTabs);
       return;
     }
     try {
       await loadAndBuildTabs();
       globalThis.currentSlotId = await getActiveCharacterId();
-      debug.log("\u{1F4CB} Current slot ID set to:", globalThis.currentSlotId);
+      debug.log("Current slot ID set to:", globalThis.currentSlotId);
       let activeCharacter = null;
       if (globalThis.currentSlotId && globalThis.currentSlotId.startsWith("db-")) {
         const characterId = globalThis.currentSlotId.replace("db-", "");
@@ -333,10 +333,10 @@
           });
           if (dbResponse.success) {
             activeCharacter = dbResponse.data;
-            debug.log("\u2705 Loaded character from database:", activeCharacter.name);
+            debug.log("Loaded character from database:", activeCharacter.name);
           }
         } catch (dbError) {
-          debug.warn("\u26A0\uFE0F Failed to load database character:", dbError);
+          debug.warn("Failed to load database character:", dbError);
         }
       } else {
         const activeResponse = await browserAPI.runtime.sendMessage({ action: "getCharacterData" });
@@ -347,7 +347,7 @@
         const hasSpells = Array.isArray(characterData.spells);
         const hasActions = Array.isArray(characterData.actions);
         if (!hasSpells || !hasActions) {
-          debug.warn("\u26A0\uFE0F Character data is incomplete or outdated");
+          debug.warn("Character data is incomplete or outdated");
           debug.warn(`Missing data: spells=${!hasSpells}, actions=${!hasActions}`);
           const characterName = characterData.name || characterData.character_name || "this character";
           const missingData = [];
@@ -359,7 +359,7 @@
           if (errorContainer) {
             errorContainer.innerHTML = `
             <div style="padding: 40px; text-align: center; color: var(--text-primary);">
-              <h2 style="color: #e74c3c; margin-bottom: 20px;">\u26A0\uFE0F Incomplete Character Data</h2>
+              <h2 style="color: #e74c3c; margin-bottom: 20px;">Incomplete Character Data</h2>
               <p style="margin-bottom: 15px; font-size: 1.1em;">
                 The character data for <strong>${characterName}</strong> is missing ${missingData.join(" and ")}.
               </p>
@@ -386,44 +386,44 @@
         if (typeof buildSheet === "function") {
           buildSheet(characterData);
         } else {
-          debug.warn("\u26A0\uFE0F buildSheet function not available");
+          debug.warn("buildSheet function not available");
         }
         const portraitElement = document.getElementById("char-portrait");
-        debug.log("\u{1F5BC}\uFE0F Portrait element found:", portraitElement);
-        debug.log("\u{1F5BC}\uFE0F Character data for portrait:", characterData?.picture, characterData?.avatarPicture);
+        debug.log("Portrait element found:", portraitElement);
+        debug.log("Character data for portrait:", characterData?.picture, characterData?.avatarPicture);
         if (portraitElement && characterData) {
           const portraitUrl = characterData.picture || characterData.avatarPicture;
           if (portraitUrl) {
-            debug.log("\u{1F5BC}\uFE0F Cropping portrait from URL:", portraitUrl);
+            debug.log("Cropping portrait from URL:", portraitUrl);
             cropToCircle(portraitUrl, 120).then((croppedUrl) => {
               portraitElement.src = croppedUrl;
               portraitElement.style.display = "block";
-              debug.log("\u2705 Portrait displayed successfully");
+              debug.log("Portrait displayed successfully");
             }).catch((err) => {
-              debug.warn("\u26A0\uFE0F Failed to crop portrait:", err);
+              debug.warn("Failed to crop portrait:", err);
               portraitElement.src = portraitUrl;
               portraitElement.style.display = "block";
-              debug.log("\u2705 Portrait displayed (uncropped fallback)");
+              debug.log("Portrait displayed (uncropped fallback)");
             });
           } else {
-            debug.log("\u2139\uFE0F No portrait URL available in character data");
+            debug.log("No portrait URL available in character data");
           }
         } else {
           if (!portraitElement)
-            debug.warn("\u26A0\uFE0F Portrait element not found");
+            debug.warn("Portrait element not found");
           if (!characterData)
-            debug.warn("\u26A0\uFE0F No character data for portrait");
+            debug.warn("No character data for portrait");
         }
         initRacialTraits();
         initFeatTraits();
         initClassFeatures();
       } else {
-        debug.error("\u274C No character data found");
+        debug.error("No character data found");
         const loadingOverlay = document.getElementById("loading-overlay");
         if (loadingOverlay) {
           loadingOverlay.innerHTML = `
           <div style="text-align: center; color: var(--text-primary); max-width: 400px;">
-            <div style="font-size: 3em; margin-bottom: 20px;">\u{1F4CB}</div>
+            <div style="font-size: 3em; margin-bottom: 20px;"></div>
             <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 10px;">
               No Character Found
             </div>
@@ -435,12 +435,12 @@
         }
       }
     } catch (error) {
-      debug.error("\u274C Failed to load characters:", error);
+      debug.error("Failed to load characters:", error);
       const loadingOverlay = document.getElementById("loading-overlay");
       if (loadingOverlay) {
         loadingOverlay.innerHTML = `
         <div style="text-align: center; color: var(--text-primary); max-width: 400px;">
-          <div style="font-size: 3em; margin-bottom: 20px;">\u26A0\uFE0F</div>
+          <div style="font-size: 3em; margin-bottom: 20px;"></div>
           <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 10px;">
             Failed to Load Character
           </div>
@@ -462,16 +462,16 @@
   function checkCurrentTurnFromChat(characterName) {
     try {
       if (!window.opener) {
-        debug.warn("\u26A0\uFE0F No window.opener available for turn check");
+        debug.warn("No window.opener available for turn check");
         return;
       }
       window.opener.postMessage({
         action: "checkCurrentTurn",
         characterName
       }, "*");
-      debug.log(`\u{1F50D} Requested turn check for: ${characterName}`);
+      debug.log(`Requested turn check for: ${characterName}`);
     } catch (error) {
-      debug.warn("\u26A0\uFE0F Error checking current turn:", error);
+      debug.warn("Error checking current turn:", error);
     }
   }
   var advantageState = "normal";
@@ -518,9 +518,9 @@
       activeBtn.style.background = color;
       activeBtn.style.color = "white";
     }
-    debug.log(`\u{1F3B2} Advantage state set to: ${state}`);
-    showNotification(`\u{1F3B2} ${state === "advantage" ? "Advantage" : state === "disadvantage" ? "Disadvantage" : "Normal"} rolls selected`);
-    const stateEmoji = state === "advantage" ? "\u{1F3AF}" : state === "disadvantage" ? "\u{1F3B2}" : "\u2696\uFE0F";
+    debug.log(`Advantage state set to: ${state}`);
+    showNotification(`${state === "advantage" ? "Advantage" : state === "disadvantage" ? "Disadvantage" : "Normal"} rolls selected`);
+    const stateEmoji = state === "advantage" ? "" : state === "disadvantage" ? "" : "";
     const announcement = `&{template:default} {{name=${getColoredBanner(characterData)}${characterData.name} sets roll mode}} {{${stateEmoji}=${state === "advantage" ? "Advantage" : state === "disadvantage" ? "Disadvantage" : "Normal"} rolls selected}}`;
     const messageData = {
       action: "announceSpell",
@@ -531,7 +531,7 @@
       try {
         window.opener.postMessage(messageData, "*");
       } catch (error) {
-        debug.warn("\u26A0\uFE0F Could not send advantage state via window.opener:", error.message);
+        debug.warn("Could not send advantage state via window.opener:", error.message);
         browserAPI.runtime.sendMessage({
           action: "relayRollToRoll20",
           roll: messageData
@@ -552,23 +552,23 @@
           data: characterData,
           slotId: globalThis.currentSlotId
         });
-        debug.log(`\u{1F4BE} Character data saved: ${characterData.name} (slotId: ${globalThis.currentSlotId})`);
+        debug.log(`Character data saved: ${characterData.name} (slotId: ${globalThis.currentSlotId})`);
       } catch (error) {
-        debug.warn("\u26A0\uFE0F Failed to save character data:", error);
+        debug.warn("Failed to save character data:", error);
       }
     }
   }
   globalThis.saveCharacterData = saveCharacterData;
   window.addEventListener("beforeunload", () => {
     if (characterData && globalThis.currentSlotId) {
-      debug.log("\u{1F4BE} Saving character data before window closes");
+      debug.log("Saving character data before window closes");
       browserAPI.runtime.sendMessage({
         action: "storeCharacterData",
         data: characterData,
         slotId: globalThis.currentSlotId
         // CRITICAL: Pass slotId for proper persistence
       });
-      debug.log(`\u2705 Saved character data: ${characterData.name} (slotId: ${globalThis.currentSlotId})`);
+      debug.log(`Saved character data: ${characterData.name} (slotId: ${globalThis.currentSlotId})`);
     }
   });
   var isMyTurn = false;
@@ -580,7 +580,7 @@
       indicator.style.pointerEvents = "auto";
       indicator.style.cursor = "pointer";
     });
-    debug.log("\u2705 Turn activated - action economy enabled");
+    debug.log("Turn activated - action economy enabled");
   }
   function deactivateTurn() {
     isMyTurn = false;
@@ -590,12 +590,12 @@
       indicator.style.pointerEvents = "none";
       indicator.style.cursor = "not-allowed";
     });
-    debug.log("\u23F8\uFE0F Turn deactivated - action economy disabled");
+    debug.log("Turn deactivated - action economy disabled");
   }
   window.addEventListener("message", (event) => {
     if (event.data && event.data.action === "activateTurn") {
-      debug.log("\u{1F3AF} Your turn! Activating action economy...");
-      debug.log("\u{1F3AF} Received activateTurn event:", event.data);
+      debug.log("Your turn! Activating action economy...");
+      debug.log("Received activateTurn event:", event.data);
       activateTurn();
       const actionIndicator = document.getElementById("action-indicator");
       const bonusActionIndicator = document.getElementById("bonus-action-indicator");
@@ -603,23 +603,23 @@
       [actionIndicator, bonusActionIndicator, movementIndicator].forEach((indicator) => {
         if (indicator) {
           indicator.dataset.used = "false";
-          debug.log(`\u{1F504} Reset ${indicator.id} to unused`);
+          debug.log(`Reset ${indicator.id} to unused`);
         }
       });
-      debug.log("\u{1F504} Turn reset: Action, Bonus Action, Movement restored (automatic)");
-      showNotification("\u2694\uFE0F Your turn!", "success");
+      debug.log("Turn reset: Action, Bonus Action, Movement restored (automatic)");
+      showNotification("Your turn!", "success");
     } else if (event.data && event.data.action === "deactivateTurn") {
-      debug.log("\u23F8\uFE0F Turn ended. Deactivating action economy...");
-      debug.log("\u23F8\uFE0F Received deactivateTurn event:", event.data);
+      debug.log("Turn ended. Deactivating action economy...");
+      debug.log("Received deactivateTurn event:", event.data);
       deactivateTurn();
     } else if (event.data && event.data.action === "rollResult") {
-      debug.log("\u{1F9EC} Received rollResult message:", event.data);
+      debug.log("Received rollResult message:", event.data);
       if (event.data.checkRacialTraits && (activeRacialTraits.length > 0 || activeFeatTraits.length > 0)) {
         const { rollResult, baseRoll, rollType, rollName } = event.data;
-        debug.log(`\u{1F9EC} Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
-        debug.log(`\u{1F9EC} Active racial traits count: ${activeRacialTraits.length}`);
-        debug.log(`\u{1F396}\uFE0F Active feat traits count: ${activeFeatTraits.length}`);
-        debug.log(`\u{1F9EC} Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
+        debug.log(`Checking racial traits for roll: ${baseRoll} (${rollType}) - ${rollName}`);
+        debug.log(`Active racial traits count: ${activeRacialTraits.length}`);
+        debug.log(`Active feat traits count: ${activeFeatTraits.length}`);
+        debug.log(`Roll details - Total: ${rollResult}, Base: ${baseRoll}`);
         const racialTraitTriggered = checkRacialTraits(baseRoll, rollType, rollName);
         const triggeredRacialTraits = [];
         const featTraitTriggered = checkFeatTraits(baseRoll, rollType, rollName);
@@ -629,14 +629,14 @@
             const testResult = trait.onRoll(baseRoll, rollType, rollName);
             return testResult === true;
           }));
-          debug.log(`\u{1F9EC} Racial trait triggered for roll: ${baseRoll}`);
+          debug.log(`Racial trait triggered for roll: ${baseRoll}`);
         }
         if (featTraitTriggered) {
           triggeredFeatTraits.push(...activeFeatTraits.filter((trait) => {
             const testResult = trait.onRoll(baseRoll, rollType, rollName);
             return testResult === true;
           }));
-          debug.log(`\u{1F396}\uFE0F Feat trait triggered for roll: ${baseRoll}`);
+          debug.log(`Feat trait triggered for roll: ${baseRoll}`);
         }
         if (triggeredRacialTraits.length > 0 || triggeredFeatTraits.length > 0) {
           const allTriggeredTraits = [...triggeredRacialTraits, ...triggeredFeatTraits];
@@ -671,10 +671,10 @@
           }
         }
         if (!racialTraitTriggered && !featTraitTriggered) {
-          debug.log(`\u{1F9EC}\u{1F396}\uFE0F No traits triggered for roll: ${baseRoll}`);
+          debug.log(`No traits triggered for roll: ${baseRoll}`);
         }
       } else {
-        debug.log(`\u{1F9EC} Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
+        debug.log(`Skipping traits check - checkRacialTraits: ${event.data.checkRacialTraits}, racialTraits: ${activeRacialTraits.length}, featTraits: ${activeFeatTraits.length}`);
       }
     } else if (event.data && event.data.action === "showHalflingLuckPopup") {
       showHalflingLuckPopup(event.data.rollData);
@@ -686,7 +686,7 @@
   }, 100);
   if (window.opener && !characterData) {
     window.opener.postMessage({ action: "requestCharacterData" }, "*");
-    debug.log("\u{1F4CB} Requested character data from parent window");
+    debug.log("Requested character data from parent window");
   }
   if (domReady) {
     initCustomMacros();

@@ -1,13 +1,13 @@
 (() => {
   // ../../packages/core/src/common/browser-polyfill.js
-  console.log("\u{1F310} Loading browser polyfill...");
+  console.log("Loading browser polyfill...");
   var globalScope = typeof window !== "undefined" ? window : self;
   var browserAPI2;
   if (typeof browser !== "undefined" && browser.runtime) {
-    console.log("\u{1F98A} Detected Firefox");
+    console.log("Detected Firefox");
     browserAPI2 = browser;
   } else if (typeof chrome !== "undefined" && chrome.runtime) {
-    console.log("\u{1F310} Detected Chrome");
+    console.log("Detected Chrome");
     const isChromeContextValid = () => {
       try {
         return chrome && chrome.runtime && chrome.runtime.id;
@@ -21,13 +21,13 @@
           if (typeof callback === "function") {
             try {
               if (!isChromeContextValid()) {
-                console.error("\u274C Extension context invalidated");
+                console.error("Extension context invalidated");
                 callback(null);
                 return;
               }
               chrome.runtime.sendMessage(message, callback);
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               callback(null);
             }
             return;
@@ -46,7 +46,7 @@
                 }
               });
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               reject(error);
             }
           });
@@ -58,7 +58,7 @@
               return null;
             return chrome.runtime.getURL(path);
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -68,7 +68,7 @@
               return null;
             return chrome.runtime.getManifest();
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -78,7 +78,7 @@
               return null;
             return chrome.runtime.id;
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -94,17 +94,17 @@
         connectNative: (application) => {
           try {
             if (!isChromeContextValid()) {
-              console.error("\u274C Extension context invalidated");
+              console.error("Extension context invalidated");
               return null;
             }
             const port = chrome.runtime.connectNative(application);
             if (chrome.runtime.lastError) {
-              console.warn("\u26A0\uFE0F Native messaging error:", chrome.runtime.lastError.message);
+              console.warn("Native messaging error:", chrome.runtime.lastError.message);
               return null;
             }
             return port;
           } catch (error) {
-            console.error("\u274C Native messaging error:", error.message);
+            console.error("Native messaging error:", error.message);
             return null;
           }
         }
@@ -213,13 +213,13 @@
           if (typeof callback === "function") {
             try {
               if (!isChromeContextValid()) {
-                console.error("\u274C Extension context invalidated");
+                console.error("Extension context invalidated");
                 callback(null);
                 return;
               }
               chrome.tabs.sendMessage(tabId, message, callback);
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               callback(null);
             }
             return;
@@ -238,7 +238,7 @@
                 }
               });
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               reject(error);
             }
           });
@@ -284,15 +284,15 @@
       }
     };
   } else {
-    console.error("\u274C FATAL: No browser API available!");
+    console.error("FATAL: No browser API available!");
     throw new Error("No browser API available");
   }
   globalScope.browserAPI = browserAPI2;
   if (!globalScope.browserAPI || !globalScope.browserAPI.runtime) {
-    console.error("\u274C FATAL: Browser API not available!");
+    console.error("FATAL: Browser API not available!");
     throw new Error("Browser API not available");
   }
-  console.log("\u2705 Browser API ready:", typeof browser !== "undefined" && browserAPI2 === browser ? "Firefox" : "Chrome");
+  console.log("Browser API ready:", typeof browser !== "undefined" && browserAPI2 === browser ? "Firefox" : "Chrome");
 
   // src/content/character-sheet-overlay.js
   var debug = window.debug || {
@@ -309,7 +309,7 @@
   };
   (function() {
     "use strict";
-    debug.log("\u{1F3B2} FoundCloud: Custom sheet overlay loaded");
+    debug.log("FoundCloud: Custom sheet overlay loaded");
     let characterData = null;
     let overlayVisible = false;
     let overlayElement = null;
@@ -374,49 +374,49 @@
             </div>
           </div>
           <div class="sheet-controls">
-            <button class="control-btn" id="popout-btn">\u{1F517} Pop Out</button>
-            <button class="control-btn" id="sync-btn">\u{1F504} Sync Data</button>
-            <button class="control-btn" id="close-btn">\u2715 Close</button>
+            <button class="control-btn" id="popout-btn">Pop Out</button>
+            <button class="control-btn" id="sync-btn">Sync Data</button>
+            <button class="control-btn" id="close-btn">Close</button>
           </div>
         </div>
 
         <div class="rollcloud-content">
           <!-- Abilities -->
           <div class="section">
-            <h3>\u26A1 Abilities</h3>
+            <h3>Abilities</h3>
             <div class="abilities-grid">
               <div class="ability-card" data-roll="1d20+0" data-name="Strength Check">
-                <div class="roll-indicator">\u{1F3B2}</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">STR</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Dexterity Check">
-                <div class="roll-indicator">\u{1F3B2}</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">DEX</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Constitution Check">
-                <div class="roll-indicator">\u{1F3B2}</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">CON</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Intelligence Check">
-                <div class="roll-indicator">\u{1F3B2}</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">INT</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Wisdom Check">
-                <div class="roll-indicator">\u{1F3B2}</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">WIS</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Charisma Check">
-                <div class="roll-indicator">\u{1F3B2}</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">CHA</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
@@ -426,7 +426,7 @@
 
           <!-- Combat Stats -->
           <div class="section">
-            <h3>\u2694\uFE0F Combat</h3>
+            <h3>Combat</h3>
             <div class="combat-stats">
               <div class="combat-stat">
                 <label>Armor Class</label>
@@ -457,7 +457,7 @@
 
           <!-- Saving Throws -->
           <div class="section">
-            <h3>\u{1F6E1}\uFE0F Saving Throws</h3>
+            <h3>Saving Throws</h3>
             <div class="saves-grid">
               <div class="save-card">
                 <span class="save-name">STR</span>
@@ -567,7 +567,7 @@
 
           <!-- Resources (Vexus Fields) -->
           <div class="section">
-            <h3>\u{1F52E} Resources</h3>
+            <h3>Resources</h3>
             <div class="resources-grid">
               <div class="resource-card">
                 <label>Level 1 Slots</label>
@@ -598,7 +598,7 @@
 
           <!-- Additional Variables -->
           <div class="section" id="additional-variables">
-            <h3>\u{1F4CA} Additional Variables</h3>
+            <h3>Additional Variables</h3>
             <div id="variables-grid">
               <!-- Dynamic content will be added here -->
             </div>
@@ -606,7 +606,7 @@
 
           <!-- Spells -->
           <div class="section spells-section">
-            <h3>\u{1F52E} Spells</h3>
+            <h3>Spells</h3>
             <div class="spells-grid" id="spells-grid">
               <div class="empty-state">No spells available</div>
             </div>
@@ -614,7 +614,7 @@
 
           <!-- Spell Slots -->
           <div class="section spell-slots-section">
-            <h3>\u2728 Spell Slots</h3>
+            <h3>Spell Slots</h3>
             <div class="spell-slots-grid" id="spell-slots-grid">
               <div class="empty-state">No spell slots available</div>
             </div>
@@ -625,7 +625,7 @@
             <!-- Roll History Panel -->
             <div class="panel-section" id="roll-history-panel">
               <div class="panel-header">
-                <span class="panel-title">\u{1F3B2} Roll History</span>
+                <span class="panel-title">Roll History</span>
                 <button class="panel-toggle" id="history-toggle">\u2212</button>
               </div>
               <div class="panel-content">
@@ -638,7 +638,7 @@
             <!-- Statistics Panel -->
             <div class="panel-section" id="stats-panel">
               <div class="panel-header">
-                <span class="panel-title">\u{1F4CA} Statistics</span>
+                <span class="panel-title">Statistics</span>
                 <button class="panel-toggle" id="stats-toggle">\u2212</button>
               </div>
               <div class="panel-content">
@@ -660,11 +660,11 @@
                     <span class="stat-value" id="stat-lowest">\u221E</span>
                   </div>
                   <div class="stat-item">
-                    <span class="stat-label">\u2B50 Critical Hits</span>
+                    <span class="stat-label">Critical Hits</span>
                     <span class="stat-value" id="stat-crits">0</span>
                   </div>
                   <div class="stat-item">
-                    <span class="stat-label">\u{1F480} Critical Fails</span>
+                    <span class="stat-label">Critical Fails</span>
                     <span class="stat-value" id="stat-fails">0</span>
                   </div>
                 </div>
@@ -674,7 +674,7 @@
             <!-- Settings Panel -->
             <div class="panel-section" id="settings-panel">
               <div class="panel-header">
-                <span class="panel-title">\u2699\uFE0F Roll Settings</span>
+                <span class="panel-title">Roll Settings</span>
                 <button class="panel-toggle" id="settings-toggle">\u2212</button>
               </div>
               <div class="panel-content">
@@ -1311,26 +1311,26 @@
       if (closeBtn) {
         closeBtn.addEventListener("click", (e) => {
           e.preventDefault();
-          debug.log("\u{1F534} Close button clicked");
+          debug.log("Close button clicked");
           hideOverlay();
         });
       } else {
-        debug.error("\u274C Close button not found");
+        debug.error("Close button not found");
       }
       if (popoutBtn) {
         popoutBtn.addEventListener("click", (e) => {
           e.preventDefault();
-          debug.log("\u{1F517} Pop out button clicked");
+          debug.log("Pop out button clicked");
           popOutCharacterSheet();
         });
       } else {
-        debug.error("\u274C Pop out button not found");
+        debug.error("Pop out button not found");
       }
       if (syncBtn) {
         syncBtn.addEventListener("click", () => {
-          debug.log("\u{1F504} Manual sync triggered from character sheet");
+          debug.log("Manual sync triggered from character sheet");
           const originalText = syncBtn.innerHTML;
-          syncBtn.innerHTML = "\u{1F504} Syncing...";
+          syncBtn.innerHTML = "Syncing...";
           syncBtn.disabled = true;
           loadCharacterData();
           setTimeout(() => {
@@ -1339,41 +1339,41 @@
           }, 2e3);
         });
       } else {
-        debug.error("\u274C Sync button not found");
+        debug.error("Sync button not found");
       }
       document.getElementById("history-toggle").addEventListener("click", () => togglePanel("history"));
       document.getElementById("stats-toggle").addEventListener("click", () => togglePanel("stats"));
       document.getElementById("settings-toggle").addEventListener("click", () => togglePanel("settings"));
     }
     function popOutCharacterSheet() {
-      debug.log("\u{1F517} Opening character sheet in popup...");
+      debug.log("Opening character sheet in popup...");
       showOverlay();
     }
     function loadCharacterData() {
-      debug.log("\u{1F504} Loading character data from storage...");
+      debug.log("Loading character data from storage...");
       browserAPI.runtime.sendMessage({ action: "getCharacterData" }, (response) => {
         if (browserAPI.runtime.lastError) {
-          debug.error("\u274C Extension context error:", browserAPI.runtime.lastError);
+          debug.error("Extension context error:", browserAPI.runtime.lastError);
           showNotification("Failed to load character data", "error");
           return;
         }
         if (response && response.data) {
-          debug.log("\u2705 Character data loaded:", response.data.name);
+          debug.log("Character data loaded:", response.data.name);
           characterData = response.data;
-          showNotification("Character data synced! \u{1F3B2}", "success");
+          showNotification("Character data synced! ", "success");
         } else {
-          debug.log("\u{1F4CB} No character data found");
+          debug.log("No character data found");
           showNotification("No character data found. Please sync from Dice Cloud first.", "error");
         }
       });
     }
     function postSpellDescriptionToChat(spellName, spellLevel, spellDescription) {
-      debug.log("\u{1F52E} Posting spell description to chat:", spellName);
+      debug.log("Posting spell description to chat:", spellName);
       const message = `/em casts **${spellName}** (Level ${spellLevel})
 ${spellDescription || "No description available"}`;
       const success = postChatMessage(message);
       if (success) {
-        showNotification(`${spellName} description posted to chat! \u2728`, "success");
+        showNotification(`${spellName} description posted to chat! `, "success");
       } else {
         showNotification("Failed to post to chat. Make sure you are on Roll20.", "error");
       }
@@ -1384,25 +1384,25 @@ ${spellDescription || "No description available"}`;
           e.stopPropagation();
           const roll = card.getAttribute("data-roll");
           const name = card.getAttribute("data-name");
-          debug.log(`\u{1F3B2} Clicked ability card: ${name} (${roll})`);
+          debug.log(`Clicked ability card: ${name} (${roll})`);
           rollSimultaneously(name, roll);
         });
       });
       document.querySelectorAll(".spell-card").forEach((card) => {
         card.addEventListener("click", (e) => {
           e.stopPropagation();
-          debug.log("\u{1F52E} Spell card clicked, checking data attributes...");
+          debug.log("Spell card clicked, checking data attributes...");
           const spellName = card.getAttribute("data-spell");
           const spellLevel = card.getAttribute("data-spell-level");
           const spellDescription = card.getAttribute("data-spell-description");
           const clickAction = card.getAttribute("data-click-action");
-          debug.log(`\u{1F52E} Clicked spell: ${spellName} (Level ${spellLevel}) - Action: ${clickAction}`);
-          debug.log("\u{1F52E} Spell description:", spellDescription);
-          debug.log("\u{1F52E} Posting spell description to chat");
+          debug.log(`Clicked spell: ${spellName} (Level ${spellLevel}) - Action: ${clickAction}`);
+          debug.log("Spell description:", spellDescription);
+          debug.log("Posting spell description to chat");
           postSpellDescriptionToChat(spellName, spellLevel, spellDescription);
           if (clickAction === "rollAttack") {
             const spellAttackRoll = `1d20+${parseInt(spellLevel) || 0}+${characterData.proficiencyBonus || 2}`;
-            debug.log("\u{1F52E} Rolling spell attack:", spellAttackRoll);
+            debug.log("Rolling spell attack:", spellAttackRoll);
             rollSimultaneously(`${spellName} Spell Attack`, spellAttackRoll);
           }
         });
@@ -1412,7 +1412,7 @@ ${spellDescription || "No description available"}`;
           e.stopPropagation();
           const skillName = card.querySelector(".skill-name").textContent;
           const skillBonus = card.querySelector(".skill-bonus").textContent;
-          debug.log(`\u{1F3B2} Clicked skill card: ${skillName} (${skillBonus})`);
+          debug.log(`Clicked skill card: ${skillName} (${skillBonus})`);
           rollSimultaneously(skillName, `1d20${skillBonus}`);
         });
       });
@@ -1436,7 +1436,7 @@ ${spellDescription || "No description available"}`;
         initiativeBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           const initiative = characterData.initiative || 0;
-          debug.log(`\u{1F3B2} Initiative check: 1d20+${initiative}`);
+          debug.log(`Initiative check: 1d20+${initiative}`);
           rollSimultaneously("Initiative Check", `1d20+${initiative}`);
         });
       }
@@ -1463,7 +1463,7 @@ ${spellDescription || "No description available"}`;
           btn.classList.remove("active");
         }
       });
-      debug.log(`\u{1F3B2} Roll mode set to: ${mode}`);
+      debug.log(`Roll mode set to: ${mode}`);
     }
     function updateRollStatistics(rollData) {
       const result = parseInt(rollData.result);
@@ -1550,23 +1550,23 @@ ${spellDescription || "No description available"}`;
       return `${Math.floor(seconds / 86400)}d ago`;
     }
     function rollSimultaneously(name, formula) {
-      debug.log(`\u{1F3B2} Rolling ${name} with formula ${formula}...`);
+      debug.log(`Rolling ${name} with formula ${formula}...`);
       const advantageMode = rollStats.settings.advantageMode;
       let modifiedFormula = formula;
       if (advantageMode === "advantage") {
         modifiedFormula = formula.replace(/^1d20/, "2d20kh1");
-        debug.log(`\u{1F3B2} Advantage mode: ${formula} \u2192 ${modifiedFormula}`);
+        debug.log(`Advantage mode: ${formula} \u2192 ${modifiedFormula}`);
       } else if (advantageMode === "disadvantage") {
         modifiedFormula = formula.replace(/^1d20/, "2d20kl1");
-        debug.log(`\u{1F3B2} Disadvantage mode: ${formula} \u2192 ${modifiedFormula}`);
+        debug.log(`Disadvantage mode: ${formula} \u2192 ${modifiedFormula}`);
       }
-      debug.log("\u{1F3AF} Posting roll directly to Roll20 (no DiceCloud!)");
-      showNotification(`Rolling ${name}... \u{1F3B2}`, "info");
+      debug.log("Posting roll directly to Roll20 (no DiceCloud!)");
+      showNotification(`Rolling ${name}... `, "info");
       const rollMessage = `&{template:default} {{name=${name}}} {{Roll=[[${modifiedFormula}]]}}`;
       const success = postChatMessage(rollMessage);
       if (success) {
-        debug.log("\u2705 Roll posted directly to Roll20!");
-        showNotification(`${name} rolled! \u{1F3B2}`, "success");
+        debug.log("Roll posted directly to Roll20!");
+        showNotification(`${name} rolled! `, "success");
         addToRollHistory({
           name,
           formula: modifiedFormula,
@@ -1577,7 +1577,7 @@ ${spellDescription || "No description available"}`;
           updateStatsDisplay();
         }
       } else {
-        debug.error("\u274C Failed to post roll to Roll20");
+        debug.error("Failed to post roll to Roll20");
         showNotification("Failed to roll. Make sure you're on Roll20!", "error");
       }
     }
@@ -1592,7 +1592,7 @@ ${spellDescription || "No description available"}`;
         rollButtons.forEach((button) => {
           const buttonText = button.textContent || button.innerText || "";
           if (buttonText.toLowerCase().includes(name.toLowerCase()) || buttonText.toLowerCase().includes("roll")) {
-            debug.log("\u{1F3AF} Found potential roll button:", buttonText);
+            debug.log("Found potential roll button:", buttonText);
             found = true;
             button.click();
             resolve();
@@ -1603,7 +1603,7 @@ ${spellDescription || "No description available"}`;
           for (let element of allElements) {
             const text = element.textContent || element.innerText || "";
             if (text.toLowerCase().includes(name.toLowerCase()) && (element.tagName === "BUTTON" || element.onclick)) {
-              debug.log("\u{1F3AF} Found roll element by text:", text);
+              debug.log("Found roll element by text:", text);
               element.click();
               resolve();
               return;
@@ -1626,10 +1626,10 @@ ${spellDescription || "No description available"}`;
         roll: rollData
       }, (response) => {
         if (browserAPI.runtime.lastError) {
-          debug.error("\u274C Error sending roll to Roll20:", browserAPI.runtime.lastError);
+          debug.error("Error sending roll to Roll20:", browserAPI.runtime.lastError);
         } else {
-          debug.log("\u2705 Roll sent to Roll20 directly");
-          showNotification(`${name} roll sent to Roll20! \u{1F3B2}`, "success");
+          debug.log("Roll sent to Roll20 directly");
+          showNotification(`${name} roll sent to Roll20! `, "success");
         }
       });
     }
@@ -1642,18 +1642,18 @@ ${spellDescription || "No description available"}`;
           const sendButton = document.querySelector("#textchat-input .btn");
           if (sendButton) {
             sendButton.click();
-            debug.log("\u2705 Message posted to Roll20 chat:", message);
+            debug.log("Message posted to Roll20 chat:", message);
             return true;
           } else {
-            debug.error("\u274C Could not find Roll20 chat send button");
+            debug.error("Could not find Roll20 chat send button");
             return false;
           }
         } else {
-          debug.error("\u274C Could not find Roll20 chat input");
+          debug.error("Could not find Roll20 chat input");
           return false;
         }
       } catch (error) {
-        debug.error("\u274C Error posting to Roll20 chat:", error);
+        debug.error("Error posting to Roll20 chat:", error);
         return false;
       }
     }
@@ -1723,27 +1723,27 @@ ${spellDescription || "No description available"}`;
     function showOverlay() {
       browserAPI.runtime.sendMessage({ action: "getCharacterData" }, (response) => {
         if (browserAPI.runtime.lastError) {
-          debug.error("\u274C Extension context error:", browserAPI.runtime.lastError);
+          debug.error("Extension context error:", browserAPI.runtime.lastError);
           showNotification("Extension context error. Please refresh the page.", "error");
           return;
         }
         if (response && response.data) {
-          debug.log("\u2705 Character data loaded for popup:", response.data.name);
+          debug.log("Character data loaded for popup:", response.data.name);
           const popupURL = browserAPI.runtime.getURL("src/popup-sheet.html");
           let messageSent = false;
           let popupWindow = null;
           const messageHandler = (event) => {
             if (event.data && event.data.action === "popupReady" && popupWindow && !messageSent) {
-              debug.log("\u2705 Popup is ready, sending character data...");
+              debug.log("Popup is ready, sending character data...");
               messageSent = true;
               try {
                 popupWindow.postMessage({
                   action: "initCharacterSheet",
                   data: response.data
                 }, "*");
-                debug.log("\u2705 Character data sent to popup via postMessage");
+                debug.log("Character data sent to popup via postMessage");
               } catch (error) {
-                debug.warn("\u26A0\uFE0F Could not send message to popup (Firefox security):", error.message);
+                debug.warn("Could not send message to popup (Firefox security):", error.message);
               }
               setTimeout(() => {
                 window.removeEventListener("message", messageHandler);
@@ -1752,7 +1752,7 @@ ${spellDescription || "No description available"}`;
           };
           window.addEventListener("message", messageHandler);
           if (activePopupWindow && !activePopupWindow.closed) {
-            debug.log("\u{1F4CB} Closing existing popup window...");
+            debug.log("Closing existing popup window...");
             try {
               activePopupWindow.close();
             } catch (error) {
@@ -1780,32 +1780,32 @@ ${spellDescription || "No description available"}`;
             if (!messageSent && popupWindow) {
               try {
                 if (!popupWindow.closed) {
-                  debug.log("\u23F1\uFE0F Fallback: Sending character data after timeout...");
+                  debug.log("Fallback: Sending character data after timeout...");
                   messageSent = true;
                   popupWindow.postMessage({
                     action: "initCharacterSheet",
                     data: response.data
                   }, "*");
-                  debug.log("\u2705 Character data sent via fallback");
+                  debug.log("Character data sent via fallback");
                 }
               } catch (error) {
-                debug.warn("\u26A0\uFE0F Could not send fallback message to popup (Firefox security):", error.message);
+                debug.warn("Could not send fallback message to popup (Firefox security):", error.message);
               }
             }
           }, 500);
           overlayVisible = true;
-          showNotification("Character sheet opened! \u{1F3B2}", "success");
-          debug.log("\u2705 Popup window opened successfully");
+          showNotification("Character sheet opened! ", "success");
+          debug.log("Popup window opened successfully");
         } else {
-          debug.log("\u{1F4CB} No character data found - asking user about GM mode");
+          debug.log("No character data found - asking user about GM mode");
           const userConfirmed = confirm("No character data found.\n\nWould you like to open GM mode instead?");
           if (userConfirmed) {
-            debug.log("\u2705 User confirmed - requesting GM mode via showCharacterSheet");
+            debug.log("User confirmed - requesting GM mode via showCharacterSheet");
             const event = new CustomEvent("openGMMode");
             document.dispatchEvent(event);
             showNotification("Opening GM mode...", "success");
           } else {
-            debug.log("\u2139\uFE0F User cancelled GM mode opening");
+            debug.log("User cancelled GM mode opening");
             showNotification("No character data found. Please sync from Dice Cloud first.", "error");
           }
         }
@@ -1819,15 +1819,15 @@ ${spellDescription || "No description available"}`;
     }
     window.addEventListener("message", (event) => {
       if (event.data.action === "updateCharacterData") {
-        debug.log("\u{1F4BE} Received character data update from popup:", event.data.data);
+        debug.log("Received character data update from popup:", event.data.data);
         browserAPI.runtime.sendMessage({
           action: "storeCharacterData",
           data: event.data.data
         }, (response) => {
           if (response && response.success) {
-            debug.log("\u2705 Character data updated successfully");
+            debug.log("Character data updated successfully");
           } else {
-            debug.error("\u274C Failed to update character data");
+            debug.error("Failed to update character data");
           }
         });
       }
@@ -1852,7 +1852,7 @@ ${spellDescription || "No description available"}`;
           button.style.top = top;
           button.style.transform = "none";
         } else {
-          debug.log(`\u{1F527} Clearing invalid button position: left=${left}, top=${top}`);
+          debug.log(`Clearing invalid button position: left=${left}, top=${top}`);
           localStorage.removeItem(`${storageKey}_position`);
         }
       }
@@ -1897,7 +1897,7 @@ ${spellDescription || "No description available"}`;
               top: button.style.top
             }));
           } else {
-            debug.log("\u26A0\uFE0F Button position is off-screen, not saving");
+            debug.log("Button position is off-screen, not saving");
           }
         }
       });
@@ -1921,7 +1921,7 @@ ${spellDescription || "No description available"}`;
         padding: 5px 0;
       `;
         const hideOption = document.createElement("div");
-        hideOption.textContent = "\u{1F648} Hide Button";
+        hideOption.textContent = "Hide Button";
         hideOption.style.cssText = `
         padding: 8px 16px;
         cursor: pointer;
@@ -1940,7 +1940,7 @@ ${spellDescription || "No description available"}`;
           showNotification("Button hidden. Use extension popup to show it again.", "info");
         });
         const resetOption = document.createElement("div");
-        resetOption.textContent = "\u{1F504} Reset Position";
+        resetOption.textContent = "Reset Position";
         resetOption.style.cssText = `
         padding: 8px 16px;
         cursor: pointer;
@@ -1979,12 +1979,12 @@ ${spellDescription || "No description available"}`;
     }
     function createToggleButton() {
       if (document.getElementById("rollcloud-sheet-toggle")) {
-        debug.log("\u26A0\uFE0F Character sheet button already exists");
+        debug.log("Character sheet button already exists");
         return;
       }
       const button = document.createElement("button");
       button.id = "rollcloud-sheet-toggle";
-      button.innerHTML = "\u{1F4CB} Character Sheet";
+      button.innerHTML = "Character Sheet";
       button.style.cssText = `
       position: fixed;
       top: 20px;
@@ -2020,12 +2020,12 @@ ${spellDescription || "No description available"}`;
       });
       document.body.appendChild(button);
       makeButtonDraggable(button, "rollcloud-sheet-toggle");
-      debug.log("\u2705 Character sheet button created");
+      debug.log("Character sheet button created");
     }
     browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (request.action === "postRollToChat") {
         if (request.roll) {
-          debug.log("\u{1F3B2} Received roll in overlay:", request.roll);
+          debug.log("Received roll in overlay:", request.roll);
           if (request.roll.formula) {
             addToRollHistory(request.roll);
           }
@@ -2051,7 +2051,7 @@ ${spellDescription || "No description available"}`;
       if (document.body) {
         const wasHidden = localStorage.getItem("rollcloud-sheet-toggle_hidden");
         if (wasHidden === "true") {
-          debug.log("\u{1F527} Clearing accidentally hidden button state");
+          debug.log("Clearing accidentally hidden button state");
           localStorage.removeItem("rollcloud-sheet-toggle_hidden");
         }
         const savedPosition = localStorage.getItem("rollcloud-sheet-toggle_position");
@@ -2060,14 +2060,14 @@ ${spellDescription || "No description available"}`;
           const leftPx = parseFloat(left);
           const topPx = parseFloat(top);
           if (topPx < -20 || topPx > window.innerHeight - 20 || leftPx < -100 || leftPx > window.innerWidth - 20) {
-            debug.log(`\u{1F527} Clearing off-screen button position: left=${left}, top=${top}`);
+            debug.log(`Clearing off-screen button position: left=${left}, top=${top}`);
             localStorage.removeItem("rollcloud-sheet-toggle_position");
           }
         }
         createToggleButton();
-        debug.log("\u2705 FoundCloud character sheet toggle button added");
+        debug.log("FoundCloud character sheet toggle button added");
       } else {
-        debug.log("\u23F3 Waiting for document.body...");
+        debug.log("Waiting for document.body...");
         setTimeout(initializeButton, 100);
       }
     }
@@ -2078,7 +2078,7 @@ ${spellDescription || "No description available"}`;
     } else {
       setTimeout(initializeButton, 1e3);
     }
-    debug.log("\u2705 FoundCloud character sheet overlay script loaded");
+    debug.log("FoundCloud character sheet overlay script loaded");
   })();
 })();
 //# sourceMappingURL=character-sheet-overlay.js.map

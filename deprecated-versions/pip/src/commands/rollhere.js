@@ -29,7 +29,7 @@ export default {
 
     if (!parsed) {
       return await interaction.reply({
-        content: '❌ Invalid dice notation! Use format like: `2d6`, `1d20+5`, `3d10-2`',
+        content: 'Invalid dice notation! Use format like: `2d6`, `1d20+5`, `3d10-2`',
         flags: 64 // ephemeral
       });
     }
@@ -39,7 +39,7 @@ export default {
     // Check limits
     if (count > 100 || sides > 1000) {
       return await interaction.reply({
-        content: '❌ Dice limits: max 100 dice, max 1000 sides.',
+        content: 'Dice limits: max 100 dice, max 1000 sides.',
         flags: 64 // ephemeral
       });
     }
@@ -126,7 +126,7 @@ async function sendRollHereToExtension(interaction, rollData) {
     const pairings = await pairingResponse.json();
     if (pairings.length === 0) {
       return await interaction.reply({
-        content: '❌ No active RollCloud connection. Use `/connect` first.',
+        content: 'No active RollCloud connection. Use `/connect` first.',
         flags: 64 // ephemeral
       });
     }
@@ -165,7 +165,7 @@ async function sendRollHereToExtension(interaction, rollData) {
     if (response.ok) {
       // Acknowledge the command
       await interaction.reply({
-        content: `🎲 Rolling ${rollData.rollString} in Discord...`,
+        content: `Rolling ${rollData.rollString} in Discord...`,
         flags: 64 // ephemeral
       });
     } else {
@@ -174,7 +174,7 @@ async function sendRollHereToExtension(interaction, rollData) {
   } catch (error) {
     console.error('Error sending rollhere command:', error);
     await interaction.reply({
-      content: '❌ Failed to send roll command. Please try again.',
+      content: 'Failed to send roll command. Please try again.',
       flags: 64 // ephemeral
     });
   }

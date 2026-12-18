@@ -19,7 +19,7 @@ export default {
     // Check permissions
     if (!interaction.member.permissions.has(PermissionFlagsBits.ManageWebhooks)) {
       await interaction.reply({
-        content: '❌ You need the **Manage Webhooks** permission to disconnect RollCloud.',
+        content: 'You need the **Manage Webhooks** permission to disconnect RollCloud.',
         flags: 64 // ephemeral
       });
       return;
@@ -46,7 +46,7 @@ export default {
       if (deleteWebhook) {
         try {
           const webhooks = await interaction.channel.fetchWebhooks();
-          const rollcloudWebhook = webhooks.find(wh => wh.name === '🎲 RollCloud');
+          const rollcloudWebhook = webhooks.find(wh => wh.name === 'RollCloud');
           if (rollcloudWebhook) {
             await rollcloudWebhook.delete('RollCloud disconnect');
             webhookDeleted = true;
@@ -58,7 +58,7 @@ export default {
 
       const embed = new EmbedBuilder()
         .setColor(0x4ECDC4)
-        .setTitle('✅ RollCloud Disconnected')
+        .setTitle('RollCloud Disconnected')
         .setDescription(
           `This channel is no longer connected to RollCloud.\n\n` +
           '**Cleaned up:**\n' +
@@ -78,7 +78,7 @@ export default {
       await interaction.editReply({
         embeds: [new EmbedBuilder()
           .setColor(0xE74C3C)
-          .setTitle('❌ Disconnect Failed')
+          .setTitle('Disconnect Failed')
           .setDescription(`Something went wrong: ${error.message}`)
         ]
       });

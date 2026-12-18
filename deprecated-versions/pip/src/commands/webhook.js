@@ -41,7 +41,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Connection Error')
+            .setTitle('Connection Error')
             .setDescription('Failed to check RollCloud connection status.')
           ]
         });
@@ -54,7 +54,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Not Connected')
+            .setTitle('Not Connected')
             .setDescription('You don\'t have any RollCloud connections. Use `/rollcloud <code>` to connect your extension.')
           ]
         });
@@ -67,12 +67,12 @@ export default {
         // Show comprehensive webhook status
         const embed = new EmbedBuilder()
           .setColor(0x3498DB)
-          .setTitle('🔗 Discord Webhook Status')
+          .setTitle('Discord Webhook Status')
           .setDescription(`**Discord User:** ${interaction.user.displayName}\n**Server:** ${pairing.server_name || 'Unknown'}\n**Channel:** <#${pairing.channel_name || 'unknown'}>`)
           .addFields(
             { 
               name: 'Connection Status', 
-              value: `✅ Connected to RollCloud`, 
+              value: `Connected to RollCloud`, 
               inline: true 
             },
             { 
@@ -82,7 +82,7 @@ export default {
             },
             {
               name: 'Webhook URL',
-              value: pairing.webhook_url ? `||${pairing.webhook_url}||` : '❌ Not configured',
+              value: pairing.webhook_url ? `||${pairing.webhook_url}||` : 'Not configured',
               inline: false
             },
             {
@@ -101,13 +101,13 @@ export default {
 
         if (pairing.webhook_url) {
           embed.addFields({
-            name: '🔧 Webhook Information',
-            value: `**URL Format:** ${pairing.webhook_url.includes('discord.com/api/webhooks') ? '✅ Valid Discord webhook' : '⚠️ Invalid format'}\n**Server ID:** ${extractServerIdFromWebhook(pairing.webhook_url) || 'Unknown'}\n**Channel ID:** ${extractChannelIdFromWebhook(pairing.webhook_url) || 'Unknown'}`,
+            name: 'Webhook Information',
+            value: `**URL Format:** ${pairing.webhook_url.includes('discord.com/api/webhooks') ? 'Valid Discord webhook' : 'Invalid format'}\n**Server ID:** ${extractServerIdFromWebhook(pairing.webhook_url) || 'Unknown'}\n**Channel ID:** ${extractChannelIdFromWebhook(pairing.webhook_url) || 'Unknown'}`,
             inline: false
           });
         } else {
           embed.addFields({
-            name: '⚠️ Setup Required',
+            name: 'Setup Required',
             value: 'No webhook URL configured. Use the RollCloud extension to set up Discord integration, or configure manually in the extension settings.',
             inline: false
           });
@@ -121,7 +121,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
               .setColor(0xE74C3C)
-              .setTitle('❌ No Webhook URL')
+              .setTitle('No Webhook URL')
               .setDescription('No webhook URL is configured for this connection.\n\nUse the RollCloud extension to set up Discord integration.')
             ]
           });
@@ -130,7 +130,7 @@ export default {
 
         const embed = new EmbedBuilder()
           .setColor(0x00FF00)
-          .setTitle('🔗 Discord Webhook URL')
+          .setTitle('Discord Webhook URL')
           .setDescription(`**Server:** ${pairing.server_name || 'Unknown'}\n**Channel:** <#${pairing.channel_name || 'unknown'}>`)
           .addFields(
             {
@@ -139,7 +139,7 @@ export default {
               inline: false
             },
             {
-              name: '📋 Copy Instructions',
+              name: 'Copy Instructions',
               value: '1. Click the URL above (it\'s hidden to prevent accidental clicks)\n2. Copy the URL from your clipboard\n3. Use it for Discord bot integrations or testing',
               inline: false
             }
@@ -155,7 +155,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
               .setColor(0xE74C3C)
-              .setTitle('❌ Cannot Test')
+              .setTitle('Cannot Test')
               .setDescription('No webhook URL is configured to test.\n\nUse the RollCloud extension to set up Discord integration.')
             ]
           });
@@ -165,7 +165,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xFFA500)
-            .setTitle('🧪 Testing Webhook...')
+            .setTitle('Testing Webhook...')
             .setDescription('Sending a test message to your Discord webhook...')
           ]
         });
@@ -173,7 +173,7 @@ export default {
         try {
           const testMessage = {
             embeds: [{
-              title: '🧪 RollCloud Webhook Test',
+              title: 'RollCloud Webhook Test',
               description: 'This is a test message from RollCloud to verify your Discord webhook is working correctly.',
               color: 0x00FF00,
               fields: [
@@ -184,7 +184,7 @@ export default {
                 },
                 {
                   name: 'Status',
-                  value: '✅ Webhook is working correctly!',
+                  value: 'Webhook is working correctly!',
                   inline: false
                 }
               ],
@@ -207,12 +207,12 @@ export default {
             await interaction.editReply({
               embeds: [new EmbedBuilder()
                 .setColor(0x00FF00)
-                .setTitle('✅ Webhook Test Successful')
+                .setTitle('Webhook Test Successful')
                 .setDescription('The test message was sent successfully to your Discord channel!')
                 .addFields(
                   {
                     name: 'Test Results',
-                    value: `**Status:** ✅ Success\n**Response:** HTTP ${response.status}\n**Channel:** <#${pairing.channel_name || 'unknown'}>`,
+                    value: `**Status:** Success\n**Response:** HTTP ${response.status}\n**Channel:** <#${pairing.channel_name || 'unknown'}>`,
                     inline: false
                   }
                 )
@@ -224,7 +224,7 @@ export default {
             await interaction.editReply({
               embeds: [new EmbedBuilder()
                 .setColor(0xE74C3C)
-                .setTitle('❌ Webhook Test Failed')
+                .setTitle('Webhook Test Failed')
                 .setDescription('Failed to send test message to Discord.')
                 .addFields(
                   {
@@ -242,7 +242,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
               .setColor(0xE74C3C)
-              .setTitle('❌ Webhook Test Error')
+              .setTitle('Webhook Test Error')
               .setDescription('An error occurred while testing the webhook.')
               .addFields(
                 {
@@ -263,7 +263,7 @@ export default {
       await interaction.editReply({
         embeds: [new EmbedBuilder()
           .setColor(0xE74C3C)
-          .setTitle('❌ Error')
+          .setTitle('Error')
           .setDescription('Something went wrong while checking webhook status.')
         ]
       });

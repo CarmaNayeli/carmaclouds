@@ -4,43 +4,43 @@
   var advantageState = "normal";
   var EFFECT_ICONS = {
     // Buffs
-    "Bless": "\u{1F64F}",
-    "Guidance": "\u{1F9ED}",
-    "Bardic Inspiration": "\u{1F3B5}",
-    "Shield of Faith": "\u{1F6E1}\uFE0F",
-    "Haste": "\u26A1",
-    "Heroism": "\u{1F9B8}",
-    "Aid": "\u{1F4AA}",
-    "Protection from Evil": "\u271D\uFE0F",
-    "Sanctuary": "\u{1F3DB}\uFE0F",
-    "Blur": "\u{1F47B}",
-    "Mirror Image": "\u{1FA9E}",
-    "Invisibility": "\u{1F441}\uFE0F",
-    "Greater Invisibility": "\u{1F441}\uFE0F",
-    "Freedom of Movement": "\u{1F3C3}",
-    "Death Ward": "\u{1F480}",
+    "Bless": "",
+    "Guidance": "",
+    "Bardic Inspiration": "",
+    "Shield of Faith": "",
+    "Haste": "",
+    "Heroism": "",
+    "Aid": "",
+    "Protection from Evil": "",
+    "Sanctuary": "",
+    "Blur": "",
+    "Mirror Image": "",
+    "Invisibility": "",
+    "Greater Invisibility": "",
+    "Freedom of Movement": "",
+    "Death Ward": "",
     // Debuffs
-    "Bane": "\u{1F630}",
-    "Poisoned": "\u{1F922}",
-    "Frightened": "\u{1F631}",
-    "Charmed": "\u{1F495}",
-    "Stunned": "\u{1F4AB}",
-    "Paralyzed": "\u{1F9CA}",
-    "Blinded": "\u{1F648}",
-    "Deafened": "\u{1F649}",
-    "Restrained": "\u26D3\uFE0F",
-    "Grappled": "\u{1F91D}",
-    "Prone": "\u{1F6CF}\uFE0F",
-    "Incapacitated": "\u{1F635}",
-    "Exhaustion": "\u{1F62B}",
-    "Unconscious": "\u{1F4A4}",
-    "Petrified": "\u{1F5FF}",
-    "Concentration": "\u{1F9E0}",
-    "Hexed": "\u{1F52E}"
+    "Bane": "",
+    "Poisoned": "",
+    "Frightened": "",
+    "Charmed": "",
+    "Stunned": "",
+    "Paralyzed": "",
+    "Blinded": "",
+    "Deafened": "",
+    "Restrained": "",
+    "Grappled": "",
+    "Prone": "",
+    "Incapacitated": "",
+    "Exhaustion": "",
+    "Unconscious": "",
+    "Petrified": "",
+    "Concentration": "",
+    "Hexed": ""
   };
   document.addEventListener("DOMContentLoaded", () => {
     if (typeof debug !== "undefined")
-      debug.log("\u{1F4CA} Status bar loaded");
+      debug.log("Status bar loaded");
     document.getElementById("close-btn").addEventListener("click", () => window.close());
     document.getElementById("adv-btn").addEventListener("click", () => setAdvantage("advantage"));
     document.getElementById("norm-btn").addEventListener("click", () => setAdvantage("normal"));
@@ -119,7 +119,7 @@
     } else {
       concEl.classList.remove("active");
       concEl.classList.add("inactive");
-      spellEl.textContent = "\u2014";
+      spellEl.textContent = "-";
     }
   }
   function updateSpellSlots() {
@@ -193,7 +193,7 @@
       return;
     }
     effectsRow.innerHTML = allEffects.map((e) => {
-      const icon = EFFECT_ICONS[e.name] || (e.type === "buff" ? "\u2728" : "\u{1F480}");
+      const icon = EFFECT_ICONS[e.name] || (e.type === "buff" ? "" : "");
       return `<span class="effect-badge" title="${e.name}">${icon}<span class="tooltip">${e.name}</span></span>`;
     }).join("");
   }

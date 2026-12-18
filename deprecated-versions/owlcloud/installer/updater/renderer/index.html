@@ -273,53 +273,53 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🔄 OwlCloud Updater</h1>
+            <h1>OwlCloud Updater</h1>
             <p>Manage and update your OwlCloud browser extensions</p>
         </div>
 
         <div class="version-info" id="versionInfo">
-            <h3>📦 Extension Status</h3>
+            <h3>Extension Status</h3>
             <div id="currentVersion">Checking version...</div>
         </div>
 
         <div class="card">
-            <h2>🔍 Extension Detection</h2>
+            <h2>Extension Detection</h2>
             <div class="status-grid" id="statusGrid">
                 <div class="status-item">
                     <h3>Google Chrome</h3>
-                    <div class="status checking" id="chromeStatus">⏳</div>
+                    <div class="status checking" id="chromeStatus"></div>
                     <div id="chromeDetails">Checking...</div>
                 </div>
                 <div class="status-item">
                     <h3>Microsoft Edge</h3>
-                    <div class="status checking" id="edgeStatus">⏳</div>
+                    <div class="status checking" id="edgeStatus"></div>
                     <div id="edgeDetails">Checking...</div>
                 </div>
                 <div class="status-item">
                     <h3>Mozilla Firefox</h3>
-                    <div class="status checking" id="firefoxStatus">⏳</div>
+                    <div class="status checking" id="firefoxStatus"></div>
                     <div id="firefoxDetails">Checking...</div>
                 </div>
             </div>
             
             <div class="actions">
-                <button class="btn btn-primary" onclick="checkExtensions()">🔍 Refresh Status</button>
-                <button class="btn btn-secondary" onclick="checkForUpdates()">🔄 Check Updates</button>
-                <button class="btn btn-outline" onclick="checkReleasesNow()">🚀 Check Releases Now</button>
+                <button class="btn btn-primary" onclick="checkExtensions()">Refresh Status</button>
+                <button class="btn btn-secondary" onclick="checkForUpdates()">Check Updates</button>
+                <button class="btn btn-outline" onclick="checkReleasesNow()">Check Releases Now</button>
             </div>
         </div>
 
         <div class="card" id="updateCard" style="display: none;">
-            <h2>📦 Updates Available</h2>
+            <h2>Updates Available</h2>
             <div id="updateContent"></div>
             <div class="actions">
-                <button class="btn btn-primary" onclick="updateAllExtensions()">🔄 Update All</button>
+                <button class="btn btn-primary" onclick="updateAllExtensions()">Update All</button>
                 <button class="btn btn-outline" onclick="dismissUpdate()">Dismiss</button>
             </div>
         </div>
 
         <div class="card">
-            <h2>🔔 Notification Settings</h2>
+            <h2>Notification Settings</h2>
             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
               <input type="checkbox" id="notificationToggle" style="width: 18px; height: 18px;">
               <label for="notificationToggle" style="font-size: 1.1em;">
@@ -372,7 +372,7 @@
           </div>
 
         <div class="card">
-            <h2>🌐 Browser Tracking</h2>
+            <h2>Browser Tracking</h2>
             <p style="font-size: 0.9em; opacity: 0.8; margin-bottom: 15px;">
               Choose which browsers to monitor for extension updates. Untracked browsers won't be shown in the extension detection list.
             </p>
@@ -382,25 +382,25 @@
             </div>
 
             <div style="padding: 15px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-top: 15px;">
-              <h3 style="font-size: 1.1em; margin-top: 0;">➕ Add Custom Browser</h3>
+              <h3 style="font-size: 1.1em; margin-top: 0;">Add Custom Browser</h3>
               <p style="font-size: 0.85em; opacity: 0.8; margin-bottom: 10px;">
                 Track extensions in other Chromium-based browsers by selecting the browser executable.
               </p>
               <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                 <input type="text" id="customBrowserName" placeholder="Browser Name (e.g., Brave)"
                   style="flex: 1; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2);">
-                <input type="text" id="customBrowserIcon" placeholder="Icon (emoji)" maxlength="2" value="🌐"
+                <input type="text" id="customBrowserIcon" placeholder="Icon (emoji)" maxlength="2" value=""
                   style="width: 60px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); text-align: center;">
               </div>
               <div style="margin-bottom: 10px;">
                 <button class="btn btn-outline" onclick="browseForBrowser()" style="width: 100%; margin-bottom: 8px;">
-                  📁 Browse for Browser Executable
+                  Browse for Browser Executable
                 </button>
                 <div id="selectedBrowserPath" style="font-size: 0.85em; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 6px; min-height: 32px; display: flex; align-items: center; opacity: 0.7;">
                   <span id="browserPathText">No browser selected</span>
                 </div>
               </div>
-              <button class="btn btn-primary" onclick="addCustomBrowser()" style="width: 100%;" id="addBrowserBtn" disabled>➕ Add Browser</button>
+              <button class="btn btn-primary" onclick="addCustomBrowser()" style="width: 100%;" id="addBrowserBtn" disabled>Add Browser</button>
             </div>
 
             <div id="customBrowsersList" style="margin-top: 15px;">
@@ -409,11 +409,11 @@
         </div>
 
         <div class="card">
-            <h2>🛠️ Management Actions</h2>
+            <h2>Management Actions</h2>
             <div class="actions">
-              <button class="btn btn-secondary" onclick="repairInstallation()">🔧 Repair Installation</button>
-              <button class="btn btn-danger" onclick="uninstallAllExtensions()">🗑️ Uninstall All</button>
-              <button class="btn btn-outline" onclick="openExtensionFolder()">📁 Open Extensions Page</button>
+              <button class="btn btn-secondary" onclick="repairInstallation()">Repair Installation</button>
+              <button class="btn btn-danger" onclick="uninstallAllExtensions()">Uninstall All</button>
+              <button class="btn btn-outline" onclick="openExtensionFolder()">Open Extensions Page</button>
             </div>
         </div>
 
@@ -426,7 +426,7 @@
         <div class="modal" id="notificationSetupModal" style="display: none;">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2>🔔 Enable Notifications?</h2>
+                    <h2>Enable Notifications?</h2>
                     <button class="modal-close" onclick="closeNotificationSetup()">&times;</button>
                 </div>
                 <div class="modal-body">
@@ -451,7 +451,7 @@
         <div class="modal" id="browserRestartModal" style="display: none;">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2>🔄 Restart Required</h2>
+                    <h2>Restart Required</h2>
                 </div>
                 <div class="modal-body">
                     <p style="margin-bottom: 15px;">OwlCloud extension has been updated successfully!</p>
@@ -474,7 +474,7 @@
         </div>
 
         <div class="footer">
-            <p>OwlCloud Updater v1.0.0 • Made with ❤️ for D&D players</p>
+            <p>OwlCloud Updater v1.0.0 • Made with for D&D players</p>
             <button class="btn btn-outline" id="quitBtn" style="margin-top: 10px;">Quit</button>
         </div>
     </div>
@@ -572,7 +572,7 @@
             if (customBrowsers && customBrowsers.length > 0) {
                 const header = document.createElement('h3');
                 header.style.cssText = 'font-size: 1.1em; margin: 20px 0 10px 0;';
-                header.textContent = '🎯 Custom Browsers';
+                header.textContent = 'Custom Browsers';
                 customList.appendChild(header);
 
                 customBrowsers.forEach(browser => {
@@ -584,11 +584,11 @@
                             onchange="toggleBrowserTracking('${browser.id}')"
                             style="width: 18px; height: 18px; cursor: pointer;">
                         <label for="track-${browser.id}" style="cursor: pointer; flex: 1;">
-                            ${browser.icon || '🌐'} ${browser.name} <span style="opacity: 0.6; font-size: 0.85em;">(${browser.fileName || browser.appName || 'Unknown'})</span>
+                            ${browser.icon || ''} ${browser.name} <span style="opacity: 0.6; font-size: 0.85em;">(${browser.fileName || browser.appName || 'Unknown'})</span>
                         </label>
                         <button onclick="removeCustomBrowser('${browser.id}')"
                             style="background: rgba(248,113,113,0.3); color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9em;">
-                            🗑️ Remove
+                            Remove
                         </button>
                     `;
                     customList.appendChild(div);
@@ -641,7 +641,7 @@
 
         async function addCustomBrowser() {
             const name = document.getElementById('customBrowserName').value.trim();
-            const icon = document.getElementById('customBrowserIcon').value.trim() || '🌐';
+            const icon = document.getElementById('customBrowserIcon').value.trim() || '';
 
             if (!name) {
                 showError('Please enter a browser name');
@@ -664,7 +664,7 @@
                     showSuccess(`Added ${name} to tracked browsers`);
                     // Clear form
                     document.getElementById('customBrowserName').value = '';
-                    document.getElementById('customBrowserIcon').value = '🌐';
+                    document.getElementById('customBrowserIcon').value = '';
                     document.getElementById('browserPathText').textContent = 'No browser selected';
                     document.getElementById('selectedBrowserPath').style.opacity = '0.7';
                     document.getElementById('addBrowserBtn').disabled = true;
@@ -853,7 +853,7 @@
                     const intervalElement = document.getElementById('checkInterval');
                     
                     if (statusElement) {
-                        statusElement.textContent = result.isMonitoring ? '🟢 Active' : '🔴 Inactive';
+                        statusElement.textContent = result.isMonitoring ? 'Active' : 'Inactive';
                         statusElement.style.color = result.isMonitoring ? '#4ade80' : '#f87171';
                     }
                     
@@ -931,7 +931,7 @@
             updateCard.classList.add('update-available');
             
             updateContent.innerHTML = `
-                <p><strong>🎉 New version available!</strong></p>
+                <p><strong>New version available!</strong></p>
                 <p><strong>${release.name}</strong> (Version ${release.version})</p>
                 <p style="font-size: 0.9em; opacity: 0.8; margin-top: 5px;">
                     Released: ${new Date(release.publishedAt).toLocaleDateString()}
@@ -971,7 +971,7 @@
                 statusItem.innerHTML = `
                     <h3>${meta.name}</h3>
                     <div class="status ${isInstalled ? 'installed' : 'not-installed'}" id="${browserKey}Status">
-                        ${isInstalled ? '✅' : '❌'}
+                        ${isInstalled ? '' : ''}
                     </div>
                     <div id="${browserKey}Details">${isInstalled ? 'Extension installed' : 'Extension not found'}</div>
                 `;
@@ -986,9 +986,9 @@
                 const statusItem = document.createElement('div');
                 statusItem.className = 'status-item';
                 statusItem.innerHTML = `
-                    <h3>${browser.icon || '🌐'} ${browser.name}</h3>
+                    <h3>${browser.icon || ''} ${browser.name}</h3>
                     <div class="status ${isInstalled ? 'installed' : 'not-installed'}" id="${browser.id}Status">
-                        ${isInstalled ? '✅' : '❌'}
+                        ${isInstalled ? '' : ''}
                     </div>
                     <div id="${browser.id}Details">${isInstalled ? 'Extension installed' : 'Extension not found'}</div>
                 `;
@@ -1023,7 +1023,7 @@
             const currentVersion = updates.version || '1.0.0';
             
             versionInfo.innerHTML = `
-                <h3>📦 Extension Status</h3>
+                <h3>Extension Status</h3>
                 <div>Current version: v${currentVersion}</div>
                 <div style="font-size: 0.9em; margin-top: 5px; opacity: 0.8;">
                     Latest available: v${updates.version}
@@ -1113,7 +1113,7 @@
                                    browser === 'firefox' ? 'Mozilla Firefox' : browser;
 
                 li.innerHTML = `
-                    <span style="font-size: 1.3em;">🔄</span>
+                    <span style="font-size: 1.3em;"></span>
                     <span style="font-weight: 500;">${browserName}</span>
                 `;
                 browsersList.appendChild(li);
@@ -1204,11 +1204,11 @@
         }
 
         function showSuccess(message) {
-            alert('✅ ' + message);
+            alert('' + message);
         }
 
         function showError(message) {
-            alert('❌ ' + message);
+            alert('' + message);
         }
 
         // Initialize on load

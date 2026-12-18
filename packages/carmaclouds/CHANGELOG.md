@@ -4,6 +4,12 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.16] - 2026-12-18
+
+### Changed
+- **Icons are now drawn as SVG** instead of characters that looked different on every system: the expand and collapse arrows on the Roll20 sheet, the GM panel and the status bar, the Previous and Next turn buttons, the Owlbear Rodeo roll mode buttons and section arrows, the proficiency dots on the Owlbear and Foundry sheets, and the website's back links and list bullets.
+- The last emojis, em dashes and en dashes are gone, including from the older OwlCloud files the website still serves and the archived apps.
+
 ## [2.8.15] - 2026-12-18
 
 ### Added

@@ -294,7 +294,7 @@ function findFirefoxDeveloperEdition() {
 
     for (const p of paths) {
       if (fs.existsSync(p)) {
-        console.log(`   ✅ Found Firefox Developer Edition: ${p}`);
+        console.log(`   Found Firefox Developer Edition: ${p}`);
         return p;
       }
     }
@@ -381,14 +381,14 @@ async function waitForFirefoxInstallation() {
   const checkInterval = 3000; // Check every 3 seconds
   const startTime = Date.now();
   
-  console.log('   ⏳ Waiting for Firefox Developer Edition installation...');
+  console.log('   Waiting for Firefox Developer Edition installation...');
   
   return new Promise((resolve) => {
     const checkInstallation = () => {
       const elapsed = Date.now() - startTime;
       
       if (elapsed > maxWaitTime) {
-        console.log('   ⏱️ Timeout waiting for Firefox installation');
+        console.log('   Timeout waiting for Firefox installation');
         resolve({
           success: false,
           timeout: true,
@@ -401,13 +401,13 @@ async function waitForFirefoxInstallation() {
       const firefoxPath = findFirefoxDeveloperEdition();
       
       if (firefoxPath) {
-        console.log('   ✅ Firefox Developer Edition found at:', firefoxPath);
+        console.log('   Firefox Developer Edition found at:', firefoxPath);
         
         // Check if it's actually running (installer might still be running)
         const isRunning = isFirefoxRunning();
         
         if (isRunning) {
-          console.log('   ✅ Firefox Developer Edition is running');
+          console.log('   Firefox Developer Edition is running');
           resolve({
             success: true,
             firefoxPath,
@@ -415,13 +415,13 @@ async function waitForFirefoxInstallation() {
             message: 'Firefox Developer Edition installed and running successfully!'
           });
         } else {
-          console.log('   🔍 Firefox found but not running yet, checking again...');
+          console.log('   Firefox found but not running yet, checking again...');
           setTimeout(checkInstallation, checkInterval);
         }
       } else {
         // Still not installed, continue waiting
         const remainingTime = Math.max(0, Math.ceil((maxWaitTime - elapsed) / 1000));
-        console.log(`   ⏳ Still waiting... (${Math.floor(remainingTime / 60)}:${(remainingTime % 60).toString().padStart(2, '0')} remaining)`);
+        console.log(`   Still waiting... (${Math.floor(remainingTime / 60)}:${(remainingTime % 60).toString().padStart(2, '0')} remaining)`);
         setTimeout(checkInstallation, checkInterval);
       }
     };
@@ -656,7 +656,7 @@ async function installFirefoxExtension(config) {
     const crypto = require('crypto');
     const platform = process.platform;
 
-    console.log('\n🦊 Starting Firefox extension installation...');
+    console.log('\nStarting Firefox extension installation...');
     console.log(`   Platform: ${platform}`);
 
     // ========================================================================
@@ -678,7 +678,7 @@ async function installFirefoxExtension(config) {
       if (installResult.success) {
         if (installResult.completed) {
           // Installation completed successfully, continue with extension installation
-          console.log('   ✅ Firefox Developer Edition installation completed');
+          console.log('   Firefox Developer Edition installation completed');
           // Re-detect Firefox path after installation
           firefoxPath = findFirefoxDeveloperEdition();
           if (!firefoxPath) {
@@ -707,7 +707,7 @@ async function installFirefoxExtension(config) {
         return installResult;
       }
     } else {
-      console.log('   ✅ Firefox Developer Edition already installed');
+      console.log('   Firefox Developer Edition already installed');
     }
 
     // ========================================================================
@@ -776,7 +776,7 @@ async function installFirefoxExtension(config) {
       throw new Error('XPI file is corrupted - invalid ZIP header');
     }
 
-    console.log('   ✅ XPI file validated');
+    console.log('   XPI file validated');
 
     // ========================================================================
     // Step 4: Configure Firefox for unsigned extensions
@@ -806,10 +806,10 @@ async function installFirefoxExtension(config) {
               prefsContent += 'user_pref("xpinstall.signatures.required", false);\n';
               prefsContent += 'user_pref("extensions.langpacks.signatures.required", false);\n';
               fs.writeFileSync(prefsPath, prefsContent);
-              console.log(`   ✅ Configured profile: ${profile}`);
+              console.log(`   Configured profile: ${profile}`);
             }
           } catch (prefsError) {
-            console.log(`   ⚠️ Could not configure profile ${profile}: ${prefsError.message}`);
+            console.log(`   Could not configure profile ${profile}: ${prefsError.message}`);
           }
         }
       }
@@ -822,7 +822,7 @@ async function installFirefoxExtension(config) {
     const wasRunning = isFirefoxRunning();
 
     if (wasRunning) {
-      console.log('   ✅ Firefox is already running');
+      console.log('   Firefox is already running');
     } else {
       console.log('   Firefox is not running, will launch it');
     }
@@ -836,7 +836,7 @@ async function installFirefoxExtension(config) {
     const launched = launchFirefox(firefoxPath, localXpiPath);
 
     if (launched) {
-      console.log('   ✅ Firefox launched with extension file');
+      console.log('   Firefox launched with extension file');
 
       // Give Firefox a moment to start
       await new Promise(resolve => setTimeout(resolve, 2000));
@@ -980,7 +980,7 @@ function checkActualInstallation(browser, extensionId) {
             const extPath = path.join(extDir, extensionId);
             const xpiPath = path.join(extDir, `${extensionId}.xpi`);
             if (fs.existsSync(extPath) || fs.existsSync(xpiPath)) {
-              console.log(`  ✅ Found Firefox extension at: ${fs.existsSync(extPath) ? extPath : xpiPath}`);
+              console.log(`  Found Firefox extension at: ${fs.existsSync(extPath) ? extPath : xpiPath}`);
               return true;
             }
           }
@@ -994,7 +994,7 @@ function checkActualInstallation(browser, extensionId) {
                 addon.id === extensionId && addon.active && !addon.userDisabled
               );
               if (found) {
-                console.log(`  ✅ Found active Firefox extension in extensions.json`);
+                console.log(`  Found active Firefox extension in extensions.json`);
                 return true;
               }
             } catch (e) {
@@ -1019,12 +1019,12 @@ function checkActualInstallation(browser, extensionId) {
               const manifestPath = path.join(versionDir, 'manifest.json');
               // Only count as installed if manifest.json actually exists
               if (fs.existsSync(manifestPath)) {
-                console.log(`  ✅ Found ${browser} extension with manifest at: ${versionDir}`);
+                console.log(`  Found ${browser} extension with manifest at: ${versionDir}`);
                 return true;
               }
             }
             // Folder exists but no valid manifest - likely residual/corrupted
-            console.log(`  ⚠️ Extension folder exists but no valid manifest found: ${extDir}`);
+            console.log(`  Extension folder exists but no valid manifest found: ${extDir}`);
           } catch (e) {
             // Ignore read errors
           }
@@ -1064,7 +1064,7 @@ function checkPolicyInstallation(browser) {
         // Correct structure: policies.policies.ExtensionSettings
         const extSettings = policies.policies?.ExtensionSettings;
         if (extSettings && extSettings[EXTENSION_IDS.firefox]) {
-          console.log(`  ✅ Found Firefox policy for OwlCloud`);
+          console.log(`  Found Firefox policy for OwlCloud`);
           return true;
         }
       }
@@ -1079,7 +1079,7 @@ function checkPolicyInstallation(browser) {
         // Forcelist entries are strings like "extensionId;updateUrl"
         const extensionId = EXTENSION_IDS.chrome;
         if (extensionId && result.includes(extensionId)) {
-          console.log(`  ✅ Found ${browser} registry policy for OwlCloud`);
+          console.log(`  Found ${browser} registry policy for OwlCloud`);
           return true;
         }
       } catch (e) {
@@ -1094,7 +1094,7 @@ function checkPolicyInstallation(browser) {
           const extensionId = EXTENSION_IDS.chrome;
           // Forcelist is array of strings like "extensionId;updateUrl"
           if (extensionId && plist.ExtensionInstallForcelist?.some(e => e.startsWith(extensionId))) {
-            console.log(`  ✅ Found ${browser} plist policy for OwlCloud`);
+            console.log(`  Found ${browser} plist policy for OwlCloud`);
             return true;
           }
         } catch (e) {
@@ -1109,7 +1109,7 @@ function checkPolicyInstallation(browser) {
           const extensionId = EXTENSION_IDS.chrome;
           // Forcelist is array of strings
           if (extensionId && policies.ExtensionInstallForcelist?.some(e => e.startsWith(extensionId))) {
-            console.log(`  ✅ Found ${browser} policy for OwlCloud`);
+            console.log(`  Found ${browser} policy for OwlCloud`);
             return true;
           }
         } catch (e) {
@@ -1129,11 +1129,11 @@ function checkPolicyInstallation(browser) {
  * Check if extension is installed - checks both actual installation and policies
  */
 async function isExtensionInstalled(browser) {
-  console.log(`\n🔍 Checking if OwlCloud is installed in ${browser}...`);
+  console.log(`\nChecking if OwlCloud is installed in ${browser}...`);
 
   const browserConfig = BROWSER_CONFIG[browser];
   if (!browserConfig) {
-    console.log(`  ❌ Unsupported browser: ${browser}`);
+    console.log(`  Unsupported browser: ${browser}`);
     return false;
   }
 
@@ -1147,18 +1147,18 @@ async function isExtensionInstalled(browser) {
   // Check actual browser profile for installed extension
   const actuallyInstalled = checkActualInstallation(browser, extensionId);
   if (actuallyInstalled) {
-    console.log(`  ✅ Extension is ACTUALLY INSTALLED in ${browser}`);
+    console.log(`  Extension is ACTUALLY INSTALLED in ${browser}`);
     return true;
   }
 
   // Check if policy is set (pending installation)
   const policySet = checkPolicyInstallation(browser);
   if (policySet) {
-    console.log(`  ⚠️ Policy is set but extension not yet installed (browser restart may be needed)`);
+    console.log(`  Policy is set but extension not yet installed (browser restart may be needed)`);
     return 'policy_only';
   }
 
-  console.log(`  ❌ Extension is NOT installed in ${browser}`);
+  console.log(`  Extension is NOT installed in ${browser}`);
   return false;
 }
 
@@ -1167,7 +1167,7 @@ async function isExtensionInstalled(browser) {
  */
 async function uninstallExtension(browser) {
   try {
-    console.log(`\n🗑️ Uninstalling ${browser} extension...`);
+    console.log(`\nUninstalling ${browser} extension...`);
     
     if (browser === 'firefox') {
       // For Firefox, we need to remove from policies.json and extension directories
@@ -1204,7 +1204,7 @@ async function uninstallExtension(browser) {
                   console.log('   Could not remove Firefox policy (may require manual removal)');
                   resolve({ success: true, message: 'Extension uninstall initiated. Some components may require manual removal.' });
                 } else {
-                  console.log('   ✅ Firefox extension policy removed');
+                  console.log('   Firefox extension policy removed');
                   resolve({ success: true, message: 'Firefox extension uninstalled successfully.' });
                 }
               });
@@ -1231,7 +1231,7 @@ async function uninstallExtension(browser) {
             if (fs.existsSync(extDir)) {
               try {
                 fs.rmSync(extDir, { recursive: true, force: true });
-                console.log(`   ✅ Removed Firefox extension directory: ${extDir}`);
+                console.log(`   Removed Firefox extension directory: ${extDir}`);
               } catch (e) {
                 console.log(`   Could not remove extension directory: ${e.message}`);
               }
@@ -1240,7 +1240,7 @@ async function uninstallExtension(browser) {
             if (fs.existsSync(xpiPath)) {
               try {
                 fs.unlinkSync(xpiPath);
-                console.log(`   ✅ Removed Firefox extension XPI: ${xpiPath}`);
+                console.log(`   Removed Firefox extension XPI: ${xpiPath}`);
               } catch (e) {
                 console.log(`   Could not remove XPI file: ${e.message}`);
               }
@@ -1322,7 +1322,7 @@ async function uninstallExtension(browser) {
               break;
             }
             // Otherwise, key might not exist anymore - that's fine, continue
-            console.log(`   ⚠️ Could not remove policy (may already be removed): ${e.message.split('\n')[0]}`);
+            console.log(`   Could not remove policy (may already be removed): ${e.message.split('\n')[0]}`);
           }
         }
 
@@ -1337,16 +1337,16 @@ async function uninstallExtension(browser) {
             sudo.exec(allDeleteCmds, options, (error, stdout, stderr) => {
               // Don't fail if some keys don't exist - as long as we tried to delete them
               if (error && !stderr.includes('unable to find')) {
-                console.log(`   ⚠️ Some policies may not have been removed: ${error.message}`);
+                console.log(`   Some policies may not have been removed: ${error.message}`);
               }
-              console.log(`   ✅ Chrome extension policy removal attempted (elevated)`);
+              console.log(`   Chrome extension policy removal attempted (elevated)`);
               resolve({ success: true, message: 'Chrome extension uninstalled successfully.' });
             });
           });
         }
 
         if (successCount > 0) {
-          console.log(`   ✅ Removed ${successCount} Chrome extension policy entries`);
+          console.log(`   Removed ${successCount} Chrome extension policy entries`);
         }
         return { success: true, message: 'Chrome extension uninstalled successfully.' };
       } else {
@@ -1367,7 +1367,7 @@ async function uninstallExtension(browser) {
  */
 async function checkForUpdates(browser, config) {
   try {
-    console.log(`\n🔄 Checking for updates for ${browser} extension...`);
+    console.log(`\nChecking for updates for ${browser} extension...`);
     
     const platform = process.platform;
     let currentVersion = null;
@@ -1431,7 +1431,7 @@ async function checkForUpdates(browser, config) {
  */
 async function updateExtension(browser, config) {
   try {
-    console.log(`\n🔄 Updating ${browser} extension...`);
+    console.log(`\nUpdating ${browser} extension...`);
     
     // First check if update is available
     const updateCheck = await checkForUpdates(browser, config);
@@ -1697,7 +1697,7 @@ function compareVersions(v1, v2) {
 
 async function forceReinstallExtension(browser, config) {
   try {
-    console.log(`\n🔄 Force reinstalling ${browser} extension...`);
+    console.log(`\nForce reinstalling ${browser} extension...`);
     
     // For Chrome, just reinstall the policy (no need to uninstall first)
     if (browser === 'chrome') {
@@ -1732,7 +1732,7 @@ async function forceReinstallExtension(browser, config) {
         ].join(' && ');
 
         execSync(cmd, { stdio: 'pipe' });
-        console.log('  ✅ Chrome policy set successfully');
+        console.log('  Chrome policy set successfully');
         
         return {
           success: true,

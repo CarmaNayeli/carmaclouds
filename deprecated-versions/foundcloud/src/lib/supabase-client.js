@@ -73,12 +73,12 @@ class SupabaseTokenManager {
     try {
       const date = new Date(dateValue);
       if (isNaN(date.getTime())) {
-        debug.warn('⚠️ Invalid date value:', dateValue);
+        debug.warn('Invalid date value:', dateValue);
         return null;
       }
       return date.toISOString();
     } catch (e) {
-      debug.warn('⚠️ Failed to normalize date:', dateValue, e);
+      debug.warn('Failed to normalize date:', dateValue, e);
       return null;
     }
   }
@@ -88,7 +88,7 @@ class SupabaseTokenManager {
    */
   async storeToken(tokenData) {
     try {
-      debug.log('🌐 Storing token in Supabase...');
+      debug.log('Storing token in Supabase...');
 
       // Clear any previous invalidation/conflict info FIRST when logging in
       // This prevents stale data from causing login failures
@@ -108,7 +108,7 @@ class SupabaseTokenManager {
       const conflictCheck = await this.checkForTokenConflicts(visitorId, tokenData.token);
 
       if (conflictCheck.hasConflict) {
-        debug.log('⚠️ Token conflict detected - different browser logged in');
+        debug.log('Token conflict detected - different browser logged in');
         // Store conflict info for later display
         await this.storeConflictInfo(conflictCheck);
       }
@@ -148,9 +148,9 @@ class SupabaseTokenManager {
         payload.discord_global_name = tokenData.discordGlobalName;
       }
 
-      debug.log('🌐 Storing with browser ID:', visitorId, 'Session ID:', sessionId, 'DiceCloud ID:', tokenData.authId);
+      debug.log('Storing with browser ID:', visitorId, 'Session ID:', sessionId, 'DiceCloud ID:', tokenData.authId);
       if (tokenData.discordUserId) {
-        debug.log('🔗 Linking Discord account:', tokenData.discordUsername);
+        debug.log('Linking Discord account:', tokenData.discordUsername);
       }
 
       const response = await fetch(`${this.supabaseUrl}/rest/v1/${this.tableName}`, {
@@ -164,11 +164,11 @@ class SupabaseTokenManager {
         body: JSON.stringify(payload)
       });
 
-      debug.log('📥 Supabase POST response status:', response.status);
+      debug.log('Supabase POST response status:', response.status);
 
       if (!response.ok) {
         const errorText = await response.text();
-        debug.log('⚠️ Supabase POST failed, trying PATCH. Error:', response.status, errorText);
+        debug.log('Supabase POST failed, trying PATCH. Error:', response.status, errorText);
 
         // Try to update if insert fails (user already exists)
         const updatePayload = {
@@ -213,11 +213,11 @@ class SupabaseTokenManager {
           body: JSON.stringify(updatePayload)
         });
 
-        debug.log('📥 Supabase PATCH response status:', updateResponse.status);
+        debug.log('Supabase PATCH response status:', updateResponse.status);
 
         if (!updateResponse.ok) {
           const patchErrorText = await updateResponse.text();
-          debug.error('❌ Supabase PATCH also failed:', updateResponse.status, patchErrorText);
+          debug.error('Supabase PATCH also failed:', updateResponse.status, patchErrorText);
           throw new Error(`Supabase update failed: ${updateResponse.status} - ${patchErrorText}`);
         }
       }
@@ -225,10 +225,10 @@ class SupabaseTokenManager {
       // Store session ID locally AFTER database update succeeds to avoid race condition
       await this.storeCurrentSession(sessionId);
 
-      debug.log('✅ Token stored in Supabase successfully');
+      debug.log('Token stored in Supabase successfully');
       return { success: true };
     } catch (error) {
-      debug.error('❌ Failed to store token in Supabase:', error);
+      debug.error('Failed to store token in Supabase:', error);
       return { success: false, error: error.message };
     }
   }
@@ -238,13 +238,13 @@ class SupabaseTokenManager {
    */
   async retrieveToken() {
     try {
-      debug.log('🌐 Retrieving token from Supabase...');
+      debug.log('Retrieving token from Supabase...');
       
       const userId = this.generateUserId();
-      debug.log('🔍 Generated user ID for lookup:', userId);
+      debug.log('Generated user ID for lookup:', userId);
       
       const url = `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}&select=*`;
-      debug.log('🌐 Supabase query URL:', url);
+      debug.log('Supabase query URL:', url);
       
       const response = await fetch(url, {
         method: 'GET',
@@ -255,26 +255,26 @@ class SupabaseTokenManager {
         }
       });
 
-      debug.log('📥 Supabase response status:', response.status);
-      debug.log('📥 Supabase response headers:', response.headers);
+      debug.log('Supabase response status:', response.status);
+      debug.log('Supabase response headers:', response.headers);
 
       if (!response.ok) {
         const errorText = await response.text();
-        debug.error('❌ Supabase fetch failed:', response.status, errorText);
+        debug.error('Supabase fetch failed:', response.status, errorText);
         throw new Error(`Supabase fetch failed: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
-      debug.log('📦 Supabase response data:', data);
+      debug.log('Supabase response data:', data);
       
       if (data && data.length > 0) {
         const tokenData = data[0];
-        debug.log('🔍 Found token data:', tokenData);
+        debug.log('Found token data:', tokenData);
 
         // Check if this session was invalidated by another login
         if (tokenData.invalidated_at) {
-          debug.log('🚫 Session was invalidated at:', tokenData.invalidated_at);
-          debug.log('🚫 Invalidated reason:', tokenData.invalidated_reason);
+          debug.log('Session was invalidated at:', tokenData.invalidated_at);
+          debug.log('Invalidated reason:', tokenData.invalidated_reason);
 
           // Clear local auth data to prevent auto-restore loops
           await browserAPI.storage.local.remove(['diceCloudToken', 'diceCloudUserId', 'tokenExpires', 'username', 'currentSessionId']);
@@ -303,10 +303,10 @@ class SupabaseTokenManager {
         if (tokenData.token_expires) {
           const expiryDate = new Date(tokenData.token_expires);
           const now = new Date();
-          debug.log('⏰ Token expiry check:', { expiryDate, now, expired: now >= expiryDate });
+          debug.log('Token expiry check:', { expiryDate, now, expired: now >= expiryDate });
 
           if (now >= expiryDate) {
-            debug.log('⚠️ Supabase token expired, removing...');
+            debug.log('Supabase token expired, removing...');
             await this.deleteToken();
             return { success: false, error: 'Token expired' };
           }
@@ -315,10 +315,10 @@ class SupabaseTokenManager {
         // Restore session ID locally to match database for session validity checks
         if (tokenData.session_id) {
           await this.storeCurrentSession(tokenData.session_id);
-          debug.log('💾 Restored session ID from Supabase:', tokenData.session_id);
+          debug.log('Restored session ID from Supabase:', tokenData.session_id);
         }
 
-        debug.log('✅ Token retrieved from Supabase');
+        debug.log('Token retrieved from Supabase');
         return {
           success: true,
           token: tokenData.dicecloud_token,
@@ -330,11 +330,11 @@ class SupabaseTokenManager {
           discordGlobalName: tokenData.discord_global_name
         };
       } else {
-        debug.log('ℹ️ No token found in Supabase for user:', userId);
+        debug.log('ℹ No token found in Supabase for user:', userId);
         return { success: false, error: 'No token found' };
       }
     } catch (error) {
-      debug.error('❌ Failed to retrieve token from Supabase:', error);
+      debug.error('Failed to retrieve token from Supabase:', error);
       return { success: false, error: error.message };
     }
   }
@@ -344,7 +344,7 @@ class SupabaseTokenManager {
    */
   async deleteToken() {
     try {
-      debug.log('🌐 Deleting token from Supabase...');
+      debug.log('Deleting token from Supabase...');
 
       const userId = this.generateUserId();
       const response = await fetch(`${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}`, {
@@ -360,10 +360,10 @@ class SupabaseTokenManager {
         throw new Error(`Supabase delete failed: ${response.status}`);
       }
 
-      debug.log('✅ Token deleted from Supabase');
+      debug.log('Token deleted from Supabase');
       return { success: true };
     } catch (error) {
-      debug.error('❌ Failed to delete token from Supabase:', error);
+      debug.error('Failed to delete token from Supabase:', error);
       return { success: false, error: error.message };
     }
   }
@@ -374,7 +374,7 @@ class SupabaseTokenManager {
    */
   async storeCharacterData(characterSyncData) {
     try {
-      debug.log('🎭 Storing character data in cloud:', characterSyncData.characterId);
+      debug.log('Storing character data in cloud:', characterSyncData.characterId);
       
       // Extract character data from the sync payload
       const characterData = characterSyncData.characterData;
@@ -383,14 +383,14 @@ class SupabaseTokenManager {
       const result = await this.storeCharacter(characterData);
       
       if (result.success) {
-        debug.log('✅ Character data stored in cloud successfully');
+        debug.log('Character data stored in cloud successfully');
       } else {
-        debug.error('❌ Failed to store character data in cloud:', result.error);
+        debug.error('Failed to store character data in cloud:', result.error);
       }
       
       return result;
     } catch (error) {
-      debug.error('❌ Error in storeCharacterData:', error);
+      debug.error('Error in storeCharacterData:', error);
       return { success: false, error: error.message };
     }
   }
@@ -401,7 +401,7 @@ class SupabaseTokenManager {
    */
   async getCharacterData(diceCloudUserId) {
     try {
-      debug.log('🎭 Retrieving character data from cloud for user:', diceCloudUserId);
+      debug.log('Retrieving character data from cloud for user:', diceCloudUserId);
       
       // Get all characters for this user
       const response = await fetch(
@@ -429,14 +429,14 @@ class SupabaseTokenManager {
         };
       });
       
-      debug.log(`📦 Retrieved ${data.length} characters from cloud`);
+      debug.log(`Retrieved ${data.length} characters from cloud`);
       return { 
         success: true, 
         characters: characters,
         count: data.length
       };
     } catch (error) {
-      debug.error('❌ Failed to get character data:', error);
+      debug.error('Failed to get character data:', error);
       return { success: false, error: error.message };
     }
   }
@@ -447,7 +447,7 @@ class SupabaseTokenManager {
    */
   async storeCharacter(characterData, pairingCode = null) {
     try {
-      debug.log('🎭 Storing character in Supabase:', characterData.name);
+      debug.log('Storing character in Supabase:', characterData.name);
 
       const payload = {
         user_id_dicecloud: characterData.dicecloudUserId || characterData.userId || null,
@@ -514,11 +514,11 @@ class SupabaseTokenManager {
             const authTokens = await authResponse.json();
             if (authTokens.length > 0 && authTokens[0].discord_user_id) {
               discordUserId = authTokens[0].discord_user_id;
-              debug.log('✅ Found Discord user ID from auth_tokens:', discordUserId);
+              debug.log('Found Discord user ID from auth_tokens:', discordUserId);
             }
           }
         } catch (error) {
-          debug.log('⚠️ Failed to check auth_tokens for Discord user ID:', error.message);
+          debug.log('Failed to check auth_tokens for Discord user ID:', error.message);
         }
 
         // If not in auth_tokens, check pairings table for this DiceCloud user
@@ -537,11 +537,11 @@ class SupabaseTokenManager {
               const pairings = await pairingResponse.json();
               if (pairings.length > 0 && pairings[0].discord_user_id) {
                 discordUserId = pairings[0].discord_user_id;
-                debug.log('✅ Found Discord user ID from pairings:', discordUserId);
+                debug.log('Found Discord user ID from pairings:', discordUserId);
               }
             }
           } catch (error) {
-            debug.log('⚠️ Failed to check pairings for Discord user ID:', error.message);
+            debug.log('Failed to check pairings for Discord user ID:', error.message);
           }
         }
 
@@ -550,7 +550,7 @@ class SupabaseTokenManager {
           payload.discord_user_id = discordUserId;
         } else {
           payload.discord_user_id = 'not_linked';
-          debug.log('⚠️ No Discord user ID found, using placeholder');
+          debug.log('No Discord user ID found, using placeholder');
         }
       }
 
@@ -571,7 +571,7 @@ class SupabaseTokenManager {
 
       if (!response.ok) {
         const errorText = await response.text();
-        debug.log('⚠️ Character POST failed, trying PATCH:', errorText);
+        debug.log('Character POST failed, trying PATCH:', errorText);
 
         // Try update instead
         const updateResponse = await fetch(
@@ -594,10 +594,10 @@ class SupabaseTokenManager {
         }
       }
 
-      debug.log('✅ Character stored in Supabase:', characterData.name);
+      debug.log('Character stored in Supabase:', characterData.name);
       return { success: true };
     } catch (error) {
-      debug.error('❌ Failed to store character:', error);
+      debug.error('Failed to store character:', error);
       return { success: false, error: error.message };
     }
   }
@@ -627,7 +627,7 @@ class SupabaseTokenManager {
       }
       return { success: false, error: 'Character not found' };
     } catch (error) {
-      debug.error('❌ Failed to get character:', error);
+      debug.error('Failed to get character:', error);
       return { success: false, error: error.message };
     }
   }
@@ -657,7 +657,7 @@ class SupabaseTokenManager {
       }
       return { success: false, error: 'No character linked to this Discord user' };
     } catch (error) {
-      debug.error('❌ Failed to get character by Discord user:', error);
+      debug.error('Failed to get character by Discord user:', error);
       return { success: false, error: error.message };
     }
   }
@@ -683,7 +683,7 @@ class SupabaseTokenManager {
 
       return await response.json();
     } catch (error) {
-      debug.error('❌ Failed to get auth tokens:', error);
+      debug.error('Failed to get auth tokens:', error);
       throw error;
     }
   }
@@ -712,10 +712,10 @@ class SupabaseTokenManager {
         throw new Error(`Failed to update auth tokens: ${errorText}`);
       }
 
-      debug.log('✅ Auth tokens updated successfully');
+      debug.log('Auth tokens updated successfully');
       return true;
     } catch (error) {
-      debug.error('❌ Failed to update auth tokens:', error);
+      debug.error('Failed to update auth tokens:', error);
       throw error;
     }
   }
@@ -729,9 +729,9 @@ class SupabaseTokenManager {
         currentSessionId: sessionId,
         sessionStartTime: Date.now()
       });
-      debug.log('💾 Stored current session ID:', sessionId);
+      debug.log('Stored current session ID:', sessionId);
     } catch (error) {
-      debug.error('❌ Failed to store session ID:', error);
+      debug.error('Failed to store session ID:', error);
     }
   }
 
@@ -743,19 +743,19 @@ class SupabaseTokenManager {
   async invalidateOtherSessions(diceCloudUserId, currentSessionId) {
     try {
       if (!diceCloudUserId) {
-        debug.warn('⚠️ No DiceCloud user ID provided, skipping invalidation');
+        debug.warn('No DiceCloud user ID provided, skipping invalidation');
         return;
       }
 
-      debug.log('🔒 Invalidating other sessions for DiceCloud user:', diceCloudUserId);
+      debug.log('Invalidating other sessions for DiceCloud user:', diceCloudUserId);
 
       // Get our browser fingerprint to exclude our own sessions
       const ourBrowserId = this.generateUserId();
-      debug.log('🔍 Our browser ID:', ourBrowserId);
+      debug.log('Our browser ID:', ourBrowserId);
 
       // Find all sessions for this DiceCloud account
       const queryUrl = `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id_dicecloud=eq.${encodeURIComponent(diceCloudUserId)}&select=user_id,session_id,username,browser_info,invalidated_at`;
-      debug.log('🔍 Query URL:', queryUrl);
+      debug.log('Query URL:', queryUrl);
 
       const response = await fetch(queryUrl, {
         headers: {
@@ -766,15 +766,15 @@ class SupabaseTokenManager {
 
       if (!response.ok) {
         const errorText = await response.text();
-        debug.warn('⚠️ Failed to fetch other sessions:', response.status, errorText);
+        debug.warn('Failed to fetch other sessions:', response.status, errorText);
         return;
       }
 
       const otherSessions = await response.json();
-      debug.log('🔍 Found sessions for this account:', otherSessions.length, otherSessions);
+      debug.log('Found sessions for this account:', otherSessions.length, otherSessions);
 
       if (otherSessions.length === 0) {
-        debug.log('ℹ️ No other sessions found for this DiceCloud account');
+        debug.log('ℹ No other sessions found for this DiceCloud account');
         return;
       }
 
@@ -783,17 +783,17 @@ class SupabaseTokenManager {
       for (const session of otherSessions) {
         // Skip our own browser's sessions - we're replacing them, not invalidating
         if (session.user_id === ourBrowserId) {
-          debug.log('⏭️ Skipping our own browser session:', session.session_id);
+          debug.log('Skipping our own browser session:', session.session_id);
           continue;
         }
 
         // Skip already invalidated sessions
         if (session.invalidated_at) {
-          debug.log('⏭️ Session already invalidated:', session.session_id);
+          debug.log('Session already invalidated:', session.session_id);
           continue;
         }
 
-        debug.log('🚫 Invalidating session from other browser:', session.session_id, 'browser:', session.user_id);
+        debug.log('Invalidating session from other browser:', session.session_id, 'browser:', session.user_id);
 
         // Update the session to mark it as invalidated
         const invalidateResponse = await fetch(
@@ -816,22 +816,22 @@ class SupabaseTokenManager {
 
         if (invalidateResponse.ok) {
           const result = await invalidateResponse.json();
-          debug.log('✅ Session invalidated:', session.session_id, 'Result:', result);
+          debug.log('Session invalidated:', session.session_id, 'Result:', result);
           invalidatedCount++;
         } else {
           const errorText = await invalidateResponse.text();
-          debug.warn('⚠️ Failed to invalidate session:', session.session_id, 'Status:', invalidateResponse.status, 'Error:', errorText);
+          debug.warn('Failed to invalidate session:', session.session_id, 'Status:', invalidateResponse.status, 'Error:', errorText);
 
           // If the column doesn't exist, log a helpful message
           if (errorText.includes('column') && errorText.includes('does not exist')) {
-            debug.error('❌ Database migration needed! Run supabase/add_session_invalidation.sql');
+            debug.error('Database migration needed! Run supabase/add_session_invalidation.sql');
           }
         }
       }
 
-      debug.log(`🔒 Invalidation complete: ${invalidatedCount} session(s) invalidated`);
+      debug.log(`Invalidation complete: ${invalidatedCount} session(s) invalidated`);
     } catch (error) {
-      debug.error('❌ Error invalidating other sessions:', error);
+      debug.error('Error invalidating other sessions:', error);
     }
   }
 
@@ -851,16 +851,16 @@ class SupabaseTokenManager {
       );
 
       if (!response.ok) {
-        debug.warn('⚠️ Failed to check for conflicts:', response.status);
+        debug.warn('Failed to check for conflicts:', response.status);
         return { hasConflict: false };
       }
 
       const existingSessions = await response.json();
-      debug.log('🔍 Checking for conflicts with existing sessions:', existingSessions.length);
+      debug.log('Checking for conflicts with existing sessions:', existingSessions.length);
 
       for (const session of existingSessions) {
         if (session.dicecloud_token !== newToken) {
-          debug.log('⚠️ Found session with different token:', session.session_id);
+          debug.log('Found session with different token:', session.session_id);
           return {
             hasConflict: true,
             conflictingSession: {
@@ -875,7 +875,7 @@ class SupabaseTokenManager {
 
       return { hasConflict: false };
     } catch (error) {
-      debug.error('❌ Error checking for conflicts:', error);
+      debug.error('Error checking for conflicts:', error);
       return { hasConflict: false };
     }
   }
@@ -892,9 +892,9 @@ class SupabaseTokenManager {
           detectedAt: Date.now()
         }
       });
-      debug.log('💾 Stored conflict information');
+      debug.log('Stored conflict information');
     } catch (error) {
-      debug.error('❌ Failed to store conflict info:', error);
+      debug.error('Failed to store conflict info:', error);
     }
   }
 
@@ -905,18 +905,18 @@ class SupabaseTokenManager {
     try {
       const { currentSessionId, sessionConflict, sessionInvalidated } = await browserAPI.storage.local.get(['currentSessionId', 'sessionConflict', 'sessionInvalidated']);
 
-      debug.log('🔍 checkSessionValidity - currentSessionId:', currentSessionId);
-      debug.log('🔍 checkSessionValidity - sessionConflict:', sessionConflict);
-      debug.log('🔍 checkSessionValidity - sessionInvalidated:', sessionInvalidated);
+      debug.log('checkSessionValidity - currentSessionId:', currentSessionId);
+      debug.log('checkSessionValidity - sessionConflict:', sessionConflict);
+      debug.log('checkSessionValidity - sessionInvalidated:', sessionInvalidated);
 
       if (!currentSessionId) {
-        debug.log('✅ No session ID stored - session valid (new/fresh state)');
+        debug.log('No session ID stored - session valid (new/fresh state)');
         return { valid: true, reason: 'no_session' };
       }
 
       // Check if we already have an invalidation notification (another browser logged in)
       if (sessionInvalidated) {
-        debug.log('⚠️ Found sessionInvalidated flag in local storage');
+        debug.log('Found sessionInvalidated flag in local storage');
         return {
           valid: false,
           reason: 'invalidated_by_other_login',
@@ -927,13 +927,13 @@ class SupabaseTokenManager {
 
       // Check if we already have a conflict notification
       if (sessionConflict && sessionConflict.detected) {
-        debug.log('⚠️ Found sessionConflict flag in local storage');
+        debug.log('Found sessionConflict flag in local storage');
         return { valid: false, reason: 'conflict_detected', conflict: sessionConflict };
       }
 
       // Verify session still exists in Supabase and check for invalidation
       const userId = this.generateUserId();
-      debug.log('🔍 Checking session in database for user:', userId);
+      debug.log('Checking session in database for user:', userId);
 
       const response = await fetch(
         `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}&select=dicecloud_token,username,session_id,invalidated_at,invalidated_reason,invalidated_by_session`,
@@ -946,15 +946,15 @@ class SupabaseTokenManager {
       );
 
       if (!response.ok) {
-        debug.warn('⚠️ Database check failed with status:', response.status);
+        debug.warn('Database check failed with status:', response.status);
         return { valid: false, reason: 'check_failed' };
       }
 
       const sessions = await response.json();
-      debug.log('🔍 Found sessions in database:', sessions.length, sessions);
+      debug.log('Found sessions in database:', sessions.length, sessions);
 
       if (sessions.length === 0) {
-        debug.warn('⚠️ No session found in database for this browser');
+        debug.warn('No session found in database for this browser');
         return { valid: false, reason: 'session_not_found' };
       }
 
@@ -962,7 +962,7 @@ class SupabaseTokenManager {
 
       // Check if session was invalidated by another login
       if (session.invalidated_at) {
-        debug.log('🚫 Session was invalidated by another login at:', session.invalidated_at);
+        debug.log('Session was invalidated by another login at:', session.invalidated_at);
 
         // Store invalidation info locally so we don't keep checking
         await browserAPI.storage.local.set({
@@ -983,25 +983,25 @@ class SupabaseTokenManager {
 
       // Check if session ID matches (another browser might have taken over)
       if (session.session_id !== currentSessionId) {
-        debug.log('⚠️ Session ID mismatch - local:', currentSessionId, 'remote:', session.session_id);
+        debug.log('Session ID mismatch - local:', currentSessionId, 'remote:', session.session_id);
         return { valid: false, reason: 'session_replaced' };
       }
 
       // Check if local token matches remote token
       const { diceCloudToken } = await browserAPI.storage.local.get('diceCloudToken');
       if (diceCloudToken && session.dicecloud_token !== diceCloudToken) {
-        debug.log('⚠️ Token mismatch - local token differs from database');
+        debug.log('Token mismatch - local token differs from database');
         return { valid: false, reason: 'token_mismatch' };
       }
 
-      debug.log('✅ Session is valid');
+      debug.log('Session is valid');
 
       // Session is valid - update heartbeat
       await this.updateSessionHeartbeat(currentSessionId);
 
       return { valid: true };
     } catch (error) {
-      debug.error('❌ Error checking session validity:', error);
+      debug.error('Error checking session validity:', error);
       return { valid: true }; // Assume valid on error to avoid false logouts
     }
   }
@@ -1029,10 +1029,10 @@ class SupabaseTokenManager {
       );
 
       if (!response.ok) {
-        debug.error('❌ Failed to update session heartbeat:', response.status);
+        debug.error('Failed to update session heartbeat:', response.status);
       }
     } catch (error) {
-      debug.error('❌ Error updating session heartbeat:', error);
+      debug.error('Error updating session heartbeat:', error);
     }
   }
 
@@ -1042,9 +1042,9 @@ class SupabaseTokenManager {
   async clearConflictInfo() {
     try {
       await browserAPI.storage.local.remove(['sessionConflict']);
-      debug.log('🗑️ Cleared conflict information');
+      debug.log('Cleared conflict information');
     } catch (error) {
-      debug.error('❌ Failed to clear conflict info:', error);
+      debug.error('Failed to clear conflict info:', error);
     }
   }
 }

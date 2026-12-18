@@ -17,11 +17,11 @@ export default {
 
     const embed = new EmbedBuilder()
       .setColor(0x1E88E5)
-      .setTitle('🎲 Welcome to RollCloud!')
+      .setTitle('Welcome to RollCloud!')
       .setDescription(
         `Hey <@${member.id}>! Welcome to the community!\n\n` +
         `� RollCloud syncs your DiceCloud characters to Roll20 with Discord integration.\n` +
-        `📱 Use the RollCloud Chrome extension to sync your D&D characters seamlessly!\n\n` +
+        `Use the RollCloud Chrome extension to sync your D&D characters seamlessly!\n\n` +
         `Use \`/help\` to see what I can do!`
       )
       .setThumbnail(member.user.displayAvatarURL())
@@ -30,7 +30,7 @@ export default {
 
     try {
       await welcomeChannel.send({ embeds: [embed] });
-      console.log(`✅ Welcomed ${member.user.tag}`);
+      console.log(`Welcomed ${member.user.tag}`);
     } catch (error) {
       console.error('Failed to send welcome message:', error);
     }

@@ -904,7 +904,7 @@ function parseForRollCloud(rawData) {
 
       // Debug logging for features with "blessed" or "channel" in the name
       if (feature.name && (feature.name.toLowerCase().includes('blessed') || feature.name.toLowerCase().includes('channel'))) {
-        console.log(`🔍 Feature "${feature.name}" raw data:`, {
+        console.log(`Feature "${feature.name}" raw data:`, {
           uses: feature.uses,
           quantity: feature.quantity,
           reset: feature.reset,

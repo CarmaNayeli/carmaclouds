@@ -1,3 +1,4 @@
+import '../../../core/src/common/icons.js'; // sets globalThis.ccIcon
 import { pickActive } from '../common/character-store.js';
 
 /**
@@ -2312,7 +2313,7 @@ window.browserAPI = browserAPI;
         <div class="status-slots-row" id="status-slots-row">
           <div class="status-slots-header" id="status-slots-header">
             <span class="status-slots-summary" id="status-slots-summary">Slots</span>
-            <span class="status-slots-arrow">▼</span>
+            <span class="status-slots-arrow">${ccIcon('chevron-down')}</span>
           </div>
           <div class="status-slots-dropdown" id="status-slots-dropdown"></div>
         </div>
@@ -2515,6 +2516,7 @@ window.browserAPI = browserAPI;
       }
 
       .status-slots-arrow {
+        display: inline-flex;
         font-size: 10px;
         transition: transform 0.2s;
       }

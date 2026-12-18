@@ -11,7 +11,7 @@ const requiredEnvVars = {
   NEXTAUTH_URL_INTERNAL: process.env.NEXTAUTH_URL_INTERNAL
 };
 
-console.log('🔧 Environment Variables Check:', {
+console.log('Environment Variables Check:', {
   DISCORD_CLIENT_ID: requiredEnvVars.DISCORD_CLIENT_ID ? 'set' : 'MISSING',
   DISCORD_CLIENT_SECRET: requiredEnvVars.DISCORD_CLIENT_SECRET ? 'set' : 'MISSING',
   NEXTAUTH_SECRET: requiredEnvVars.NEXTAUTH_SECRET ? 'set' : 'MISSING',
@@ -34,9 +34,9 @@ try {
       },
     },
   });
-  console.log('✅ Discord provider initialized successfully');
+  console.log('Discord provider initialized successfully');
 } catch (error) {
-  console.error('❌ Discord provider initialization failed:', error);
+  console.error('Discord provider initialization failed:', error);
 }
 
 export const authOptions: AuthOptions = {
@@ -53,7 +53,7 @@ export const authOptions: AuthOptions = {
   ],
   callbacks: {
     async signIn({ user, account, profile, email, credentials }) {
-      console.log('🔑 Sign In Callback:', {
+      console.log('Sign In Callback:', {
         hasUser: !!user,
         hasAccount: !!account,
         hasProfile: !!profile,
@@ -66,7 +66,7 @@ export const authOptions: AuthOptions = {
       return true;
     },
     async jwt({ token, account, profile }) {
-      console.log('🔐 JWT Callback:', {
+      console.log('JWT Callback:', {
         hasAccount: !!account,
         hasProfile: !!profile,
         hasAccessToken: !!account?.access_token,
@@ -79,14 +79,14 @@ export const authOptions: AuthOptions = {
       if (account) {
         token.accessToken = account.access_token;
         token.discordId = profile?.id;
-        console.log('✅ Token updated:', {
+        console.log('Token updated:', {
           accessTokenSet: !!token.accessToken,
           discordIdSet: !!token.discordId,
           accessTokenLength: token.accessToken?.length
         });
       }
       
-      console.log('🔐 JWT Result:', {
+      console.log('JWT Result:', {
         hasAccessToken: !!token.accessToken,
         hasDiscordId: !!token.discordId,
         tokenKeys: Object.keys(token)
@@ -95,7 +95,7 @@ export const authOptions: AuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      console.log('👤 Session Callback:', {
+      console.log('Session Callback:', {
         hasSession: !!session,
         hasToken: !!token,
         hasAccessToken: !!token.accessToken,
@@ -112,7 +112,7 @@ export const authOptions: AuthOptions = {
       if (session.user) {
         (session.user as any).discordId = token.discordId;
         (session.user as any).accessToken = token.accessToken;
-        console.log('✅ Session updated:', {
+        console.log('Session updated:', {
           accessTokenSet: !!(session.user as any).accessToken,
           discordIdSet: !!(session.user as any).discordId,
           sessionAccessTokenSet: !!(session as any).accessToken,
@@ -120,7 +120,7 @@ export const authOptions: AuthOptions = {
         });
       }
 
-      console.log('👤 Session Result:', {
+      console.log('Session Result:', {
         hasUser: !!session?.user,
         hasAccessToken: !!(session as any)?.accessToken,
         hasUserAccessToken: !!(session.user as any)?.accessToken,

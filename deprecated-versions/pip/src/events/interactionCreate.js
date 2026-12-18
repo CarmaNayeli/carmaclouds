@@ -113,7 +113,7 @@ async function handleAutocomplete(interaction) {
 }
 
 async function handleCommand(interaction) {
-  console.log(`📥 Received command: /${interaction.commandName} from ${interaction.user.username} (${interaction.user.id})`);
+  console.log(`Received command: /${interaction.commandName} from ${interaction.user.username} (${interaction.user.id})`);
 
   const command = interaction.client.commands.get(interaction.commandName);
 
@@ -126,7 +126,7 @@ async function handleCommand(interaction) {
   if (interaction.guildId) {
     const isEnabled = await isCommandEnabledForGuild(interaction.commandName, interaction.guildId);
     if (!isEnabled) {
-      console.log(`⛔ Command /${interaction.commandName} is disabled for guild ${interaction.guildId}`);
+      console.log(`Command /${interaction.commandName} is disabled for guild ${interaction.guildId}`);
       try {
         await interaction.reply({
           content: `The \`/${interaction.commandName}\` command is disabled on this server. A server admin can enable it in the [Pip Dashboard](https://rollcloud.app/configure-pip).`,
@@ -139,7 +139,7 @@ async function handleCommand(interaction) {
     }
   }
 
-  console.log(`📦 Found command handler for: ${interaction.commandName}`);
+  console.log(`Found command handler for: ${interaction.commandName}`);
 
   try {
     await command.execute(interaction);
@@ -188,7 +188,7 @@ async function handleCloseTicket(interaction) {
   // Check if this is a ticket channel
   if (!channel.name.startsWith('ticket-')) {
     return await interaction.reply({
-      content: '❌ This can only be used in ticket channels!',
+      content: 'This can only be used in ticket channels!',
       flags: 64 // ephemeral
     });
   }
@@ -196,7 +196,7 @@ async function handleCloseTicket(interaction) {
   // Create close confirmation
   const embed = new EmbedBuilder()
     .setColor(0xFF0000)
-    .setTitle('🔒 Ticket Closed')
+    .setTitle('Ticket Closed')
     .setDescription(
       `Ticket closed by ${interaction.user}\n\n` +
       'This channel will be deleted in 10 seconds.'
@@ -209,7 +209,7 @@ async function handleCloseTicket(interaction) {
   setTimeout(async () => {
     try {
       await channel.delete();
-      console.log(`✅ Deleted ticket: ${channel.name}`);
+      console.log(`Deleted ticket: ${channel.name}`);
     } catch (error) {
       console.error('Failed to delete ticket channel:', error);
     }
@@ -226,7 +226,7 @@ async function handleCreateTicket(interaction, params) {
 
   if (existingTicket) {
     return await interaction.reply({
-      content: `❌ You already have an open ticket: ${existingTicket}`,
+      content: `You already have an open ticket: ${existingTicket}`,
       flags: 64 // ephemeral
     });
   }
@@ -271,7 +271,7 @@ async function handleCreateTicket(interaction, params) {
     // Send welcome message in ticket
     const embed = new EmbedBuilder()
       .setColor(0x1E88E5)
-      .setTitle('🎫 Support Ticket Created')
+      .setTitle('Support Ticket Created')
       .setDescription(
         `Welcome ${interaction.user}!\n\n` +
         'Please describe your issue and our support team will assist you shortly.\n\n' +
@@ -279,7 +279,7 @@ async function handleCreateTicket(interaction, params) {
       )
       .addFields(
         {
-          name: '📋 Tips',
+          name: 'Tips',
           value:
             '• Be as detailed as possible\n' +
             '• Include screenshots if helpful\n' +
@@ -295,7 +295,7 @@ async function handleCreateTicket(interaction, params) {
         new ButtonBuilder()
           .setCustomId('close_ticket')
           .setLabel('Close Ticket')
-          .setEmoji('🔒')
+          .setEmoji('')
           .setStyle(ButtonStyle.Danger)
       );
 
@@ -306,14 +306,14 @@ async function handleCreateTicket(interaction, params) {
     });
 
     await interaction.editReply({
-      content: `✅ Ticket created: ${ticketChannel}`
+      content: `Ticket created: ${ticketChannel}`
     });
 
-    console.log(`✅ Created ticket for ${interaction.user.tag}`);
+    console.log(`Created ticket for ${interaction.user.tag}`);
   } catch (error) {
     console.error('Failed to create ticket:', error);
     await interaction.editReply({
-      content: '❌ Failed to create ticket. Please contact an administrator.'
+      content: 'Failed to create ticket. Please contact an administrator.'
     });
   }
 }
@@ -345,7 +345,7 @@ async function handleRollCloudButton(interaction, params) {
 
     if (!pairing) {
       await interaction.editReply({
-        content: '❌ RollCloud is not connected to this channel. Use `/rollcloud <code>` to connect.'
+        content: 'RollCloud is not connected to this channel. Use `/rollcloud <code>` to connect.'
       });
       return;
     }
@@ -376,30 +376,30 @@ async function handleRollCloudButton(interaction, params) {
 
     if (!command.success) {
       await interaction.editReply({
-        content: `❌ Failed to send command: ${command.error}`
+        content: `Failed to send command: ${command.error}`
       });
       return;
     }
 
     // Respond based on command type
     const responseMessages = {
-      roll: `🎲 Rolling **${actionName}**...`,
-      use_action: `⚔️ Using action: **${actionName}**`,
-      use_bonus: `✨ Using bonus action: **${actionName}**`,
-      end_turn: `⏭️ Ending turn...`,
-      use_ability: `🔮 Using **${actionName}**...`
+      roll: `Rolling **${actionName}**...`,
+      use_action: `Using action: **${actionName}**`,
+      use_bonus: `Using bonus action: **${actionName}**`,
+      end_turn: `Ending turn...`,
+      use_ability: `Using **${actionName}**...`
     };
 
     await interaction.editReply({
-      content: responseMessages[commandType] || `📤 Sent: ${commandType}`
+      content: responseMessages[commandType] || `Sent: ${commandType}`
     });
 
-    console.log(`✅ RollCloud command sent: ${commandType} ${actionName} by ${interaction.user.tag}`);
+    console.log(`RollCloud command sent: ${commandType} ${actionName} by ${interaction.user.tag}`);
 
   } catch (error) {
     console.error('RollCloud button error:', error);
     await interaction.editReply({
-      content: '❌ Something went wrong. Please try again.'
+      content: 'Something went wrong. Please try again.'
     });
   }
 }

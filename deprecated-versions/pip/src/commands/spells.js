@@ -53,8 +53,8 @@ export default {
       if (!character) {
         return await interaction.editReply({
           content: targetUser.id === interaction.user.id 
-            ? '❌ You don\'t have an active character set. Use `/character` to set one.'
-            : `❌ ${targetUser.username} doesn\'t have an active character set.`,
+            ? 'You don\'t have an active character set. Use `/character` to set one.'
+            : `${targetUser.username} doesn\'t have an active character set.`,
           flags: 64 // ephemeral
         });
       }
@@ -64,7 +64,7 @@ export default {
       const spells = parseSpells(rawData);
 
       // Debug logging to help diagnose missing spells
-      console.log(`📚 Parsing spells for ${character.character_name}:`, {
+      console.log(`Parsing spells for ${character.character_name}:`, {
         hasRawData: !!character.raw_dicecloud_data,
         rawDataType: typeof rawData,
         spellCount: spells?.length || 0
@@ -76,7 +76,7 @@ export default {
           ? `\nLast synced: ${new Date(character.updated_at).toLocaleString()}`
           : '\n*Note: Character may need to be re-synced from DiceCloud.*';
         return await interaction.editReply({
-          content: `❌ **${character.character_name}** doesn't have any spells.${syncHint}\n\n*If you recently added spells in DiceCloud, try syncing your character again using the extension.*`,
+          content: `**${character.character_name}** doesn't have any spells.${syncHint}\n\n*If you recently added spells in DiceCloud, try syncing your character again using the extension.*`,
           flags: 64
         });
       }
@@ -99,7 +99,7 @@ export default {
 
       if (filteredSpells.length === 0) {
         return await interaction.editReply({
-          content: `❌ No spells found matching your criteria for **${character.character_name}**.`,
+          content: `No spells found matching your criteria for **${character.character_name}**.`,
           flags: 64
         });
       }
@@ -118,7 +118,7 @@ export default {
 
       // Create embed
       const embed = new EmbedBuilder()
-        .setTitle(`📚 ${character.character_name}'s Spells`)
+        .setTitle(`${character.character_name}'s Spells`)
         .setColor(0x3498db)
         .setFooter({ 
           text: `Use /cast <spell> to cast a spell • Total: ${filteredSpells.length} spells` 
@@ -132,15 +132,15 @@ export default {
       }).forEach(levelKey => {
         const spells = spellsByLevel[levelKey].slice(0, 25); // Discord field limit
         const spellList = spells.map(spell => {
-          let emoji = '🔮';
-          if (spell.damageRoll) emoji = '⚡';
-          if (spell.healingRoll) emoji = '💚';
-          if (spell.saveDC) emoji = '🛡️';
+          let emoji = '';
+          if (spell.damageRoll) emoji = '';
+          if (spell.healingRoll) emoji = '';
+          if (spell.saveDC) emoji = '';
           
           let description = '';
-          if (spell.castingTime) description += `⏱️ ${spell.castingTime}`;
-          if (spell.range) description += ` 📏 ${spell.range}`;
-          if (spell.duration && spell.duration !== 'Instantaneous') description += ` ⏳ ${spell.duration}`;
+          if (spell.castingTime) description += `${spell.castingTime}`;
+          if (spell.range) description += ` ${spell.range}`;
+          if (spell.duration && spell.duration !== 'Instantaneous') description += ` ${spell.duration}`;
           
           return `${emoji} **${spell.name}**${description ? ` - ${description}` : ''}`;
         }).join('\n');
@@ -157,7 +157,7 @@ export default {
     } catch (error) {
       console.error('Spells command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while fetching spells. Please try again.',
+        content: 'An error occurred while fetching spells. Please try again.',
         flags: 64
       });
     }

@@ -26,10 +26,10 @@ async function safeRmDir(dirPath, maxRetries = 5, delayMs = 1000) {
     } catch (error) {
       if (error.code === 'EPERM' || error.code === 'EBUSY' || error.code === 'ENOTEMPTY') {
         if (attempt < maxRetries) {
-          console.log(`⏳ Directory locked, retrying in ${delayMs}ms... (attempt ${attempt}/${maxRetries})`);
+          console.log(`Directory locked, retrying in ${delayMs}ms... (attempt ${attempt}/${maxRetries})`);
           await new Promise(resolve => setTimeout(resolve, delayMs));
         } else {
-          console.warn(`⚠️ Could not remove ${dirPath} after ${maxRetries} attempts - continuing anyway`);
+          console.warn(`Could not remove ${dirPath} after ${maxRetries} attempts - continuing anyway`);
           return false;
         }
       } else if (error.code === 'ENOENT') {
@@ -44,13 +44,13 @@ async function safeRmDir(dirPath, maxRetries = 5, delayMs = 1000) {
 }
 
 async function buildUpdater() {
-  console.log('🔄 Building OwlCloud Updater...');
+  console.log('Building OwlCloud Updater...');
   
   const updaterPath = path.join(__dirname, 'updater');
   
   // Check if updater directory exists
   if (!fs.existsSync(updaterPath)) {
-    console.log('⚠️ Updater directory not found, skipping updater build');
+    console.log('Updater directory not found, skipping updater build');
     return;
   }
   
@@ -62,7 +62,7 @@ async function buildUpdater() {
                      ['--win']; // Default to Windows only
     
     for (const platform of platforms) {
-      console.log(`📦 Building updater for ${platform}...`);
+      console.log(`Building updater for ${platform}...`);
       
       const buildScript = platform === '--win' ? 'build:win' :
                           platform === '--mac' ? 'build:mac' :
@@ -92,7 +92,7 @@ async function buildUpdater() {
       });
     }
     
-    console.log('✅ Updater build completed successfully');
+    console.log('Updater build completed successfully');
     
     // Copy built updater to main installer resources
     const updaterDistPath = path.join(updaterPath, 'dist');
@@ -108,9 +108,9 @@ async function buildUpdater() {
     
     if (fs.existsSync(winUpdaterPath)) {
       fs.copyFileSync(winUpdaterPath, winDestPath);
-      console.log('📋 Copied Windows updater to installer resources');
+      console.log('Copied Windows updater to installer resources');
     } else {
-      console.log('⚠️ Windows updater not found, checking alternative names...');
+      console.log('Windows updater not found, checking alternative names...');
       // Check for alternative naming patterns
       const altPaths = [
         path.join(updaterDistPath, 'OwlCloud Updater.exe'),
@@ -121,26 +121,26 @@ async function buildUpdater() {
       for (const altPath of altPaths) {
         if (fs.existsSync(altPath)) {
           fs.copyFileSync(altPath, winDestPath);
-          console.log('📋 Copied Windows updater (alternative name) to installer resources');
+          console.log('Copied Windows updater (alternative name) to installer resources');
           break;
         }
       }
     }
     
   } catch (error) {
-    console.error('❌ Updater build failed:', error.message);
+    console.error('Updater build failed:', error.message);
     process.exit(1);
   }
 }
 
 // Build updater first, then main installer
 buildUpdater().then(async () => {
-  console.log('🏗️ Building main installer...');
+  console.log('Building main installer...');
 
   // Clean dist folder before building (with retries for Windows file locking)
   const distPath = path.join(__dirname, 'dist');
   if (fs.existsSync(distPath)) {
-    console.log('🧹 Cleaning dist folder...');
+    console.log('Cleaning dist folder...');
     await safeRmDir(distPath);
   }
 
@@ -170,7 +170,7 @@ buildUpdater().then(async () => {
         second: '2-digit',
         hour12: false
       });
-      console.log(`\n🎉 Build complete at ${timestamp}`);
+      console.log(`\nBuild complete at ${timestamp}`);
     }
     process.exit(code);
   });

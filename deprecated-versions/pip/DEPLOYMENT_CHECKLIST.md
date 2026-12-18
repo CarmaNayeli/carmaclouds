@@ -1,6 +1,6 @@
-# 🚀 Pip2 Bot Remote Deployment Checklist
+# Pip2 Bot Remote Deployment Checklist
 
-## ✅ Pre-Deployment Checklist
+## Pre-Deployment Checklist
 
 ### 1. Discord Bot Setup
 - [ ] Create Discord Application at [discord.com/developers](https://discord.com/developers/applications)
@@ -20,7 +20,7 @@
 - [ ] Ensure `render.yaml` is in root
 - [ ] Verify `package.json` has correct scripts
 
-## 🌐 Render.com Deployment
+## Render.com Deployment
 
 ### Option A: Auto-Deploy (Recommended)
 1. [ ] Push code to GitHub
@@ -41,7 +41,7 @@
    - Start Command: `npm start`
    - Type: Worker (better for bots)
 
-## 🔧 Environment Variables (Set in Render Dashboard)
+## Environment Variables (Set in Render Dashboard)
 
 ```env
 DISCORD_TOKEN=your_bot_token_here
@@ -52,7 +52,7 @@ SUPABASE_SERVICE_KEY=your_service_key_here
 NODE_ENV=production
 ```
 
-## ⚡ Post-Deployment Steps
+## Post-Deployment Steps
 
 ### 1. Deploy Slash Commands
 ```bash
@@ -61,7 +61,7 @@ npm run deploy
 ```
 
 ### 2. Test the Bot
-- [ ] Check Render logs for "✅ Loaded command:" messages
+- [ ] Check Render logs for "Loaded command:" messages
 - [ ] Bot should appear online in Discord
 - [ ] Test `/ping` command
 - [ ] Test `/help` command
@@ -71,7 +71,7 @@ npm run deploy
 - [ ] Check Supabase for data storage
 - [ ] Test webhook creation
 
-## 💰 Cost Considerations
+## Cost Considerations
 
 | Plan | Cost | Uptime | Best For |
 |------|------|--------|-----------|
@@ -81,7 +81,7 @@ npm run deploy
 
 **Recommendation**: Starter plan ($7/mo) for reliable Discord bot hosting.
 
-## 🔍 Troubleshooting
+## Troubleshooting
 
 ### Bot Not Responding
 - Check Render logs for errors
@@ -99,7 +99,7 @@ npm run deploy
 - Check webhook permissions
 - Test pairing code generation
 
-## 📊 Monitoring
+## Monitoring
 
 ### Render Dashboard
 - Check "Logs" tab for bot output
@@ -111,7 +111,7 @@ npm run deploy
 - Commands should appear in slash menu
 - Test integration features
 
-## 🔄 Updates
+## Updates
 
 To update the bot:
 1. Push changes to GitHub

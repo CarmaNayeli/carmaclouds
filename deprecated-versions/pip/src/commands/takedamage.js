@@ -50,7 +50,7 @@ export default {
 
       if (!character) {
         return await interaction.editReply({
-          content: '❌ You don\'t have an active character set. Use `/character` to set one.',
+          content: 'You don\'t have an active character set. Use `/character` to set one.',
           flags: 64
         });
       }
@@ -69,7 +69,7 @@ export default {
 
       if (!pairingResponse.ok) {
         return await interaction.editReply({
-          content: '❌ Failed to check extension connection.',
+          content: 'Failed to check extension connection.',
           flags: 64
         });
       }
@@ -78,7 +78,7 @@ export default {
 
       if (pairings.length === 0) {
         return await interaction.editReply({
-          content: '❌ No extension connection found. Use `/rollcloud <code>` to connect your extension.',
+          content: 'No extension connection found. Use `/rollcloud <code>` to connect your extension.',
           flags: 64
         });
       }
@@ -115,14 +115,14 @@ export default {
         const errorBody = await commandResponse.text().catch(() => 'no body');
         console.error('Failed to create takedamage command:', commandResponse.status, errorBody);
         return await interaction.editReply({
-          content: `❌ Failed to send damage to extension. (${commandResponse.status})`,
+          content: `Failed to send damage to extension. (${commandResponse.status})`,
           flags: 64
         });
       }
 
       const damageTypeDisplay = damageType !== 'untyped' ? ` (${damageType})` : '';
       const embed = new EmbedBuilder()
-        .setTitle(`💔 ${character.character_name} takes damage`)
+        .setTitle(`${character.character_name} takes damage`)
         .setColor(0xe74c3c)
         .setDescription(
           `**Damage Taken:** ${amount}${damageTypeDisplay}\n\n${character.character_name} is hurt.`
@@ -135,7 +135,7 @@ export default {
     } catch (error) {
       console.error('TakeDamage command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while applying damage. Please try again.',
+        content: 'An error occurred while applying damage. Please try again.',
         flags: 64
       });
     }

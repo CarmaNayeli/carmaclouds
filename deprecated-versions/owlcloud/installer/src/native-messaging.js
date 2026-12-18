@@ -168,10 +168,10 @@ function readPairingFromFile() {
       fs.writeFileSync(destHostPath, hostScript, { mode: 0o755 });
     }
 
-    console.log('✅ Native messaging host installed at:', destHostPath);
+    console.log('Native messaging host installed at:', destHostPath);
     return true;
   } catch (error) {
-    console.error('❌ Failed to install native host:', error);
+    console.error('Failed to install native host:', error);
     return false;
   }
 }
@@ -186,7 +186,7 @@ async function installChromeNativeMessaging() {
 
     const manifestDir = getNativeMessagingManifestPath('chrome');
     if (!manifestDir) {
-      console.error('❌ Could not determine Chrome manifest path for this platform');
+      console.error('Could not determine Chrome manifest path for this platform');
       return false;
     }
 
@@ -213,10 +213,10 @@ async function installChromeNativeMessaging() {
       await registerWindowsNativeHost('chrome', manifestPath);
     }
 
-    console.log('✅ Chrome native messaging manifest installed at:', manifestPath);
+    console.log('Chrome native messaging manifest installed at:', manifestPath);
     return true;
   } catch (error) {
-    console.error('❌ Failed to install Chrome native messaging:', error);
+    console.error('Failed to install Chrome native messaging:', error);
     return false;
   }
 }
@@ -231,7 +231,7 @@ async function installFirefoxNativeMessaging() {
 
     const manifestDir = getNativeMessagingManifestPath('firefox');
     if (!manifestDir) {
-      console.error('❌ Could not determine Firefox manifest path for this platform');
+      console.error('Could not determine Firefox manifest path for this platform');
       return false;
     }
 
@@ -253,10 +253,10 @@ async function installFirefoxNativeMessaging() {
     const manifestPath = path.join(manifestDir, 'com.owlcloud.installer.json');
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
-    console.log('✅ Firefox native messaging manifest installed at:', manifestPath);
+    console.log('Firefox native messaging manifest installed at:', manifestPath);
     return true;
   } catch (error) {
-    console.error('❌ Failed to install Firefox native messaging:', error);
+    console.error('Failed to install Firefox native messaging:', error);
     return false;
   }
 }
@@ -281,9 +281,9 @@ async function registerWindowsNativeHost(browser, manifestPath) {
 
     // Add registry key pointing to manifest
     execSync(`reg add "${regPath}" /ve /t REG_SZ /d "${manifestPath}" /f`, { stdio: 'ignore' });
-    console.log(`✅ Registered native host in Windows registry for ${browser}`);
+    console.log(`Registered native host in Windows registry for ${browser}`);
   } catch (error) {
-    console.warn(`⚠️ Could not register in Windows registry (may require admin): ${error.message}`);
+    console.warn(`Could not register in Windows registry (may require admin): ${error.message}`);
   }
 }
 
@@ -306,10 +306,10 @@ function writePairingCodeToFile(code, username = null) {
     };
 
     fs.writeFileSync(pairingFilePath, JSON.stringify(data, null, 2));
-    console.log('📝 Pairing code written to file:', pairingFilePath);
+    console.log('Pairing code written to file:', pairingFilePath);
     return true;
   } catch (error) {
-    console.error('❌ Failed to write pairing code to file:', error);
+    console.error('Failed to write pairing code to file:', error);
     return false;
   }
 }
@@ -322,11 +322,11 @@ function clearPairingCodeFile() {
     const pairingFilePath = getPairingFilePath();
     if (fs.existsSync(pairingFilePath)) {
       fs.unlinkSync(pairingFilePath);
-      console.log('🗑️ Pairing code file cleared');
+      console.log('Pairing code file cleared');
     }
     return true;
   } catch (error) {
-    console.error('❌ Failed to clear pairing code file:', error);
+    console.error('Failed to clear pairing code file:', error);
     return false;
   }
 }
@@ -337,19 +337,19 @@ function clearPairingCodeFile() {
  */
 async function sendPairingCodeToExtension(browser, code, username = null) {
   try {
-    console.log(`📤 Setting pairing code for ${browser} extension:`, code);
+    console.log(`Setting pairing code for ${browser} extension:`, code);
 
     // Write pairing code to shared file
     const success = writePairingCodeToFile(code, username);
 
     if (success) {
-      console.log('✅ Pairing code ready for extension to retrieve via native messaging');
+      console.log('Pairing code ready for extension to retrieve via native messaging');
       return true;
     }
 
     return false;
   } catch (error) {
-    console.error('❌ Failed to send pairing code to extension:', error);
+    console.error('Failed to send pairing code to extension:', error);
     return false;
   }
 }
@@ -364,7 +364,7 @@ async function uninstallNativeMessaging(browser) {
       const manifestPath = path.join(manifestDir, 'com.owlcloud.installer.json');
       if (fs.existsSync(manifestPath)) {
         fs.unlinkSync(manifestPath);
-        console.log(`✅ Removed ${browser} native messaging manifest`);
+        console.log(`Removed ${browser} native messaging manifest`);
       }
     }
 
@@ -373,7 +373,7 @@ async function uninstallNativeMessaging(browser) {
 
     return true;
   } catch (error) {
-    console.error(`❌ Failed to uninstall ${browser} native messaging:`, error);
+    console.error(`Failed to uninstall ${browser} native messaging:`, error);
     return false;
   }
 }

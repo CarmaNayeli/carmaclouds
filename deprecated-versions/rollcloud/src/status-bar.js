@@ -9,44 +9,44 @@ let advantageState = 'normal';
 // Effect icons mapping
 const EFFECT_ICONS = {
   // Buffs
-  'Bless': '🙏',
-  'Guidance': '🧭',
-  'Bardic Inspiration': '🎵',
-  'Shield of Faith': '🛡️',
-  'Haste': '⚡',
-  'Heroism': '🦸',
-  'Aid': '💪',
-  'Protection from Evil': '✝️',
-  'Sanctuary': '🏛️',
-  'Blur': '👻',
-  'Mirror Image': '🪞',
-  'Invisibility': '👁️',
-  'Greater Invisibility': '👁️',
-  'Freedom of Movement': '🏃',
-  'Death Ward': '💀',
+  'Bless': '',
+  'Guidance': '',
+  'Bardic Inspiration': '',
+  'Shield of Faith': '',
+  'Haste': '',
+  'Heroism': '',
+  'Aid': '',
+  'Protection from Evil': '',
+  'Sanctuary': '',
+  'Blur': '',
+  'Mirror Image': '',
+  'Invisibility': '',
+  'Greater Invisibility': '',
+  'Freedom of Movement': '',
+  'Death Ward': '',
   // Debuffs
-  'Bane': '😰',
-  'Poisoned': '🤢',
-  'Frightened': '😱',
-  'Charmed': '💕',
-  'Stunned': '💫',
-  'Paralyzed': '🧊',
-  'Blinded': '🙈',
-  'Deafened': '🙉',
-  'Restrained': '⛓️',
-  'Grappled': '🤝',
-  'Prone': '🛏️',
-  'Incapacitated': '😵',
-  'Exhaustion': '😫',
-  'Unconscious': '💤',
-  'Petrified': '🗿',
-  'Concentration': '🧠',
-  'Hexed': '🔮'
+  'Bane': '',
+  'Poisoned': '',
+  'Frightened': '',
+  'Charmed': '',
+  'Stunned': '',
+  'Paralyzed': '',
+  'Blinded': '',
+  'Deafened': '',
+  'Restrained': '',
+  'Grappled': '',
+  'Prone': '',
+  'Incapacitated': '',
+  'Exhaustion': '',
+  'Unconscious': '',
+  'Petrified': '',
+  'Concentration': '',
+  'Hexed': ''
 };
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-  if (typeof debug !== 'undefined') debug.log('📊 Status bar loaded');
+  if (typeof debug !== 'undefined') debug.log('Status bar loaded');
 
   // Close button
   document.getElementById('close-btn').addEventListener('click', () => window.close());
@@ -150,7 +150,7 @@ function updateConcentration() {
   } else {
     concEl.classList.remove('active');
     concEl.classList.add('inactive');
-    spellEl.textContent = '—';
+    spellEl.textContent = '-';
   }
 }
 
@@ -244,7 +244,7 @@ function updateEffects() {
   }
 
   effectsRow.innerHTML = allEffects.map(e => {
-    const icon = EFFECT_ICONS[e.name] || (e.type === 'buff' ? '✨' : '💀');
+    const icon = EFFECT_ICONS[e.name] || (e.type === 'buff' ? '' : '');
     return `<span class="effect-badge" title="${e.name}">${icon}<span class="tooltip">${e.name}</span></span>`;
   }).join('');
 }

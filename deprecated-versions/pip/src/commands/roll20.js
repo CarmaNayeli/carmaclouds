@@ -26,7 +26,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Configuration Error')
+            .setTitle('Configuration Error')
             .setDescription('Roll20 status check is not available. Supabase configuration is missing.')
             .addFields({
               name: 'Required Setup',
@@ -53,7 +53,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Connection Error')
+            .setTitle('Connection Error')
             .setDescription('Failed to check RollCloud connection status.')
           ]
         });
@@ -66,7 +66,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Not Connected')
+            .setTitle('Not Connected')
             .setDescription('You don\'t have any RollCloud connections. Use `/rollcloud <code>` to connect your extension.')
           ]
         });
@@ -94,7 +94,7 @@ export default {
         if (characterResponse.ok) {
           const characters = await characterResponse.json();
           
-          console.log(`🔍 /roll20 Character search for "${characterName}" (discord_user_id=${interaction.user.id}):`, {
+          console.log(`/roll20 Character search for "${characterName}" (discord_user_id=${interaction.user.id}):`, {
             matchCount: characters.length,
             matches: characters.map(m => ({ id: m.id, name: m.character_name, discord_user_id: m.discord_user_id }))
           });
@@ -110,7 +110,7 @@ export default {
             };
           }
         } else {
-          console.error(`❌ /roll20 Character search failed: ${characterResponse.status}`);
+          console.error(`/roll20 Character search failed: ${characterResponse.status}`);
         }
       } else {
         // Get active character (same logic as /character command)
@@ -127,7 +127,7 @@ export default {
         if (activeCharacterResponse.ok) {
           const activeCharacters = await activeCharacterResponse.json();
           
-          console.log(`🔍 /roll20 Active character search (discord_user_id=${interaction.user.id}):`, {
+          console.log(`/roll20 Active character search (discord_user_id=${interaction.user.id}):`, {
             matchCount: activeCharacters.length,
             matches: activeCharacters.map(m => ({ id: m.id, name: m.character_name, discord_user_id: m.discord_user_id }))
           });
@@ -143,7 +143,7 @@ export default {
             };
           }
         } else {
-          console.error(`❌ /roll20 Active character search failed: ${activeCharacterResponse.status}`);
+          console.error(`/roll20 Active character search failed: ${activeCharacterResponse.status}`);
         }
 
         // If no active character, get most recently updated
@@ -161,7 +161,7 @@ export default {
           if (recentCharacterResponse.ok) {
             const recentCharacters = await recentCharacterResponse.json();
             
-            console.log(`🔍 /roll20 Recent character search (discord_user_id=${interaction.user.id}):`, {
+            console.log(`/roll20 Recent character search (discord_user_id=${interaction.user.id}):`, {
               matchCount: recentCharacters.length,
               matches: recentCharacters.map(m => ({ id: m.id, name: m.character_name, discord_user_id: m.discord_user_id }))
             });
@@ -177,7 +177,7 @@ export default {
               };
             }
           } else {
-            console.error(`❌ /roll20 Recent character search failed: ${recentCharacterResponse.status}`);
+            console.error(`/roll20 Recent character search failed: ${recentCharacterResponse.status}`);
           }
         }
       }
@@ -186,7 +186,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Character Not Found')
+            .setTitle('Character Not Found')
             .setDescription(
               `Could not find character "${characterName || 'active character'}".\n\n` +
               '**To check Roll20 status:**\n' +
@@ -205,7 +205,7 @@ export default {
       // Create status embed
       const embed = new EmbedBuilder()
         .setColor(roll20Status ? 0x00FF00 : 0xFFA500) // Green for active, orange for inactive
-        .setTitle(roll20Status ? '✅ Roll20 Connected' : '⚠️ Roll20 Not Connected')
+        .setTitle(roll20Status ? 'Roll20 Connected' : 'Roll20 Not Connected')
         .setDescription(`**Character:** ${targetCharacter.character_name}\n**Status:** ${roll20Status ? 'Active in Roll20' : 'Not active in Roll20'}`)
         .addFields(
           { 
@@ -220,7 +220,7 @@ export default {
           },
           { 
             name: 'Connection Status', 
-            value: roll20Status ? '✅ Connected' : '⚠️ Disconnected', 
+            value: roll20Status ? 'Connected' : 'Disconnected', 
             inline: true 
           }
         )
@@ -229,13 +229,13 @@ export default {
 
       if (roll20Status) {
         embed.addFields({
-          name: '🎲 Roll Features Available',
+          name: 'Roll Features Available',
           value: '• `/roll` commands will send to Roll20\n• Character sheets available via `/sheet`\n• Turn notifications enabled\n• Action economy tracking',
           inline: false
         });
       } else {
         embed.addFields({
-          name: '🔧 To Connect Roll20:',
+          name: 'To Connect Roll20:',
           value: '1. Open Roll20 in your browser\n2. Load your campaign\n3. Select the character: ' + targetCharacter.character_name + '\n4. Use the RollCloud extension to sync\n5. Try `/roll20` again to verify connection',
           inline: false
         });
@@ -244,7 +244,7 @@ export default {
       // Add troubleshooting section if not connected
       if (!roll20Status) {
         embed.addFields({
-          name: '🔍 Troubleshooting',
+          name: 'Troubleshooting',
           value: '• Make sure Roll20 tab is open\n• Check that character is selected\n• Verify RollCloud extension is installed\n• Ensure Discord integration is set up\n• Try refreshing the Roll20 page',
           inline: false
         });
@@ -257,7 +257,7 @@ export default {
       await interaction.editReply({
         embeds: [new EmbedBuilder()
           .setColor(0xE74C3C)
-          .setTitle('❌ Error')
+          .setTitle('Error')
           .setDescription('Something went wrong while checking Roll20 connection status.')
         ]
       });

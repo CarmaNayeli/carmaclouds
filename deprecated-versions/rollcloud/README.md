@@ -2,25 +2,25 @@
 
 A browser extension that integrates Dice Cloud with Roll20. I built this to make importing D&D characters seamless - just click a button and your character data appears in Roll20 with interactive dice rolling and combat management.
 
-## 🌐 Live Dashboard
+## Live Dashboard
 
-**[📊 RollCloud Dashboard](https://rollcloud.vercel.app)** - Manage your Discord integration and view real-time status online
+**[RollCloud Dashboard](https://rollcloud.vercel.app)** - Manage your Discord integration and view real-time status online
 
 ---
 
-## 🖥️ Platform Support
+## Platform Support
 
 **Currently Supported:**
-- ✅ **Chromium-based browsers** (Chrome, Edge, Brave, Opera)
-- ✅ **Firefox**
-- ⏳ **Safari** - Planned for future release
+- **Chromium-based browsers** (Chrome, Edge, Brave, Opera)
+- **Firefox**
+- **Safari** - Planned for future release
 
 **Installer:**
-- 🪟 **Windows only** - Automated installer for Chrome and Firefox
+- **Windows only** - Automated installer for Chrome and Firefox
 
 ---
 
-**🎲 Latest Release**
+**Latest Release**
 
 **Manual Install:** [Firefox](https://github.com/CarmaNayeli/rollCloud/releases/latest/download/rollcloud-firefox-signed.xpi) | [Chrome](https://github.com/CarmaNayeli/rollCloud/releases/latest/download/rollcloud-chrome.zip)
 
@@ -28,11 +28,11 @@ A browser extension that integrates Dice Cloud with Roll20. I built this to make
 
 ## Installation
 
-### 🚀 Quick Install (Recommended)
+### Quick Install (Recommended)
 
 Download the pre-built extension for your browser:
 
-#### 🦊 Firefox
+#### Firefox
 [**Download RollCloud for Firefox**](https://github.com/CarmaNayeli/rollCloud/releases/latest/download/rollcloud-firefox.zip)
 
 1. **Download** the Firefox ZIP file
@@ -42,7 +42,7 @@ Download the pre-built extension for your browser:
 5. **Select** any file from the extracted folder
 6. **Done!** The RollCloud icon appears in your toolbar
 
-#### 🌐 Chrome / Edge / Brave
+#### Chrome / Edge / Brave
 [**Download RollCloud for Chrome**](https://github.com/CarmaNayeli/rollCloud/releases/latest/download/rollcloud-chrome.zip)
 
 1. **Download** the Chrome ZIP file
@@ -52,7 +52,7 @@ Download the pre-built extension for your browser:
 5. **Click** "Load unpacked" and select the extracted folder
 6. **Done!** The RollCloud icon appears in your toolbar
 
-#### 🧭 Safari (Coming Soon)
+#### Safari (Coming Soon)
 
 Safari support is currently on hold and planned for a future release. RollCloud is fully functional on **Chromium-based browsers** (Chrome, Edge, Brave, Opera) and **Firefox**.
 
@@ -147,7 +147,7 @@ Safari support is currently on hold and planned for a future release. RollCloud 
 Once you've imported your character data:
 
 1. **Open the Character Sheet**:
-   - On Roll20, click the "📋 Character Sheet" button (bottom-right)
+   - On Roll20, click the "Character Sheet" button (bottom-right)
    - Or use the extension popup to open the sheet
    - Your character data loads in an interactive overlay
 
@@ -158,7 +158,7 @@ Once you've imported your character data:
    - Rolls are posted directly to Roll20's chat
 
 3. **Lucky Feat Usage**:
-   - Click the "🍀 Lucky" button when you have Lucky points available
+   - Click the "Lucky" button when you have Lucky points available
    - Choose offensive (attack roll) or defensive (ability check/save) usage
    - Roll an additional d20 and pick the better result
    - Lucky points are tracked automatically and deducted after use
@@ -220,20 +220,20 @@ Manage your Discord integration online:
 - **No Notifications**: Check that you're in GM mode and combat is active
 - **Multiple Servers**: Each server needs its own connection code
 
-## 🧪 Experimental Build - Two-Way Sync
+## Experimental Build - Two-Way Sync
 
 ### Overview
 The experimental build contains two-way synchronization code that allows changes made in Roll20 to update DiceCloud character sheets using Meteor's DDP protocol.
 
 ### Current Implementation Status
 
-#### ✅ What's Implemented
+#### What's Implemented
 - **Meteor DDP Client**: Complete WebSocket client for DiceCloud communication
 - **Build System**: Experimental builds compile with `npm run build:exp`
 - **HP Sync Logic**: Property cache system to identify correct Hit Points fields
 - **Documentation**: Implementation guides and technical documentation
 
-#### ⚠️ Current Limitations
+#### Current Limitations
 - **Integration Gap**: Experimental files are copied during build but not integrated into main extension code
 - **Manual Testing**: Requires manual file copying and extension reloading
 - **Limited Scope**: Only Hit Points sync is partially implemented
@@ -280,7 +280,7 @@ npm run build:experimental
 ### Character Sheet Overlay Issues
 1. **Sheet Won't Open**:
    - Check that you've imported character data first
-   - Look for the "📋 Character Sheet" button in bottom-right of Roll20
+   - Look for the "Character Sheet" button in bottom-right of Roll20
    - Try using the extension popup to open the sheet
    - Check browser console (`F12`) for error messages
 
@@ -301,4 +301,4 @@ If you encounter any issues:
 
 ---
 
-Made with ❤️ for the D&D community
+Made with for the D&D community

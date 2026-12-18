@@ -64,9 +64,9 @@ export async function init(containerEl) {
     copyIdBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(dicecloudUserId);
-        copyIdBtn.textContent = '✓ Copied';
+        copyIdBtn.textContent = 'Copied';
         setTimeout(() => { copyIdBtn.textContent = 'Copy'; }, 1500);
-      } catch (_) { copyIdBtn.textContent = '✗'; }
+      } catch (_) { copyIdBtn.textContent = ''; }
     });
   }
 
@@ -92,12 +92,12 @@ export async function init(containerEl) {
       pending.preview?.class, pending.preview?.race,
     ].filter(Boolean).join(' · ');
     // The open sheet isn't captured yet, so we're offering a *different*
-    // character — say so instead of silently syncing the wrong one.
+    // character - say so instead of silently syncing the wrong one.
     if (hint) {
       const stale = openTabCharId && pending.id !== openTabCharId;
       hint.style.display = stale ? 'block' : 'none';
       hint.textContent = stale
-        ? 'The character open in DiceCloud isn\'t captured yet — hit "Sync to CarmaClouds" on the sheet first.'
+        ? 'The character open in DiceCloud isn\'t captured yet - hit "Sync to CarmaClouds" on the sheet first.'
         : '';
     }
   }
@@ -108,15 +108,15 @@ export async function init(containerEl) {
     const target = pending; // freeze the pick for this click
     const original = syncBtn.innerHTML;
     syncBtn.disabled = true;
-    syncBtn.innerHTML = '⏳ Syncing…';
+    syncBtn.innerHTML = 'Syncing…';
     try {
       await syncCharacterToCloud(supabase, target, { dicecloudUserId });
-      syncBtn.innerHTML = `✅ Synced ${target.name || 'character'}!`;
+      syncBtn.innerHTML = `Synced ${target.name || 'character'}!`;
       await loadSyncedList(supabase, containerEl, dicecloudUserId);
       setTimeout(() => { syncBtn.innerHTML = original; syncBtn.disabled = false; }, 2500);
     } catch (err) {
       console.error('CoyoteCloud sync failed:', err);
-      syncBtn.innerHTML = '❌ Failed';
+      syncBtn.innerHTML = 'Failed';
       $('#cc-status').textContent = err.message || 'Sync failed.';
       setTimeout(() => { syncBtn.innerHTML = original; syncBtn.disabled = false; }, 2000);
     }
@@ -141,8 +141,8 @@ export async function init(containerEl) {
     if (wbToggle) wbToggle.checked = !!coyotecloudWritebackEnabled;
     if (!wbStatus) return;
     if (!coyotecloudWritebackEnabled) wbStatus.textContent = 'Off. Turn on to push sheet changes from C&C back to DiceCloud.';
-    else if (diceCloudToken) wbStatus.textContent = '✓ On — DiceCloud token captured.';
-    else wbStatus.textContent = 'On — open dicecloud.com (logged in) once to capture your login token.';
+    else if (diceCloudToken) wbStatus.textContent = 'On - DiceCloud token captured.';
+    else wbStatus.textContent = 'On - open dicecloud.com (logged in) once to capture your login token.';
   }
   if (wbToggle) {
     await refreshWbStatus();
@@ -172,7 +172,7 @@ async function syncCharacterToCloud(supabase, char, { dicecloudUserId }) {
   // getSession() reports a userId even when the access token is EXPIRED, which
   // makes PostgREST downgrade the write to `anon` and owner-only RLS rejects it
   // ("new row violates row-level security policy"). getUser() forces a refresh and
-  // returns null if the identity can't be validated — so we only write a JWT that
+  // returns null if the identity can't be validated - so we only write a JWT that
   // will actually satisfy WITH CHECK (auth.uid() = supabase_user_id).
   let sessionUserId = null;
   try {
@@ -273,7 +273,7 @@ function renderShell({ dicecloudUserId }) {
         <div id="cc-pending-meta" style="color:#888;font-size:12px;margin-bottom:10px;"></div>
         <div id="cc-pending-hint" style="display:none;color:#e8b840;font-size:12px;line-height:1.45;margin-bottom:10px;"></div>
         <button id="cc-sync-btn" class="btn btn-primary" style="width:100%;padding:10px;border:none;border-radius:6px;background:#e8b840;color:#1a1a1a;font-weight:700;cursor:pointer;">
-          ☁️ Sync to CoyoteCloud
+          Sync to CoyoteCloud
         </button>
         <div id="cc-status" style="color:#e57373;font-size:12px;text-align:center;margin-top:6px;"></div>
       </div>
@@ -283,10 +283,10 @@ function renderShell({ dicecloudUserId }) {
         <ol style="margin:0;padding-left:18px;color:#b0b0b0;font-size:13px;line-height:1.6;">
           <li>Open your room on <strong>Coyotes &amp; Candles</strong>.</li>
           <li>In the board, open <strong>Sheets</strong> → <strong>Import from DiceCloud</strong>.</li>
-          <li>Pick this character — it maps straight into the 5e sheet.</li>
+          <li>Pick this character - it maps straight into the 5e sheet.</li>
         </ol>
         <button id="cc-open-site" style="margin-top:10px;width:100%;padding:9px;border:1px solid #e8b840;border-radius:6px;background:transparent;color:#e8b840;font-weight:600;cursor:pointer;">
-          🌙 Open Coyotes &amp; Candles
+          Open Coyotes &amp; Candles
         </button>
       </div>
 

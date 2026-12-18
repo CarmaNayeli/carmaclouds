@@ -212,7 +212,7 @@
           <div class="card save-card {{#if this.proficient}}proficient{{/if}}" data-ability="{{this.key}}">
             <div style="font-weight: bold; font-size: 0.9em;">{{this.abbr}}</div>
             <div class="bonus">{{this.mod}}</div>
-            {{#if this.proficient}}<div style="position: absolute; top: 4px; right: 4px; color: var(--fc-accent-success);">●</div>{{/if}}
+            {{#if this.proficient}}<div style="position: absolute; top: 4px; right: 4px; color: var(--fc-accent-success); line-height: 0;"><svg aria-label="Proficient" role="img" viewBox="0 0 16 16" width="8" height="8"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg></div>{{/if}}
           </div>
           {{/each}}
         </div>
@@ -229,7 +229,7 @@
             <div style="font-size: 0.75em; color: var(--fc-text-secondary);">({{this.ability}})</div>
             <div class="bonus">{{this.mod}}</div>
             {{#if this.expertise}}<div style="position: absolute; top: 4px; right: 4px; color: var(--fc-accent-warning);">Expertise</div>{{/if}}
-            {{#if this.proficient}}<div style="position: absolute; top: 4px; right: 4px; color: var(--fc-accent-success);">●</div>{{/if}}
+            {{#if this.proficient}}<div style="position: absolute; top: 4px; right: 4px; color: var(--fc-accent-success); line-height: 0;"><svg aria-label="Proficient" role="img" viewBox="0 0 16 16" width="8" height="8"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg></div>{{/if}}
           </div>
           {{/each}}
         </div>

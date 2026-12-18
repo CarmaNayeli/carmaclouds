@@ -17,7 +17,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Supabase Not Configured')
+            .setTitle('Supabase Not Configured')
             .setDescription(
               'The bot is missing Supabase credentials. Discord linking cannot work without them.\n\n' +
               '**Required Environment Variables:**\n' +
@@ -45,7 +45,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Database Connection Failed')
+            .setTitle('Database Connection Failed')
             .setDescription(`Failed to connect to Supabase: ${testResponse.status}`)
           ]
         });
@@ -76,31 +76,31 @@ export default {
 
       const embed = new EmbedBuilder()
         .setColor(0x4ECDC4)
-        .setTitle('🔗 Discord Link Test Results')
+        .setTitle('Discord Link Test Results')
         .addFields(
           { 
-            name: '🔑 Supabase Connection', 
-            value: '✅ Connected successfully', 
+            name: 'Supabase Connection', 
+            value: 'Connected successfully', 
             inline: false 
           },
           { 
-            name: '📊 Database Records', 
+            name: 'Database Records', 
             value: `Found ${recordCount} records`, 
             inline: true 
           },
           { 
-            name: '👤 Discord User ID', 
-            value: discordFields.discord_user_id || '❌ Not linked', 
+            name: 'Discord User ID', 
+            value: discordFields.discord_user_id || 'Not linked', 
             inline: true 
           },
           { 
-            name: '🏷️ Discord Username', 
-            value: discordFields.discord_username || '❌ Not linked', 
+            name: 'Discord Username', 
+            value: discordFields.discord_username || 'Not linked', 
             inline: true 
           },
           { 
-            name: '📝 Display Name', 
-            value: discordFields.discord_global_name || '❌ Not linked', 
+            name: 'Display Name', 
+            value: discordFields.discord_global_name || 'Not linked', 
             inline: true 
           }
         )
@@ -109,13 +109,13 @@ export default {
 
       if (discordFields.discord_user_id) {
         embed.addFields({
-          name: '✅ Status',
+          name: 'Status',
           value: 'Discord linking is working and your account is linked!',
           inline: false
         });
       } else {
         embed.addFields({
-          name: '⚠️ Status',
+          name: 'Status',
           value: 'Discord linking is configured but your account is not linked yet.\nUse `/rollcloud <code>` to link your account.',
           inline: false
         });
@@ -128,7 +128,7 @@ export default {
       await interaction.editReply({
         embeds: [new EmbedBuilder()
           .setColor(0xE74C3C)
-          .setTitle('❌ Test Failed')
+          .setTitle('Test Failed')
           .setDescription(`Error: ${error.message}`)
         ]
       });

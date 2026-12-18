@@ -9,7 +9,7 @@ export default {
     try {
       const embed = new EmbedBuilder()
         .setColor(0x4ECDC4)
-        .setTitle('🔗 Your Discord Information')
+        .setTitle('Your Discord Information')
         .setDescription('Use this information to manually update your database record')
         .addFields(
           { 
@@ -40,7 +40,7 @@ export default {
     } catch (error) {
       console.error('Error getting Discord info:', error);
       await interaction.reply({
-        content: '❌ Failed to get Discord information',
+        content: 'Failed to get Discord information',
         flags: 64 // ephemeral
       });
     }

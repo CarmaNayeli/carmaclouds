@@ -91,7 +91,7 @@
 .cc-skill-name { flex: 1; }
 .cc-skill-bonus { font-weight: 700; font-variant-numeric: tabular-nums; }
 .cc-skill.cc-proficient { border-color: var(--theme-primary, #8B5CF6); }
-.cc-skill.cc-proficient .cc-skill-name::before { content: '●'; font-size: 8px; margin-right: 5px; color: var(--theme-primary-light, #A78BFA); }
+.cc-skill.cc-proficient .cc-skill-name::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 0.15em; background: var(--theme-primary-light, #A78BFA); }
 
 /* inventory */
 .cc-equipped-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--theme-primary-light, #34D399); flex: none; }

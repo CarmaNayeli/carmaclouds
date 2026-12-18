@@ -53,7 +53,7 @@ function createSpellCard(spell, index) {
     </div>
     <div style="display: flex; gap: 8px;">
       <button class="cast-btn" data-spell-index="${index}">Cast</button>
-      <button class="toggle-btn">▼ Details</button>
+      <button class="toggle-btn">${ccIcon('chevron-down')} Details</button>
     </div>
   `;
 
@@ -78,7 +78,7 @@ function createSpellCard(spell, index) {
   toggleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     desc.classList.toggle('expanded');
-    toggleBtn.textContent = desc.classList.contains('expanded') ? '▲ Hide' : '▼ Details';
+    toggleBtn.innerHTML = desc.classList.contains('expanded') ? `${ccIcon('chevron-up')} Hide` : `${ccIcon('chevron-down')} Details`;
   });
 
   return card;
@@ -105,7 +105,7 @@ function createActionCard(action, index) {
         ${action.attackRoll ? `<button class="attack-btn" data-action-index="${index}">Attack</button>` : ''}
         ${action.damage ? `<button class="damage-btn" data-action-index="${index}">Damage</button>` : ''}
         ${action.uses ? `<button class="use-btn" data-action-index="${index}">Use</button>` : ''}
-        <button class="toggle-btn">▼</button>
+        <button class="toggle-btn" aria-label="Show details" title="Show details">${ccIcon('chevron-down')}</button>
       </div>
     </div>
   `;
@@ -125,7 +125,10 @@ function createActionCard(action, index) {
   toggleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     desc.classList.toggle('expanded');
-    toggleBtn.textContent = desc.classList.contains('expanded') ? '▲' : '▼';
+    const open = desc.classList.contains('expanded');
+    toggleBtn.innerHTML = ccIcon(open ? 'chevron-up' : 'chevron-down');
+    toggleBtn.title = open ? 'Hide details' : 'Show details';
+    toggleBtn.setAttribute('aria-label', toggleBtn.title);
   });
 
   return card;

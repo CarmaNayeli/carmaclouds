@@ -213,7 +213,7 @@
       root.style.setProperty("--theme-text-on-light", theme.textOnLight);
       document.body.style.background = theme.bgPrimary;
       document.body.style.color = theme.textPrimary;
-      console.log(`\u{1F3A8} Chat applied theme: ${currentTheme}`);
+      console.log(`Chat applied theme: ${currentTheme}`);
     } catch (error) {
       console.error("Failed to apply theme to chat:", error);
     }
@@ -235,7 +235,7 @@
   var characterNameEl = document.getElementById("character-name");
   OBR.onReady(async () => {
     isOwlbearReady = true;
-    console.log("\u{1F989} Owlbear SDK ready in chat window");
+    console.log("Owlbear SDK ready in chat window");
     setupThemeListener();
     applyThemeFromSheet();
     currentPlayerId = await OBR.player.getId();
@@ -291,21 +291,21 @@
           const { name, rolls, modifier, total } = message.data;
           const rollsText = rolls.join(" + ");
           const modText = modifier !== 0 ? ` ${modifier >= 0 ? "+" : ""}${modifier}` : "";
-          const text = `\u{1F3B2} ${name}: ${rollsText}${modText} = <strong>${total}</strong>`;
+          const text = `${name}: ${rollsText}${modText} = <strong>${total}</strong>`;
           addChatMessageToMetadata(text, "roll", characterName);
         }
         break;
       case "action":
         if (message.data) {
           const { actionName, details } = message.data;
-          addChatMessageToMetadata(`\u2694\uFE0F ${actionName} - ${details}`, "action", characterName);
+          addChatMessageToMetadata(`${actionName} - ${details}`, "action", characterName);
         }
         break;
       case "spell":
         if (message.data) {
           const { spellName, level } = message.data;
           const levelText = level === 0 ? "Cantrip" : `Level ${level}`;
-          addChatMessageToMetadata(`\u2728 ${spellName} (${levelText})`, "spell", characterName);
+          addChatMessageToMetadata(`${spellName} (${levelText})`, "spell", characterName);
         }
         break;
       case "combat":
@@ -466,18 +466,18 @@
     addMessage: addChatMessageToMetadata,
     announceRoll: async (rollName, formula, result) => {
       const characterName = currentCharacter?.name || "Character";
-      const text = `\u{1F3B2} ${rollName}: ${formula} = <strong>${result}</strong>`;
+      const text = `${rollName}: ${formula} = <strong>${result}</strong>`;
       await addChatMessageToMetadata(text, "roll", characterName);
     },
     announceAction: async (actionName, details = "") => {
       const characterName = currentCharacter?.name || "Character";
-      const text = details ? `\u2694\uFE0F ${actionName} - ${details}` : `\u2694\uFE0F ${actionName}`;
+      const text = details ? `${actionName} - ${details}` : `${actionName}`;
       await addChatMessageToMetadata(text, "action", characterName);
     },
     announceSpell: async (spellName, level, details = "") => {
       const characterName = currentCharacter?.name || "Character";
       const levelText = level === 0 ? "Cantrip" : `Level ${level}`;
-      const text = details ? `\u2728 ${spellName} (${levelText}) - ${details}` : `\u2728 ${spellName} (${levelText})`;
+      const text = details ? `${spellName} (${levelText}) - ${details}` : `${spellName} (${levelText})`;
       await addChatMessageToMetadata(text, "spell", characterName);
     },
     announceCombat: async (text) => {
@@ -500,6 +500,6 @@
       indicator.textContent = "";
     }
   }
-  console.log("\u{1F4AC} Chat window initialized");
+  console.log("Chat window initialized");
 })();
 //# sourceMappingURL=chat.js.map

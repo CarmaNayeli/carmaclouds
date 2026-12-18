@@ -309,7 +309,7 @@ Add screenshots to show changes
 **Examples:**
 
 ```javascript
-// ✅ Good
+// Good
 async function fetchCharacterData(characterId) {
   try {
     const response = await fetch(`/api/characters/${characterId}`);
@@ -321,7 +321,7 @@ async function fetchCharacterData(characterId) {
   }
 }
 
-// ❌ Bad
+// Bad
 function getChar(id) {
   fetch('/api/characters/' + id).then(r => r.json()).then(d => { return d; }).catch(e => console.log(e));
 }
@@ -338,18 +338,18 @@ function getChar(id) {
 ### Comments
 
 ```javascript
-// ✅ Good: Explain WHY, not WHAT
+// Good: Explain WHY, not WHAT
 // Retry on network errors because DiceCloud API is sometimes unstable
 const maxRetries = 3;
 
-// ✅ Good: Document complex logic
+// Good: Document complex logic
 /**
  * Generate browser fingerprint for session persistence
  * Uses non-invasive data (no canvas fingerprinting)
  */
 function generateUserId() { ... }
 
-// ❌ Bad: Stating the obvious
+// Bad: Stating the obvious
 // Set i to 0
 let i = 0;
 ```
@@ -371,7 +371,7 @@ let i = 0;
 ### Error Handling
 
 ```javascript
-// ✅ Good: Specific error handling
+// Good: Specific error handling
 try {
   await riskyOperation();
 } catch (error) {
@@ -383,7 +383,7 @@ try {
   }
 }
 
-// ❌ Bad: Silent failures
+// Bad: Silent failures
 try {
   await riskyOperation();
 } catch (e) {}
@@ -462,7 +462,7 @@ Update documentation when you:
 ### Writing Good Documentation
 
 ```markdown
-✅ Good:
+Good:
 ## Installation
 
 1. Download `rollcloud-chrome.zip` from [releases](releases/)
@@ -470,7 +470,7 @@ Update documentation when you:
 3. Open Chrome → Extensions → Enable Developer Mode
 4. Click "Load Unpacked" and select the extracted folder
 
-❌ Bad:
+Bad:
 ## Installation
 Download and install it
 ```
@@ -571,7 +571,7 @@ Contributors will be:
 - Credited in future CONTRIBUTORS.md
 - Thanked in PR comments
 
-Thank you for contributing to RollCloud! 🎲
+Thank you for contributing to RollCloud! 
 
 ## License
 

@@ -1,4 +1,4 @@
-# @carmaclouds/owlcloud 🦉
+# @carmaclouds/owlcloud 
 
 **Browser extension for DiceCloud with Owlbear Rodeo integration**
 
@@ -6,13 +6,13 @@
 
 ## Features
 
-- ✅ Firefox/Chrome browser extension
-- ✅ Sync DiceCloud characters to Owlbear Rodeo
-- ✅ Real-time HP tracking
-- ✅ Automated token updates
-- ✅ Heavy caching (1hr memory + 24hr localStorage)
-- ✅ Session management across browsers
-- ✅ Discord integration support
+- Firefox/Chrome browser extension
+- Sync DiceCloud characters to Owlbear Rodeo
+- Real-time HP tracking
+- Automated token updates
+- Heavy caching (1hr memory + 24hr localStorage)
+- Session management across browsers
+- Discord integration support
 
 ---
 

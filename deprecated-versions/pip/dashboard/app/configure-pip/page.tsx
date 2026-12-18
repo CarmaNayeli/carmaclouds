@@ -57,7 +57,7 @@ export default function ConfigurePip() {
     if (status === 'authenticated' && session) {
       // Check both session level and session.user level for access token
       const hasAccessToken = !!(session as any)?.accessToken || !!(session as any)?.user?.accessToken;
-      console.log('🔍 Session debug:', {
+      console.log('Session debug:', {
         hasSession: !!session,
         hasUser: !!session?.user,
         hasAccessToken: hasAccessToken,
@@ -68,7 +68,7 @@ export default function ConfigurePip() {
       });
 
       if (!hasAccessToken) {
-        console.log('⚠️ Discord access token missing, showing error message');
+        console.log('Discord access token missing, showing error message');
         setError('Discord access token missing. Please sign in again to access your Discord servers.');
         // Don't auto-redirect immediately - let user see the error first
       }
@@ -100,7 +100,7 @@ export default function ConfigurePip() {
       }
       
       const userServers = await response.json();
-      console.log('📊 Received servers:', userServers.length);
+      console.log('Received servers:', userServers.length);
       
       // First filter to only admin servers
       const adminServers = userServers.filter((server: DiscordServer) => 
@@ -108,7 +108,7 @@ export default function ConfigurePip() {
         server.permissions.includes('MANAGE_GUILD')
       );
       
-      console.log('👑 Admin servers:', adminServers.length);
+      console.log('Admin servers:', adminServers.length);
       
       // Then check which admin servers have the bot (with rate limiting)
       const serversWithBotStatus = await Promise.all(
@@ -119,7 +119,7 @@ export default function ConfigurePip() {
         })
       );
       
-      console.log('📋 Admin servers with bot status:', serversWithBotStatus.length);
+      console.log('Admin servers with bot status:', serversWithBotStatus.length);
 
       setServers(serversWithBotStatus);
       // Commands will be loaded when a server is selected
@@ -165,28 +165,28 @@ const fetchBotGuilds = async (): Promise<any[]> => {
   
   // Return cached data if available and not expired
   if (botGuildsCache && (now - botGuildsCache.timestamp) < CACHE_DURATION) {
-    console.log(`📋 Using cached bot guilds data (${botGuildsCache.data.length} guilds)`);
+    console.log(`Using cached bot guilds data (${botGuildsCache.data.length} guilds)`);
     return botGuildsCache.data;
   }
 
   // Fetch fresh data via backend API
-  console.log('🔄 Fetching bot guilds data via backend API');
+  console.log('Fetching bot guilds data via backend API');
   
   try {
     const response = await fetch('/api/discord/bot-guilds');
     if (!response.ok) {
-      console.error('❌ Backend API error:', response.status, response.statusText);
+      console.error('Backend API error:', response.status, response.statusText);
       return [];
     }
     
     const data = await response.json();
     if (!data.success) {
-      console.error('❌ Backend API error:', data.error);
+      console.error('Backend API error:', data.error);
       return [];
     }
     
     const botGuilds = data.guilds || [];
-    console.log(`📊 Bot is in ${botGuilds.length} servers`);
+    console.log(`Bot is in ${botGuilds.length} servers`);
     
     // Update cache
     botGuildsCache = {
@@ -196,7 +196,7 @@ const fetchBotGuilds = async (): Promise<any[]> => {
     
     return botGuilds;
   } catch (error) {
-    console.error('❌ Error fetching bot guilds via backend:', error);
+    console.error('Error fetching bot guilds via backend:', error);
     return [];
   }
 };
@@ -209,7 +209,7 @@ const checkBotInServerWithRateLimit = async (serverId: string): Promise<boolean>
         // Get bot guilds from cache or fetch fresh data
         const botGuilds = await fetchBotGuilds();
         const botInServer = botGuilds.some((guild: any) => guild.id === serverId);
-        console.log(`🔍 Bot in server ${serverId}: ${botInServer}`);
+        console.log(`Bot in server ${serverId}: ${botInServer}`);
         resolve(botInServer);
       } catch (error) {
         console.error(`Error checking bot presence for ${serverId}:`, error);
@@ -317,7 +317,7 @@ const checkBotInServerWithRateLimit = async (serverId: string): Promise<boolean>
       const data = await response.json();
       if (data.success && data.commands) {
         setCommands(data.commands);
-        console.log(`📋 Loaded ${data.commands.length} commands for server ${serverId}`);
+        console.log(`Loaded ${data.commands.length} commands for server ${serverId}`);
       }
     } catch (error) {
       console.error('Error loading server commands:', error);
@@ -378,7 +378,7 @@ const checkBotInServerWithRateLimit = async (serverId: string): Promise<boolean>
       const data = await response.json();
       if (data.success) {
         const enabledCommands = commands.filter(cmd => cmd.enabled);
-        console.log(`✅ Saved configuration for server ${selectedServer.name}:`, enabledCommands.length, 'enabled');
+        console.log(`Saved configuration for server ${selectedServer.name}:`, enabledCommands.length, 'enabled');
         // Update local state with server response
         if (data.commands) {
           setCommands(data.commands);
@@ -591,7 +591,7 @@ const checkBotInServerWithRateLimit = async (serverId: string): Promise<boolean>
                                   </h3>
                                   <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
                                     <span className="text-green-600">
-                                      ✅ Pip is in server
+                                      Pip is in server
                                     </span>
                                     <span>
                                       {server.permissions.includes('ADMINISTRATOR') ? 'Administrator' : 'Manage Server'}
@@ -659,7 +659,7 @@ const checkBotInServerWithRateLimit = async (serverId: string): Promise<boolean>
                                     </h3>
                                     <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
                                       <span className="text-red-600">
-                                        ❌ Pip not in server
+                                        Pip not in server
                                       </span>
                                       <span>
                                         {server.permissions.includes('ADMINISTRATOR') ? 'Administrator' : 'Manage Server'}

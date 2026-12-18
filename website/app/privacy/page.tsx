@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | CarmaClouds',
@@ -14,8 +15,8 @@ export default function PrivacyPolicy() {
   return (
     <main className="min-h-screen p-8">
       <div className="max-w-3xl mx-auto">
-        <Link href="/" className="text-[#16a75a] hover:text-[#1ec96e] text-sm">
-          ← Back to CarmaClouds
+        <Link href="/" className="inline-flex items-center gap-1.5 text-[#16a75a] hover:text-[#1ec96e] text-sm">
+          <Icon name="arrow-left" /> Back to CarmaClouds
         </Link>
 
         <h1 className="text-4xl font-bold mt-6 mb-2 text-white">Privacy Policy</h1>
@@ -201,8 +202,8 @@ export default function PrivacyPolicy() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-gray-800">
-          <Link href="/" className="text-[#16a75a] hover:text-[#1ec96e] text-sm">
-            ← Back to CarmaClouds
+          <Link href="/" className="inline-flex items-center gap-1.5 text-[#16a75a] hover:text-[#1ec96e] text-sm">
+            <Icon name="arrow-left" /> Back to CarmaClouds
           </Link>
         </div>
       </div>

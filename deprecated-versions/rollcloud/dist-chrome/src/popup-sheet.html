@@ -1112,19 +1112,19 @@
       <div class="color-picker-container">
         <span style="font-size: 0.75em; color: var(--text-secondary); margin-right: 6px;">Color:</span>
         <button id="color-toggle" class="color-btn" title="Change notification color">
-          <span id="color-emoji">🔵</span>
+          <span id="color-emoji"></span>
         </button>
         <div id="color-palette" style="display: none; position: absolute; left: 0; top: 100%; background: rgba(0,0,0,0.9); padding: 12px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 1000; margin-top: 5px;">
         </div>
       </div>
       <div class="gm-mode-container">
-        <span class="gm-mode-label"><span>👑</span> GM Mode</span>
+        <span class="gm-mode-label"><span></span> GM Mode</span>
         <button class="gm-mode-toggle" id="gm-mode-toggle" title="Toggle GM Mode" aria-label="Toggle GM Mode"></button>
       </div>
-      <button class="settings-btn" id="show-to-gm-btn" title="Share character with GM">👑 Share</button>
-      <button class="settings-btn" id="status-bar-btn" title="Open Status Bar">📊</button>
-      <button class="settings-btn" id="settings-btn" title="Settings">⚙️</button>
-      <button class="close-btn" id="close-btn">✕</button>
+      <button class="settings-btn" id="show-to-gm-btn" title="Share character with GM">Share</button>
+      <button class="settings-btn" id="status-bar-btn" title="Open Status Bar"></button>
+      <button class="settings-btn" id="settings-btn" title="Settings"></button>
+      <button class="close-btn" id="close-btn"></button>
     </div>
 
     <!-- Character Tabs -->
@@ -1142,7 +1142,7 @@
 
         <!-- Character Name -->
         <div class="char-name-section" id="char-name">
-          🎲 Character Sheet
+          Character Sheet
         </div>
 
         <!-- Layer 1: Class, Level, Race, Hit Dice -->
@@ -1170,13 +1170,13 @@
           <div id="death-saves-display" class="stat-box" style="cursor: pointer; transition: all 0.3s;">
             <div class="stat-label">Death Saves</div>
             <div style="font-size: 0.9em; font-weight: bold;" id="death-saves-value">
-              <span style="color: var(--accent-success);">✓0</span> /
-              <span style="color: var(--accent-danger);">✗0</span>
+              <span style="color: var(--accent-success);">0</span> /
+              <span style="color: var(--accent-danger);">0</span>
             </div>
           </div>
           <div id="inspiration-display" class="stat-box" style="cursor: pointer; transition: all 0.3s;">
             <div class="stat-label">Inspiration</div>
-            <div style="font-size: 1.1em; font-weight: bold;" id="inspiration-value">☆ None</div>
+            <div style="font-size: 1.1em; font-weight: bold;" id="inspiration-value">None</div>
           </div>
         </div>
 
@@ -1194,20 +1194,20 @@
 
         <!-- Layer 4: Rest Buttons & Advantage Toggle -->
         <div class="rest-buttons">
-          <button class="rest-btn short" id="short-rest-btn">☕ Short Rest</button>
-          <button class="rest-btn long" id="long-rest-btn">🌙 Long Rest</button>
+          <button class="rest-btn short" id="short-rest-btn">Short Rest</button>
+          <button class="rest-btn long" id="long-rest-btn">Long Rest</button>
         </div>
 
         <!-- Advantage Toggle -->
         <div style="display: flex; gap: 8px; margin-top: 12px; justify-content: center;">
           <button id="advantage-btn" class="advantage-toggle" data-state="normal" style="flex: 1; padding: 10px; border: 2px solid var(--accent-success); background: transparent; color: var(--accent-success); border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.2s;">
-            ⚡ Advantage
+            Advantage
           </button>
           <button id="normal-btn" class="advantage-toggle active" data-state="normal" style="flex: 1; padding: 10px; border: 2px solid #FC57F9; background: #FC57F9; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.2s;">
-            ⚖️ Normal
+            Normal
           </button>
           <button id="disadvantage-btn" class="advantage-toggle" data-state="normal" style="flex: 1; padding: 10px; border: 2px solid var(--accent-danger); background: transparent; color: var(--accent-danger); border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.2s;">
-            ⚠️ Disadvantage
+            Disadvantage
           </button>
         </div>
       </div>
@@ -1217,19 +1217,19 @@
         <!-- Action Economy Tracker -->
         <div class="action-economy">
           <div class="action-economy-item" id="action-indicator" data-used="false">
-            <div class="action-icon">⚔️</div>
+            <div class="action-icon"></div>
             <div class="action-label">Action</div>
           </div>
           <div class="action-economy-item" id="bonus-action-indicator" data-used="false">
-            <div class="action-icon">⚡</div>
+            <div class="action-icon"></div>
             <div class="action-label">Bonus</div>
           </div>
           <div class="action-economy-item" id="movement-indicator" data-used="false">
-            <div class="action-icon">👟</div>
+            <div class="action-icon"></div>
             <div class="action-label">Movement</div>
           </div>
           <div class="action-economy-item" id="reaction-indicator" data-used="false">
-            <div class="action-icon">🛡️</div>
+            <div class="action-icon"></div>
             <div class="action-label">Reaction</div>
           </div>
           <button class="combat-reset-btn" id="turn-reset-btn" title="Reset turn (Action/Bonus/Movement)">↻ Turn</button>
@@ -1240,15 +1240,15 @@
         <div class="combat-status-row">
           <!-- Concentration Indicator -->
           <div class="concentration-indicator" id="concentration-indicator" style="display: none;">
-            <span class="concentration-icon">🧠</span>
+            <span class="concentration-icon"></span>
             <span class="concentration-text">Concentrating on: <strong id="concentration-spell">-</strong></span>
-            <button class="concentration-drop-btn" id="drop-concentration-btn" title="Drop concentration">✕</button>
+            <button class="concentration-drop-btn" id="drop-concentration-btn" title="Drop concentration"></button>
           </div>
 
           <!-- Conditions Manager -->
           <div class="conditions-manager">
             <button class="conditions-btn" id="add-condition-btn">
-              <span>🎭</span> Add Effect
+              <span></span> Add Effect
             </button>
             <div class="active-conditions" id="active-conditions">
               <!-- Active buffs and debuffs will be added here -->
@@ -1259,14 +1259,14 @@
 
     <!-- Resources & Spell Slots (right after Action Economy) -->
     <div class="section">
-      <h3>💎 Resources</h3>
+      <h3>Resources</h3>
       <div class="section-content">
         <div id="resources-container"></div>
       </div>
     </div>
 
     <div class="section">
-      <h3>✨ Spell Slots</h3>
+      <h3>Spell Slots</h3>
       <div class="section-content">
         <div id="spell-slots-container"></div>
       </div>
@@ -1274,21 +1274,21 @@
 
     <!-- Abilities, Saves, Skills -->
     <div class="section">
-      <h3>⚡ Abilities</h3>
+      <h3>Abilities</h3>
       <div class="section-content">
         <div class="grid" id="abilities-grid"></div>
       </div>
     </div>
 
     <div class="section">
-      <h3>🛡️ Saving Throws</h3>
+      <h3>Saving Throws</h3>
       <div class="section-content">
         <div class="grid" id="saves-grid"></div>
       </div>
     </div>
 
     <div class="section">
-      <h3>🎯 Skills</h3>
+      <h3>Skills</h3>
       <div class="section-content">
         <div class="grid" id="skills-grid"></div>
       </div>
@@ -1296,7 +1296,7 @@
 
     <!-- Companions (if any) -->
     <div class="section" id="companions-section" style="display: none;">
-      <h3>🐾 Companions</h3>
+      <h3>Companions</h3>
       <div class="section-content">
         <div id="companions-container"></div>
       </div>
@@ -1304,24 +1304,24 @@
 
     <!-- Actions & Spells -->
     <div class="section">
-      <h3>⚔️ Actions & Attacks</h3>
+      <h3>Actions & Attacks</h3>
       <div class="section-content">
         <div id="actions-filters" style="margin-bottom: 15px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-            <input type="text" id="actions-search" placeholder="🔍 Search actions..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
+            <input type="text" id="actions-search" placeholder="Search actions..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="filter-btn active" data-filter="all" data-type="action-type">All</button>
-            <button class="filter-btn" data-filter="action" data-type="action-type">⚔️ Action</button>
-            <button class="filter-btn" data-filter="bonus" data-type="action-type">⚡ Bonus</button>
-            <button class="filter-btn" data-filter="reaction" data-type="action-type">🛡️ Reaction</button>
-            <button class="filter-btn" data-filter="free" data-type="action-type">🆓 Free</button>
+            <button class="filter-btn" data-filter="action" data-type="action-type">Action</button>
+            <button class="filter-btn" data-filter="bonus" data-type="action-type">Bonus</button>
+            <button class="filter-btn" data-filter="reaction" data-type="action-type">Reaction</button>
+            <button class="filter-btn" data-filter="free" data-type="action-type">Free</button>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
             <button class="filter-btn active" data-filter="all" data-type="action-category">All Types</button>
-            <button class="filter-btn" data-filter="damage" data-type="action-category">💥 Damage</button>
-            <button class="filter-btn" data-filter="healing" data-type="action-category">💚 Healing</button>
-            <button class="filter-btn" data-filter="utility" data-type="action-category">🔧 Utility</button>
+            <button class="filter-btn" data-filter="damage" data-type="action-category">Damage</button>
+            <button class="filter-btn" data-filter="healing" data-type="action-category">Healing</button>
+            <button class="filter-btn" data-filter="utility" data-type="action-category">Utility</button>
           </div>
         </div>
         <div id="actions-container"></div>
@@ -1329,11 +1329,11 @@
     </div>
 
     <div class="section">
-      <h3>🔮 Spells</h3>
+      <h3>Spells</h3>
       <div class="section-content">
         <div id="spells-filters" style="margin-bottom: 15px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-            <input type="text" id="spells-search" placeholder="🔍 Search spells..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
+            <input type="text" id="spells-search" placeholder="Search spells..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="filter-btn active" data-filter="all" data-type="spell-level">All Levels</button>
@@ -1350,15 +1350,15 @@
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
             <button class="filter-btn active" data-filter="all" data-type="spell-category">All Types</button>
-            <button class="filter-btn" data-filter="damage" data-type="spell-category">💥 Damage</button>
-            <button class="filter-btn" data-filter="healing" data-type="spell-category">💚 Healing</button>
-            <button class="filter-btn" data-filter="utility" data-type="spell-category">🔧 Utility</button>
+            <button class="filter-btn" data-filter="damage" data-type="spell-category">Damage</button>
+            <button class="filter-btn" data-filter="healing" data-type="spell-category">Healing</button>
+            <button class="filter-btn" data-filter="utility" data-type="spell-category">Utility</button>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
             <button class="filter-btn active" data-filter="all" data-type="spell-casting-time">All Times</button>
-            <button class="filter-btn" data-filter="action" data-type="spell-casting-time">⚔️ Action</button>
-            <button class="filter-btn" data-filter="bonus" data-type="spell-casting-time">⚡ Bonus Action</button>
-            <button class="filter-btn" data-filter="reaction" data-type="spell-casting-time">🛡️ Reaction</button>
+            <button class="filter-btn" data-filter="action" data-type="spell-casting-time">Action</button>
+            <button class="filter-btn" data-filter="bonus" data-type="spell-casting-time">Bonus Action</button>
+            <button class="filter-btn" data-filter="reaction" data-type="spell-casting-time">Reaction</button>
           </div>
         </div>
         <div id="spells-container"></div>
@@ -1367,17 +1367,17 @@
 
     <!-- Inventory & Equipment (at bottom, show equipped by default) -->
     <div class="section" id="inventory-section">
-      <h3>🎒 Inventory & Equipment</h3>
+      <h3>Inventory & Equipment</h3>
       <div class="section-content">
         <div id="inventory-filters" style="margin-bottom: 15px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-            <input type="text" id="inventory-search" placeholder="🔍 Search inventory..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
+            <input type="text" id="inventory-search" placeholder="Search inventory..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="filter-btn" data-filter="all" data-type="inventory-filter">All Items</button>
-            <button class="filter-btn active" data-filter="equipped" data-type="inventory-filter">⚔️ Equipped</button>
-            <button class="filter-btn" data-filter="attuned" data-type="inventory-filter">✨ Attuned</button>
-            <button class="filter-btn" data-filter="container" data-type="inventory-filter">📦 Containers</button>
+            <button class="filter-btn active" data-filter="equipped" data-type="inventory-filter">Equipped</button>
+            <button class="filter-btn" data-filter="attuned" data-type="inventory-filter">Attuned</button>
+            <button class="filter-btn" data-filter="container" data-type="inventory-filter">Containers</button>
           </div>
         </div>
         <div id="inventory-container"></div>

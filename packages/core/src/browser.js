@@ -7,6 +7,7 @@
 import './common/debug.js';
 import './common/browser-polyfill.js';
 import './common/html-utils.js';
+import './common/icons.js';
 import './common/theme-manager.js';
 
 // Supabase client and config (make config globally available)

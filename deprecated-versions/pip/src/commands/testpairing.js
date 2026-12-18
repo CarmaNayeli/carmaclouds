@@ -66,7 +66,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
           .setColor(0x4ECDC4)
-          .setTitle('✅ Pairing Record Created')
+          .setTitle('Pairing Record Created')
           .setDescription(`Code **${code}** has been stored in the database.`)
           .addFields(
             { name: 'Status', value: 'pending', inline: true },
@@ -96,7 +96,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Code Not Found')
+            .setTitle('Code Not Found')
             .setDescription(`Code **${code}** was not found in the database.`)
           ]});
         } else {
@@ -104,7 +104,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
             .setColor(0x4ECDC4)
-            .setTitle('✅ Code Found')
+            .setTitle('Code Found')
             .setDescription(`Code **${code}** found in the database.`)
             .addFields(
               { name: 'Status', value: record.status || 'unknown', inline: true },
@@ -134,7 +134,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
           .setColor(0x4ECDC4)
-          .setTitle('✅ Pairing Record Deleted')
+          .setTitle('Pairing Record Deleted')
           .setDescription(`Code **${code}** has been removed from the database.`)
         ]});
       }
@@ -144,7 +144,7 @@ export default {
       await interaction.editReply({
         embeds: [new EmbedBuilder()
         .setColor(0xE74C3C)
-        .setTitle('❌ Test Failed')
+        .setTitle('Test Failed')
         .setDescription(`Error: ${error.message}`)
       ]});
     }

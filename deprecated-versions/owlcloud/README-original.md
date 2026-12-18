@@ -4,11 +4,11 @@
 
 OwlCloud bridges DiceCloud character sheets with Owlbear Rodeo's virtual tabletop, allowing you to view character data, roll dice, and track resources directly in your game sessions.
 
-🌐 **[Visit carmaclouds.vercel.app](https://carmaclouds.vercel.app)** for installation instructions and downloads.
+**[Visit carmaclouds.vercel.app](https://carmaclouds.vercel.app)** for installation instructions and downloads.
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Download Browser Extension
 
@@ -47,15 +47,15 @@ Displays your character sheet UI and handles dice rolling inside Owlbear Rodeo.
 
 ---
 
-## ✨ Features
+## Features
 
-### 📋 Character Sheet Integration
+### Character Sheet Integration
 - View full character sheets inside Owlbear Rodeo
 - Access stats, abilities, skills, actions, spells, and features
 - Character portrait display with automatic sizing
 - Real-time character data from DiceCloud V2
 
-### 🎲 Dice Rolling
+### Dice Rolling
 - Roll ability checks and saving throws
 - Attack rolls with damage calculations
 - Spell casting with slot tracking
@@ -63,20 +63,20 @@ Displays your character sheet UI and handles dice rolling inside Owlbear Rodeo.
 - Automatic modifiers from character stats
 - Roll results shared in room chat
 
-### 📊 Resource Management
+### Resource Management
 - Track HP, spell slots, and class resources
 - Manual adjustment controls for all resources
 - Use buttons for features that consume resources
 - Automatic spell slot decrementation on cast
 
-### 💬 Chat Integration
+### Chat Integration
 - Expandable/collapsible roll messages
 - Damage and healing color-coded messages
 - Detailed spell and action information
 - Initiative and death save rolling
 - Shared rolls visible to all players
 
-### 🦉 Owlbear Integration
+### Owlbear Integration
 - Native extension using the Owlbear Rodeo SDK
 - Seamless popover UI within the VTT
 - Character selection and switching
@@ -84,14 +84,14 @@ Displays your character sheet UI and handles dice rolling inside Owlbear Rodeo.
 
 ---
 
-## 🚀 Coming Soon
+## Coming Soon
 
-### 💬 Discord Integration
+### Discord Integration
 Roll dice and view character sheets directly from Discord. Get turn notifications, share rolls with your party, and manage your character without leaving your voice channel.
 
 ---
 
-## 📝 License
+## License
 
 MIT License
 
@@ -117,7 +117,7 @@ SOFTWARE.
 
 ---
 
-## 🔗 Links
+## Links
 
 - **Documentation**: [Owlbear Rodeo Docs](https://docs.owlbear.rodeo)
 - **DiceCloud**: [dicecloud.com](https://dicecloud.com)
@@ -126,4 +126,4 @@ SOFTWARE.
 
 ---
 
-Made with ❤️ for the D&D community
+Made with for the D&D community

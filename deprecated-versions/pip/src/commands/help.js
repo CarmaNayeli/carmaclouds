@@ -49,14 +49,14 @@ export default {
 function buildMainHelp() {
   return new EmbedBuilder()
     .setColor(0x4ECDC4)
-    .setTitle('🎲 Pip Bot Help')
+    .setTitle('Pip Bot Help')
     .setDescription(
       'A comprehensive D&D companion bot with RollCloud integration.\n\n' +
       'Use `/help topic:<name>` for detailed help on specific features.'
     )
     .addFields(
       {
-        name: '🎮 RollCloud Integration',
+        name: 'RollCloud Integration',
         value:
           '`/rollcloud <code>` - Link your Discord to RollCloud\n' +
           '`/characters` - List your synced characters\n' +
@@ -72,7 +72,7 @@ function buildMainHelp() {
         inline: false
       },
       {
-        name: '📜 Character Sheet',
+        name: 'Character Sheet',
         value:
           '`/sheet [section]` - Full character sheet\n' +
           '`/stats <stat>` - Quick stat lookup\n' +
@@ -85,7 +85,7 @@ function buildMainHelp() {
         inline: false
       },
       {
-        name: '🎲 Dice Rolling',
+        name: 'Dice Rolling',
         value:
           '`/roll <dice>` - Roll dice (e.g., `2d6+3`)\n' +
           '`/roll <dice> check:<type>` - Roll with character modifier\n' +
@@ -94,7 +94,7 @@ function buildMainHelp() {
         inline: false
       },
       {
-        name: '🔗 Discord Integration',
+        name: 'Discord Integration',
         value:
           '`/webhook status` - Check webhook configuration\n' +
           '`/webhook url` - Get webhook URL\n' +
@@ -103,7 +103,7 @@ function buildMainHelp() {
         inline: false
       },
       {
-        name: '⚙️ Utility & Admin',
+        name: 'Utility & Admin',
         value:
           '`/ping` - Check bot latency\n' +
           '`/changelog view` - View Dice Cat updates\n' +
@@ -119,7 +119,7 @@ function buildMainHelp() {
 function buildRollCloudHelp() {
   return new EmbedBuilder()
     .setColor(0x4ECDC4)
-    .setTitle('🎮 RollCloud Setup Guide')
+    .setTitle('RollCloud Setup Guide')
     .setDescription('Connect your DiceCloud characters to Discord!')
     .addFields(
       {
@@ -165,7 +165,7 @@ function buildRollCloudHelp() {
 function buildCharacterHelp() {
   return new EmbedBuilder()
     .setColor(0x9B59B6)
-    .setTitle('📜 Character Commands')
+    .setTitle('Character Commands')
     .setDescription('Commands for managing and viewing your D&D characters.')
     .addFields(
       {
@@ -173,7 +173,7 @@ function buildCharacterHelp() {
         value:
           'List all your synced characters.\n' +
           'Shows name, class, level, HP, and AC.\n' +
-          '✅ marks your active character.',
+          'marks your active character.',
         inline: false
       },
       {
@@ -276,7 +276,7 @@ function buildCharacterHelp() {
 function buildRollingHelp() {
   return new EmbedBuilder()
     .setColor(0xE74C3C)
-    .setTitle('🎲 Rolling Dice')
+    .setTitle('Rolling Dice')
     .setDescription('Roll dice with standard notation or character modifiers.')
     .addFields(
       {
@@ -339,7 +339,7 @@ function buildRollingHelp() {
 function buildDiscordHelp() {
   return new EmbedBuilder()
     .setColor(0x9B59B6)
-    .setTitle('🔗 Discord Integration Help')
+    .setTitle('Discord Integration Help')
     .setDescription('Commands for managing Discord webhooks and Roll20 integration.')
     .addFields(
       {
@@ -389,7 +389,7 @@ function buildDiscordHelp() {
         inline: false
       },
       {
-        name: '🔧 Troubleshooting',
+        name: 'Troubleshooting',
         value:
           '**Webhook Issues:**\n' +
           '• Use `/webhook status` to check configuration\n' +
@@ -408,11 +408,11 @@ function buildDiscordHelp() {
 function buildAllCommandsHelp() {
   return new EmbedBuilder()
     .setColor(0x3498DB)
-    .setTitle('📋 All Pip Bot Commands')
+    .setTitle('All Pip Bot Commands')
     .setDescription('Complete list of all 21 available commands.')
     .addFields(
       {
-        name: '🎮 RollCloud Integration',
+        name: 'RollCloud Integration',
         value:
           '`/rollcloud <code>` - Link Discord to RollCloud extension\n' +
           '`/characters` - List your synced characters\n' +
@@ -423,7 +423,7 @@ function buildAllCommandsHelp() {
         inline: false
       },
       {
-        name: '📜 Character Management',
+        name: 'Character Management',
         value:
           '`/sheet [section]` - View full character sheet\n' +
           '`/stats <stat>` - Quick stat lookup\n' +
@@ -432,7 +432,7 @@ function buildAllCommandsHelp() {
         inline: false
       },
       {
-        name: '🎲 Dice Rolling',
+        name: 'Dice Rolling',
         value:
           '`/roll <dice> [check] [advantage] [disadvantage]` - Roll dice\n' +
           '`/rollhere <dice> [name]` - Roll in Discord only\n' +
@@ -441,7 +441,7 @@ function buildAllCommandsHelp() {
         inline: false
       },
       {
-        name: '📋 Information & Updates',
+        name: 'Information & Updates',
         value:
           '`/changelog view` - View latest Dice Cat updates\n' +
           '`/changelog post` - Post to channel (Admin)\n' +
@@ -450,7 +450,7 @@ function buildAllCommandsHelp() {
         inline: false
       },
       {
-        name: '🎭 Server Management',
+        name: 'Server Management',
         value:
           '`/reactionrole create` - Create reaction role message\n' +
           '`/reactionrole add/remove` - Manage roles\n' +
@@ -459,7 +459,7 @@ function buildAllCommandsHelp() {
         inline: false
       },
       {
-        name: '🔧 Testing & Diagnostics',
+        name: 'Testing & Diagnostics',
         value:
           '`/testdbconnection` - Test database connectivity\n' +
           '`/testdiscordlink` - Test Discord connection\n' +

@@ -1,3 +1,5 @@
+import Icon from './Icon'
+
 type HomeTabProps = {
   setActiveTab: (tab: 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud') => void
 }
@@ -157,23 +159,23 @@ export default function HomeTab({ setActiveTab }: HomeTabProps) {
         <h3 className="text-2xl font-semibold mb-4 text-white">Features</h3>
         <ul className="space-y-3 text-gray-400">
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">•</span>
+            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
             <span><strong>One Extension</strong> - All VTT platforms in a single install</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">•</span>
+            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
             <span><strong>Cloud Storage</strong> - Characters synced across devices via Supabase</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">•</span>
+            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
             <span><strong>Auto-Login</strong> - Works with Google Sign-In or username/password</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">•</span>
+            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
             <span><strong>VTT-Specific Parsing</strong> - Each platform gets optimized character data</span>
           </li>
           <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3">•</span>
+            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
             <span><strong>Open Source</strong> - Community-driven development on GitHub</span>
           </li>
         </ul>

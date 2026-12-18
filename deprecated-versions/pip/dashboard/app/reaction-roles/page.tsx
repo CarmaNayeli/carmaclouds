@@ -32,7 +32,7 @@ export default function ReactionRolesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">🎭 Reaction Roles Management</h1>
+        <h1 className="text-3xl font-bold">Reaction Roles Management</h1>
         <button
           onClick={fetchReactionRoles}
           className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
@@ -42,7 +42,7 @@ export default function ReactionRolesPage() {
       </div>
 
       <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-        <h3 className="font-semibold mb-2">ℹ️ How to Use</h3>
+        <h3 className="font-semibold mb-2">ℹ How to Use</h3>
         <ol className="list-decimal list-inside space-y-1 text-sm">
           <li>In Discord, use <code className="bg-blue-100 dark:bg-blue-900 px-1 rounded">/reactionrole create</code> to create a message</li>
           <li>Use <code className="bg-blue-100 dark:bg-blue-900 px-1 rounded">/reactionrole add</code> to add emoji-to-role mappings</li>
@@ -58,7 +58,7 @@ export default function ReactionRolesPage() {
         </div>
       ) : Object.keys(reactionRoles).length === 0 ? (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-12 text-center border border-gray-200 dark:border-gray-700">
-          <div className="text-6xl mb-4">🎭</div>
+          <div className="text-6xl mb-4"></div>
           <h2 className="text-2xl font-bold mb-2">No Reaction Roles Yet</h2>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             Get started by creating a reaction role message in Discord
@@ -96,7 +96,7 @@ export default function ReactionRolesPage() {
                     className="flex items-center justify-between bg-gray-50 dark:bg-gray-700 p-3 rounded"
                   >
                     <div className="flex items-center space-x-4">
-                      <span className="text-2xl">{emoji.match(/^\d+$/) ? '🔹' : emoji}</span>
+                      <span className="text-2xl">{emoji.match(/^\d+$/) ? '' : emoji}</span>
                       <div>
                         <p className="font-mono text-sm text-gray-600 dark:text-gray-400">
                           Role ID: {roleId}
@@ -133,7 +133,7 @@ export default function ReactionRolesPage() {
 
       {/* Help Section */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-        <h2 className="text-xl font-bold mb-4">📚 Command Reference</h2>
+        <h2 className="text-xl font-bold mb-4">Command Reference</h2>
         <div className="space-y-3 text-sm">
           <div>
             <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono">
@@ -143,7 +143,7 @@ export default function ReactionRolesPage() {
           </div>
           <div>
             <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono">
-              /reactionrole add message_id:123 emoji:🎲 role:@RoleName
+              /reactionrole add message_id:123 emoji:role:@RoleName
             </code>
             <p className="text-gray-600 dark:text-gray-400 mt-1">Add a role to a message</p>
           </div>
@@ -155,7 +155,7 @@ export default function ReactionRolesPage() {
           </div>
           <div>
             <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono">
-              /reactionrole remove message_id:123 emoji:🎲
+              /reactionrole remove message_id:123 emoji:
             </code>
             <p className="text-gray-600 dark:text-gray-400 mt-1">Remove a specific role</p>
           </div>

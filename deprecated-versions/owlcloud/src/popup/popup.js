@@ -10,12 +10,12 @@ import '../../../core/src/browser.js';
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
 
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('🚀 Popup DOMContentLoaded fired');
+  console.log('Popup DOMContentLoaded fired');
 
   // Check if browserAPI is available
   if (typeof browserAPI === 'undefined' && typeof window.browserAPI === 'undefined') {
-    console.error('❌ FATAL: browserAPI is not defined!');
-    debug.error('❌ FATAL: browserAPI is not defined!');
+    console.error('FATAL: browserAPI is not defined!');
+    debug.error('FATAL: browserAPI is not defined!');
     document.body.innerHTML = `
       <div style="padding: 20px; color: red; font-family: Arial;">
         <h2>Error: Browser API Not Loaded</h2>
@@ -34,8 +34,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  console.log('✅ browserAPI is available');
-  debug.log('✅ browserAPI is available');
+  console.log('browserAPI is available');
+  debug.log('browserAPI is available');
 
   // Chrome MV3 storage wrapper for popup context
   const storage = {
@@ -84,14 +84,14 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   try {
-    console.log('🚀 About to call initializePopup()');
+    console.log('About to call initializePopup()');
     initializePopup();
-    console.log('✅ initializePopup() completed');
+    console.log('initializePopup() completed');
   } catch (error) {
     // Try to use debug if available, otherwise use console
     const logger = typeof debug !== 'undefined' ? debug : console;
-    console.error('❌ Popup initialization error:', error);
-    logger.error('❌ Popup initialization error:', error);
+    console.error('Popup initialization error:', error);
+    logger.error('Popup initialization error:', error);
     document.body.innerHTML = `
       <div style="padding: 20px; color: red; font-family: Arial;">
         <h2>Initialization Error</h2>
@@ -183,13 +183,13 @@ function initializePopup() {
    */
   async function renderFromCache() {
     try {
-      console.log('🔍 renderFromCache: Checking storage for auth data...');
+      console.log('renderFromCache: Checking storage for auth data...');
       const result = await storage.get(['diceCloudToken', 'username', 'characterProfiles', 'activeCharacterId', 'tokenExpires']);
-      console.log('🔍 renderFromCache: Storage result:', result);
+      console.log('renderFromCache: Storage result:', result);
       
       // If no token cached, show login section and return
       if (!result.diceCloudToken) {
-        console.log('🔍 renderFromCache: No token found, showing login section');
+        console.log('renderFromCache: No token found, showing login section');
         showLoginSection();
         return;
       }
@@ -235,16 +235,16 @@ function initializePopup() {
   }
   
   // Debug: Check if Supabase is available
-  debug.log('🔍 Supabase availability check:', typeof window.SupabaseTokenManager !== 'undefined' ? 'Available' : 'Not available');
+  debug.log('Supabase availability check:', typeof window.SupabaseTokenManager !== 'undefined' ? 'Available' : 'Not available');
   if (typeof window.SupabaseTokenManager !== 'undefined') {
     const testManager = new window.SupabaseTokenManager();
-    debug.log('🔍 Generated user ID:', testManager.generateUserId());
+    debug.log('Generated user ID:', testManager.generateUserId());
   }
   
   // Listen for data sync notifications from content scripts
   browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'dataSynced') {
-      debug.log('📥 Received data sync notification:', message);
+      debug.log('Received data sync notification:', message);
       // Refresh character data to show the newly synced character
       loadCharacterData();
       showSuccess(`${message.characterName} synced successfully!`);
@@ -261,7 +261,7 @@ function initializePopup() {
       const currentCount = Object.keys(profiles).filter(id => profiles[id].type !== 'owlcloudPlayer').length;
       
       if (currentCount > lastCharacterCount) {
-        debug.log('🔄 Detected new character data via polling');
+        debug.log('Detected new character data via polling');
         loadCharacterData();
         showSuccess('New character data detected!');
       }
@@ -279,13 +279,13 @@ function initializePopup() {
         const sessionCheck = await supabaseManager.checkSessionValidity();
         
         if (!sessionCheck.valid) {
-          debug.log('⚠️ Session conflict detected via polling, logging out:', sessionCheck.reason);
+          debug.log('Session conflict detected via polling, logging out:', sessionCheck.reason);
           await handleSessionConflict(sessionCheck);
           showLoginSection();
         }
       }
     } catch (error) {
-      debug.error('❌ Error in periodic session check:', error);
+      debug.error('Error in periodic session check:', error);
     }
   }, 10000); // Check every 10 seconds
 
@@ -301,7 +301,7 @@ function initializePopup() {
   if (showSheetBtn) {
     showSheetBtn.addEventListener('click', handleShowSheet);
   } else {
-    debug.error('❌ showSheetBtn not found!');
+    debug.error('showSheetBtn not found!');
   }
 
   if (howToBtn) {
@@ -415,7 +415,7 @@ function initializePopup() {
    */
   async function checkLoginStatus() {
     try {
-      debug.log('🔍 Checking login status...');
+      debug.log('Checking login status...');
       
       // First check for session conflicts
       if (typeof window.SupabaseTokenManager !== 'undefined') {
@@ -423,7 +423,7 @@ function initializePopup() {
         const sessionCheck = await supabaseManager.checkSessionValidity();
         
         if (!sessionCheck.valid) {
-          debug.log('⚠️ Session conflict detected, logging out:', sessionCheck.reason);
+          debug.log('Session conflict detected, logging out:', sessionCheck.reason);
           await handleSessionConflict(sessionCheck);
           showLoginSection();
           return;
@@ -435,41 +435,41 @@ function initializePopup() {
         browserAPI.runtime.sendMessage({ action: 'checkLoginStatus' }),
         new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker timeout')), 3000))
       ]);
-      debug.log('📥 Login status response:', response);
+      debug.log('Login status response:', response);
 
       if (response.success && response.loggedIn) {
         showMainSection();
       } else {
-        debug.log('🔄 Background script says not logged in, checking storage directly...');
+        debug.log('Background script says not logged in, checking storage directly...');
         // Try alternative method - check storage directly
         try {
           const result = await storage.get(['diceCloudToken', 'username', 'tokenExpires']);
-          debug.log('📦 Direct storage check result:', result);
+          debug.log('Direct storage check result:', result);
           if (result.diceCloudToken) {
-            debug.log('✅ Found token in storage, showing main section');
+            debug.log('Found token in storage, showing main section');
             showMainSection();
           } else {
-            debug.log('❌ No token found in storage, checking Supabase...');
+            debug.log('No token found in storage, checking Supabase...');
             // Check if user explicitly logged out - don't restore from Supabase in that case
             const { explicitlyLoggedOut } = await storage.get('explicitlyLoggedOut');
             if (explicitlyLoggedOut) {
-              debug.log('⏭️ Skipping Supabase restoration: user explicitly logged out');
+              debug.log('Skipping Supabase restoration: user explicitly logged out');
               showLoginSection();
               return;
             }
             // Try Supabase for cross-session persistence
             try {
               if (typeof window.SupabaseTokenManager !== 'undefined') {
-                debug.log('🌐 Attempting to retrieve token from Supabase...');
+                debug.log('Attempting to retrieve token from Supabase...');
                 const supabaseManager = new window.SupabaseTokenManager();
                 const userId = supabaseManager.generateUserId();
-                debug.log('🔍 Using user ID for Supabase lookup:', userId);
+                debug.log('Using user ID for Supabase lookup:', userId);
 
                 const supabaseResult = await supabaseManager.retrieveToken();
-                debug.log('📥 Supabase retrieval result:', supabaseResult);
+                debug.log('Supabase retrieval result:', supabaseResult);
 
                 if (supabaseResult.success) {
-                  debug.log('✅ Found token in Supabase, restoring to local storage...');
+                  debug.log('Found token in Supabase, restoring to local storage...');
                   // Store token locally for faster access
                   await storage.set({
                     diceCloudToken: supabaseResult.token,
@@ -487,41 +487,41 @@ function initializePopup() {
                       profiles: localProfiles.profiles
                     });
                   }
-                  debug.log('✅ Token and data restored from Supabase to local storage');
+                  debug.log('Token and data restored from Supabase to local storage');
                   showMainSection();
                 } else {
-                  debug.log('ℹ️ No token found in Supabase');
+                  debug.log('ℹ No token found in Supabase');
                   showLoginSection();
                 }
               } else {
-                debug.log('❌ Supabase not available, showing login');
+                debug.log('Supabase not available, showing login');
                 showLoginSection();
               }
             } catch (error) {
-              debug.error('❌ Error retrieving from Supabase:', error);
+              debug.error('Error retrieving from Supabase:', error);
               showLoginSection();
             }
           }
         } catch (storageError) {
-          debug.error('❌ Storage check failed:', storageError);
+          debug.error('Storage check failed:', storageError);
           showLoginSection();
         }
       }
     } catch (error) {
-      debug.error('❌ Error checking login status:', error);
+      debug.error('Error checking login status:', error);
       // Try alternative method - check storage directly
       try {
         const result = await browserAPI.storage.local.get(['diceCloudToken', 'username', 'tokenExpires']);
-        debug.log('📦 Direct storage check result (error fallback):', result);
+        debug.log('Direct storage check result (error fallback):', result);
         if (result.diceCloudToken) {
-          debug.log('✅ Found token in storage, showing main section');
+          debug.log('Found token in storage, showing main section');
           showMainSection();
         } else {
-          debug.log('❌ No token found in storage, checking Supabase...');
+          debug.log('No token found in storage, checking Supabase...');
           // Check if user explicitly logged out - don't restore from Supabase in that case
           const { explicitlyLoggedOut } = await browserAPI.storage.local.get('explicitlyLoggedOut');
           if (explicitlyLoggedOut) {
-            debug.log('⏭️ Skipping Supabase restoration (error fallback): user explicitly logged out');
+            debug.log('Skipping Supabase restoration (error fallback): user explicitly logged out');
             showLoginSection();
             return;
           }
@@ -532,7 +532,7 @@ function initializePopup() {
               const supabaseResult = await supabaseManager.retrieveToken();
 
               if (supabaseResult.success) {
-                debug.log('✅ Found token in Supabase (error fallback), restoring to local storage...');
+                debug.log('Found token in Supabase (error fallback), restoring to local storage...');
                 // Store token locally for faster access
                 await browserAPI.storage.local.set({
                   diceCloudToken: supabaseResult.token,
@@ -543,20 +543,20 @@ function initializePopup() {
                 await browserAPI.storage.local.remove('explicitlyLoggedOut');
                 showMainSection();
               } else {
-                debug.log('❌ No token found in Supabase, showing login');
+                debug.log('No token found in Supabase, showing login');
                 showLoginSection();
               }
             } else {
-              debug.log('❌ Supabase not available, showing login');
+              debug.log('Supabase not available, showing login');
               showLoginSection();
             }
           } catch (supabaseError) {
-            debug.error('❌ Supabase check failed:', supabaseError);
+            debug.error('Supabase check failed:', supabaseError);
             showLoginSection();
           }
         }
       } catch (storageError) {
-        debug.error('❌ Storage check failed:', storageError);
+        debug.error('Storage check failed:', storageError);
         showLoginSection();
       }
     }
@@ -567,7 +567,7 @@ function initializePopup() {
    */
   async function handleSessionConflict(sessionCheck) {
     try {
-      debug.log('⚠️ Handling session conflict:', sessionCheck);
+      debug.log('Handling session conflict:', sessionCheck);
       
       // Clear local authentication data
       await browserAPI.storage.local.remove([
@@ -609,9 +609,9 @@ function initializePopup() {
         await supabaseManager.clearConflictInfo();
       }
       
-      debug.log('✅ Session conflict handled, user logged out');
+      debug.log('Session conflict handled, user logged out');
     } catch (error) {
-      debug.error('❌ Error handling session conflict:', error);
+      debug.error('Error handling session conflict:', error);
       showLoginError('You have been logged out. Please log in again.');
     }
   }
@@ -642,7 +642,7 @@ function initializePopup() {
   async function handleAutoConnect() {
     try {
       autoConnectBtn.disabled = true;
-      autoConnectBtn.textContent = '⏳ Checking...';
+      autoConnectBtn.textContent = 'Checking...';
       hideLoginError();
 
       // Check if browserAPI.tabs is available
@@ -670,27 +670,27 @@ function initializePopup() {
 
       if (dicecloudTab) {
         // DiceCloud is open - try to capture token
-        autoConnectBtn.textContent = '⏳ Capturing token...';
+        autoConnectBtn.textContent = 'Capturing token...';
 
         try {
           // Send message directly to DiceCloud tab (bypass background script)
-          console.log('📡 About to send message to tab:', dicecloudTab.id);
-          debug.log('📡 About to send message to tab:', dicecloudTab.id);
+          console.log('About to send message to tab:', dicecloudTab.id);
+          debug.log('About to send message to tab:', dicecloudTab.id);
 
           const response = await browserAPI.tabs.sendMessage(dicecloudTab.id, {
             action: 'extractAuthToken'
           });
           
-          console.log('📡 Received Promise response:', response);
-          debug.log('📡 Received Promise response:', response);
+          console.log('Received Promise response:', response);
+          debug.log('Received Promise response:', response);
 
-          debug.log('📥 Token capture response:', response);
-          console.log('📥 Token capture response (console):', response);
+          debug.log('Token capture response:', response);
+          console.log('Token capture response (console):', response);
 
           if (response && response.success && response.token) {
             // Store the token with metadata - use direct storage as primary method
             try {
-              debug.log('💾 Storing token directly in storage...');
+              debug.log('Storing token directly in storage...');
               const storageData = {
                 diceCloudToken: response.token,
                 diceCloudUserId: response.userId,
@@ -702,7 +702,7 @@ function initializePopup() {
               await browserAPI.storage.local.set(storageData);
               // Clear explicitly logged out flag since user is logging in
               await browserAPI.storage.local.remove('explicitlyLoggedOut');
-              debug.log('✅ Token stored successfully in direct storage:', storageData);
+              debug.log('Token stored successfully in direct storage:', storageData);
 
               // Also store in Supabase for cross-session persistence
               try {
@@ -717,20 +717,20 @@ function initializePopup() {
                   });
 
                   if (supabaseResult.success) {
-                    debug.log('✅ Token also stored in Supabase for cross-session persistence');
+                    debug.log('Token also stored in Supabase for cross-session persistence');
                   } else {
-                    debug.log('⚠️ Supabase storage failed (non-critical):', supabaseResult.error);
+                    debug.log('Supabase storage failed (non-critical):', supabaseResult.error);
                   }
                 }
               } catch (supabaseError) {
-                debug.log('⚠️ Supabase not available (non-critical):', supabaseError);
+                debug.log('Supabase not available (non-critical):', supabaseError);
               }
 
               hideLoginError();
               showMainSection();
               loadCharacterData();
             } catch (storageError) {
-              debug.error('❌ Direct storage failed:', storageError);
+              debug.error('Direct storage failed:', storageError);
               showLoginError('Failed to save login. Please try again.');
               return;
             }
@@ -743,7 +743,7 @@ function initializePopup() {
                 await browserAPI.tabs.update(dicecloudTab.id, { active: true });
               }
             } catch (tabError) {
-              debug.log('⚠️ Could not focus DiceCloud tab:', tabError.message);
+              debug.log('Could not focus DiceCloud tab:', tabError.message);
             }
           }
         } catch (error) {
@@ -752,7 +752,7 @@ function initializePopup() {
         }
       } else {
         // No DiceCloud tab - open one
-        autoConnectBtn.textContent = '⏳ Opening DiceCloud...';
+        autoConnectBtn.textContent = 'Opening DiceCloud...';
 
         try {
           if (browserAPI && browserAPI.tabs && typeof browserAPI.tabs.create === 'function') {
@@ -774,7 +774,7 @@ function initializePopup() {
       showLoginError('Error: ' + error.message);
     } finally {
       autoConnectBtn.disabled = false;
-      autoConnectBtn.textContent = '🔐 Connect with DiceCloud';
+      autoConnectBtn.textContent = 'Connect with DiceCloud';
     }
   }
 
@@ -794,7 +794,7 @@ function initializePopup() {
 
     try {
       usernameLoginBtn.disabled = true;
-      usernameLoginBtn.textContent = '⏳ Logging in...';
+      usernameLoginBtn.textContent = 'Logging in...';
       hideLoginError();
 
       const response = await browserAPI.runtime.sendMessage({
@@ -815,7 +815,7 @@ function initializePopup() {
       showLoginError('Login failed: ' + error.message);
     } finally {
       usernameLoginBtn.disabled = false;
-      usernameLoginBtn.textContent = '🔐 Login to DiceCloud';
+      usernameLoginBtn.textContent = 'Login to DiceCloud';
     }
   }
 
@@ -830,7 +830,7 @@ function initializePopup() {
           await window.SupabaseTokenManager.deleteToken();
         }
       } catch (supabaseError) {
-        debug.log('⚠️ Supabase not available for logout (non-critical):', supabaseError);
+        debug.log('Supabase not available for logout (non-critical):', supabaseError);
       }
 
       // Logout from background script
@@ -964,7 +964,7 @@ function initializePopup() {
    * Displays character data in the popup
    */
   async function displayCharacterData(data) {
-    statusIcon.textContent = '✅';
+    statusIcon.textContent = '';
     statusText.textContent = 'Character data synced';
     characterInfo.classList.remove('hidden');
     charName.textContent = data.name || '-';
@@ -987,7 +987,7 @@ function initializePopup() {
           userIdDisplay.style.cursor = 'pointer';
           userIdDisplay.onclick = () => {
             navigator.clipboard.writeText(loginStatus.userId);
-            userIdDisplay.textContent = '✅ Copied!';
+            userIdDisplay.textContent = 'Copied!';
             setTimeout(() => {
               userIdDisplay.textContent = loginStatus.userId;
             }, 2000);
@@ -1004,7 +1004,7 @@ function initializePopup() {
    * Clears character display
    */
   function clearCharacterDisplay() {
-    statusIcon.textContent = '⏳';
+    statusIcon.textContent = '';
     statusText.textContent = 'No character data synced';
     characterInfo.classList.add('hidden');
     charName.textContent = '-';
@@ -1023,8 +1023,8 @@ function initializePopup() {
   async function handleSync() {
     try {
       syncBtn.disabled = true;
-      syncBtn.textContent = '⏳ Syncing...';
-      statusIcon.textContent = '⏳';
+      syncBtn.textContent = 'Syncing...';
+      statusIcon.textContent = '';
       statusText.textContent = 'Syncing characters...';
 
       // First, refresh from local storage
@@ -1051,7 +1051,7 @@ function initializePopup() {
           if (characterData.source === 'database' && characterData._fullData) {
             const fullData = characterData._fullData.raw_dicecloud_data;
             if (fullData && typeof fullData === 'object') {
-              debug.log('📦 Using full character data from database raw_dicecloud_data');
+              debug.log('Using full character data from database raw_dicecloud_data');
               characterData = {
                 ...fullData,
                 source: 'database',
@@ -1089,7 +1089,7 @@ function initializePopup() {
       showError('Error: ' + error.message);
     } finally {
       syncBtn.disabled = false;
-      syncBtn.textContent = '🔄 Sync Character';
+      syncBtn.textContent = 'Sync Character';
     }
   }
 
@@ -1266,8 +1266,8 @@ function initializePopup() {
 
       // Show syncing status
       syncBtn.disabled = true;
-      syncBtn.textContent = '⏳ Syncing...';
-      statusIcon.textContent = '⏳';
+      syncBtn.textContent = 'Syncing...';
+      statusIcon.textContent = '';
       statusText.textContent = 'Syncing from Dice Cloud...';
 
       // Send message to content script to sync data with slot ID
@@ -1288,7 +1288,7 @@ function initializePopup() {
       showError('Error: ' + error.message);
     } finally {
       syncBtn.disabled = false;
-      syncBtn.textContent = '🔄 Sync from Dice Cloud';
+      syncBtn.textContent = 'Sync from Dice Cloud';
     }
   }
 
@@ -1298,7 +1298,7 @@ function initializePopup() {
   async function handleShowSheet() {
     try {
       showSheetBtn.disabled = true;
-      showSheetBtn.textContent = '⏳ Opening...';
+      showSheetBtn.textContent = 'Opening...';
 
       // Get current tab
       const [tab] = await browserAPI.tabs.query({ active: true, currentWindow: true });
@@ -1308,7 +1308,7 @@ function initializePopup() {
       // if (!tab.url || !tab.url.includes('owlbear.rodeo')) {
       //   showError('Please navigate to Owlbear Rodeo first');
       //   showSheetBtn.disabled = false;
-      //   showSheetBtn.textContent = '📋 Show Character Sheet';
+      //   showSheetBtn.textContent = 'Show Character Sheet';
       //   return;
       // }
 
@@ -1326,7 +1326,7 @@ function initializePopup() {
 
         if (!userConfirmed) {
           showSheetBtn.disabled = false;
-          showSheetBtn.textContent = '📋 Show Character Sheet';
+          showSheetBtn.textContent = 'Show Character Sheet';
           return;
         }
       }
@@ -1353,7 +1353,7 @@ function initializePopup() {
       showError('Error: ' + error.message);
     } finally {
       showSheetBtn.disabled = false;
-      showSheetBtn.textContent = '📋 Show Character Sheet';
+      showSheetBtn.textContent = 'Show Character Sheet';
     }
   }
 
@@ -1437,12 +1437,12 @@ function initializePopup() {
         return;
       }
 
-      if (!confirm(`⚠️ DELETE ${characterName} from cloud?\n\nThis permanently removes the character from cloud storage. This action cannot be undone!\n\nLocal data will also be removed.`)) {
+      if (!confirm(`DELETE ${characterName} from cloud?\n\nThis permanently removes the character from cloud storage. This action cannot be undone!\n\nLocal data will also be removed.`)) {
         return;
       }
 
       clearCloudBtn.disabled = true;
-      clearCloudBtn.textContent = '⏳ Deleting...';
+      clearCloudBtn.textContent = 'Deleting...';
 
       // Delete from cloud first
       await browserAPI.runtime.sendMessage({
@@ -1466,7 +1466,7 @@ function initializePopup() {
     } finally {
       if (clearCloudBtn) {
         clearCloudBtn.disabled = false;
-        clearCloudBtn.textContent = '☁️ Clear Cloud Data';
+        clearCloudBtn.textContent = 'Clear Cloud Data';
       }
     }
   }
@@ -1477,7 +1477,7 @@ function initializePopup() {
   async function handleExport() {
     try {
       exportBtn.disabled = true;
-      exportBtn.textContent = '⏳ Exporting...';
+      exportBtn.textContent = 'Exporting...';
 
       // Get all character profiles
       const profilesResponse = await browserAPI.runtime.sendMessage({ action: 'getAllCharacterProfiles' });
@@ -1520,7 +1520,7 @@ function initializePopup() {
       showError('Error exporting: ' + error.message);
     } finally {
       exportBtn.disabled = false;
-      exportBtn.textContent = '📤 Export Characters';
+      exportBtn.textContent = 'Export Characters';
     }
   }
 
@@ -1533,7 +1533,7 @@ function initializePopup() {
 
     try {
       importBtn.disabled = true;
-      importBtn.textContent = '⏳ Importing...';
+      importBtn.textContent = 'Importing...';
 
       const text = await file.text();
       const importData = JSON.parse(text);
@@ -1567,7 +1567,7 @@ function initializePopup() {
       }
     } finally {
       importBtn.disabled = false;
-      importBtn.textContent = '📥 Import Characters';
+      importBtn.textContent = 'Import Characters';
       // Reset file input so the same file can be selected again
       event.target.value = '';
     }
@@ -1579,7 +1579,7 @@ function initializePopup() {
   async function handleCloudSync() {
     try {
       cloudSyncBtn.disabled = true;
-      cloudSyncBtn.textContent = '⏳ Syncing...';
+      cloudSyncBtn.textContent = 'Syncing...';
 
       // Get current token from storage
       const result = await browserAPI.storage.local.get(['diceCloudToken', 'username', 'tokenExpires', 'diceCloudUserId', 'authId']);
@@ -1596,7 +1596,7 @@ function initializePopup() {
       }
 
       const supabaseManager = new window.SupabaseTokenManager();
-      debug.log('🌐 Manual cloud sync - Browser ID:', supabaseManager.generateUserId());
+      debug.log('Manual cloud sync - Browser ID:', supabaseManager.generateUserId());
 
       const supabaseResult = await supabaseManager.storeToken({
         token: result.diceCloudToken,
@@ -1616,7 +1616,7 @@ function initializePopup() {
       showError('Cloud sync error: ' + error.message);
     } finally {
       cloudSyncBtn.disabled = false;
-      cloudSyncBtn.textContent = '☁️ Sync to Cloud';
+      cloudSyncBtn.textContent = 'Sync to Cloud';
     }
   }
 
@@ -1624,7 +1624,7 @@ function initializePopup() {
    * Shows success message
    */
   function showSuccess(message) {
-    statusIcon.textContent = '✅';
+    statusIcon.textContent = '';
     statusText.textContent = message;
     setTimeout(() => {
       loadCharacterData();
@@ -1635,7 +1635,7 @@ function initializePopup() {
    * Shows error message
    */
   function showError(message) {
-    statusIcon.textContent = '❌';
+    statusIcon.textContent = '';
     statusText.textContent = message;
     setTimeout(() => {
       loadCharacterData();
@@ -1690,7 +1690,7 @@ function initializePopup() {
       // Show feedback
       const previousText = statusText.textContent;
       const previousIcon = statusIcon.textContent;
-      statusIcon.textContent = '✅';
+      statusIcon.textContent = '';
       statusText.textContent = `Auto backwards sync ${isEnabled ? 'enabled' : 'disabled'}`;
       setTimeout(() => {
         statusIcon.textContent = previousIcon;
@@ -1750,19 +1750,19 @@ function initializePopup() {
       if (setupBtn) {
         if (skipSessionCheck) {
           // Always show "Sync Account" on initial load (fresh install)
-          setupBtn.textContent = '🔄 Sync Account';
+          setupBtn.textContent = 'Sync Account';
           setupBtn.title = 'Sync your DiceCloud characters first, then set up Discord';
-          debug.log('📋 Initial load - forcing sync prompt');
+          debug.log('Initial load - forcing sync prompt');
         } else {
           const sessionMatches = await checkIfSessionMatches();
           
           if (sessionMatches) {
             // User's session matches - show Discord setup
-            setupBtn.textContent = '🎮 Setup Discord';
+            setupBtn.textContent = 'Setup Discord';
             setupBtn.title = 'Connect OwlCloud to Discord for bot commands';
           } else {
             // User's session doesn't match - show sync prompt
-            setupBtn.textContent = '🔄 Sync Account';
+            setupBtn.textContent = 'Sync Account';
             setupBtn.title = 'Your session has changed. Please sync your DiceCloud characters first, then set up Discord';
           }
         }
@@ -1772,7 +1772,7 @@ function initializePopup() {
       // Fallback to default text
       const setupBtn = document.getElementById('setupDiscordBtn');
       if (setupBtn) {
-        setupBtn.textContent = '🔄 Sync Account';
+        setupBtn.textContent = 'Sync Account';
       }
     }
   }
@@ -1787,7 +1787,7 @@ function initializePopup() {
       const { currentSessionId } = await browserAPI.storage.local.get(['currentSessionId']);
       
       if (!currentSessionId) {
-        debug.log('📋 No current session ID - user needs to login');
+        debug.log('No current session ID - user needs to login');
         return false;
       }
 
@@ -1796,31 +1796,31 @@ function initializePopup() {
       const tokenCheck = await supabaseManager.getTokenFromDatabase();
       
       if (!tokenCheck.success || !tokenCheck.tokenData) {
-        debug.log('📋 No auth token found - user needs to login');
+        debug.log('No auth token found - user needs to login');
         return false;
       }
 
       const tokenSessionId = tokenCheck.tokenData.session_id;
       
       if (!tokenSessionId) {
-        debug.log('📋 No session ID in auth token - user needs to resync');
+        debug.log('No session ID in auth token - user needs to resync');
         return false;
       }
 
       // Simple check: do the session IDs match?
       const sessionsMatch = currentSessionId === tokenSessionId;
       
-      debug.log('📋 Session check:', {
+      debug.log('Session check:', {
         current: currentSessionId,
         token: tokenSessionId,
         match: sessionsMatch
       });
 
       if (sessionsMatch) {
-        debug.log('✅ Sessions match - user is properly synced');
+        debug.log('Sessions match - user is properly synced');
         return true;
       } else {
-        debug.log('⚠️ Sessions don\'t match - user needs to resync');
+        debug.log('Sessions don\'t match - user needs to resync');
         return false;
       }
     } catch (error) {
@@ -1868,14 +1868,14 @@ function initializePopup() {
     try {
       const setupBtn = document.getElementById('setupDiscordBtn');
       setupBtn.disabled = true;
-      setupBtn.textContent = '⏳ Checking...';
+      setupBtn.textContent = 'Checking...';
 
       // Check if user's session matches the auth token session
       const sessionMatches = await checkIfSessionMatches();
 
       if (!sessionMatches) {
         // User's session doesn't match - sync current session to cloud
-        debug.log('📋 Session mismatch detected, syncing current session to cloud...');
+        debug.log('Session mismatch detected, syncing current session to cloud...');
         showDiscordStatus('Syncing your account...', 'info');
 
         try {
@@ -1885,7 +1885,7 @@ function initializePopup() {
           if (!result.diceCloudToken) {
             showDiscordStatus('No active session found. Please log in first.', 'error');
             setupBtn.disabled = false;
-            setupBtn.textContent = '🔄 Sync Account';
+            setupBtn.textContent = 'Sync Account';
             return;
           }
 
@@ -1902,23 +1902,23 @@ function initializePopup() {
           if (!supabaseResult.success) {
             showDiscordStatus('Failed to sync account: ' + (supabaseResult.error || 'Unknown error'), 'error');
             setupBtn.disabled = false;
-            setupBtn.textContent = '🔄 Sync Account';
+            setupBtn.textContent = 'Sync Account';
             return;
           }
 
-          debug.log('✅ Session synced to cloud successfully');
+          debug.log('Session synced to cloud successfully');
           showDiscordStatus('Account synced! Setting up Discord...', 'success');
         } catch (syncError) {
-          debug.error('❌ Failed to sync session:', syncError);
+          debug.error('Failed to sync session:', syncError);
           showDiscordStatus('Sync failed: ' + syncError.message, 'error');
           setupBtn.disabled = false;
-          setupBtn.textContent = '🔄 Sync Account';
+          setupBtn.textContent = 'Sync Account';
           return;
         }
       }
 
       // User's session matches - proceed with Discord setup
-      setupBtn.textContent = '⏳ Setting up...';
+      setupBtn.textContent = 'Setting up...';
 
       // Check for installer-provided pairing code first
       let code = null;
@@ -1926,7 +1926,7 @@ function initializePopup() {
 
       try {
         // First, request fresh code from installer via native messaging
-        debug.log('🔍 Requesting pairing code from installer...');
+        debug.log('Requesting pairing code from installer...');
         await browserAPI.runtime.sendMessage({ action: 'requestPairingCodeFromInstaller' });
 
         // Small delay to allow native messaging response
@@ -1937,7 +1937,7 @@ function initializePopup() {
         if (stored.installerPairingCode) {
           code = stored.installerPairingCode;
           installerProvided = true;
-          debug.log('📥 Using installer-provided pairing code:', code);
+          debug.log('Using installer-provided pairing code:', code);
           // Clear the stored code so it's not reused
           await browserAPI.storage.local.remove(['installerPairingCode']);
         }
@@ -1948,7 +1948,7 @@ function initializePopup() {
       // If no installer code, generate one locally
       if (!code) {
         code = generatePairingCode();
-        debug.log('🎲 Generated local pairing code:', code);
+        debug.log('Generated local pairing code:', code);
       }
 
       // Get DiceCloud user info for pairing
@@ -1995,9 +1995,9 @@ function initializePopup() {
         // Reset button text based on current session status
         const sessionMatches = await checkIfSessionMatches();
         if (sessionMatches) {
-          setupBtn.textContent = '🎮 Setup Discord';
+          setupBtn.textContent = 'Setup Discord';
         } else {
-          setupBtn.textContent = '🔄 Sync Account';
+          setupBtn.textContent = 'Sync Account';
         }
       }
     }
@@ -2032,7 +2032,7 @@ function initializePopup() {
           code: code
         });
 
-        debug.log('📥 Pairing check result:', {
+        debug.log('Pairing check result:', {
           success: result.success,
           connected: result.connected,
           hasWebhookUrl: !!result.webhookUrl,
@@ -2046,7 +2046,7 @@ function initializePopup() {
           clearInterval(pairingPollInterval);
           pairingPollInterval = null;
 
-          debug.log('🔗 Saving Discord webhook from pairing:', {
+          debug.log('Saving Discord webhook from pairing:', {
             webhookUrl: result.webhookUrl ? `${result.webhookUrl.substring(0, 50)}...` : '(empty)',
             serverName: result.serverName,
             pairingId: result.pairingId
@@ -2061,13 +2061,13 @@ function initializePopup() {
             discordUserId: result.discordUserId // Link to auth_tokens
           });
 
-          debug.log('📝 setDiscordWebhook response:', setResult);
+          debug.log('setDiscordWebhook response:', setResult);
 
           showDiscordConnected(result.serverName);
           showDiscordStatus('Connected to Discord!', 'success');
 
           // Re-sync character to cloud with the new Discord user ID
-          debug.log('🔄 Re-syncing character to cloud with Discord user ID');
+          debug.log('Re-syncing character to cloud with Discord user ID');
           try {
             await handleSync();
           } catch (e) {
@@ -2120,7 +2120,7 @@ function initializePopup() {
 
     try {
       testBtn.disabled = true;
-      testBtn.textContent = '⏳ Testing...';
+      testBtn.textContent = 'Testing...';
 
       const response = await browserAPI.runtime.sendMessage({
         action: 'testDiscordWebhook'
@@ -2136,7 +2136,7 @@ function initializePopup() {
       showDiscordStatus(`Error: ${error.message}`, 'error');
     } finally {
       testBtn.disabled = false;
-      testBtn.textContent = '🧪 Test';
+      testBtn.textContent = 'Test';
     }
   }
 
@@ -2154,7 +2154,7 @@ function initializePopup() {
 
     try {
       saveBtn.disabled = true;
-      saveBtn.textContent = '⏳ Saving...';
+      saveBtn.textContent = 'Saving...';
 
       await browserAPI.runtime.sendMessage({
         action: 'setDiscordWebhook',
@@ -2169,7 +2169,7 @@ function initializePopup() {
       showDiscordStatus(`Error: ${error.message}`, 'error');
     } finally {
       saveBtn.disabled = false;
-      saveBtn.textContent = '💾 Save Webhook URL';
+      saveBtn.textContent = 'Save Webhook URL';
     }
   }
 
@@ -2190,7 +2190,7 @@ function initializePopup() {
 
     try {
       checkBtn.disabled = true;
-      checkBtn.textContent = '⏳ Checking...';
+      checkBtn.textContent = 'Checking...';
 
       // Get current character data from local storage first
       const result = await browserAPI.storage.local.get(['activeCharacterId', 'characterProfiles', 'diceCloudUserId']);
@@ -2202,12 +2202,12 @@ function initializePopup() {
       // First try local storage
       if (activeCharacterId && characterProfiles[activeCharacterId]) {
         currentCharacter = characterProfiles[activeCharacterId];
-        debug.log('🔍 Found active character in local storage:', currentCharacter.name);
+        debug.log('Found active character in local storage:', currentCharacter.name);
       }
 
       // If no local character, try to get active character from Supabase
       if (!currentCharacter) {
-        debug.log('📋 No local active character, checking Supabase...');
+        debug.log('No local active character, checking Supabase...');
         const supabaseManager = new window.SupabaseTokenManager();
         const userId = await supabaseManager.getOrCreatePersistentUserId();
 
@@ -2244,7 +2244,7 @@ function initializePopup() {
                   class: dbChar.class,
                   race: dbChar.race
                 };
-                debug.log('🔍 Found active character in Supabase:', currentCharacter.name);
+                debug.log('Found active character in Supabase:', currentCharacter.name);
               }
             }
           }
@@ -2256,7 +2256,7 @@ function initializePopup() {
         return;
       }
 
-      debug.log('🔍 Checking Discord integration for character:', currentCharacter.name);
+      debug.log('Checking Discord integration for character:', currentCharacter.name);
 
       // Send message to background script to check Discord integration
       const response = await browserAPI.runtime.sendMessage({
@@ -2267,14 +2267,14 @@ function initializePopup() {
 
       if (response.success) {
         if (response.found) {
-          showDiscordStatus(`✅ ${currentCharacter.name} is active in Discord server: ${response.serverName}`, 'success');
+          showDiscordStatus(`${currentCharacter.name} is active in Discord server: ${response.serverName}`, 'success');
         } else {
-          let message = `❌ ${currentCharacter.name} is not currently active in any Discord server`;
+          let message = `${currentCharacter.name} is not currently active in any Discord server`;
           
           if (response.message === 'Discord integration not configured') {
-            message = `❌ Discord integration not configured. Please set up Discord integration first.`;
+            message = `Discord integration not configured. Please set up Discord integration first.`;
           } else if (response.availableCharacter && response.availableCharacter.name !== currentCharacter.name) {
-            message = `❌ ${currentCharacter.name} is not active. Currently active: ${response.availableCharacter.name} (Level ${response.availableCharacter.level} ${response.availableCharacter.race} ${response.availableCharacter.class})`;
+            message = `${currentCharacter.name} is not active. Currently active: ${response.availableCharacter.name} (Level ${response.availableCharacter.level} ${response.availableCharacter.race} ${response.availableCharacter.class})`;
           }
           
           showDiscordStatus(message, 'warning');
@@ -2321,7 +2321,7 @@ function initializePopup() {
           const manifest = browserAPI.runtime.getManifest();
           return manifest && manifest.name && manifest.name.includes('Experimental');
         } catch (e) {
-          debug.log('🔍 Could not check manifest name:', e);
+          debug.log('Could not check manifest name:', e);
           return false;
         }
       },
@@ -2334,7 +2334,7 @@ function initializePopup() {
           const parts = version.split('.');
           return parts.length === 4 && parts[3] === '1';
         } catch (e) {
-          debug.log('🔍 Could not check manifest version:', e);
+          debug.log('Could not check manifest version:', e);
           return false;
         }
       }
@@ -2368,13 +2368,13 @@ function initializePopup() {
           experimentalInstructions.classList.remove('hidden');
         }
         
-        debug.log('🧪 Experimental build detected');
+        debug.log('Experimental build detected');
       } else {
-        debug.log('📦 Standard build detected');
+        debug.log('Standard build detected');
       }
     }).catch(error => {
-      debug.log('🔍 Error checking experimental build:', error);
-      debug.log('📦 Assuming standard build');
+      debug.log('Error checking experimental build:', error);
+      debug.log('Assuming standard build');
     });
   }
 } // End initializePopup

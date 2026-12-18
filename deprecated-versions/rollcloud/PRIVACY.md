@@ -156,23 +156,23 @@ RollCloud is a browser extension that integrates DiceCloud V2 character sheets w
 ## Security Measures
 
 ### Extension Security
-- ✅ Content Security Policy enforced
-- ✅ XSS prevention (HTML escaping)
-- ✅ Origin validation for cross-window communication
-- ✅ Minimal permissions requested
-- ✅ No remote code execution
+- Content Security Policy enforced
+- XSS prevention (HTML escaping)
+- Origin validation for cross-window communication
+- Minimal permissions requested
+- No remote code execution
 
 ### Database Security
-- ✅ Row-Level Security (RLS) enabled
-- ✅ Users can only access their own data
-- ✅ Anon key used (service key never exposed to client)
-- ✅ HTTPS encryption in transit
+- Row-Level Security (RLS) enabled
+- Users can only access their own data
+- Anon key used (service key never exposed to client)
+- HTTPS encryption in transit
 
 ### Authentication
-- ✅ Tokens stored in browser-encrypted storage
-- ✅ Token expiry validation
-- ✅ Logout clears all auth state
-- ✅ No password storage (only API tokens)
+- Tokens stored in browser-encrypted storage
+- Token expiry validation
+- Logout clears all auth state
+- No password storage (only API tokens)
 
 ## Third-Party Services
 

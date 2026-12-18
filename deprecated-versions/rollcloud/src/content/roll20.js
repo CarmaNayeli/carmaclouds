@@ -25,11 +25,11 @@ window.DiceCloudSync = DiceCloudSync;
       // Find the chat input textarea
       const chatInput = document.querySelector('#textchat-input textarea');
       if (!chatInput) {
-        debug.error('❌ Could not find Roll20 chat input textarea (#textchat-input textarea)');
+        debug.error('Could not find Roll20 chat input textarea (#textchat-input textarea)');
         return false;
       }
 
-      debug.log('📝 Setting chat input value:', message.substring(0, 80) + (message.length > 80 ? '...' : ''));
+      debug.log('Setting chat input value:', message.substring(0, 80) + (message.length > 80 ? '...' : ''));
       chatInput.focus();
 
       // Use native property descriptor to set value (more compatible with frameworks)
@@ -54,21 +54,21 @@ window.DiceCloudSync = DiceCloudSync;
         }
       } catch (eventError) {
         // If event dispatch fails entirely, log but continue - button click should still work
-        debug.warn('⚠️ Event dispatch encountered an error (non-fatal):', eventError.message);
+        debug.warn('Event dispatch encountered an error (non-fatal):', eventError.message);
       }
 
       // Find and click the send button
       const sendButton = document.querySelector('#textchat-input .btn');
       if (!sendButton) {
-        debug.error('❌ Could not find Roll20 chat send button (#textchat-input .btn)');
+        debug.error('Could not find Roll20 chat send button (#textchat-input .btn)');
         return false;
       }
 
       sendButton.click();
-      debug.log('✅ Message posted to Roll20 chat');
+      debug.log('Message posted to Roll20 chat');
       return true;
     } catch (error) {
-      debug.error('❌ Error posting to Roll20 chat:', error);
+      debug.error('Error posting to Roll20 chat:', error);
       return false;
     }
   }
@@ -79,15 +79,15 @@ window.DiceCloudSync = DiceCloudSync;
    */
   function handleDiceCloudRoll(rollData) {
     try {
-      debug.log('🎲 Handling roll:', rollData);
-      debug.log('🎲 Roll data keys:', Object.keys(rollData || {}));
+      debug.log('Handling roll:', rollData);
+      debug.log('Roll data keys:', Object.keys(rollData || {}));
       if (rollData && rollData.source === 'discord') {
-        debug.log('📡 Roll originated from Discord command');
+        debug.log('Roll originated from Discord command');
       }
 
       // Validate rollData exists
       if (!rollData) {
-        debug.error('❌ No roll data provided');
+        debug.error('No roll data provided');
         return { success: false, error: 'No roll data provided' };
       }
 
@@ -97,15 +97,15 @@ window.DiceCloudSync = DiceCloudSync;
       try {
         formattedMessage = rollData.message || formatRollForRoll20(rollData);
       } catch (formatError) {
-        debug.error('❌ Error formatting roll:', formatError);
+        debug.error('Error formatting roll:', formatError);
         formattedMessage = `&{template:default} {{name=${rollData.name || 'Roll'}}} {{Roll=[[${rollData.formula || '1d20'}]]}}`;
       }
-      debug.log('🎲 Formatted message:', formattedMessage);
+      debug.log('Formatted message:', formattedMessage);
 
       const success = postChatMessage(formattedMessage);
 
       if (success) {
-        debug.log('✅ Roll successfully posted to Roll20');
+        debug.log('Roll successfully posted to Roll20');
 
         // Wait for Roll20 to process the roll and add it to chat
         // Then parse the actual Roll20 result (not DiceCloud's roll)
@@ -113,15 +113,15 @@ window.DiceCloudSync = DiceCloudSync;
           observeNextRollResult(rollData);
         } catch (observeError) {
           // Non-fatal - roll was posted, just couldn't observe result
-          debug.warn('⚠️ Could not set up roll observer:', observeError.message);
+          debug.warn('Could not set up roll observer:', observeError.message);
         }
         return { success: true };
       } else {
-        debug.error('❌ Failed to post roll to Roll20 - chat input or send button not found');
+        debug.error('Failed to post roll to Roll20 - chat input or send button not found');
         return { success: false, error: 'Roll20 chat not ready. Make sure you are in a Roll20 game.' };
       }
     } catch (error) {
-      debug.error('❌ Unexpected error in handleDiceCloudRoll:', error);
+      debug.error('Unexpected error in handleDiceCloudRoll:', error);
       return { success: false, error: 'Unexpected error: ' + error.message };
     }
   }
@@ -130,11 +130,11 @@ window.DiceCloudSync = DiceCloudSync;
    * Observes Roll20 chat for the next roll result and checks for natural 1s/20s
    */
   function observeNextRollResult(originalRollData) {
-    debug.log('👀 Setting up observer for Roll20 roll result...');
+    debug.log('Setting up observer for Roll20 roll result...');
 
     const chatLog = document.querySelector('#textchat .content');
     if (!chatLog) {
-      debug.error('❌ Could not find Roll20 chat log');
+      debug.error('Could not find Roll20 chat log');
       return;
     }
 
@@ -146,18 +146,18 @@ window.DiceCloudSync = DiceCloudSync;
             // Check if this is a message with an inline roll
             const inlineRoll = node.querySelector('.inlinerollresult');
             if (inlineRoll) {
-              debug.log('🎲 Found new Roll20 inline roll:', inlineRoll);
+              debug.log('Found new Roll20 inline roll:', inlineRoll);
 
               // Parse the roll result from Roll20's display
               const rollResult = parseRoll20InlineRoll(inlineRoll, originalRollData);
 
               if (rollResult) {
-                debug.log('🎲 Parsed Roll20 roll result:', rollResult);
+                debug.log('Parsed Roll20 roll result:', rollResult);
 
                 // Check for natural 1s or 20s
                 if (rollResult.baseRoll === 1 || rollResult.baseRoll === 20) {
                   const rollType = rollResult.baseRoll === 1 ? 'Natural 1' : 'Natural 20';
-                  debug.log(`🎯 ${rollType} detected in Roll20 roll!`);
+                  debug.log(`${rollType} detected in Roll20 roll!`);
 
                   // Send to popup for racial trait checking
                   browserAPI.runtime.sendMessage({
@@ -169,7 +169,7 @@ window.DiceCloudSync = DiceCloudSync;
                     checkRacialTraits: true
                   });
 
-                  debug.log(`🧬 Sent ${rollType} result to popup`);
+                  debug.log(`Sent ${rollType} result to popup`);
                 }
               }
 
@@ -184,12 +184,12 @@ window.DiceCloudSync = DiceCloudSync;
 
     // Start observing
     observer.observe(chatLog, { childList: true, subtree: true });
-    debug.log('✅ Observer set up for Roll20 chat');
+    debug.log('Observer set up for Roll20 chat');
 
     // Auto-disconnect after 5 seconds to prevent memory leaks
     setTimeout(() => {
       observer.disconnect();
-      debug.log('⏱️ Roll observer timed out and disconnected');
+      debug.log('Roll observer timed out and disconnected');
     }, 5000);
   }
 
@@ -201,11 +201,11 @@ window.DiceCloudSync = DiceCloudSync;
       // Roll20 inline rolls have a title attribute with the full roll breakdown
       // e.g., "Rolling 1d20+5 = (<span class="basicdiceroll">17</span>)+5"
       const title = inlineRollElement.getAttribute('title') || '';
-      debug.log('📊 Roll20 inline roll title:', title);
+      debug.log('Roll20 inline roll title:', title);
 
       // Strip HTML tags from the title to get plain text
       const plainTitle = title.replace(/<[^>]*>/g, '');
-      debug.log('📊 Plain title:', plainTitle);
+      debug.log('Plain title:', plainTitle);
 
       // Extract the base roll from parentheses in the title
       // Format after stripping HTML: "Rolling 1d20+5 = (17)+5" or "Rolling 1d20 = (1)"
@@ -216,7 +216,7 @@ window.DiceCloudSync = DiceCloudSync;
       const totalText = inlineRollElement.textContent?.trim() || '';
       const total = parseInt(totalText);
 
-      debug.log(`📊 Extracted: baseRoll=${baseRoll}, total=${total}`);
+      debug.log(`Extracted: baseRoll=${baseRoll}, total=${total}`);
 
       // Only return if we successfully extracted a d20 roll (1-20)
       if (baseRoll && baseRoll >= 1 && baseRoll <= 20) {
@@ -230,7 +230,7 @@ window.DiceCloudSync = DiceCloudSync;
 
       return null;
     } catch (error) {
-      debug.error('❌ Error parsing Roll20 inline roll:', error);
+      debug.error('Error parsing Roll20 inline roll:', error);
       return null;
     }
   }
@@ -240,7 +240,7 @@ window.DiceCloudSync = DiceCloudSync;
    */
   function calculateBaseRoll(formula, result) {
     try {
-      debug.log(`🧮 Calculating base roll - Formula: "${formula}", Result: "${result}"`);
+      debug.log(`Calculating base roll - Formula: "${formula}", Result: "${result}"`);
       
       // Parse the formula to extract the modifier
       // Formula format: "1d20+X" or "1d20-X"
@@ -251,22 +251,22 @@ window.DiceCloudSync = DiceCloudSync;
         const totalResult = parseInt(result);
         const baseRoll = totalResult - modifier;
         
-        debug.log(`🧮 Calculation: ${totalResult} - (${modifier}) = ${baseRoll}`);
+        debug.log(`Calculation: ${totalResult} - (${modifier}) = ${baseRoll}`);
         
         // Ensure the base roll is within valid d20 range (1-20)
         if (baseRoll >= 1 && baseRoll <= 20) {
           return baseRoll;
         } else {
-          debug.warn(`⚠️ Calculated base roll ${baseRoll} is outside valid d20 range (1-20)`);
+          debug.warn(`Calculated base roll ${baseRoll} is outside valid d20 range (1-20)`);
           return baseRoll; // Still return it, but log warning
         }
       } else {
         // No modifier found, assume the result is the base roll
-        debug.log(`🧮 No modifier found in formula, using result as base roll: ${result}`);
+        debug.log(`No modifier found in formula, using result as base roll: ${result}`);
         return parseInt(result);
       }
     } catch (error) {
-      debug.error('❌ Error calculating base roll:', error);
+      debug.error('Error calculating base roll:', error);
       return parseInt(result); // Fallback to using the result directly
     }
   }
@@ -275,21 +275,21 @@ window.DiceCloudSync = DiceCloudSync;
    * Checks Roll20's inline roll elements for natural 1s
    */
   function checkRoll20InlineRolls(characterName) {
-    debug.log('🔍 Checking Roll20 inline rolls for natural 1s for:', characterName);
+    debug.log('Checking Roll20 inline rolls for natural 1s for:', characterName);
     
     // Find all inline roll elements
     const inlineRolls = document.querySelectorAll('.inlinerollresult, .rollresult');
-    debug.log(`🔍 Found ${inlineRolls.length} inline roll elements`);
+    debug.log(`Found ${inlineRolls.length} inline roll elements`);
     
     inlineRolls.forEach((rollElement, index) => {
       try {
         // Get the roll data from Roll20's inline roll system
         const rollData = getRoll20RollData(rollElement);
-        debug.log(`🔍 Checking inline roll ${index + 1}:`, rollData);
+        debug.log(`Checking inline roll ${index + 1}:`, rollData);
         
         if (rollData && rollData.baseRoll === 1 && rollData.name.includes(characterName)) {
-          debug.log('🍀 Natural 1 detected in Roll20 inline roll!');
-          debug.log('🍀 Roll data:', rollData);
+          debug.log('Natural 1 detected in Roll20 inline roll!');
+          debug.log('Roll data:', rollData);
           
           // Send message to popup for Halfling Luck
           browserAPI.runtime.sendMessage({
@@ -301,14 +301,14 @@ window.DiceCloudSync = DiceCloudSync;
             checkRacialTraits: true
           });
           
-          debug.log('🧬 Sent natural 1 result to popup for Halfling Luck');
+          debug.log('Sent natural 1 result to popup for Halfling Luck');
         }
       } catch (error) {
-        debug.warn('⚠️ Error checking inline roll:', error);
+        debug.warn('Error checking inline roll:', error);
       }
     });
     
-    debug.log('🔍 Finished checking inline rolls');
+    debug.log('Finished checking inline rolls');
   }
 
   /**
@@ -333,7 +333,7 @@ window.DiceCloudSync = DiceCloudSync;
       const totalMatch = rollDetails.match(/(\d+)\s*$/);
       const total = totalMatch ? parseInt(totalMatch[1]) : baseRoll;
       
-      debug.log(`🔍 Extracted roll data - Name: ${rollName}, Formula: ${formula}, Base: ${baseRoll}, Total: ${total}`);
+      debug.log(`Extracted roll data - Name: ${rollName}, Formula: ${formula}, Base: ${baseRoll}, Total: ${total}`);
       
       return {
         name: rollName,
@@ -342,7 +342,7 @@ window.DiceCloudSync = DiceCloudSync;
         total: total
       };
     } catch (error) {
-      debug.warn('⚠️ Error extracting roll data:', error);
+      debug.warn('Error extracting roll data:', error);
       return null;
     }
   }
@@ -370,7 +370,7 @@ window.DiceCloudSync = DiceCloudSync;
                            (playerData && Object.keys(playerData).length > 0);
 
     if (!hasAnyCharacters) {
-      debug.log(`✅ Allowing ${characterName} (no characters registered yet)`);
+      debug.log(`Allowing ${characterName} (no characters registered yet)`);
       return true;
     }
 
@@ -382,17 +382,17 @@ window.DiceCloudSync = DiceCloudSync;
    */
   function getColorEmoji(color) {
     const colorEmojiMap = {
-      '#3498db': '🔵', // Blue
-      '#e74c3c': '🔴', // Red
-      '#c2185b': '🟢', // Green
-      '#9b59b6': '🟣', // Purple
-      '#e67e22': '🟠', // Orange
-      '#f1c40f': '🟡', // Yellow
-      '#95a5a6': '⚪', // Grey
-      '#34495e': '⚫', // Black
-      '#8b4513': '🟤'  // Brown
+      '#3498db': '', // Blue
+      '#e74c3c': '', // Red
+      '#c2185b': '', // Green
+      '#9b59b6': '', // Purple
+      '#e67e22': '', // Orange
+      '#f1c40f': '', // Yellow
+      '#95a5a6': '', // Grey
+      '#34495e': '', // Black
+      '#8b4513': ''  // Brown
     };
-    return colorEmojiMap[color] || '🔵';
+    return colorEmojiMap[color] || '';
   }
 
   /**
@@ -429,7 +429,7 @@ window.DiceCloudSync = DiceCloudSync;
 
     // If we have a prerolled result (e.g., from death saves), use it instead of rolling again
     if (prerolledResult !== null && prerolledResult !== undefined) {
-      debug.log(`🎲 Using prerolled result: ${prerolledResult} instead of rolling ${rollFormula}`);
+      debug.log(`Using prerolled result: ${prerolledResult} instead of rolling ${rollFormula}`);
       return `&{template:default} {{name=${displayName}${rollType}}} {{Roll=${prerolledResult}}}`;
     }
 
@@ -593,15 +593,15 @@ window.DiceCloudSync = DiceCloudSync;
 
     // Build tags string
     let tags = '';
-    if (concentration) tags += ' 🧠 Concentration';
-    if (ritual) tags += ' 📖 Ritual';
+    if (concentration) tags += ' Concentration';
+    if (ritual) tags += ' Ritual';
     if (metamagicUsed && metamagicUsed.length > 0) {
       const metamagicNames = metamagicUsed.map(m => m.name).join(', ');
-      tags += ` ✨ ${metamagicNames}`;
+      tags += ` ${metamagicNames}`;
     }
-    if (isCantrip) tags += ' 🎯 Cantrip';
-    if (isFreecast) tags += ' 🆓 Free Cast';
-    if (isUpcast) tags += ` ⬆️ Upcast to Level ${castLevel}`;
+    if (isCantrip) tags += ' Cantrip';
+    if (isFreecast) tags += ' Free Cast';
+    if (isUpcast) tags += ` Upcast to Level ${castLevel}`;
 
     // Build announcement message
     let announcement = `&{template:default} {{name=${colorEmoji} ${characterName} casts ${name}!${tags}}}`;
@@ -671,7 +671,7 @@ window.DiceCloudSync = DiceCloudSync;
           const dieSize = parseInt(diceMatch[2]);
           const scaledDice = baseDice + levelDiff;
           scaledFormula = formula.replace(/^(\d+)d(\d+)/, `${scaledDice}d${dieSize}`);
-          debug.log(`📈 Scaled formula from ${formula} to ${scaledFormula} (upcast by ${levelDiff} levels)`);
+          debug.log(`Scaled formula from ${formula} to ${scaledFormula} (upcast by ${levelDiff} levels)`);
         }
       }
 
@@ -689,8 +689,8 @@ window.DiceCloudSync = DiceCloudSync;
           });
           postChatMessage(attackMsg);
         } catch (attackError) {
-          debug.error(`❌ Failed to roll attack for ${name}:`, attackError);
-          postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Attack roll for ${name} failed: ${attackError.message}}}`);
+          debug.error(`Failed to roll attack for ${name}:`, attackError);
+          postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Attack roll for ${name} failed: ${attackError.message}}}`);
         }
       }, 100);
     }
@@ -723,8 +723,8 @@ window.DiceCloudSync = DiceCloudSync;
               });
               postChatMessage(damageMsg);
             } catch (damageError) {
-              debug.error(`❌ Failed to roll damage for ${name}:`, damageError);
-              postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Damage roll ${index + 1} for ${name} failed: ${damageError.message}}}`);
+              debug.error(`Failed to roll damage for ${name}:`, damageError);
+              postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Damage roll ${index + 1} for ${name} failed: ${damageError.message}}}`);
             }
           }, 200 + (index * 100));
         }
@@ -747,8 +747,8 @@ window.DiceCloudSync = DiceCloudSync;
           });
           postChatMessage(damageMsg);
         } catch (damageError) {
-          debug.error(`❌ Failed to roll damage for ${name}:`, damageError);
-          postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Damage roll for ${name} failed: ${damageError.message}}}`);
+          debug.error(`Failed to roll damage for ${name}:`, damageError);
+          postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Damage roll for ${name} failed: ${damageError.message}}}`);
         }
       }, 200);
     }
@@ -760,32 +760,32 @@ window.DiceCloudSync = DiceCloudSync;
    */
   browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     try {
-      debug.log('📨 Roll20 content script received message:', request.action, request);
+      debug.log('Roll20 content script received message:', request.action, request);
 
       if (request.action === 'postRollToChat') {
         try {
           const result = handleDiceCloudRoll(request.roll);
           sendResponse(result || { success: true });
         } catch (rollError) {
-          debug.error('❌ Error handling postRollToChat:', rollError);
+          debug.error('Error handling postRollToChat:', rollError);
           sendResponse({ success: false, error: rollError.message });
         }
         return true; // Keep message channel open
       } else if (request.action === 'sendRollToRoll20') {
       // Handle the message that Dice Cloud is actually sending
-      debug.log('🎲 Received sendRollToRoll20 message:', request.roll);
+      debug.log('Received sendRollToRoll20 message:', request.roll);
       try {
         const result = handleDiceCloudRoll(request.roll);
         sendResponse(result || { success: true });
       } catch (rollError) {
-        debug.error('❌ Error handling sendRollToRoll20:', rollError);
+        debug.error('Error handling sendRollToRoll20:', rollError);
         sendResponse({ success: false, error: rollError.message || 'Failed to process roll' });
       }
       return true; // Keep message channel open
     } else if (request.action === 'rollFromPopout') {
       // Check if this is actually an announcement wrapped in rollFromPopout (Firefox relay path)
       if (request.roll && request.roll.action === 'announceSpell') {
-        debug.log('✨ Detected announceSpell wrapped in rollFromPopout, routing to announcement handler');
+        debug.log('Detected announceSpell wrapped in rollFromPopout, routing to announcement handler');
         if (request.roll.message) {
           postChatMessage(request.roll.message);
           sendResponse({ success: true });
@@ -798,7 +798,7 @@ window.DiceCloudSync = DiceCloudSync;
       }
 
       // Post roll directly to Roll20 - no DiceCloud needed!
-      debug.log('🎲 Received roll request from popup:', request);
+      debug.log('Received roll request from popup:', request);
 
       const rollData = {
         name: request.name || request.roll?.name,
@@ -809,7 +809,7 @@ window.DiceCloudSync = DiceCloudSync;
 
       // Check if silent rolls mode is enabled - if so, hide the roll instead of posting
       if (silentRollsEnabled) {
-        debug.log('🔇 Silent rolls active - hiding roll instead of posting');
+        debug.log('Silent rolls active - hiding roll instead of posting');
         const hiddenRoll = {
           id: Date.now() + Math.random(), // Unique ID
           name: rollData.name,
@@ -827,7 +827,7 @@ window.DiceCloudSync = DiceCloudSync;
         const success = postChatMessage(formattedMessage);
 
         if (success) {
-          debug.log('✅ Roll posted directly to Roll20 (no DiceCloud!)');
+          debug.log('Roll posted directly to Roll20 (no DiceCloud!)');
           // Observe Roll20's result for natural 1s/20s
           observeNextRollResult(rollData);
         }
@@ -838,7 +838,7 @@ window.DiceCloudSync = DiceCloudSync;
       // Handle spell announcements relayed from background script (Firefox)
       if (request.spellData) {
         // New pathway: structured spell data from popup-sheet
-        debug.log('🔮 Received structured spell data from background script:', request);
+        debug.log('Received structured spell data from background script:', request);
         const normalizedSpellData = normalizePopupSpellData(request);
         postSpellToRoll20(normalizedSpellData);
       } else if (request.message) {
@@ -851,11 +851,11 @@ window.DiceCloudSync = DiceCloudSync;
     } else if (request.action === 'postChatMessageFromPopup') {
       // Handle character broadcast messages from popup
       if (request.message) {
-        debug.log('📨 Received postChatMessageFromPopup:', request.message);
+        debug.log('Received postChatMessageFromPopup:', request.message);
         const success = postChatMessage(request.message);
         sendResponse({ success: success });
       } else {
-        debug.warn('⚠️ postChatMessageFromPopup missing message');
+        debug.warn('postChatMessageFromPopup missing message');
         sendResponse({ success: false, error: 'No message provided' });
       }
     } else if (request.action === 'testRoll20Connection') {
@@ -866,12 +866,12 @@ window.DiceCloudSync = DiceCloudSync;
         message: chatInput ? 'Roll20 chat accessible' : 'Roll20 chat not found'
       });
     } else if (request.action === 'showCharacterSheet') {
-      debug.log('🔍 showCharacterSheet called, checking playerData:', playerData);
-      debug.log('🔍 playerData keys:', Object.keys(playerData || {}));
+      debug.log('showCharacterSheet called, checking playerData:', playerData);
+      debug.log('playerData keys:', Object.keys(playerData || {}));
 
       // Check if there's any character data synced
       if (!playerData || Object.keys(playerData).length === 0) {
-        debug.log('⚠️ No character data found - asking user about GM mode');
+        debug.log('No character data found - asking user about GM mode');
 
         // Ask user if they want to open GM mode
         const userConfirmed = confirm('No character data found.\n\nWould you like to open GM mode instead?');
@@ -879,23 +879,23 @@ window.DiceCloudSync = DiceCloudSync;
         if (userConfirmed) {
           // User clicked "Yes" - open GM panel
           try {
-            postChatMessage('👑 Opening GM mode...');
-            debug.log('✅ Chat message posted successfully');
+            postChatMessage('Opening GM mode...');
+            debug.log('Chat message posted successfully');
           } catch (error) {
-            debug.error('❌ Error posting chat message:', error);
+            debug.error('Error posting chat message:', error);
           }
 
           try {
             toggleGMMode(true);
-            debug.log('✅ GM panel opened successfully');
+            debug.log('GM panel opened successfully');
           } catch (error) {
-            debug.error('❌ Error opening GM panel:', error);
+            debug.error('Error opening GM panel:', error);
           }
 
           sendResponse({ success: true, message: 'GM mode opened' });
         } else {
           // User clicked "Cancel" - do nothing
-          debug.log('ℹ️ User cancelled GM mode opening');
+          debug.log('ℹ User cancelled GM mode opening');
           sendResponse({ success: false, error: 'No character data found' });
         }
         return;
@@ -921,15 +921,15 @@ window.DiceCloudSync = DiceCloudSync;
       }
     } else if (request.action === 'forwardToPopup') {
       // Forward roll result to popup for racial traits checking
-      debug.log('🧬 Forwarding roll result to popup:', request);
-      debug.log('🧬 Available popups:', Object.keys(characterPopups));
+      debug.log('Forwarding roll result to popup:', request);
+      debug.log('Available popups:', Object.keys(characterPopups));
       
       // Send to all registered popup windows
       Object.keys(characterPopups).forEach(characterName => {
         const popup = characterPopups[characterName];
         try {
           if (popup && !popup.closed) {
-            debug.log(`🧬 Sending to popup for ${characterName}:`, popup);
+            debug.log(`Sending to popup for ${characterName}:`, popup);
             popup.postMessage({
               action: 'rollResult',
               rollResult: request.rollResult,
@@ -939,14 +939,14 @@ window.DiceCloudSync = DiceCloudSync;
               checkRacialTraits: request.checkRacialTraits
             }, '*');
             
-            debug.log(`📤 Sent rollResult to popup for ${characterName}`);
+            debug.log(`Sent rollResult to popup for ${characterName}`);
           } else {
             // Clean up closed popups
             delete characterPopups[characterName];
-            debug.log(`🗑️ Removed closed popup for ${characterName}`);
+            debug.log(`Removed closed popup for ${characterName}`);
           }
         } catch (error) {
-          debug.warn(`⚠️ Error sending rollResult to popup "${characterName}":`, error);
+          debug.warn(`Error sending rollResult to popup "${characterName}":`, error);
           delete characterPopups[characterName];
         }
       });
@@ -954,39 +954,39 @@ window.DiceCloudSync = DiceCloudSync;
       sendResponse({ success: true });
     } else if (request.action === 'setAutoBackwardsSync') {
       // Handle auto backwards sync toggle from popup
-      debug.log('🔄 Setting auto backwards sync:', request.enabled);
+      debug.log('Setting auto backwards sync:', request.enabled);
 
       // Check if diceCloudSync exists (experimental build)
       if (window.diceCloudSync) {
         if (request.enabled) {
           window.diceCloudSync.enable();
-          debug.log('✅ Auto backwards sync enabled');
+          debug.log('Auto backwards sync enabled');
         } else {
           window.diceCloudSync.disable();
-          debug.log('❌ Auto backwards sync disabled');
+          debug.log('Auto backwards sync disabled');
         }
         sendResponse({ success: true });
       } else {
-        debug.warn('⚠️ diceCloudSync not available (not experimental build?)');
+        debug.warn('diceCloudSync not available (not experimental build?)');
         sendResponse({ success: false, error: 'Sync not available' });
       }
     } else if (request.action === 'useActionFromDiscord') {
       try {
-        debug.log('⚔️ Received useActionFromDiscord:', request);
+        debug.log('Received useActionFromDiscord:', request);
         const actionName = request.actionName || 'Unknown Action';
         const commandData = request.commandData || {};
         const charName = commandData.character_name || 'Character';
 
         // SECURITY: Only process if this character belongs to this tab's user
         if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord action for ${charName} (not our character)`);
+          debug.log(`Ignoring Discord action for ${charName} (not our character)`);
           sendResponse({ success: true, ignored: true });
           return true;
         }
 
         // Get action data - check multiple possible locations
         const actionData = commandData.action_data || commandData || {};
-        debug.log('⚔️ Action data:', actionData);
+        debug.log('Action data:', actionData);
 
         // Build announcement message
         let announcement = `&{template:default} {{name=${charName} uses ${actionData.name || actionName}!}}`;
@@ -1035,17 +1035,17 @@ window.DiceCloudSync = DiceCloudSync;
 
         sendResponse({ success: true });
       } catch (useActionError) {
-        debug.error('❌ Error in useActionFromDiscord:', useActionError);
+        debug.error('Error in useActionFromDiscord:', useActionError);
         sendResponse({ success: false, error: useActionError.message });
       }
     } else if (request.action === 'castSpellFromDiscord') {
       try {
-        debug.log('🔮 Received castSpellFromDiscord:', request);
+        debug.log('Received castSpellFromDiscord:', request);
 
         // SECURITY: Only process if this character belongs to this tab's user
         const characterName = request.spellData?.character_name;
         if (characterName && !isOurCharacter(characterName)) {
-          debug.log(`⏭️ Ignoring Discord spell for ${characterName} (not our character)`);
+          debug.log(`Ignoring Discord spell for ${characterName} (not our character)`);
           sendResponse({ success: true, ignored: true });
           return true;
         }
@@ -1058,19 +1058,19 @@ window.DiceCloudSync = DiceCloudSync;
 
         sendResponse({ success: true });
       } catch (castError) {
-        debug.error('❌ Error in castSpellFromDiscord:', castError);
+        debug.error('Error in castSpellFromDiscord:', castError);
         sendResponse({ success: false, error: castError.message });
       }
     } else if (request.action === 'useAbilityFromDiscord') {
       try {
-        debug.log('✨ Received useAbilityFromDiscord:', request);
+        debug.log('Received useAbilityFromDiscord:', request);
       const abilityName = request.abilityName || 'Unknown Ability';
       const abilityData = request.abilityData || {};
       const charName = abilityData.character_name || 'Character';
 
       // SECURITY: Only process if this character belongs to this tab's user
       if (!isOurCharacter(charName)) {
-        debug.log(`⏭️ Ignoring Discord ability for ${charName} (not our character)`);
+        debug.log(`Ignoring Discord ability for ${charName} (not our character)`);
         sendResponse({ success: true, ignored: true });
         return true;
       }
@@ -1114,8 +1114,8 @@ window.DiceCloudSync = DiceCloudSync;
             });
             postChatMessage(attackMsg);
           } catch (attackError) {
-            debug.error(`❌ Failed to roll attack for ${action.name || abilityName}:`, attackError);
-            postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Attack roll for ${action.name || abilityName} failed: ${attackError.message}}}`);
+            debug.error(`Failed to roll attack for ${action.name || abilityName}:`, attackError);
+            postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Attack roll for ${action.name || abilityName} failed: ${attackError.message}}}`);
           }
         }, 100);
       }
@@ -1135,103 +1135,103 @@ window.DiceCloudSync = DiceCloudSync;
             });
             postChatMessage(damageMsg);
           } catch (damageError) {
-            debug.error(`❌ Failed to roll damage for ${action.name || abilityName}:`, damageError);
-            postChatMessage(`&{template:default} {{name=⚠️ Roll Failed}} {{error=Damage roll for ${action.name || abilityName} failed: ${damageError.message}}}`);
+            debug.error(`Failed to roll damage for ${action.name || abilityName}:`, damageError);
+            postChatMessage(`&{template:default} {{name=Roll Failed}} {{error=Damage roll for ${action.name || abilityName} failed: ${damageError.message}}}`);
           }
         }, 200);
       }
 
         sendResponse({ success: true });
       } catch (abilityError) {
-        debug.error('❌ Error in useAbilityFromDiscord:', abilityError);
+        debug.error('Error in useAbilityFromDiscord:', abilityError);
         sendResponse({ success: false, error: abilityError.message });
       }
     } else if (request.action === 'healFromDiscord') {
       try {
-        debug.log('💚 Received healFromDiscord:', request);
+        debug.log('Received healFromDiscord:', request);
         const amount = request.amount || 0;
         const isTemp = request.isTemp || false;
         const charName = request.characterName || 'Character';
 
         // SECURITY: Only process if this character belongs to this tab's user
         if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord heal for ${charName} (not our character)`);
+          debug.log(`Ignoring Discord heal for ${charName} (not our character)`);
           sendResponse({ success: true, ignored: true });
           return true;
         }
 
         // Post announcement to Roll20 chat
         const healType = isTemp ? 'Temporary HP' : 'HP';
-        const emoji = isTemp ? '🛡️' : '💚';
+        const emoji = isTemp ? '' : '';
         const announcement = `&{template:default} {{name=${emoji} ${charName} ${isTemp ? 'gains' : 'is healed'}}} {{${healType}=+${amount}}}`;
 
         postChatMessage(announcement);
         sendResponse({ success: true });
       } catch (healError) {
-        debug.error('❌ Error in healFromDiscord:', healError);
+        debug.error('Error in healFromDiscord:', healError);
         sendResponse({ success: false, error: healError.message });
       }
     } else if (request.action === 'takeDamageFromDiscord') {
       try {
-        debug.log('💔 Received takeDamageFromDiscord:', request);
+        debug.log('Received takeDamageFromDiscord:', request);
         const amount = request.amount || 0;
         const damageType = request.damageType || 'untyped';
         const charName = request.characterName || 'Character';
 
         // SECURITY: Only process if this character belongs to this tab's user
         if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord damage for ${charName} (not our character)`);
+          debug.log(`Ignoring Discord damage for ${charName} (not our character)`);
           sendResponse({ success: true, ignored: true });
           return true;
         }
 
         // Post announcement to Roll20 chat
         const damageTypeDisplay = damageType !== 'untyped' ? ` (${damageType})` : '';
-        const announcement = `&{template:default} {{name=💔 ${charName} takes damage}} {{Damage=${amount}${damageTypeDisplay}}}`;
+        const announcement = `&{template:default} {{name=${charName} takes damage}} {{Damage=${amount}${damageTypeDisplay}}}`;
 
         postChatMessage(announcement);
         sendResponse({ success: true });
       } catch (damageError) {
-        debug.error('❌ Error in takeDamageFromDiscord:', damageError);
+        debug.error('Error in takeDamageFromDiscord:', damageError);
         sendResponse({ success: false, error: damageError.message });
       }
     } else if (request.action === 'restFromDiscord') {
       try {
-        debug.log('🛏️ Received restFromDiscord:', request);
+        debug.log('Received restFromDiscord:', request);
         const restType = request.restType || 'short';
         const charName = request.characterName || 'Character';
 
         // SECURITY: Only process if this character belongs to this tab's user
         if (!isOurCharacter(charName)) {
-          debug.log(`⏭️ Ignoring Discord rest for ${charName} (not our character)`);
+          debug.log(`Ignoring Discord rest for ${charName} (not our character)`);
           sendResponse({ success: true, ignored: true });
           return true;
         }
 
         // Post announcement to Roll20 chat
-        const emoji = restType === 'short' ? '☕' : '🛏️';
+        const emoji = restType === 'short' ? '' : '';
         const restName = restType === 'short' ? 'Short Rest' : 'Long Rest';
         const announcement = `&{template:default} {{name=${emoji} ${charName} takes a ${restName}}} {{Rest Type=${restName}}}`;
 
         postChatMessage(announcement);
         sendResponse({ success: true });
       } catch (restError) {
-        debug.error('❌ Error in restFromDiscord:', restError);
+        debug.error('Error in restFromDiscord:', restError);
         sendResponse({ success: false, error: restError.message });
       }
     } else if (request.action === 'endTurnFromDiscord') {
       try {
-        debug.log('⏭️ Received endTurnFromDiscord');
+        debug.log('Received endTurnFromDiscord');
         postChatMessage('/e ends their turn.');
         sendResponse({ success: true });
       } catch (endTurnError) {
-        debug.error('❌ Error in endTurnFromDiscord:', endTurnError);
+        debug.error('Error in endTurnFromDiscord:', endTurnError);
         sendResponse({ success: false, error: endTurnError.message });
       }
     }
     } catch (outerError) {
       // Catch any unexpected errors to prevent breaking the message listener
-      debug.error('❌ Unexpected error in message listener:', outerError);
+      debug.error('Unexpected error in message listener:', outerError);
       try {
         sendResponse({ success: false, error: 'Unexpected error: ' + outerError.message });
       } catch (e) {
@@ -1252,7 +1252,7 @@ window.DiceCloudSync = DiceCloudSync;
       postChatMessage(event.data.message);
     } else if (event.data.action === 'rollFromPopout') {
       // Post roll directly to Roll20 - no DiceCloud needed!
-      debug.log('🎲 Received roll request from popup via postMessage:', event.data);
+      debug.log('Received roll request from popup via postMessage:', event.data);
 
       const rollData = {
         name: event.data.name,
@@ -1262,7 +1262,7 @@ window.DiceCloudSync = DiceCloudSync;
 
       // Check if silent rolls mode is enabled - if so, hide the roll instead of posting
       if (silentRollsEnabled) {
-        debug.log('🔇 Silent rolls active - hiding roll instead of posting');
+        debug.log('Silent rolls active - hiding roll instead of posting');
         const hiddenRoll = {
           id: Date.now() + Math.random(), // Unique ID
           name: rollData.name,
@@ -1287,7 +1287,7 @@ window.DiceCloudSync = DiceCloudSync;
         const success = postChatMessage(formattedMessage);
 
         if (success) {
-          debug.log('✅ Roll posted directly to Roll20 (no DiceCloud!)');
+          debug.log('Roll posted directly to Roll20 (no DiceCloud!)');
           // Observe Roll20's result for natural 1s/20s
           observeNextRollResult(rollData);
         }
@@ -1296,7 +1296,7 @@ window.DiceCloudSync = DiceCloudSync;
       // Handle spell announcements - check if we have structured spell data or just a message
       if (event.data.spellData) {
         // New pathway: structured spell data from popup-sheet
-        debug.log('🔮 Received structured spell data from popup:', event.data);
+        debug.log('Received structured spell data from popup:', event.data);
         const normalizedSpellData = normalizePopupSpellData(event.data);
         postSpellToRoll20(normalizedSpellData);
       } else if (event.data.message) {
@@ -1392,10 +1392,10 @@ window.DiceCloudSync = DiceCloudSync;
       margin-bottom: 15px;
     `;
     controls.innerHTML = `
-      <button id="start-combat-btn" style="padding: 12px; background: #c2185b; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; grid-column: span 2; box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);">⚔️ Start Combat</button>
+      <button id="start-combat-btn" style="padding: 12px; background: #c2185b; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; grid-column: span 2; box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);">Start Combat</button>
       <button id="prev-turn-btn" style="padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">← Prev</button>
       <button id="next-turn-btn" style="padding: 8px 12px; background: #FC57F9; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">Next →</button>
-      <button id="clear-all-btn" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; grid-column: span 2;">🗑️ Clear All</button>
+      <button id="clear-all-btn" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; grid-column: span 2;">Clear All</button>
     `;
 
     const roundDisplay = document.createElement('div');
@@ -1441,7 +1441,7 @@ window.DiceCloudSync = DiceCloudSync;
       transition: background 0.2s;
     `;
     addFormHeader.innerHTML = `
-      <span>➕ Add Combatant</span>
+      <span>Add Combatant</span>
       <span id="add-form-toggle" style="transition: transform 0.3s; transform: rotate(-90deg);">▼</span>
     `;
 
@@ -1457,7 +1457,7 @@ window.DiceCloudSync = DiceCloudSync;
     addForm.innerHTML = `
       <input type="text" id="combatant-name-input" placeholder="Combatant name" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 2px solid #34495e; border-radius: 4px; background: #34495e; color: #fff; font-size: 0.9em;" />
       <input type="number" id="combatant-init-input" placeholder="Initiative" style="width: 100%; padding: 8px; margin-bottom: 8px; border: 2px solid #34495e; border-radius: 4px; background: #34495e; color: #fff; font-size: 0.9em;" />
-      <button id="add-combatant-btn" style="width: 100%; padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">➕ Add</button>
+      <button id="add-combatant-btn" style="width: 100%; padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Add</button>
     `;
 
     addFormSection.appendChild(addFormHeader);
@@ -1472,7 +1472,7 @@ window.DiceCloudSync = DiceCloudSync;
     // ===== HIDDEN ROLLS TAB CONTENT =====
     hiddenRollsTab.innerHTML = `
       <div style="text-align: center; padding: 20px; color: #888;">
-        <div style="font-size: 3em; margin-bottom: 10px;">🎲</div>
+        <div style="font-size: 3em; margin-bottom: 10px;"></div>
         <p style="margin: 0;">No hidden rolls yet</p>
         <p style="font-size: 0.85em; margin-top: 8px;">Rolls made while GM Mode is active will appear here</p>
       </div>
@@ -1484,12 +1484,12 @@ window.DiceCloudSync = DiceCloudSync;
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
         <h3 style="margin: 0; font-size: 1.2em; color: #FC57F9;">Party Overview</h3>
         <div style="display: flex; gap: 8px;">
-          <button id="import-players-btn" style="padding: 8px 14px; background: #c2185b; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold;">📥 Import</button>
-          <button id="refresh-players-btn" style="padding: 8px 14px; background: #9b59b6; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold;">🔄 Refresh</button>
+          <button id="import-players-btn" style="padding: 8px 14px; background: #c2185b; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold;">Import</button>
+          <button id="refresh-players-btn" style="padding: 8px 14px; background: #9b59b6; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold;">Refresh</button>
         </div>
       </div>
       <div style="text-align: center; padding: 20px; color: #888;">
-        <div style="font-size: 3em; margin-bottom: 10px;">👥</div>
+        <div style="font-size: 3em; margin-bottom: 10px;"></div>
         <p style="margin: 0; font-size: 1.1em;">No players tracked yet</p>
         <p style="font-size: 1em; margin-top: 8px;">Click Import to load character data from storage</p>
       </div>
@@ -1500,10 +1500,10 @@ window.DiceCloudSync = DiceCloudSync;
     historyTab.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
         <h3 style="margin: 0; font-size: 1em; color: #FC57F9;">Last 10 Turns</h3>
-        <button id="export-history-btn" style="padding: 6px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8em;">📋 Copy</button>
+        <button id="export-history-btn" style="padding: 6px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8em;">Copy</button>
       </div>
       <div id="turn-history-empty-state" style="text-align: center; padding: 20px; color: #888;">
-        <div style="font-size: 3em; margin-bottom: 10px;">📜</div>
+        <div style="font-size: 3em; margin-bottom: 10px;"></div>
         <p style="margin: 0;">No turn history yet</p>
         <p style="font-size: 0.85em; margin-top: 8px;">Combat actions will be logged here</p>
       </div>
@@ -1524,15 +1524,15 @@ window.DiceCloudSync = DiceCloudSync;
     `;
     header.innerHTML = `
       <div>
-        <h2 style="margin: 0; font-size: 1.2em; color: #FC57F9;">👑 GM Panel</h2>
+        <h2 style="margin: 0; font-size: 1.2em; color: #FC57F9;">GM Panel</h2>
         <div style="display: flex; align-items: center; gap: 15px; margin-top: 8px;">
           <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9em; color: #aaa; cursor: pointer;">
             <input type="checkbox" id="silent-rolls-toggle" style="width: 16px; height: 16px; cursor: pointer;" />
-            <span>🔇 Silent Rolls</span>
+            <span>Silent Rolls</span>
           </label>
         </div>
       </div>
-      <button id="gm-panel-close" style="background: #e74c3c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9em;">✖</button>
+      <button id="gm-panel-close" style="background: #e74c3c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9em;"></button>
     `;
 
     // ===== CREATE TAB NAVIGATION =====
@@ -1544,10 +1544,10 @@ window.DiceCloudSync = DiceCloudSync;
       border-bottom: 1px solid #34495e;
     `;
     tabNav.innerHTML = `
-      <button class="gm-tab-btn" data-tab="initiative" style="flex: 1; padding: 12px; background: #2a2a2a; color: #FC57F9; border: none; border-bottom: 3px solid #FC57F9; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">⚔️ Initiative</button>
-      <button class="gm-tab-btn" data-tab="history" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">📜 History</button>
-      <button class="gm-tab-btn" data-tab="hidden-rolls" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">🎲 Hidden Rolls</button>
-      <button class="gm-tab-btn" data-tab="players" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">👥 Players</button>
+      <button class="gm-tab-btn" data-tab="initiative" style="flex: 1; padding: 12px; background: #2a2a2a; color: #FC57F9; border: none; border-bottom: 3px solid #FC57F9; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">Initiative</button>
+      <button class="gm-tab-btn" data-tab="history" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">History</button>
+      <button class="gm-tab-btn" data-tab="hidden-rolls" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">Hidden Rolls</button>
+      <button class="gm-tab-btn" data-tab="players" style="flex: 1; padding: 12px; background: transparent; color: #888; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s;">Players</button>
     `;
 
     // ===== CREATE CONTENT WRAPPER =====
@@ -1583,45 +1583,45 @@ window.DiceCloudSync = DiceCloudSync;
     loadPlayerDataFromStorage();
     
     // Test storage functionality immediately
-    debug.log('🧪 Testing storage functionality...');
+    debug.log('Testing storage functionality...');
     
     // Test 1: Promise-based API
     if (browserAPI.storage.local.get instanceof Function) {
       browserAPI.storage.local.get(['characterProfiles']).then(result => {
-        debug.log('🧪 Promise storage test result:', result);
+        debug.log('Promise storage test result:', result);
         if (result.characterProfiles) {
-          debug.log('🧪 Found characterProfiles:', Object.keys(result.characterProfiles));
+          debug.log('Found characterProfiles:', Object.keys(result.characterProfiles));
           Object.keys(result.characterProfiles).forEach(key => {
-            debug.log(`🧪 Profile ${key}:`, result.characterProfiles[key].type);
+            debug.log(`Profile ${key}:`, result.characterProfiles[key].type);
           });
         } else {
-          debug.log('🧪 No characterProfiles found in storage (Promise)');
+          debug.log('No characterProfiles found in storage (Promise)');
         }
       }).catch(error => {
-        debug.error('🧪 Promise storage error:', error);
+        debug.error('Promise storage error:', error);
       });
     }
     
     // Test 2: Callback-based API (fallback)
     try {
       browserAPI.storage.local.get(['characterProfiles'], (result) => {
-        debug.log('🧪 Callback storage test result:', result);
+        debug.log('Callback storage test result:', result);
         if (browserAPI.runtime.lastError) {
-          debug.error('🧪 Callback storage error:', browserAPI.runtime.lastError);
+          debug.error('Callback storage error:', browserAPI.runtime.lastError);
         } else if (result.characterProfiles) {
-          debug.log('🧪 Found characterProfiles (callback):', Object.keys(result.characterProfiles));
+          debug.log('Found characterProfiles (callback):', Object.keys(result.characterProfiles));
         } else {
-          debug.log('🧪 No characterProfiles found in storage (callback)');
+          debug.log('No characterProfiles found in storage (callback)');
         }
       });
     } catch (error) {
-      debug.error('🧪 Callback storage test failed:', error);
+      debug.error('Callback storage test failed:', error);
     }
 
     // Attach event listeners
     attachGMPanelListeners();
 
-    debug.log('✅ GM Panel created');
+    debug.log('GM Panel created');
     return gmPanel;
   }
 
@@ -1636,9 +1636,9 @@ window.DiceCloudSync = DiceCloudSync;
           if (node.nodeType === Node.ELEMENT_NODE) {
             // Check for character broadcast messages
             const messageContent = node.textContent || node.innerText || '';
-            debug.log('🔍 Chat message detected:', messageContent.substring(0, 100));
-            if (messageContent.includes('👑[ROLLCLOUD:CHARACTER:') && messageContent.includes(']👑')) {
-              debug.log('👑 Detected character broadcast in chat');
+            debug.log('Chat message detected:', messageContent.substring(0, 100));
+            if (messageContent.includes('[ROLLCLOUD:CHARACTER:') && messageContent.includes(']')) {
+              debug.log('Detected character broadcast in chat');
               parseCharacterBroadcast(messageContent);
             }
           }
@@ -1657,9 +1657,9 @@ window.DiceCloudSync = DiceCloudSync;
         childList: true,
         subtree: true
       });
-      debug.log('👑 Started listening for character broadcasts in chat');
+      debug.log('Started listening for character broadcasts in chat');
     } else {
-      debug.warn('⚠️ Could not find chat container for character broadcast listener');
+      debug.warn('Could not find chat container for character broadcast listener');
     }
   }
 
@@ -1669,9 +1669,9 @@ window.DiceCloudSync = DiceCloudSync;
   function parseCharacterBroadcast(message) {
     try {
       // Extract the encoded data
-      const match = message.match(/👑\[ROLLCLOUD:CHARACTER:(.+?)\]👑/);
+      const match = message.match(/\[ROLLCLOUD:CHARACTER:(.+?)\]/);
       if (!match) {
-        debug.warn('⚠️ Invalid character broadcast format');
+        debug.warn('Invalid character broadcast format');
         return;
       }
 
@@ -1679,24 +1679,24 @@ window.DiceCloudSync = DiceCloudSync;
       const decodedData = JSON.parse(decodeURIComponent(escape(atob(encodedData))));
       
       if (decodedData.type !== 'ROLLCLOUD_CHARACTER_BROADCAST') {
-        debug.warn('⚠️ Not a character broadcast message');
+        debug.warn('Not a character broadcast message');
         return;
       }
 
       const character = decodedData.character;
       const fullSheet = decodedData.fullSheet || character; // Use full sheet if available
-      debug.log('👑 Received character broadcast:', character.name);
-      debug.log('🔍 Full sheet data keys:', fullSheet ? Object.keys(fullSheet) : 'null');
-      debug.log('🔍 Full sheet sample:', fullSheet ? JSON.stringify(fullSheet, null, 2).substring(0, 500) + '...' : 'null');
+      debug.log('Received character broadcast:', character.name);
+      debug.log('Full sheet data keys:', fullSheet ? Object.keys(fullSheet) : 'null');
+      debug.log('Full sheet sample:', fullSheet ? JSON.stringify(fullSheet, null, 2).substring(0, 500) + '...' : 'null');
 
       // Import COMPLETE character data to GM panel
       updatePlayerData(character.name, fullSheet);
       
       // Show notification to GM
-      debug.log(`✅ ${character.name} shared their character sheet! 👑`);
+      debug.log(`${character.name} shared their character sheet! `);
       
     } catch (error) {
-      debug.error('❌ Error parsing character broadcast:', error);
+      debug.error('Error parsing character broadcast:', error);
     }
   }
 
@@ -1768,7 +1768,7 @@ window.DiceCloudSync = DiceCloudSync;
     if (silentRollsToggle) {
       silentRollsToggle.addEventListener('change', (e) => {
         silentRollsEnabled = e.target.checked;
-        debug.log(`🔇 Silent rolls ${silentRollsEnabled ? 'enabled' : 'disabled'}`);
+        debug.log(`Silent rolls ${silentRollsEnabled ? 'enabled' : 'disabled'}`);
         
         // Update hidden rolls tab description
         const hiddenRollsTab = gmPanel.querySelector('[data-tab="hidden-rolls"]');
@@ -1809,7 +1809,7 @@ window.DiceCloudSync = DiceCloudSync;
           content.style.display = content.dataset.tab === targetTab ? 'block' : 'none';
         });
 
-        debug.log(`📑 Switched to GM tab: ${targetTab}`);
+        debug.log(`Switched to GM tab: ${targetTab}`);
       });
     });
 
@@ -1825,7 +1825,7 @@ window.DiceCloudSync = DiceCloudSync;
     const prevBtn = document.getElementById('prev-turn-btn');
     const clearAllBtn = document.getElementById('clear-all-btn');
 
-    debug.log('🔍 GM Panel controls found:', {
+    debug.log('GM Panel controls found:', {
       startCombatBtn: !!startCombatBtn,
       nextBtn: !!nextBtn,
       prevBtn: !!prevBtn,
@@ -1899,11 +1899,11 @@ window.DiceCloudSync = DiceCloudSync;
     if (refreshPlayersBtn) {
       refreshPlayersBtn.addEventListener('click', () => {
         updatePlayerOverviewDisplay();
-        debug.log('🔄 Refreshed player overview');
+        debug.log('Refreshed player overview');
       });
     }
 
-    debug.log('✅ GM Panel listeners attached');
+    debug.log('GM Panel listeners attached');
   }
 
   /**
@@ -1939,17 +1939,17 @@ window.DiceCloudSync = DiceCloudSync;
             <div style="font-size: 0.9em; color: #ccc;">${roll.name}</div>
             <div style="font-size: 0.85em; color: #888; margin-top: 4px;">${roll.timestamp}</div>
           </div>
-          <div style="font-size: 1.2em; color: #f39c12;">🔒</div>
+          <div style="font-size: 1.2em; color: #f39c12;"></div>
         </div>
         <div style="background: #2c3e50; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 0.9em; margin-bottom: 10px;">
           ${roll.formula}
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="reveal-roll-btn" data-roll-id="${roll.id}" style="flex: 1; padding: 8px; background: #c2185b; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-            📢 Publish Roll
+            Publish Roll
           </button>
           <button class="delete-roll-btn" data-roll-id="${roll.id}" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em;">
-            🗑️
+            
           </button>
         </div>
       </div>
@@ -1973,7 +1973,7 @@ window.DiceCloudSync = DiceCloudSync;
       });
     });
 
-    debug.log(`📋 Updated hidden rolls display: ${hiddenRolls.length} rolls`);
+    debug.log(`Updated hidden rolls display: ${hiddenRolls.length} rolls`);
   }
 
   /**
@@ -1984,7 +1984,7 @@ window.DiceCloudSync = DiceCloudSync;
     if (rollIndex === -1) return;
 
     const roll = hiddenRolls[rollIndex];
-    debug.log('🔓 Revealing hidden roll:', roll);
+    debug.log('Revealing hidden roll:', roll);
 
     // Format the message as "GM roll: [Name] rolled [roll name]! **[calculated value]**"
     // Use Roll20's inline roll syntax [[formula]] to evaluate the roll
@@ -1992,12 +1992,12 @@ window.DiceCloudSync = DiceCloudSync;
     const success = postChatMessage(formattedMessage);
 
     if (success) {
-      debug.log('✅ Hidden roll revealed to Roll20');
+      debug.log('Hidden roll revealed to Roll20');
       // Remove from hidden rolls
       hiddenRolls.splice(rollIndex, 1);
       updateHiddenRollsDisplay();
     } else {
-      debug.error('❌ Failed to reveal hidden roll');
+      debug.error('Failed to reveal hidden roll');
     }
   };
 
@@ -2010,7 +2010,7 @@ window.DiceCloudSync = DiceCloudSync;
 
     hiddenRolls.splice(rollIndex, 1);
     updateHiddenRollsDisplay();
-    debug.log('🗑️ Deleted hidden roll');
+    debug.log('Deleted hidden roll');
   };
 
   /**
@@ -2028,13 +2028,13 @@ window.DiceCloudSync = DiceCloudSync;
             <div style="font-weight: bold; font-size: 1.1em; color: #FC57F9; margin-bottom: 4px;">${name}</div>
             <div style="display: flex; gap: 12px; font-size: 0.95em; color: #ccc;">
               <span>HP: ${player.hp}/${player.maxHp}</span>
-              <span>AC: ${player.ac || '—'}</span>
-              <span>Init: ${player.initiative || '—'}</span>
+              <span>AC: ${player.ac || '-'}</span>
+              <span>Init: ${player.initiative || '-'}</span>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <span id="${playerId}-toggle" style="transition: transform 0.3s; transform: rotate(-90deg); color: #888; font-size: 1.1em;">▼</span>
-            <button class="player-delete-btn" data-player-name="${name}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player">🗑️</button>
+            <button class="player-delete-btn" data-player-name="${name}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player"></button>
           </div>
         </div>
     `;
@@ -2102,15 +2102,15 @@ window.DiceCloudSync = DiceCloudSync;
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                   <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                     <div style="font-size: 0.85em; color: #888;">Armor Class</div>
-                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.ac || '—'}</div>
+                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.ac || '-'}</div>
                   </div>
                   <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                     <div style="font-size: 0.85em; color: #888;">Passive Perception</div>
-                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.passivePerception || '—'}</div>
+                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.passivePerception || '-'}</div>
                   </div>
                   <div style="background: #2c3e50; padding: 8px; border-radius: 4px; text-align: center;">
                     <div style="font-size: 0.85em; color: #888;">Initiative</div>
-                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.initiative || '—'}</div>
+                    <div style="font-weight: bold; color: #fff; font-size: 1.3em;">${player.initiative || '-'}</div>
                   </div>
                 </div>
               </div>
@@ -2125,11 +2125,11 @@ window.DiceCloudSync = DiceCloudSync;
                   <div style="font-size: 0.95em; color: #888; margin-bottom: 6px;">Combat Stats</div>
                   <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                     <span style="font-size: 0.9em; color: #ccc;">AC:</span>
-                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${player.ac || '—'}</span>
+                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${player.ac || '-'}</span>
                   </div>
                   <div style="display: flex; justify-content: space-between;">
                     <span style="font-size: 0.9em; color: #ccc;">Initiative:</span>
-                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${player.initiative || '—'}</span>
+                    <span style="font-size: 0.9em; color: #fff; font-weight: bold;">${player.initiative || '-'}</span>
                   </div>
                 </div>
               </div>
@@ -2149,7 +2149,7 @@ window.DiceCloudSync = DiceCloudSync;
                 <!-- Concentration -->
                 ${player.concentrationSpell ? `
                   <div style="background: #9b59b6; padding: 10px; border-radius: 4px; margin-bottom: 10px;">
-                    <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 4px;">🧠 Concentrating</div>
+                    <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 4px;">Concentrating</div>
                     <div style="font-size: 0.9em;">${player.concentrationSpell}</div>
                   </div>
                 ` : ''}
@@ -2157,15 +2157,15 @@ window.DiceCloudSync = DiceCloudSync;
                 <!-- Death Saves (if unconscious) -->
                 ${player.deathSaves ? `
                   <div style="background: #c0392b; padding: 10px; border-radius: 4px;">
-                    <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 6px;">💀 Death Saving Throws</div>
+                    <div style="font-size: 0.95em; font-weight: bold; margin-bottom: 6px;">Death Saving Throws</div>
                     <div style="display: flex; justify-content: space-around; font-size: 0.9em;">
                       <div>
                         <div style="color: #c2185b; font-weight: bold;">Successes</div>
-                        <div style="font-size: 1.3em; text-align: center;">✓ ${player.deathSaves.successes || 0}</div>
+                        <div style="font-size: 1.3em; text-align: center;">${player.deathSaves.successes || 0}</div>
                       </div>
                       <div>
                         <div style="color: #e74c3c; font-weight: bold;">Failures</div>
-                        <div style="font-size: 1.3em; text-align: center;">✗ ${player.deathSaves.failures || 0}</div>
+                        <div style="font-size: 1.3em; text-align: center;">${player.deathSaves.failures || 0}</div>
                       </div>
                     </div>
                   </div>
@@ -2177,7 +2177,7 @@ window.DiceCloudSync = DiceCloudSync;
       `;
     }).join('');
 
-    debug.log(`👥 Updated player overview: ${players.length} players`);
+    debug.log(`Updated player overview: ${players.length} players`);
 
     // Add event listeners for player header buttons
     document.querySelectorAll('.player-header-btn').forEach(btn => {
@@ -2216,14 +2216,14 @@ window.DiceCloudSync = DiceCloudSync;
       updatePlayerOverviewDisplay();
     }
 
-    debug.log(`👤 Updated player data for ${characterName}:`, playerData[characterName]);
+    debug.log(`Updated player data for ${characterName}:`, playerData[characterName]);
   }
 
   /**
    * Save player data to storage
    */
   function savePlayerDataToStorage() {
-    debug.log('💾 Attempting to save player data:', Object.keys(playerData));
+    debug.log('Attempting to save player data:', Object.keys(playerData));
 
     // First, load existing characterProfiles to avoid overwriting synced character data
     return browserAPI.storage.local.get(['characterProfiles']).then(result => {
@@ -2243,7 +2243,7 @@ window.DiceCloudSync = DiceCloudSync;
           type: 'rollcloudPlayer',
           lastUpdated: new Date().toISOString()
         };
-        debug.log(`💾 Preparing to save player: ${playerName}, type: rollcloudPlayer`);
+        debug.log(`Preparing to save player: ${playerName}, type: rollcloudPlayer`);
       });
 
       // Save merged data back to storage (convert callback-based to Promise-based)
@@ -2252,17 +2252,17 @@ window.DiceCloudSync = DiceCloudSync;
           characterProfiles: existingProfiles
         }, () => {
           if (browserAPI.runtime.lastError) {
-            debug.error('❌ Error saving to storage:', browserAPI.runtime.lastError);
+            debug.error('Error saving to storage:', browserAPI.runtime.lastError);
             reject(browserAPI.runtime.lastError);
           } else {
-            debug.log('✅ Successfully saved player data to characterProfiles storage');
-            debug.log('💾 Total profiles in storage:', Object.keys(existingProfiles).length);
+            debug.log('Successfully saved player data to characterProfiles storage');
+            debug.log('Total profiles in storage:', Object.keys(existingProfiles).length);
             resolve();
           }
         });
       });
     }).catch(error => {
-      debug.error('❌ Error reading existing profiles before save:', error);
+      debug.error('Error reading existing profiles before save:', error);
       throw error;
     });
   }
@@ -2282,7 +2282,7 @@ window.DiceCloudSync = DiceCloudSync;
           }
         });
 
-        debug.log(`📂 Loaded ${Object.keys(playerData).length} GM players from storage`);
+        debug.log(`Loaded ${Object.keys(playerData).length} GM players from storage`);
 
         // Update display if GM panel is open
         if (gmModeEnabled) {
@@ -2290,7 +2290,7 @@ window.DiceCloudSync = DiceCloudSync;
         }
       }
     }).catch(error => {
-      debug.error('❌ Error loading player data from storage:', error);
+      debug.error('Error loading player data from storage:', error);
     });
   }
 
@@ -2309,7 +2309,7 @@ window.DiceCloudSync = DiceCloudSync;
         updatePlayerOverviewDisplay();
       }
       
-      debug.log(`🗑️ Deleted player data for ${characterName}`);
+      debug.log(`Deleted player data for ${characterName}`);
     }
   }
 
@@ -2355,7 +2355,7 @@ window.DiceCloudSync = DiceCloudSync;
   window.showFullCharacterModal = function(playerName) {
     const player = playerData[playerName];
     if (!player) {
-      debug.warn(`⚠️ No data found for player: ${playerName}`);
+      debug.warn(`No data found for player: ${playerName}`);
       return;
     }
 
@@ -2368,12 +2368,12 @@ window.DiceCloudSync = DiceCloudSync;
       // If the same character is already open, just focus it
       if (existingPlayerName === playerName) {
         existingPopup.focus();
-        debug.log(`👁️ Focused existing character popup for ${playerName}`);
+        debug.log(`Focused existing character popup for ${playerName}`);
         return;
       }
 
       // Different character - close the existing popup and open the new one
-      debug.log(`🔄 Closing popup for ${existingPlayerName} to open ${playerName}`);
+      debug.log(`Closing popup for ${existingPlayerName} to open ${playerName}`);
       existingPopup.close();
       delete characterPopups[existingPlayerName];
     }
@@ -2382,7 +2382,7 @@ window.DiceCloudSync = DiceCloudSync;
     const popup = window.open(browserAPI.runtime.getURL('src/popup-sheet.html'), `character-${playerName}`, 'width=900,height=700,scrollbars=yes,resizable=yes,toolbar=no,menubar=no,location=no,status=no');
 
     if (!popup) {
-      debug.error('❌ Failed to open popup window - please allow popups for this site');
+      debug.error('Failed to open popup window - please allow popups for this site');
       return;
     }
 
@@ -2404,7 +2404,7 @@ window.DiceCloudSync = DiceCloudSync;
       }
     });
 
-    debug.log(`🪟 Opened character popup for ${playerName}`);
+    debug.log(`Opened character popup for ${playerName}`);
   };
 
   /**
@@ -2449,12 +2449,12 @@ window.DiceCloudSync = DiceCloudSync;
    * Import player data from chrome storage
    */
   function importPlayerData() {
-    debug.log('📥 Importing player data from storage...');
+    debug.log('Importing player data from storage...');
 
     chrome.storage.local.get(['characterProfiles'], (result) => {
       if (chrome.runtime.lastError) {
-        debug.error('❌ Failed to import player data:', chrome.runtime.lastError);
-        postChatMessage('❌ Failed to import character data');
+        debug.error('Failed to import player data:', chrome.runtime.lastError);
+        postChatMessage('Failed to import character data');
         return;
       }
 
@@ -2462,8 +2462,8 @@ window.DiceCloudSync = DiceCloudSync;
       const profileKeys = Object.keys(characterProfiles);
 
       if (profileKeys.length === 0) {
-        debug.log('⚠️ No character profiles found in storage');
-        postChatMessage('⚠️ No character data found. Please sync a character from Dice Cloud first.');
+        debug.log('No character profiles found in storage');
+        postChatMessage('No character data found. Please sync a character from Dice Cloud first.');
         return;
       }
 
@@ -2475,7 +2475,7 @@ window.DiceCloudSync = DiceCloudSync;
         const character = characterProfiles[profileId];
 
         if (!character || !character.name) {
-          debug.warn(`⚠️ Skipping invalid character profile: ${profileId}`);
+          debug.warn(`Skipping invalid character profile: ${profileId}`);
           return;
         }
 
@@ -2523,15 +2523,15 @@ window.DiceCloudSync = DiceCloudSync;
           lastUpdated: new Date().toISOString()
         };
 
-        debug.log(`✅ Imported player: ${character.name} (HP: ${character.hp?.current ?? character.hitPoints?.current ?? 0}/${character.hp?.max ?? character.hitPoints?.max ?? 0}, AC: ${character.armorClass ?? character.ac ?? 10})`);
+        debug.log(`Imported player: ${character.name} (HP: ${character.hp?.current ?? character.hitPoints?.current ?? 0}/${character.hp?.max ?? character.hitPoints?.max ?? 0}, AC: ${character.armorClass ?? character.ac ?? 10})`);
       });
 
       // Update display
       updatePlayerOverviewDisplay();
 
       const playerCount = Object.keys(playerData).length;
-      debug.log(`✅ Successfully imported ${playerCount} player(s)`);
-      postChatMessage(`✅ GM imported ${playerCount} character(s) to party overview`);
+      debug.log(`Successfully imported ${playerCount} player(s)`);
+      postChatMessage(`GM imported ${playerCount} character(s) to party overview`);
     });
   }
 
@@ -2540,7 +2540,7 @@ window.DiceCloudSync = DiceCloudSync;
    */
   function exportPlayerData() {
     if (Object.keys(playerData).length === 0) {
-      debug.log('⚠️ No player data to export');
+      debug.log('No player data to export');
       return;
     }
 
@@ -2548,21 +2548,21 @@ window.DiceCloudSync = DiceCloudSync;
       const player = playerData[name];
       return `**${name}**
 HP: ${player.hp}/${player.maxHp}
-AC: ${player.ac || '—'}
-Initiative: ${player.initiative || '—'}
-Passive Perception: ${player.passivePerception || '—'}
+AC: ${player.ac || '-'}
+Initiative: ${player.initiative || '-'}
+Passive Perception: ${player.passivePerception || '-'}
 ${player.conditions && player.conditions.length > 0 ? `Conditions: ${player.conditions.join(', ')}` : ''}
 ${player.concentration ? `Concentrating: ${player.concentration}` : ''}
-${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗${player.deathSaves.failures || 0}` : ''}
+${player.deathSaves ? `Death Saves: ${player.deathSaves.successes || 0} / ${player.deathSaves.failures || 0}` : ''}
 `;
     }).join('\n---\n\n');
 
     // Copy to clipboard
     navigator.clipboard.writeText(exportText).then(() => {
-      debug.log('✅ Player data copied to clipboard');
-      postChatMessage('📋 GM exported party overview to clipboard');
+      debug.log('Player data copied to clipboard');
+      postChatMessage('GM exported party overview to clipboard');
     }).catch(err => {
-      debug.error('❌ Failed to copy player data:', err);
+      debug.error('Failed to copy player data:', err);
     });
   }
 
@@ -2584,7 +2584,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     }
 
     updateTurnHistoryDisplay();
-    debug.log('📜 Logged turn action:', historyEntry);
+    debug.log('Logged turn action:', historyEntry);
   }
 
   /**
@@ -2606,12 +2606,12 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     if (emptyState) emptyState.style.display = 'none';
 
     turnHistoryList.innerHTML = turnHistory.map((entry, index) => {
-      const actionIcon = entry.action === 'attack' ? '⚔️' :
-                        entry.action === 'spell' ? '✨' :
-                        entry.action === 'damage' ? '💔' :
-                        entry.action === 'healing' ? '💚' :
-                        entry.action === 'condition' ? '🎯' :
-                        entry.action === 'turn' ? '🔄' : '📝';
+      const actionIcon = entry.action === 'attack' ? '' :
+                        entry.action === 'spell' ? '' :
+                        entry.action === 'damage' ? '' :
+                        entry.action === 'healing' ? '' :
+                        entry.action === 'condition' ? '' :
+                        entry.action === 'turn' ? '' : '';
 
       return `
         <div style="background: #34495e; padding: 10px; border-radius: 6px; border-left: 4px solid #3498db;">
@@ -2633,7 +2633,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       `;
     }).join('');
 
-    debug.log(`📜 Updated turn history: ${turnHistory.length} entries`);
+    debug.log(`Updated turn history: ${turnHistory.length} entries`);
   }
 
   /**
@@ -2649,10 +2649,10 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     }).join('\n');
 
     navigator.clipboard.writeText(historyText).then(() => {
-      postChatMessage('📋 Turn history copied to clipboard');
-      debug.log('📋 Turn history exported to clipboard');
+      postChatMessage('Turn history copied to clipboard');
+      debug.log('Turn history exported to clipboard');
     }).catch(err => {
-      debug.error('❌ Failed to copy turn history:', err);
+      debug.error('Failed to copy turn history:', err);
     });
   }
 
@@ -2663,15 +2663,15 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const previousState = gmModeEnabled;
     gmModeEnabled = enabled !== undefined ? enabled : !gmModeEnabled;
 
-    debug.log(`👑 toggleGMMode called with enabled=${enabled}, previousState=${previousState}, newState=${gmModeEnabled}`);
+    debug.log(`toggleGMMode called with enabled=${enabled}, previousState=${previousState}, newState=${gmModeEnabled}`);
 
     if (!gmPanel) {
-      debug.log('👑 Creating GM panel...');
+      debug.log('Creating GM panel...');
       createGMPanel();
     }
 
     if (!gmPanel) {
-      debug.error('❌ Failed to create GM panel!');
+      debug.error('Failed to create GM panel!');
       return;
     }
 
@@ -2680,33 +2680,33 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
 
     // Debug: Check if panel is actually visible
     if (gmModeEnabled) {
-      debug.log('🔍 GM Panel display set to flex');
-      debug.log('🔍 GM Panel offsetWidth:', gmPanel.offsetWidth);
-      debug.log('🔍 GM Panel offsetHeight:', gmPanel.offsetHeight);
-      debug.log('🔍 GM Panel computed display:', window.getComputedStyle(gmPanel).display);
-      debug.log('🔍 GM Panel parent:', gmPanel.parentElement);
-      debug.log('🔍 GM Panel style:', gmPanel.style.cssText);
+      debug.log('GM Panel display set to flex');
+      debug.log('GM Panel offsetWidth:', gmPanel.offsetWidth);
+      debug.log('GM Panel offsetHeight:', gmPanel.offsetHeight);
+      debug.log('GM Panel computed display:', window.getComputedStyle(gmPanel).display);
+      debug.log('GM Panel parent:', gmPanel.parentElement);
+      debug.log('GM Panel style:', gmPanel.style.cssText);
 
       // Check if panel is in viewport
       const rect = gmPanel.getBoundingClientRect();
-      debug.log('🔍 GM Panel bounding rect:', rect);
-      debug.log('🔍 Is panel in viewport:', rect.width > 0 && rect.height > 0);
+      debug.log('GM Panel bounding rect:', rect);
+      debug.log('Is panel in viewport:', rect.width > 0 && rect.height > 0);
 
       // Force visibility check (especially for Firefox)
       setTimeout(() => {
-        debug.log('🔍 Delayed check - GM Panel display:', window.getComputedStyle(gmPanel).display);
-        debug.log('🔍 Delayed check - GM Panel visible:', gmPanel.offsetWidth > 0);
+        debug.log('Delayed check - GM Panel display:', window.getComputedStyle(gmPanel).display);
+        debug.log('Delayed check - GM Panel visible:', gmPanel.offsetWidth > 0);
 
         // Try to force visibility if needed
         if (gmPanel.offsetWidth === 0) {
-          debug.warn('⚠️ GM Panel has zero width, trying to force visibility...');
+          debug.warn('GM Panel has zero width, trying to force visibility...');
           gmPanel.style.visibility = 'visible';
           gmPanel.style.opacity = '1';
           gmPanel.style.display = 'flex';
           // Firefox sometimes needs explicit dimensions
           gmPanel.style.width = '500px';
           gmPanel.style.height = '600px';
-          debug.log('🔍 Forced visibility styles applied');
+          debug.log('Forced visibility styles applied');
         }
       }, 100);
     }
@@ -2733,21 +2733,21 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         try {
           if (popup && !popup.closed) {
             popup.close();
-            debug.log(`🔒 Closed shared character sheet for: ${characterName}`);
+            debug.log(`Closed shared character sheet for: ${characterName}`);
           }
         } catch (error) {
-          debug.warn(`⚠️ Error closing popup for ${characterName}:`, error);
+          debug.warn(`Error closing popup for ${characterName}:`, error);
         }
         delete characterPopups[characterName];
       });
-      debug.log('🔒 All shared character sheets closed');
+      debug.log('All shared character sheets closed');
     }
 
     // Post chat announcement only when state actually changes
     if (previousState !== gmModeEnabled) {
       const message = gmModeEnabled
-        ? '👑 GM Panel is now active'
-        : '👑 GM Panel deactivated';
+        ? 'GM Panel is now active'
+        : 'GM Panel deactivated';
 
       // Use setTimeout to ensure the chat is ready
       setTimeout(() => {
@@ -2755,7 +2755,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       }, 100);
     }
 
-    debug.log(`👑 GM Mode ${gmModeEnabled ? 'enabled' : 'disabled'}`);
+    debug.log(`GM Mode ${gmModeEnabled ? 'enabled' : 'disabled'}`);
   }
 
   /**
@@ -2765,7 +2765,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     // Check if already exists
     const exists = initiativeTracker.combatants.find(c => c.name === name);
     if (exists) {
-      debug.log(`⚠️ Combatant ${name} already in tracker, updating initiative`);
+      debug.log(`Combatant ${name} already in tracker, updating initiative`);
       exists.initiative = initiative;
       updateInitiativeDisplay();
       return;
@@ -2781,7 +2781,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     initiativeTracker.combatants.sort((a, b) => b.initiative - a.initiative);
 
     updateInitiativeDisplay();
-    debug.log(`✅ Added combatant: ${name} (Init: ${initiative})`);
+    debug.log(`Added combatant: ${name} (Init: ${initiative})`);
   }
 
   /**
@@ -2798,7 +2798,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       }
 
       updateInitiativeDisplay();
-      debug.log(`🗑️ Removed combatant: ${name}`);
+      debug.log(`Removed combatant: ${name}`);
     }
   }
 
@@ -2822,8 +2822,8 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       if (nextBtn) nextBtn.style.display = 'none';
 
       updateInitiativeDisplay();
-      postChatMessage('🛑 Combat ended. Initiative tracker cleared.');
-      debug.log('🗑️ All combatants cleared');
+      postChatMessage('Combat ended. Initiative tracker cleared.');
+      debug.log('All combatants cleared');
     }
   }
 
@@ -2832,7 +2832,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
    */
   function startCombat() {
     if (initiativeTracker.combatants.length === 0) {
-      debug.warn('⚠️ Cannot start combat with no combatants');
+      debug.warn('Cannot start combat with no combatants');
       return;
     }
 
@@ -2857,10 +2857,10 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     notifyCurrentTurn();
 
     // Announce combat start
-    postChatMessage('⚔️ Combat has begun! Round 1 starts!');
+    postChatMessage('Combat has begun! Round 1 starts!');
     announceTurn();
 
-    debug.log('⚔️ Combat started!');
+    debug.log('Combat started!');
   }
 
   /**
@@ -2875,7 +2875,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       initiativeTracker.round++;
       document.getElementById('round-display').textContent = `Round ${initiativeTracker.round}`;
       // Announce new round
-      postChatMessage(`⚔️ Round ${initiativeTracker.round} begins!`);
+      postChatMessage(`Round ${initiativeTracker.round} begins!`);
       // Notify Discord of round change
       postRoundChangeToDiscord(initiativeTracker.round);
     }
@@ -2893,7 +2893,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       });
     }
 
-    debug.log(`⏭️ Next turn: ${getCurrentCombatant()?.name}`);
+    debug.log(`Next turn: ${getCurrentCombatant()?.name}`);
   }
 
   /**
@@ -2912,7 +2912,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     updateInitiativeDisplay();
     notifyCurrentTurn();
     announceTurn();
-    debug.log(`⏮️ Prev turn: ${getCurrentCombatant()?.name}`);
+    debug.log(`Prev turn: ${getCurrentCombatant()?.name}`);
   }
 
   /**
@@ -2929,7 +2929,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const combatant = initiativeTracker.combatants[combatantIndex];
     if (!combatant) return;
 
-    debug.log(`⏸️ Delaying turn for: ${combatant.name}`);
+    debug.log(`Delaying turn for: ${combatant.name}`);
 
     // Add to delayed list
     initiativeTracker.delayedCombatants.push({
@@ -2945,7 +2945,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     });
 
     // Announce delay
-    postChatMessage(`⏸️ ${combatant.name} delays their turn`);
+    postChatMessage(`${combatant.name} delays their turn`);
 
     // Move to next turn
     nextTurn();
@@ -2960,7 +2960,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const delayedIndex = initiativeTracker.delayedCombatants.findIndex(d => d.name === combatantName);
     if (delayedIndex === -1) return;
 
-    debug.log(`▶️ Undelaying: ${combatantName}`);
+    debug.log(`▶ Undelaying: ${combatantName}`);
 
     // Remove from delayed list
     initiativeTracker.delayedCombatants.splice(delayedIndex, 1);
@@ -2972,7 +2972,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     });
 
     // Announce
-    postChatMessage(`▶️ ${combatantName} resumes their turn`);
+    postChatMessage(`▶ ${combatantName} resumes their turn`);
 
     updateInitiativeDisplay();
   }
@@ -2985,7 +2985,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     if (delayedIndex === -1) return;
 
     const delayed = initiativeTracker.delayedCombatants[delayedIndex];
-    debug.log(`▶️ Inserting delayed turn for: ${delayed.name}`);
+    debug.log(`▶ Inserting delayed turn for: ${delayed.name}`);
 
     // Remove from delayed list
     initiativeTracker.delayedCombatants.splice(delayedIndex, 1);
@@ -2997,7 +2997,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     });
 
     // Announce
-    postChatMessage(`▶️ ${delayed.name} acts now (delayed turn)`);
+    postChatMessage(`▶ ${delayed.name} acts now (delayed turn)`);
 
     // Notify the character sheet
     notifyCurrentTurn();
@@ -3027,15 +3027,15 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
             <div style="font-weight: bold; font-size: 1.2em; min-width: 30px; text-align: center;">${combatant.initiative}</div>
             <div style="flex: 1; font-weight: bold;">
               ${combatant.name}
-              ${isDelayed ? '<span style="font-size: 0.85em; color: #f39c12; margin-left: 8px;">⏸️ Delayed</span>' : ''}
+              ${isDelayed ? '<span style="font-size: 0.85em; color: #f39c12; margin-left: 8px;">Delayed</span>' : ''}
             </div>
-            <button class="rollcloud-remove-combatant" data-combatant-name="${combatant.name}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;">✕</button>
+            <button class="rollcloud-remove-combatant" data-combatant-name="${combatant.name}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;"></button>
           </div>
           ${isActive && !isDelayed ? `
-            <button class="rollcloud-delay-turn" data-combatant-index="${index}" style="width: 100%; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">⏸️ Delay Turn</button>
+            <button class="rollcloud-delay-turn" data-combatant-index="${index}" style="width: 100%; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Delay Turn</button>
           ` : ''}
           ${isActive && isDelayed ? `
-            <button class="rollcloud-undelay-turn" data-combatant-name="${combatant.name}" style="width: 100%; background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Resume Turn</button>
+            <button class="rollcloud-undelay-turn" data-combatant-name="${combatant.name}" style="width: 100%; background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶ Resume Turn</button>
           ` : ''}
         </div>
       `;
@@ -3046,7 +3046,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       list.innerHTML += `
         <div style="margin-top: 15px; padding-top: 15px; border-top: 2px solid #34495e;">
           <div style="font-weight: bold; color: #f39c12; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-            <span>⏸️</span> Delayed Actions
+            <span></span> Delayed Actions
           </div>
           ${initiativeTracker.delayedCombatants.map(delayed => `
             <div style="padding: 8px; background: #9b59b6; border-radius: 6px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
@@ -3054,7 +3054,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
                 <div style="font-weight: bold;">${delayed.name}</div>
                 <div style="font-size: 0.75em; opacity: 0.8;">Initiative: ${delayed.initiative}</div>
               </div>
-              <button class="rollcloud-insert-delayed" data-delayed-name="${delayed.name}" style="background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶️ Act Now</button>
+              <button class="rollcloud-insert-delayed" data-delayed-name="${delayed.name}" style="background: #c2185b; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: bold; font-size: 0.85em;">▶ Act Now</button>
             </div>
           `).join('')}
         </div>
@@ -3102,21 +3102,21 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const current = getCurrentCombatant();
     if (!current) return;
 
-    debug.log(`🎯 Notifying turn for: "${current.name}"`);
-    debug.log(`📋 Registered popups: ${Object.keys(characterPopups).map(n => `"${n}"`).join(', ')}`);
+    debug.log(`Notifying turn for: "${current.name}"`);
+    debug.log(`Registered popups: ${Object.keys(characterPopups).map(n => `"${n}"`).join(', ')}`);
 
     // Helper function to normalize names for comparison
     // Removes emoji prefixes, "It's", "'s turn", and trims
     function normalizeName(name) {
       return name
-        .replace(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)\s*/, '') // Remove emoji prefixes
+        .replace(/^(?:||||||||)\s*/, '') // Remove emoji prefixes
         .replace(/^It's\s+/i, '') // Remove "It's" prefix
         .replace(/'s\s+turn.*$/i, '') // Remove "'s turn" suffix
         .trim();
     }
 
     const normalizedCurrentName = normalizeName(current.name);
-    debug.log(`🔍 Normalized current combatant: "${normalizedCurrentName}"`);
+    debug.log(`Normalized current combatant: "${normalizedCurrentName}"`);
 
     // Send activateTurn/deactivateTurn to all popup windows
     Object.keys(characterPopups).forEach(characterName => {
@@ -3128,22 +3128,22 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
           // Strict match: names must be exactly equal after normalization
           const isTheirTurn = normalizedCharName === normalizedCurrentName;
 
-          debug.log(`🔍 Comparing: "${characterName}" (normalized: "${normalizedCharName}") vs "${current.name}" (normalized: "${normalizedCurrentName}") → ${isTheirTurn ? 'ACTIVATE' : 'DEACTIVATE'}`);
-          debug.log(`🔍 Raw comparison: "${characterName}" === "${current.name}" → ${characterName === current.name}`);
+          debug.log(`Comparing: "${characterName}" (normalized: "${normalizedCharName}") vs "${current.name}" (normalized: "${normalizedCurrentName}") → ${isTheirTurn ? 'ACTIVATE' : 'DEACTIVATE'}`);
+          debug.log(`Raw comparison: "${characterName}" === "${current.name}" → ${characterName === current.name}`);
 
           popup.postMessage({
             action: isTheirTurn ? 'activateTurn' : 'deactivateTurn',
             combatant: current.name
           }, '*');
 
-          debug.log(`📤 Sent ${isTheirTurn ? 'activateTurn' : 'deactivateTurn'} to "${characterName}"`);
+          debug.log(`Sent ${isTheirTurn ? 'activateTurn' : 'deactivateTurn'} to "${characterName}"`);
         } else {
           // Clean up closed popups
           delete characterPopups[characterName];
-          debug.log(`🗑️ Removed closed popup for ${characterName}`);
+          debug.log(`Removed closed popup for ${characterName}`);
         }
       } catch (error) {
-        debug.warn(`⚠️ Error sending message to popup "${characterName}":`, error);
+        debug.warn(`Error sending message to popup "${characterName}":`, error);
         delete characterPopups[characterName];
       }
     });
@@ -3169,7 +3169,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       }
     }).then(response => {
       if (response && response.success) {
-        debug.log(`🎮 Discord: Posted turn for ${combatant.name}`);
+        debug.log(`Discord: Posted turn for ${combatant.name}`);
       }
     }).catch(err => {
       // Webhook might not be configured - that's fine
@@ -3192,7 +3192,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       }
     }).then(response => {
       if (response && response.success) {
-        debug.log(`🎮 Discord: Posted round ${round} change`);
+        debug.log(`Discord: Posted round ${round} change`);
       }
     }).catch(err => {
       debug.log('Discord webhook not configured or failed:', err.message);
@@ -3203,7 +3203,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const current = getCurrentCombatant();
     if (!current) return;
 
-    postChatMessage(`🎯 It's ${current.name}'s turn! (Initiative: ${current.initiative})`);
+    postChatMessage(`It's ${current.name}'s turn! (Initiative: ${current.initiative})`);
   }
 
   /**
@@ -3214,7 +3214,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
   function startChatMonitoring() {
     const chatLog = document.getElementById('textchat');
     if (!chatLog) {
-      debug.warn('⚠️ Roll20 chat not found, cannot monitor for initiative');
+      debug.warn('Roll20 chat not found, cannot monitor for initiative');
       return;
     }
 
@@ -3235,14 +3235,14 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       subtree: true
     });
 
-    debug.log('👀 Monitoring Roll20 chat for initiative rolls and player tracking');
+    debug.log('Monitoring Roll20 chat for initiative rolls and player tracking');
   }
 
   function stopChatMonitoring() {
     if (chatObserver) {
       chatObserver.disconnect();
       chatObserver = null;
-      debug.log('🛑 Stopped monitoring chat');
+      debug.log('Stopped monitoring chat');
     }
   }
 
@@ -3254,16 +3254,16 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const innerHTML = messageNode.innerHTML || '';
 
     // Debug: Log the message to see format
-    debug.log('📨 Chat message (text):', text);
-    debug.log('📨 Chat message (html):', innerHTML);
+    debug.log('Chat message (text):', text);
+    debug.log('Chat message (html):', innerHTML);
 
     // Skip our own announcements (turn changes, round starts, GM mode toggles)
     // These start with specific emojis and should not be parsed as initiative rolls
-    const ownAnnouncementPrefixes = ['🎯', '⚔️', '👑'];
+    const ownAnnouncementPrefixes = ['', '', ''];
     const trimmedText = text.trim();
     for (const prefix of ownAnnouncementPrefixes) {
       if (trimmedText.includes(prefix)) {
-        debug.log('⏭️ Skipping own announcement message');
+        debug.log('Skipping own announcement message');
         return;
       }
     }
@@ -3283,8 +3283,8 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
           const caption = rollTemplate.querySelector('caption, .sheet-template-name, .charname');
           if (caption) {
             const captionText = caption.textContent.trim();
-            // Extract name from patterns like "🔵 Test 2 rolls Initiative" or "Name: Initiative"
-            const nameMatch = captionText.match(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s+(?:rolls?\s+)?[Ii]nitiative/i);
+            // Extract name from patterns like "Test 2 rolls Initiative" or "Name: Initiative"
+            const nameMatch = captionText.match(/^(?:||||||||)?\s*(.+?)\s+(?:rolls?\s+)?[Ii]nitiative/i);
             if (nameMatch) {
               characterName = nameMatch[1].trim();
             }
@@ -3303,7 +3303,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         const initiative = parseInt(rollResult);
 
         if (characterName && !isNaN(initiative) && initiative >= 0 && initiative <= 50) {
-          debug.log(`🎲 Detected initiative roll (inline): ${characterName} = ${initiative}`);
+          debug.log(`Detected initiative roll (inline): ${characterName} = ${initiative}`);
           addCombatant(characterName, initiative, 'chat');
           return;
         }
@@ -3335,7 +3335,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         const initiative = parseInt(match[2]);
 
         if (name && !isNaN(initiative) && initiative >= 0 && initiative <= 50) {
-          debug.log(`🎲 Detected initiative roll (text): ${name} = ${initiative}`);
+          debug.log(`Detected initiative roll (text): ${name} = ${initiative}`);
           addCombatant(name, initiative, 'chat');
           return;
         }
@@ -3350,7 +3350,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     const text = messageNode.textContent || '';
 
     // Skip our own announcements
-    const ownAnnouncementPrefixes = ['🎯', '⚔️', '👑', '🔓', '⏸️', '▶️', '📋'];
+    const ownAnnouncementPrefixes = ['', '', '', '', '', '▶', ''];
     const trimmedText = text.trim();
     for (const prefix of ownAnnouncementPrefixes) {
       if (trimmedText.includes(prefix)) {
@@ -3367,7 +3367,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
 
     // Skip initiative rolls (handled separately in initiative tracker)
     if (/\binitiative\b/i.test(text) || /\binit\b/i.test(text)) {
-      debug.log('⏭️ Skipping initiative roll for player tracking');
+      debug.log('Skipping initiative roll for player tracking');
       return;
     }
 
@@ -3385,8 +3385,8 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       const caption = rollTemplate.querySelector('caption, .sheet-template-name, .charname, [class*="charname"]');
       if (caption) {
         const captionText = caption.textContent.trim();
-        // Extract name from patterns like "🔵 Character Name rolls Attack" or "Character Name: Attack"
-        const nameMatch = captionText.match(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s*(?:rolls?\s+|\s*:\s*|$)/i);
+        // Extract name from patterns like "Character Name rolls Attack" or "Character Name: Attack"
+        const nameMatch = captionText.match(/^(?:||||||||)?\s*(.+?)\s*(?:rolls?\s+|\s*:\s*|$)/i);
         if (nameMatch) {
           characterName = nameMatch[1].trim();
         }
@@ -3405,8 +3405,8 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     if (!characterName) {
       // Pattern: "Character Name: roll result" or "Character Name rolls"
       const patterns = [
-        /^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s*:/,
-        /^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)?\s*(.+?)\s+rolls?/i
+        /^(?:||||||||)?\s*(.+?)\s*:/,
+        /^(?:||||||||)?\s*(.+?)\s+rolls?/i
       ];
 
       for (const pattern of patterns) {
@@ -3429,7 +3429,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
 
       // Add to player tracking if not already tracked
       if (!playerData[characterName]) {
-        debug.log(`👥 New player detected from roll: ${characterName}`);
+        debug.log(`New player detected from roll: ${characterName}`);
 
         playerData[characterName] = {
           hp: null, // Will be updated when popup sends data
@@ -3460,7 +3460,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
   window.rollcloudRegisterPopup = function(characterName, popupWindow) {
     if (characterName && popupWindow) {
       characterPopups[characterName] = popupWindow;
-      debug.log(`✅ Registered popup for: ${characterName}`);
+      debug.log(`Registered popup for: ${characterName}`);
     }
   };
 
@@ -3471,7 +3471,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     try {
       const chatLog = document.getElementById('textchat');
       if (!chatLog) {
-        debug.warn('⚠️ Roll20 chat not found for turn check');
+        debug.warn('Roll20 chat not found for turn check');
         return;
       }
 
@@ -3479,12 +3479,12 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       const messages = chatLog.querySelectorAll('.message');
       const recentMessages = Array.from(messages).slice(-20);
       
-      debug.log(`🔍 Checking recent ${recentMessages.length} messages for current turn of: ${characterName}`);
+      debug.log(`Checking recent ${recentMessages.length} messages for current turn of: ${characterName}`);
 
       // Helper function to normalize names
       function normalizeName(name) {
         return name
-          .replace(/^(?:🔵|🔴|⚪|⚫|🟢|🟡|🟠|🟣|🟤)\s*/, '') // Remove emoji prefixes
+          .replace(/^(?:||||||||)\s*/, '') // Remove emoji prefixes
           .replace(/^It's\s+/i, '') // Remove "It's" prefix
           .replace(/'s\s+turn.*$/i, '') // Remove "'s turn" suffix
           .trim();
@@ -3498,15 +3498,15 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         const text = message.textContent || '';
         
         // Check for turn announcement pattern
-        const turnMatch = text.match(/🎯 It's (.+?)'s turn! \(Initiative: (\d+)\)/);
+        const turnMatch = text.match(/It's (.+?)'s turn! \(Initiative: (\d+)\)/);
         if (turnMatch) {
           const announcedCharacter = normalizeName(turnMatch[1]);
           const initiative = parseInt(turnMatch[2]);
           
-          debug.log(`🔍 Found turn announcement: "${turnMatch[1]}" (normalized: "${announcedCharacter}") vs "${characterName}" (normalized: "${normalizedCharacterName}")`);
+          debug.log(`Found turn announcement: "${turnMatch[1]}" (normalized: "${announcedCharacter}") vs "${characterName}" (normalized: "${normalizedCharacterName}")`);
           
           if (announcedCharacter === normalizedCharacterName) {
-            debug.log(`✅ It's ${characterName}'s turn! Activating action economy...`);
+            debug.log(`It's ${characterName}'s turn! Activating action economy...`);
             
             // Send activateTurn to this popup
             popupWindow.postMessage({
@@ -3516,7 +3516,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
             
             return;
           } else {
-            debug.log(`⏸️ It's ${turnMatch[1]}'s turn, not ${characterName}. Deactivating...`);
+            debug.log(`It's ${turnMatch[1]}'s turn, not ${characterName}. Deactivating...`);
             
             // Send deactivateTurn to this popup
             popupWindow.postMessage({
@@ -3529,7 +3529,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         }
       }
       
-      debug.log(`🔍 No recent turn announcement found for ${characterName}`);
+      debug.log(`No recent turn announcement found for ${characterName}`);
       
     } catch (error) {
       debug.error('Error checking recent chat for current turn:', error);
@@ -3538,16 +3538,16 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
 
   // Listen for messages to toggle GM mode and post chat messages
   window.addEventListener('message', (event) => {
-    debug.log('📨 Received message:', event.data);
+    debug.log('Received message:', event.data);
 
     if (event.data && event.data.action === 'toggleGMMode') {
-      debug.log('👑 Processing toggleGMMode message:', event.data.enabled);
+      debug.log('Processing toggleGMMode message:', event.data.enabled);
       toggleGMMode(event.data.enabled);
     } else if (event.data && event.data.action === 'registerPopup') {
       // Register popup window for turn notifications
       if (event.data.characterName && event.source) {
         window.rollcloudRegisterPopup(event.data.characterName, event.source);
-        debug.log(`✅ Registered popup via message for: ${event.data.characterName}`);
+        debug.log(`Registered popup via message for: ${event.data.characterName}`);
       }
     } else if (event.data && event.data.action === 'postChatMessageFromPopup') {
       // Post message from character sheet popup to Roll20 chat
@@ -3570,7 +3570,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
           payload: event.data.payload
         }).then(response => {
           if (response && response.success) {
-            debug.log(`🎮 Discord: Forwarded action update from popup`);
+            debug.log(`Discord: Forwarded action update from popup`);
           }
         }).catch(err => {
           debug.log('Discord webhook not configured or failed:', err.message);
@@ -3587,23 +3587,23 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
 
     // Handle active character changes for experimental two-way sync
     if (request.action === 'activeCharacterChanged') {
-      debug.log('🔄 Active character changed, re-initializing sync:', request.characterId);
+      debug.log('Active character changed, re-initializing sync:', request.characterId);
 
       // Re-initialize the sync with the new character
       if (window.diceCloudSync && typeof window.diceCloudSync.initialize === 'function') {
-        debug.log('🔄 Re-initializing DiceCloud sync with character:', request.characterId);
+        debug.log('Re-initializing DiceCloud sync with character:', request.characterId);
         window.diceCloudSync.initialize(request.characterId)
           .then(() => {
-            debug.log('✅ DiceCloud sync re-initialized successfully');
+            debug.log('DiceCloud sync re-initialized successfully');
             sendResponse({ success: true });
           })
           .catch(error => {
-            debug.error('❌ Failed to re-initialize DiceCloud sync:', error);
+            debug.error('Failed to re-initialize DiceCloud sync:', error);
             sendResponse({ success: false, error: error.message });
           });
         return true; // Keep message channel open for async response
       } else {
-        debug.warn('⚠️ DiceCloud sync not available for re-initialization');
+        debug.warn('DiceCloud sync not available for re-initialization');
         sendResponse({ success: false, error: 'Sync not available' });
       }
     }
@@ -3614,7 +3614,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
    * This detects when a character is selected and marks them as active
    */
   function startCharacterSelectionMonitor() {
-    debug.log('🔍 Starting character selection monitor...');
+    debug.log('Starting character selection monitor...');
     
     let lastSelectedCharacter = null;
     
@@ -3636,7 +3636,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
           
           if (tokenName && tokenName.trim()) {
             selectedCharacter = tokenName.trim();
-            debug.log(`🎯 Detected selected token: ${selectedCharacter}`);
+            debug.log(`Detected selected token: ${selectedCharacter}`);
           }
         }
         
@@ -3646,7 +3646,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
           if (activeCharElement) {
             selectedCharacter = activeCharElement.textContent?.trim() || 
                                activeCharElement.getAttribute('data-character-name');
-            debug.log(`🎯 Detected active character in UI: ${selectedCharacter}`);
+            debug.log(`Detected active character in UI: ${selectedCharacter}`);
           }
         }
         
@@ -3656,7 +3656,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
             const activeCharacter = window.Campaign.activeCharacter();
             if (activeCharacter && activeCharacter.attributes && activeCharacter.attributes.name) {
               selectedCharacter = activeCharacter.attributes.name;
-              debug.log(`🎯 Detected active character from Campaign: ${selectedCharacter}`);
+              debug.log(`Detected active character from Campaign: ${selectedCharacter}`);
             }
           } catch (e) {
             // Campaign API might not be available
@@ -3665,7 +3665,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         
         // If we found a selected character and it's different from last time
         if (selectedCharacter && selectedCharacter !== lastSelectedCharacter) {
-          debug.log(`✅ Character selection changed: "${lastSelectedCharacter}" → "${selectedCharacter}"`);
+          debug.log(`Character selection changed: "${lastSelectedCharacter}" → "${selectedCharacter}"`);
           lastSelectedCharacter = selectedCharacter;
           
           // Mark this character as active in Supabase
@@ -3673,7 +3673,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         }
         
       } catch (error) {
-        debug.warn('⚠️ Error checking selected character:', error);
+        debug.warn('Error checking selected character:', error);
       }
     }
     
@@ -3693,7 +3693,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
       clearInterval(checkInterval);
     });
     
-    debug.log('✅ Character selection monitor started');
+    debug.log('Character selection monitor started');
   }
   
   /**
@@ -3701,7 +3701,7 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
    */
   async function markCharacterAsActive(characterName) {
     try {
-      debug.log(`🎯 Marking character as active: ${characterName}`);
+      debug.log(`Marking character as active: ${characterName}`);
       
       // Get current character profiles from storage
       const result = await browserAPI.storage.local.get(['characterProfiles']);
@@ -3724,24 +3724,24 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
         });
         
         if (response && response.success) {
-          debug.log(`✅ Successfully marked ${characterName} as active`);
+          debug.log(`Successfully marked ${characterName} as active`);
         } else {
-          debug.warn(`⚠️ Failed to mark ${characterName} as active:`, response);
+          debug.warn(`Failed to mark ${characterName} as active:`, response);
         }
       } else {
-        debug.warn(`⚠️ Could not find character ID for ${characterName} in local storage`);
+        debug.warn(`Could not find character ID for ${characterName} in local storage`);
       }
       
     } catch (error) {
-      debug.error(`❌ Error marking character as active:`, error);
+      debug.error(`Error marking character as active:`, error);
     }
   }
 
   // Listen for openGMMode custom event from character-sheet-overlay.js
   document.addEventListener('openGMMode', () => {
-    debug.log('✅ Received openGMMode event - opening GM panel');
+    debug.log('Received openGMMode event - opening GM panel');
     try {
-      postChatMessage('👑 Opening GM mode...');
+      postChatMessage('Opening GM mode...');
     } catch (error) {
       debug.error(' Error posting chat message:', error);
     }
@@ -3760,16 +3760,16 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
     // Check if this is an experimental build by asking background script
     browserAPI.runtime.sendMessage({ action: 'getManifest' }).then(response => {
       if (response && response.success && response.manifest) {
-        debug.log('🔍 Manifest check:', response.manifest);
-        debug.log('🔍 Manifest name:', response.manifest.name);
+        debug.log('Manifest check:', response.manifest);
+        debug.log('Manifest name:', response.manifest.name);
 
         if (response.manifest.name && response.manifest.name.toLowerCase().includes('experimental')) {
-          debug.log('🧪 Experimental build detected, initializing two-way sync...');
+          debug.log('Experimental build detected, initializing two-way sync...');
           
           // Scripts are loaded as content scripts, just initialize
           setTimeout(() => {
             // Debug: Check what's available on window
-            debug.log('🔍 Window objects check:', {
+            debug.log('Window objects check:', {
               DDPClient: typeof window.DDPClient,
               initializeDiceCloudSync: typeof window.initializeDiceCloudSync,
               DiceCloudSync: typeof window.DiceCloudSync
@@ -3777,25 +3777,25 @@ ${player.deathSaves ? `Death Saves: ✓${player.deathSaves.successes || 0} / ✗
             
             // Initialize the sync
             if (typeof window.initializeDiceCloudSync === 'function') {
-              debug.log('✅ Calling initializeDiceCloudSync function...');
+              debug.log('Calling initializeDiceCloudSync function...');
               window.initializeDiceCloudSync();
-              debug.log('✅ Experimental two-way sync initialized');
+              debug.log('Experimental two-way sync initialized');
             } else {
-              debug.warn('⚠️ DiceCloud sync initialization function not found');
-              debug.warn('⚠️ Available window properties:', Object.keys(window).filter(key => key.toLowerCase().includes('dicecloud') || key.toLowerCase().includes('sync')));
+              debug.warn('DiceCloud sync initialization function not found');
+              debug.warn('Available window properties:', Object.keys(window).filter(key => key.toLowerCase().includes('dicecloud') || key.toLowerCase().includes('sync')));
             }
           }, 500); // Wait for content scripts to fully load
         } else {
-          debug.log('📦 Standard build detected, skipping experimental sync');
+          debug.log('Standard build detected, skipping experimental sync');
         }
       } else {
-        debug.log('📦 Could not get manifest info, assuming standard build');
+        debug.log('Could not get manifest info, assuming standard build');
       }
     }).catch(error => {
-      debug.log('📦 Standard build detected (error), skipping experimental sync:', error);
+      debug.log('Standard build detected (error), skipping experimental sync:', error);
     });
   } else {
-    debug.log('❌ browserAPI.runtime not available');
+    debug.log('browserAPI.runtime not available');
   }
 
   debug.log(' Roll20 script ready - listening for roll announcements and GM mode');

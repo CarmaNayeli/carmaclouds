@@ -77,12 +77,12 @@
     const portraitElement = document.getElementById(elementId);
     
     if (!portraitElement) {
-      debug.warn(`⚠️ Portrait element not found: ${elementId}`);
+      debug.warn(`Portrait element not found: ${elementId}`);
       return;
     }
     
     if (!characterData) {
-      debug.warn('⚠️ No character data provided for portrait');
+      debug.warn('No character data provided for portrait');
       return;
     }
     
@@ -98,12 +98,12 @@
                      || null;
     
     if (!portraitUrl) {
-      debug.log('ℹ️ No portrait URL found in character data');
+      debug.log('ℹ No portrait URL found in character data');
       portraitElement.style.display = 'none';
       return;
     }
     
-    debug.log('🖼️ Displaying portrait from URL:', portraitUrl);
+    debug.log('Displaying portrait from URL:', portraitUrl);
     
     try {
       // Try to crop to circle if cropToCircle is available
@@ -111,19 +111,19 @@
         const croppedUrl = await cropToCircle(portraitUrl, size);
         portraitElement.src = croppedUrl;
         portraitElement.style.display = 'block';
-        debug.log('✅ Portrait displayed (cropped)');
+        debug.log('Portrait displayed (cropped)');
       } else {
         // Fallback: display directly without cropping
         portraitElement.src = portraitUrl;
         portraitElement.style.display = 'block';
-        debug.log('✅ Portrait displayed (uncropped)');
+        debug.log('Portrait displayed (uncropped)');
       }
     } catch (error) {
-      debug.warn('⚠️ Failed to crop portrait:', error);
+      debug.warn('Failed to crop portrait:', error);
       // Fallback to original image
       portraitElement.src = portraitUrl;
       portraitElement.style.display = 'block';
-      debug.log('✅ Portrait displayed (uncropped fallback)');
+      debug.log('Portrait displayed (uncropped fallback)');
     }
   }
 
@@ -131,5 +131,5 @@
   globalThis.cropToCircle = cropToCircle;
   globalThis.displayCharacterPortrait = displayCharacterPortrait;
 
-  debug.log('✅ Character Portrait module loaded');
+  debug.log('Character Portrait module loaded');
 })();

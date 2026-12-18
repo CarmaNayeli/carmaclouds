@@ -7,6 +7,13 @@
  * 3. Displays character information and controls
  */
 
+// Small line icons as inline SVG in the text color, sized to the text. The same
+// shapes as core's common/icons.js, which this page doesn't load.
+const ICON_PATHS = { 'chevron-down': 'M4 6l4 4 4-4', 'chevron-up': 'M4 10l4-4 4 4', 'chevron-right': 'M6 4l4 4-4 4' };
+function ccIcon(name) {
+  return `<svg class="cc-icon" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="1em" height="1em" style="vertical-align: -0.125em;"><path d="${ICON_PATHS[name] || ICON_PATHS['chevron-down']}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 // Detailed logs, off by default because they can include character data. Turn on with
 // localStorage.setItem('carmaclouds_debug', 'on') and reload.
 function debugLog(...args) {
@@ -2816,7 +2823,7 @@ function populateFeaturesTab(character) {
           <div class="feature-card">
             <div class="feature-header" onclick="toggleFeatureCard('${featureId}')" style="cursor: pointer;">
               <div class="feature-name">${feature.name || 'Unknown Feature'}</div>
-              <span class="expand-icon">▼</span>
+              <span class="expand-icon">${ccIcon('chevron-down')}</span>
             </div>
             <div id="${featureId}" class="feature-details">
               ${featureText}
@@ -2914,7 +2921,7 @@ function populateActionsTab(character) {
         <div class="feature-card">
           <div class="feature-header" onclick="toggleFeatureCard('${actionId}')" style="cursor: pointer;">
             <div class="feature-name">${action.name || 'Unknown Action'}</div>
-            <span class="expand-icon">▼</span>
+            <span class="expand-icon">${ccIcon('chevron-down')}</span>
           </div>
           <div id="${actionId}" class="feature-details">
             <div class="feature-metadata">
@@ -3047,7 +3054,7 @@ function populateSpellsTab(character) {
     const spellLevelId = 'spell-level-' + index + '-' + Date.now();
 
     html += `<div class="spell-level-group">`;
-    html += `<div class="spell-level-header collapsible" onclick="toggleCollapsible('${spellLevelId}')" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center;">${levelKey} (${spells.length})<span style="font-size: 12px; transition: transform 0.2s ease;">▼</span></div>`;
+    html += `<div class="spell-level-header collapsible" onclick="toggleCollapsible('${spellLevelId}')" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center;">${levelKey} (${spells.length})<span style="display: inline-flex; font-size: 12px; transition: transform 0.2s ease;">${ccIcon('chevron-down')}</span></div>`;
     html += `<div id="${spellLevelId}" class="collapsible-content">`;
     html += `<div class="spell-list">`;
 
@@ -3129,7 +3136,7 @@ function populateSpellsTab(character) {
             <div class="spell-badges">
               ${isConcentration ? '<span class="spell-concentration-badge">C</span>' : ''}
               ${isRitual ? '<span class="spell-ritual-badge">R</span>' : ''}
-              <span class="expand-icon">▼</span>
+              <span class="expand-icon">${ccIcon('chevron-down')}</span>
             </div>
           </div>
           <div id="${spellCardId}" class="spell-details">

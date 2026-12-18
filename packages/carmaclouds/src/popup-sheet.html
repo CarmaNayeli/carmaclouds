@@ -370,8 +370,13 @@
       background: var(--bg-tertiary);
     }
     .section h3::after {
-      content: '▼';
-      font-size: 0.8em;
+      /* A chevron in the text color (common/icons.js draws the same one). */
+      content: '';
+      width: 0.9em;
+      height: 0.9em;
+      background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
       transition: transform 0.3s;
     }
     .section h3.collapsed::after {
@@ -1409,6 +1414,7 @@
   <script src="../common/browser-polyfill.js"></script>
   <script src="../common/debug.js"></script>
   <script src="../common/html-utils.js"></script>
+  <script src="../common/icons.js"></script>
   <!-- Load edge case modules (no type="module" so they export to globalThis) -->
   <script src="../modules/spell-edge-cases.js"></script>
   <script src="../modules/class-feature-edge-cases.js"></script>

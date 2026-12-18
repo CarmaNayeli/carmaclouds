@@ -1,4 +1,5 @@
 /** The party overview: characters players share with the GM. */
+import '../../../../core/src/common/icons.js'; // sets globalThis.ccIcon
 import { state } from './state.js';
 import { browserAPI, debug, esc } from './env.js';
 
@@ -132,7 +133,7 @@ function createPlayerHeader(name, player, playerId) {
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="${playerId}-toggle" style="transition: transform 0.3s; transform: rotate(-90deg); color: #888; font-size: 1.1em;">▼</span>
+          <span id="${playerId}-toggle" style="display: inline-flex; transition: transform 0.3s; transform: rotate(-90deg); color: #888; font-size: 1.1em;">${ccIcon('chevron-down')}</span>
           <button class="player-delete-btn" data-player-name="${esc(name)}" style="padding: 4px 8px; background: #e74c3c; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; font-weight: bold;" title="Remove player">Remove</button>
         </div>
       </div>

@@ -72,7 +72,7 @@ export default {
 
       if (!character) {
         return await interaction.editReply({
-          content: '❌ You don\'t have an active character set. Use `/character` to set one.',
+          content: 'You don\'t have an active character set. Use `/character` to set one.',
           flags: 64
         });
       }
@@ -81,7 +81,7 @@ export default {
 
       if (!spells || spells.length === 0) {
         return await interaction.editReply({
-          content: `❌ **${character.character_name}** doesn't have any spells.`,
+          content: `**${character.character_name}** doesn't have any spells.`,
           flags: 64
         });
       }
@@ -92,7 +92,7 @@ export default {
 
       if (!spell) {
         return await interaction.editReply({
-          content: `❌ Spell "**${spellName}**" not found. Use \`/spells\` to see your available spells.`,
+          content: `Spell "**${spellName}**" not found. Use \`/spells\` to see your available spells.`,
           flags: 64
         });
       }
@@ -102,7 +102,7 @@ export default {
       // Validate upcast level - cantrips (level 0) cannot be upcast
       if (castLevel && spellLevel === 0) {
         return await interaction.editReply({
-          content: `❌ **${spell.name}** is a cantrip and cannot be upcast.`,
+          content: `**${spell.name}** is a cantrip and cannot be upcast.`,
           flags: 64
         });
       }
@@ -110,7 +110,7 @@ export default {
       // Validate cast level is at least spell level
       if (castLevel && castLevel < spellLevel) {
         return await interaction.editReply({
-          content: `❌ Cannot cast **${spell.name}** (Level ${spellLevel}) at a lower level (${castLevel}).`,
+          content: `Cannot cast **${spell.name}** (Level ${spellLevel}) at a lower level (${castLevel}).`,
           flags: 64
         });
       }
@@ -129,7 +129,7 @@ export default {
 
       if (!pairingResponse.ok) {
         return await interaction.editReply({
-          content: '❌ Failed to check extension connection.',
+          content: 'Failed to check extension connection.',
           flags: 64
         });
       }
@@ -138,7 +138,7 @@ export default {
 
       if (pairings.length === 0) {
         return await interaction.editReply({
-          content: '❌ No extension connection found. Use `/rollcloud <code>` to connect your extension.',
+          content: 'No extension connection found. Use `/rollcloud <code>` to connect your extension.',
           flags: 64
         });
       }
@@ -181,15 +181,15 @@ export default {
         const errorBody = await commandResponse.text().catch(() => 'no body');
         console.error('Failed to create cast command:', commandResponse.status, errorBody);
         return await interaction.editReply({
-          content: `❌ Failed to send spell to extension. (${commandResponse.status})`,
+          content: `Failed to send spell to extension. (${commandResponse.status})`,
           flags: 64
         });
       }
 
       // Build title with tags
       let titleTags = '';
-      if (spell.concentration) titleTags += ' 🧠 Concentration';
-      if (spell.ritual) titleTags += ' 📖 Ritual';
+      if (spell.concentration) titleTags += ' Concentration';
+      if (spell.ritual) titleTags += ' Ritual';
 
       // Build spell level text with school
       let levelText = spellLevel === 0 ? 'Cantrip' : `Level ${spellLevel}`;
@@ -201,7 +201,7 @@ export default {
       }
 
       const embed = new EmbedBuilder()
-        .setTitle(`🔮 ${character.character_name} casts ${spell.name}`)
+        .setTitle(`${character.character_name} casts ${spell.name}`)
         .setColor(0x9b59b6)
         .setDescription(`${levelText}${titleTags}\n\n${formatSpellDescription(spell, castLevel)}`)
         .setFooter({ text: components.length > 0 ? 'Click buttons below to roll attack/damage' : 'Spell cast in Roll20' })
@@ -212,7 +212,7 @@ export default {
     } catch (error) {
       console.error('Cast command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while casting the spell. Please try again.',
+        content: 'An error occurred while casting the spell. Please try again.',
         flags: 64
       });
     }
@@ -350,7 +350,7 @@ function buildSpellButtons(spell, characterName, pairingId, discordUserId) {
         .setCustomId(`rollcloud:roll:${spell.name} - Spell Attack:${attackFormula}`)
         .setLabel('Spell Attack')
         .setStyle(ButtonStyle.Primary)
-        .setEmoji('🎯')
+        .setEmoji('')
     );
   }
 
@@ -366,7 +366,7 @@ function buildSpellButtons(spell, characterName, pairingId, discordUserId) {
             .setCustomId(`rollcloud:roll:${spell.name} - ${damageType}:${roll.damage}`)
             .setLabel(label)
             .setStyle(isHealing ? ButtonStyle.Success : ButtonStyle.Danger)
-            .setEmoji(isHealing ? '💚' : '💥')
+            .setEmoji(isHealing ? '' : '')
         );
       }
     }
@@ -383,7 +383,7 @@ function buildSpellButtons(spell, characterName, pairingId, discordUserId) {
           .setCustomId(`rollcloud:roll:${spell.name} - ${damageType}:${damageRoll}`)
           .setLabel(isHealing ? 'Healing' : `Damage${spell.damageType ? ` (${spell.damageType})` : ''}`)
           .setStyle(isHealing ? ButtonStyle.Success : ButtonStyle.Danger)
-          .setEmoji(isHealing ? '💚' : '💥')
+          .setEmoji(isHealing ? '' : '')
       );
     }
 
@@ -393,7 +393,7 @@ function buildSpellButtons(spell, characterName, pairingId, discordUserId) {
           .setCustomId(`rollcloud:roll:${spell.name} - healing:${healingRoll}`)
           .setLabel('Healing')
           .setStyle(ButtonStyle.Success)
-          .setEmoji('💚')
+          .setEmoji('')
       );
     }
   }

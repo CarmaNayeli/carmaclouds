@@ -32,7 +32,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Invalid Code')
+            .setTitle('Invalid Code')
             .setDescription(
               `The code **${code}** was not found or has expired.\n\n` +
               '**To get a new code:**\n' +
@@ -50,7 +50,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xF39C12)
-            .setTitle('⚠️ Already Used')
+            .setTitle('Already Used')
             .setDescription(
               `This code has already been used by another user.\n\n` +
               'Generate a new code in the RollCloud extension.'
@@ -66,12 +66,12 @@ export default {
         // Check for existing RollCloud webhook in channel
         if (interaction.channel.permissionsFor(interaction.guild.members.me).has(PermissionFlagsBits.ManageWebhooks)) {
           const webhooks = await interaction.channel.fetchWebhooks();
-          let rollcloudWebhook = webhooks.find(wh => wh.name === '🎲 RollCloud');
+          let rollcloudWebhook = webhooks.find(wh => wh.name === 'RollCloud');
 
           if (!rollcloudWebhook) {
             // Create new webhook
             rollcloudWebhook = await interaction.channel.createWebhook({
-              name: '🎲 RollCloud',
+              name: 'RollCloud',
               reason: `RollCloud pairing by ${interaction.user.tag}`
             });
           }
@@ -98,7 +98,7 @@ export default {
       // 4. Send success message
       const embed = new EmbedBuilder()
         .setColor(0x4ECDC4)
-        .setTitle('✅ RollCloud Connected!')
+        .setTitle('RollCloud Connected!')
         .setDescription(
           `Your account is now linked to RollCloud!\n\n` +
           '**Next steps:**\n' +
@@ -130,7 +130,7 @@ export default {
           const webhook = await interaction.client.fetchWebhook(webhookId);
           await webhook.send({
             embeds: [{
-              description: `🎭 **${interaction.user.tag}** connected their RollCloud account!`,
+              description: `**${interaction.user.tag}** connected their RollCloud account!`,
               color: 0x4ECDC4
             }]
           });
@@ -145,7 +145,7 @@ export default {
 
       // Handle Discord interaction timeouts/expired errors
       if (error.code === 10062 || error.message.includes('Unknown interaction') || error.message.includes('already acknowledged')) {
-        console.log('⚠️ Discord interaction expired, cannot reply to user');
+        console.log('Discord interaction expired, cannot reply to user');
         return; // Don't try to editReply if interaction is expired
       }
 
@@ -153,7 +153,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xE74C3C)
-            .setTitle('❌ Setup Failed')
+            .setTitle('Setup Failed')
             .setDescription(`Something went wrong: ${error.message}`)
           ]
         });
@@ -290,6 +290,6 @@ async function updateAuthTokensWithDiscordInfo(dicecloudUserId, discordInfo) {
   }
 
   const data = await response.json();
-  console.log(`✅ Updated auth_tokens with Discord info for DiceCloud user: ${dicecloudUserId} (${data.length} row(s) updated)`);
+  console.log(`Updated auth_tokens with Discord info for DiceCloud user: ${dicecloudUserId} (${data.length} row(s) updated)`);
   return data;
 }

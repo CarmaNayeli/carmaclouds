@@ -25,7 +25,7 @@ let characterSheetWindow = null;
 let currentCharacter = null;
 let isOwlbearReady = false;
 
-debug.log('🦉 OwlCloud Owlbear content script loaded');
+debug.log('OwlCloud Owlbear content script loaded');
 
 // ============== Owlbear Detection ==============
 
@@ -36,14 +36,14 @@ function waitForOwlbear() {
   return new Promise((resolve) => {
     // Check if Owlbear is already loaded
     if (document.readyState === 'complete') {
-      debug.log('🦉 Owlbear Rodeo page ready');
+      debug.log('Owlbear Rodeo page ready');
       resolve();
       return;
     }
 
     // Wait for page to be fully loaded
     window.addEventListener('load', () => {
-      debug.log('🦉 Owlbear Rodeo page loaded');
+      debug.log('Owlbear Rodeo page loaded');
       resolve();
     });
   });
@@ -57,7 +57,7 @@ function waitForOwlbear() {
 function injectOwlCloudButton() {
   // Check if button already exists
   if (document.getElementById('owlcloud-button')) {
-    debug.log('🦉 OwlCloud button already exists');
+    debug.log('OwlCloud button already exists');
     return;
   }
 
@@ -75,7 +75,7 @@ function injectOwlCloudButton() {
   // Create button
   const button = document.createElement('button');
   button.id = 'owlcloud-toggle';
-  button.innerHTML = '🎲 OwlCloud';
+  button.innerHTML = 'OwlCloud';
   button.title = 'Open OwlCloud Character Sheet';
   button.style.cssText = `
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -112,7 +112,7 @@ function injectOwlCloudButton() {
   buttonContainer.appendChild(button);
   document.body.appendChild(buttonContainer);
 
-  debug.log('🦉 OwlCloud button injected into Owlbear UI');
+  debug.log('OwlCloud button injected into Owlbear UI');
 }
 
 // ============== Character Sheet Window ==============
@@ -124,7 +124,7 @@ function toggleCharacterSheet() {
   if (characterSheetWindow && !characterSheetWindow.closed) {
     characterSheetWindow.close();
     characterSheetWindow = null;
-    debug.log('🦉 Character sheet closed');
+    debug.log('Character sheet closed');
   } else {
     openCharacterSheet();
   }
@@ -152,9 +152,9 @@ async function openCharacterSheet() {
     // For now, we'll create a basic overlay that can be enhanced
     createCharacterSheetOverlay();
 
-    debug.log('🦉 Character sheet opened for:', currentCharacter.name);
+    debug.log('Character sheet opened for:', currentCharacter.name);
   } catch (error) {
-    debug.error('❌ Error opening character sheet:', error);
+    debug.error('Error opening character sheet:', error);
     showNotification('Failed to open character sheet', 'error');
   }
 }
@@ -293,7 +293,7 @@ function createCharacterSheetOverlay() {
   title.style.cssText = 'margin: 0; font-size: 24px; font-weight: 600;';
 
   const closeButton = document.createElement('button');
-  closeButton.innerHTML = '✕';
+  closeButton.innerHTML = '';
   closeButton.style.cssText = `
     background: rgba(255, 255, 255, 0.2);
     border: none;
@@ -367,7 +367,7 @@ function createCharacterSheetOverlay() {
 
   const settingsBtn = document.createElement('button');
   settingsBtn.id = 'settings-btn';
-  settingsBtn.textContent = '⚙️ Settings';
+  settingsBtn.textContent = 'Settings';
   settingsBtn.style.cssText = `
     padding: 6px 12px;
     border: 1px solid #ccc;
@@ -379,7 +379,7 @@ function createCharacterSheetOverlay() {
 
   const gmModeToggle = document.createElement('button');
   gmModeToggle.id = 'gm-mode-toggle';
-  gmModeToggle.textContent = '👑 GM Mode';
+  gmModeToggle.textContent = 'GM Mode';
   gmModeToggle.style.cssText = `
     padding: 6px 12px;
     border: 1px solid #ccc;
@@ -391,7 +391,7 @@ function createCharacterSheetOverlay() {
 
   const showToGMBtn = document.createElement('button');
   showToGMBtn.id = 'show-to-gm-btn';
-  showToGMBtn.textContent = '📤 Share to GM';
+  showToGMBtn.textContent = 'Share to GM';
   showToGMBtn.style.cssText = `
     padding: 6px 12px;
     border: 1px solid #ccc;
@@ -524,7 +524,7 @@ function createCharacterSheetOverlay() {
   const actionsSearch = document.createElement('input');
   actionsSearch.id = 'actions-search';
   actionsSearch.type = 'text';
-  actionsSearch.placeholder = '🔍 Search actions...';
+  actionsSearch.placeholder = 'Search actions...';
   actionsSearch.style.cssText = `
     width: 100%;
     padding: 8px 12px;
@@ -554,7 +554,7 @@ function createCharacterSheetOverlay() {
   const spellsSearch = document.createElement('input');
   spellsSearch.id = 'spells-search';
   spellsSearch.type = 'text';
-  spellsSearch.placeholder = '🔍 Search spells...';
+  spellsSearch.placeholder = 'Search spells...';
   spellsSearch.style.cssText = `
     width: 100%;
     padding: 8px 12px;
@@ -636,7 +636,7 @@ function createCharacterSheetOverlay() {
  */
 async function loadSheetBuilderAndPopulate() {
   try {
-    debug.log('📦 Loading sheet builder modules...');
+    debug.log('Loading sheet builder modules...');
 
     // Get the extension URL for loading modules
     const getModuleUrl = (path) => {
@@ -716,13 +716,13 @@ async function loadSheetBuilderAndPopulate() {
     // Load each module sequentially
     for (const modulePath of modulesToLoad) {
       await loadScript(getModuleUrl(modulePath));
-      debug.log(`✅ Loaded: ${modulePath}`);
+      debug.log(`Loaded: ${modulePath}`);
     }
 
     // Call buildSheet if it's available (access page's window via wrappedJSObject for Firefox)
     const pageWindow = window.wrappedJSObject || window;
     if (typeof pageWindow.buildSheet === 'function') {
-      debug.log('🎨 Calling buildSheet with character data...');
+      debug.log('Calling buildSheet with character data...');
       // Clone character data into page context for Firefox security model
       const characterDataForPage = typeof cloneInto !== 'undefined'
         ? cloneInto(currentCharacter, pageWindow)
@@ -731,21 +731,21 @@ async function loadSheetBuilderAndPopulate() {
 
       // Initialize theme manager
       if (typeof pageWindow.ThemeManager !== 'undefined' && pageWindow.ThemeManager.init) {
-        debug.log('🎨 Initializing ThemeManager...');
+        debug.log('Initializing ThemeManager...');
         pageWindow.ThemeManager.init();
       }
 
       // Initialize settings button
       if (typeof pageWindow.initSettingsButton === 'function') {
-        debug.log('⚙️ Initializing settings button...');
+        debug.log('Initializing settings button...');
         pageWindow.initSettingsButton();
       }
     } else {
-      debug.error('❌ buildSheet function not found on page window');
+      debug.error('buildSheet function not found on page window');
       debug.log('Available properties on pageWindow:', Object.keys(pageWindow).filter(k => k.includes('build')));
     }
   } catch (error) {
-    debug.error('❌ Error loading sheet builder:', error);
+    debug.error('Error loading sheet builder:', error);
     // Display error to user
     const errorDiv = document.createElement('div');
     errorDiv.style.cssText = `
@@ -786,7 +786,7 @@ function loadScript(url) {
 function postRollToOwlbear(rollData) {
   // TODO: Communicate with Owlbear extension to display roll in Owlbear UI
   // This will use window.postMessage or the Owlbear SDK
-  debug.log('🎲 Roll to Owlbear (TODO):', rollData);
+  debug.log('Roll to Owlbear (TODO):', rollData);
 
   showNotification(`Rolled ${rollData.name}: ${rollData.formula}`, 'success');
 }
@@ -797,7 +797,7 @@ function postRollToOwlbear(rollData) {
  * Listen for messages from the background script
  */
 browserAPI.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
-  debug.log('📨 Owlbear content script received message:', request.action);
+  debug.log('Owlbear content script received message:', request.action);
 
   switch (request.action) {
     case 'postRollToChat':
@@ -825,7 +825,7 @@ browserAPI.runtime.onMessage.addListener(async (request, sender, sendResponse) =
       try {
         // Check if OBR SDK is available (it should be on Owlbear pages)
         if (typeof OBR === 'undefined') {
-          console.error('❌ OBR SDK not available on this page');
+          console.error('OBR SDK not available on this page');
           sendResponse({ success: false, error: 'OBR SDK not available' });
           break;
         }
@@ -833,7 +833,7 @@ browserAPI.runtime.onMessage.addListener(async (request, sender, sendResponse) =
         await OBR.onReady();
         const playerId = await OBR.player.getId();
 
-        console.log('🎭 Sending character to Supabase with player ID:', playerId);
+        console.log('Sending character to Supabase with player ID:', playerId);
 
         // Send character to unified characters edge function
         const response = await fetch(
@@ -851,14 +851,14 @@ browserAPI.runtime.onMessage.addListener(async (request, sender, sendResponse) =
         const data = await response.json();
 
         if (data.success) {
-          console.log('✅ Character saved to Supabase');
+          console.log('Character saved to Supabase');
           sendResponse({ success: true });
         } else {
-          console.error('❌ Failed to save character:', data.error);
+          console.error('Failed to save character:', data.error);
           sendResponse({ success: false, error: data.error });
         }
       } catch (error) {
-        console.error('❌ Error saving character to Supabase:', error);
+        console.error('Error saving character to Supabase:', error);
         sendResponse({ success: false, error: error.message });
       }
       break;
@@ -899,17 +899,17 @@ window.addEventListener('message', async (event) => {
   //   if (!isDicePlusRelevant) {
   //     return; // Silently ignore non-relevant Dice+ messages
   //   }
-  //   debug.log('📨 Dice+ message:', type);
+  //   debug.log('Dice+ message:', type);
   // } else {
   //   // For non-Dice+ messages, require owlbear-extension source
   //   if (source !== 'owlbear-extension') {
   //     return; // Silently ignore messages without the expected source
   //   }
-  //   debug.log('📨 Message from Owlbear extension:', type);
+  //   debug.log('Message from Owlbear extension:', type);
   // }
 
   // Temporary: Log ALL messages
-  console.log('📨 ALL MESSAGE:', { origin: event.origin, type, source, data: event.data });
+  console.log('ALL MESSAGE:', { origin: event.origin, type, source, data: event.data });
 
   switch (type) {
     case 'OWLCLOUD_GET_ACTIVE_CHARACTER': {
@@ -1046,7 +1046,7 @@ waitForOwlbear().then(() => {
   isOwlbearReady = true;
   // Note: Using Owlbear extension popover instead of injected button
   // injectOwlCloudButton();
-  debug.log('🦉 OwlCloud initialized on Owlbear Rodeo');
+  debug.log('OwlCloud initialized on Owlbear Rodeo');
 });
 
-debug.log('🦉 OwlCloud Owlbear content script initialized');
+debug.log('OwlCloud Owlbear content script initialized');

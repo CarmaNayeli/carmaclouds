@@ -81,14 +81,14 @@ async function handleSetup(interaction) {
   // Create the ticket panel embed
   const embed = new EmbedBuilder()
     .setColor(0x1E88E5)
-    .setTitle('🎫 Support Tickets')
+    .setTitle('Support Tickets')
     .setDescription(
       'Need help? Click the button below to create a support ticket.\n\n' +
       'A private channel will be created where you can discuss your issue with our support team.'
     )
     .addFields(
       {
-        name: '📋 What are tickets for?',
+        name: 'What are tickets for?',
         value:
           '• Report bugs or issues\n' +
           '• Get help with the app\n' +
@@ -106,7 +106,7 @@ async function handleSetup(interaction) {
       new ButtonBuilder()
         .setCustomId(`create_ticket:${supportRole.id}:${category?.id || 'none'}`)
         .setLabel('Create Ticket')
-        .setEmoji('🎫')
+        .setEmoji('')
         .setStyle(ButtonStyle.Primary)
     );
 
@@ -116,7 +116,7 @@ async function handleSetup(interaction) {
   });
 
   await interaction.reply({
-    content: `✅ Ticket panel created! Support role: ${supportRole}`,
+    content: `Ticket panel created! Support role: ${supportRole}`,
     flags: 64 // ephemeral
   });
 }
@@ -127,7 +127,7 @@ async function handleClose(interaction) {
   // Check if this is a ticket channel
   if (!channel.name.startsWith('ticket-')) {
     return await interaction.reply({
-      content: '❌ This command can only be used in ticket channels!',
+      content: 'This command can only be used in ticket channels!',
       flags: 64 // ephemeral
     });
   }
@@ -135,7 +135,7 @@ async function handleClose(interaction) {
   // Create close confirmation
   const embed = new EmbedBuilder()
     .setColor(0xFF0000)
-    .setTitle('🔒 Ticket Closed')
+    .setTitle('Ticket Closed')
     .setDescription(
       `Ticket closed by ${interaction.user}\n\n` +
       'This channel will be deleted in 10 seconds.'
@@ -161,7 +161,7 @@ async function handleAdd(interaction) {
   // Check if this is a ticket channel
   if (!channel.name.startsWith('ticket-')) {
     return await interaction.reply({
-      content: '❌ This command can only be used in ticket channels!',
+      content: 'This command can only be used in ticket channels!',
       flags: 64 // ephemeral
     });
   }
@@ -174,12 +174,12 @@ async function handleAdd(interaction) {
     });
 
     await interaction.reply({
-      content: `✅ Added ${user} to this ticket.`
+      content: `Added ${user} to this ticket.`
     });
   } catch (error) {
     console.error('Failed to add user to ticket:', error);
     await interaction.reply({
-      content: '❌ Failed to add user to ticket.',
+      content: 'Failed to add user to ticket.',
       flags: 64 // ephemeral
     });
   }
@@ -192,7 +192,7 @@ async function handleRemove(interaction) {
   // Check if this is a ticket channel
   if (!channel.name.startsWith('ticket-')) {
     return await interaction.reply({
-      content: '❌ This command can only be used in ticket channels!',
+      content: 'This command can only be used in ticket channels!',
       flags: 64 // ephemeral
     });
   }
@@ -201,12 +201,12 @@ async function handleRemove(interaction) {
     await channel.permissionOverwrites.delete(user);
 
     await interaction.reply({
-      content: `✅ Removed ${user} from this ticket.`
+      content: `Removed ${user} from this ticket.`
     });
   } catch (error) {
     console.error('Failed to remove user from ticket:', error);
     await interaction.reply({
-      content: '❌ Failed to remove user from ticket.',
+      content: 'Failed to remove user from ticket.',
       flags: 64 // ephemeral
     });
   }

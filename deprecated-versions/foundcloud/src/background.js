@@ -26,7 +26,7 @@ debug.log('FoundCloud: Background script starting...');
 (async () => {
   try {
     const startupStorage = await browserAPI.storage.local.get(['diceCloudToken', 'diceCloudUserId', 'tokenExpires', 'username', 'explicitlyLoggedOut']);
-    debug.log('🚀 Background script startup storage state:', {
+    debug.log('Background script startup storage state:', {
       hasToken: !!startupStorage.diceCloudToken,
       tokenLength: startupStorage.diceCloudToken ? startupStorage.diceCloudToken.length : 0,
       tokenStart: startupStorage.diceCloudToken ? startupStorage.diceCloudToken.substring(0, 20) + '...' : 'none',
@@ -39,7 +39,7 @@ debug.log('FoundCloud: Background script starting...');
 
     // If we have a token but no explicitlyLoggedOut flag, ensure we're in a good state
     if (startupStorage.diceCloudToken && !startupStorage.explicitlyLoggedOut) {
-      debug.log('✅ Service worker restarted with valid auth state');
+      debug.log('Service worker restarted with valid auth state');
       
       // Validate the token expiry on startup
       if (startupStorage.tokenExpires) {
@@ -47,19 +47,19 @@ debug.log('FoundCloud: Background script starting...');
         const now = new Date();
         
         if (!isNaN(expiryDate.getTime()) && now < expiryDate) {
-          debug.log('✅ Token is still valid on startup');
+          debug.log('Token is still valid on startup');
         } else if (isNaN(expiryDate.getTime())) {
-          debug.warn('⚠️ Invalid expiry date on startup, clearing it');
+          debug.warn('Invalid expiry date on startup, clearing it');
           await browserAPI.storage.local.remove('tokenExpires');
         } else {
-          debug.warn('⏰ Token expired on startup, logging out');
+          debug.warn('Token expired on startup, logging out');
           await logout();
         }
       }
     } else if (startupStorage.explicitlyLoggedOut) {
-      debug.log('⏭️ Service worker restarted after explicit logout');
+      debug.log('Service worker restarted after explicit logout');
     } else {
-      debug.log('🔍 No auth state found on startup');
+      debug.log('No auth state found on startup');
     }
   } catch (error) {
     debug.error('Failed to check startup storage:', error);
@@ -78,20 +78,20 @@ debug.log('FoundCloud: Background script initialized on', isFirefox ? 'Firefox' 
 // Add service worker lifecycle listeners for Chrome
 if (!isFirefox && chrome.runtime && chrome.runtime.onSuspend) {
   chrome.runtime.onSuspend.addListener(() => {
-    debug.log('🔌 Service worker suspending - saving state...');
+    debug.log('Service worker suspending - saving state...');
     // Any cleanup before suspension goes here
   });
 }
 
 if (!isFirefox && chrome.runtime && chrome.runtime.onSuspendCanceled) {
   chrome.runtime.onSuspendCanceled.addListener(() => {
-    debug.log('♻️ Service worker suspension canceled');
+    debug.log('Service worker suspension canceled');
   });
 }
 
 if (!isFirefox && chrome.runtime && chrome.runtime.onStartup) {
   chrome.runtime.onStartup.addListener(() => {
-    debug.log('🚀 Chrome startup event received');
+    debug.log('Chrome startup event received');
   });
 }
 
@@ -106,27 +106,27 @@ function keepServiceWorkerAlive(durationMs = 30000) {
     clearInterval(keepAliveInterval);
   }
   
-  debug.log('💓 Keeping service worker alive for', durationMs, 'ms');
+  debug.log('Keeping service worker alive for', durationMs, 'ms');
   
   // Use chrome.alarms API if available, otherwise fallback to setInterval
   if (chrome.alarms) {
     chrome.alarms.create('keepAlive', { delayInMinutes: durationMs / 60000 });
     chrome.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === 'keepAlive') {
-        debug.log('💓 Keep-alive alarm triggered');
+        debug.log('Keep-alive alarm triggered');
       }
     });
   } else {
     // Fallback: ping ourselves every 25 seconds
     keepAliveInterval = setInterval(() => {
-      debug.log('💓 Service worker keep-alive ping');
+      debug.log('Service worker keep-alive ping');
     }, 25000);
     
     setTimeout(() => {
       if (keepAliveInterval) {
         clearInterval(keepAliveInterval);
         keepAliveInterval = null;
-        debug.log('💓 Keep-alive interval cleared');
+        debug.log('Keep-alive interval cleared');
       }
     }, durationMs);
   }
@@ -143,30 +143,30 @@ function stopKeepAlive() {
   if (chrome.alarms) {
     chrome.alarms.clear('keepAlive');
   }
-  debug.log('💔 Keep-alive stopped');
+  debug.log('Keep-alive stopped');
 }
 if (isFirefox) {
-  debug.log('🦊 Firefox detected - checking extension context...');
+  debug.log('Firefox detected - checking extension context...');
   
   // Test if we can access runtime
   try {
     const manifest = browserAPI.runtime.getManifest();
-    debug.log('✅ Firefox runtime accessible, version:', manifest.version);
+    debug.log('Firefox runtime accessible, version:', manifest.version);
   } catch (error) {
-    debug.error('❌ Firefox runtime not accessible:', error);
+    debug.error('Firefox runtime not accessible:', error);
   }
   
   // Test storage
   try {
     browserAPI.storage.local.get(['test'], (result) => {
       if (browserAPI.runtime.lastError) {
-        debug.error('❌ Firefox storage error:', browserAPI.runtime.lastError);
+        debug.error('Firefox storage error:', browserAPI.runtime.lastError);
       } else {
-        debug.log('✅ Firefox storage working');
+        debug.log('Firefox storage working');
       }
     });
   } catch (error) {
-    debug.error('❌ Firefox storage test error:', error);
+    debug.error('Firefox storage test error:', error);
   }
 }
 
@@ -179,7 +179,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   // If this is a content script message, let it handle itself
   if (sender.tab && request.action === 'extractAuthToken') {
-    debug.log('📤 Passing extractAuthToken to content script - not handling in background');
+    debug.log('Passing extractAuthToken to content script - not handling in background');
     return false; // Don't handle here, let content script handle it
   }
 
@@ -199,12 +199,12 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
               const webhookSettings = await browserAPI.storage.local.get(['discordWebhookEnabled', 'discordUserId']);
               const shouldAutoSync = request.syncToCloud || webhookSettings.discordWebhookEnabled || webhookSettings.discordUserId;
               if (shouldAutoSync) {
-                debug.log('☁️ Auto-syncing character to cloud (Discord connected)');
+                debug.log('Auto-syncing character to cloud (Discord connected)');
                 await storeCharacterToCloud(request.data, request.pairingCode);
               }
             }
           } catch (syncError) {
-            debug.warn('⚠️ Auto-sync to cloud failed (non-fatal):', syncError.message);
+            debug.warn('Auto-sync to cloud failed (non-fatal):', syncError.message);
           }
           response = { success: true };
           break;
@@ -297,7 +297,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         case 'rollResult':
           // Forward roll result to Roll20 content script for popup forwarding
-          debug.log('🧬 Forwarding roll result to Roll20 for popup:', request);
+          debug.log('Forwarding roll result to Roll20 for popup:', request);
           
           // Send to Roll20 content script to forward to popup
           const roll20Tabs = await browserAPI.tabs.query({ url: '*://app.roll20.net/*' });
@@ -317,7 +317,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         case 'relayRollToRoll20': {
           // Relay roll from popup-sheet to Roll20 content script
-          debug.log('🎲 Relaying roll to Roll20:', request.roll);
+          debug.log('Relaying roll to Roll20:', request.roll);
 
           const r20Tabs = await browserAPI.tabs.query({ url: '*://app.roll20.net/*' });
           if (r20Tabs.length > 0) {
@@ -330,14 +330,14 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
                   formula: request.roll?.formula,
                   characterName: request.roll?.characterName
                 });
-                debug.log('✅ Roll relayed to Roll20 tab:', tab.id);
+                debug.log('Roll relayed to Roll20 tab:', tab.id);
               } catch (tabError) {
-                debug.warn('⚠️ Could not send to tab', tab.id, tabError.message);
+                debug.warn('Could not send to tab', tab.id, tabError.message);
               }
             }
             response = { success: true };
           } else {
-            debug.warn('⚠️ No Roll20 tabs found to relay roll');
+            debug.warn('No Roll20 tabs found to relay roll');
             response = { success: false, error: 'No Roll20 tabs found' };
           }
           break;
@@ -346,15 +346,15 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
         // Handle extractAuthToken with tabId and forward to content script
         case 'extractAuthToken': {
           if (request.tabId) {
-            debug.log('📤 Forwarding extractAuthToken to tab:', request.tabId);
+            debug.log('Forwarding extractAuthToken to tab:', request.tabId);
             try {
               const contentResponse = await browserAPI.tabs.sendMessage(request.tabId, {
                 action: 'extractAuthToken'
               });
-              debug.log('📥 Received response from content script:', contentResponse);
+              debug.log('Received response from content script:', contentResponse);
               response = { success: true, data: contentResponse };
             } catch (error) {
-              debug.error('❌ Error forwarding to content script:', error);
+              debug.error('Error forwarding to content script:', error);
               response = { success: false, error: error.message };
             }
           } else {
@@ -373,7 +373,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         case 'toggleGMMode': {
           // Forward GM Mode toggle to all Roll20 tabs
-          debug.log('👑 Received toggleGMMode request, forwarding to Roll20 tabs');
+          debug.log('Received toggleGMMode request, forwarding to Roll20 tabs');
           await sendGMModeToggleToRoll20Tabs(request.enabled);
           response = { success: true };
           break;
@@ -394,7 +394,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case 'setDiscordWebhook': {
           // Use request.enabled if provided, otherwise default to true when URL is provided
           const enabled = request.enabled !== undefined ? request.enabled : !!request.webhookUrl;
-          debug.log('📝 setDiscordWebhook called:', {
+          debug.log('setDiscordWebhook called:', {
             webhookUrl: request.webhookUrl ? `${request.webhookUrl.substring(0, 50)}...` : '(empty)',
             enabled,
             serverName: request.serverName,
@@ -587,7 +587,7 @@ async function setApiToken(token, userId = null, tokenExpires = null, username =
     // Keep service worker alive during token storage
     keepServiceWorkerAlive(30000); // Keep alive for 30 seconds
     
-    debug.log('🔐 setApiToken called:', {
+    debug.log('setApiToken called:', {
       tokenLength: token ? token.length : 0,
       tokenStart: token ? token.substring(0, 20) + '...' : 'none',
       userId,
@@ -624,14 +624,14 @@ async function setApiToken(token, userId = null, tokenExpires = null, username =
     if (existing.tokenExpires) {
       const testDate = new Date(existing.tokenExpires);
       if (isNaN(testDate.getTime())) {
-        debug.warn('🧹 Clearing invalid tokenExpires format:', existing.tokenExpires);
+        debug.warn('Clearing invalid tokenExpires format:', existing.tokenExpires);
         await browserAPI.storage.local.remove('tokenExpires');
       }
     }
 
     // Verify the token was stored correctly
     const verification = await browserAPI.storage.local.get(['diceCloudToken', 'diceCloudUserId', 'tokenExpires', 'username']);
-    debug.log('✅ setApiToken verification:', {
+    debug.log('setApiToken verification:', {
       storedToken: verification.diceCloudToken ? verification.diceCloudToken.substring(0, 20) + '...' : 'none',
       storedUserId: verification.diceCloudUserId,
       storedUsername: verification.username,
@@ -659,7 +659,7 @@ async function getApiToken() {
   try {
     const result = await browserAPI.storage.local.get(['diceCloudToken', 'tokenExpires']);
     
-    debug.log('🔍 getApiToken called, storage result:', {
+    debug.log('getApiToken called, storage result:', {
       hasToken: !!result.diceCloudToken,
       tokenLength: result.diceCloudToken ? result.diceCloudToken.length : 0,
       tokenStart: result.diceCloudToken ? result.diceCloudToken.substring(0, 20) + '...' : 'none',
@@ -668,7 +668,7 @@ async function getApiToken() {
     });
 
     if (!result.diceCloudToken) {
-      debug.warn('❌ No diceCloudToken found in storage');
+      debug.warn('No diceCloudToken found in storage');
       return null;
     }
 
@@ -685,14 +685,14 @@ async function getApiToken() {
         expiryDate = new Date(result.tokenExpires);
         // Check if date parsing failed
         if (isNaN(expiryDate.getTime())) {
-          debug.warn('⚠️ Invalid tokenExpires date format:', result.tokenExpires);
+          debug.warn('Invalid tokenExpires date format:', result.tokenExpires);
           // Don't logout, just skip expiry check
           expiryDate = null;
         }
       }
       
       const now = new Date();
-      debug.log('🔍 Token expiry check:', {
+      debug.log('Token expiry check:', {
         tokenExpires: result.tokenExpires,
         expiryDate: expiryDate ? expiryDate.toISOString() : 'invalid',
         now: now.toISOString(),
@@ -700,13 +700,13 @@ async function getApiToken() {
       });
       
       if (expiryDate && now >= expiryDate) {
-        debug.warn('⏰ API token has expired, logging out');
+        debug.warn('API token has expired, logging out');
         await logout();
         return null;
       }
     }
 
-    debug.log('✅ getApiToken returning valid token');
+    debug.log('getApiToken returning valid token');
     return result.diceCloudToken;
   } catch (error) {
     debug.error('Failed to retrieve API token:', error);
@@ -722,7 +722,7 @@ async function checkLoginStatus() {
   try {
     const result = await browserAPI.storage.local.get(['diceCloudToken', 'username', 'tokenExpires', 'diceCloudUserId']);
     
-    debug.log('🔍 checkLoginStatus called, storage result:', {
+    debug.log('checkLoginStatus called, storage result:', {
       hasToken: !!result.diceCloudToken,
       tokenLength: result.diceCloudToken ? result.diceCloudToken.length : 0,
       tokenStart: result.diceCloudToken ? result.diceCloudToken.substring(0, 20) + '...' : 'none',
@@ -733,7 +733,7 @@ async function checkLoginStatus() {
     });
 
     if (!result.diceCloudToken) {
-      debug.warn('❌ checkLoginStatus: No diceCloudToken found');
+      debug.warn('checkLoginStatus: No diceCloudToken found');
       return { loggedIn: false };
     }
 
@@ -750,14 +750,14 @@ async function checkLoginStatus() {
         expiryDate = new Date(result.tokenExpires);
         // Check if date parsing failed
         if (isNaN(expiryDate.getTime())) {
-          debug.warn('⚠️ Invalid tokenExpires date format in checkLoginStatus:', result.tokenExpires);
+          debug.warn('Invalid tokenExpires date format in checkLoginStatus:', result.tokenExpires);
           // Don't logout, just skip expiry check
           expiryDate = null;
         }
       }
       
       const now = new Date();
-      debug.log('🔍 Login status expiry check:', {
+      debug.log('Login status expiry check:', {
         tokenExpires: result.tokenExpires,
         expiryDate: expiryDate ? expiryDate.toISOString() : 'invalid',
         now: now.toISOString(),
@@ -765,13 +765,13 @@ async function checkLoginStatus() {
       });
       
       if (expiryDate && now >= expiryDate) {
-        debug.warn('⏰ Session expired - please login again');
+        debug.warn('Session expired - please login again');
         await logout();
         return { loggedIn: false };
       }
     }
 
-    debug.log('✅ checkLoginStatus: User is logged in');
+    debug.log('checkLoginStatus: User is logged in');
     return {
       loggedIn: true,
       username: result.username || 'DiceCloud User',
@@ -788,11 +788,11 @@ async function checkLoginStatus() {
  */
 async function logout() {
   try {
-    debug.warn('🚪 logout() called - getting current storage state...');
+    debug.warn('logout() called - getting current storage state...');
     
     // Get current state before clearing
     const currentState = await browserAPI.storage.local.get(['diceCloudToken', 'diceCloudUserId', 'tokenExpires', 'username', 'explicitlyLoggedOut']);
-    debug.log('🔍 Current storage before logout:', {
+    debug.log('Current storage before logout:', {
       hasToken: !!currentState.diceCloudToken,
       tokenLength: currentState.diceCloudToken ? currentState.diceCloudToken.length : 0,
       username: currentState.username,
@@ -805,7 +805,7 @@ async function logout() {
     await browserAPI.storage.local.set({ explicitlyLoggedOut: true });
     await browserAPI.storage.local.remove(['diceCloudToken', 'diceCloudUserId', 'tokenExpires', 'username']);
     
-    debug.warn('🚪 logout() completed - storage cleared');
+    debug.warn('logout() completed - storage cleared');
   } catch (error) {
     debug.error('Failed to logout:', error);
     throw error;
@@ -942,7 +942,7 @@ async function getAllCharacterProfiles() {
         // Get current user's DiceCloud ID from auth tokens
         const tokenResult = await supabase.retrieveToken();
         if (tokenResult.success && tokenResult.userId) {
-          debug.log('🌐 Fetching database characters for DiceCloud user:', tokenResult.userId);
+          debug.log('Fetching database characters for DiceCloud user:', tokenResult.userId);
           
           // Get all characters for this user from database
           const response = await fetch(
@@ -957,7 +957,7 @@ async function getAllCharacterProfiles() {
           
           if (response.ok) {
             const characters = await response.json();
-            debug.log(`📦 Found ${characters.length} characters in database`);
+            debug.log(`Found ${characters.length} characters in database`);
             
             // Convert database characters to profile format
             characters.forEach(character => {
@@ -975,19 +975,19 @@ async function getAllCharacterProfiles() {
               };
             });
           } else {
-            debug.warn('⚠️ Failed to fetch database characters:', response.status);
+            debug.warn('Failed to fetch database characters:', response.status);
           }
         }
       }
     } catch (dbError) {
-      debug.warn('⚠️ Failed to load database characters:', dbError);
+      debug.warn('Failed to load database characters:', dbError);
       // Continue with local profiles only
     }
     
     // Merge local and database profiles
     const mergedProfiles = { ...localProfiles, ...databaseCharacters };
     
-    debug.log('📋 Character profiles loaded:', {
+    debug.log('Character profiles loaded:', {
       local: Object.keys(localProfiles).length,
       database: Object.keys(databaseCharacters).length,
       total: Object.keys(mergedProfiles).length
@@ -1040,9 +1040,9 @@ async function getCharacterDataFromDatabase(characterId) {
     if (rawData && typeof rawData === 'string') {
       try {
         rawData = JSON.parse(rawData);
-        debug.log('📦 Parsed raw_dicecloud_data from JSON string');
+        debug.log('Parsed raw_dicecloud_data from JSON string');
       } catch (parseError) {
-        debug.warn('⚠️ raw_dicecloud_data is a string but not valid JSON:', parseError.message);
+        debug.warn('raw_dicecloud_data is a string but not valid JSON:', parseError.message);
         rawData = null;
       }
     }
@@ -1059,7 +1059,7 @@ async function getCharacterDataFromDatabase(characterId) {
       if (!fullCharacter.name) {
         fullCharacter.name = dbCharacter.character_name;
       }
-      debug.log('✅ Loaded full character from database raw_dicecloud_data:', fullCharacter.name,
+      debug.log('Loaded full character from database raw_dicecloud_data:', fullCharacter.name,
         'HP:', JSON.stringify(fullCharacter.hitPoints),
         'AC:', fullCharacter.armorClass,
         'Prof:', fullCharacter.proficiencyBonus);
@@ -1068,8 +1068,8 @@ async function getCharacterDataFromDatabase(characterId) {
 
     // Fallback: Return database record with minimal transformation
     // This should rarely be used since raw_dicecloud_data should always be present
-    debug.warn('⚠️ No raw_dicecloud_data found (type:', typeof rawData, '), using database fields directly');
-    debug.warn('⚠️ DB record keys:', Object.keys(dbCharacter));
+    debug.warn('No raw_dicecloud_data found (type:', typeof rawData, '), using database fields directly');
+    debug.warn('DB record keys:', Object.keys(dbCharacter));
     const characterData = {
       // Use the exact database field names to maintain consistency
       id: dbCharacter.dicecloud_character_id,
@@ -1100,10 +1100,10 @@ async function getCharacterDataFromDatabase(characterId) {
       lastUpdated: dbCharacter.updated_at
     };
 
-    debug.log('✅ Loaded character from database (individual fields):', characterData.name);
+    debug.log('Loaded character from database (individual fields):', characterData.name);
     return characterData;
   } catch (error) {
-    debug.error('❌ Failed to get character data from database:', error);
+    debug.error('Failed to get character data from database:', error);
     throw error;
   }
 }
@@ -1234,7 +1234,7 @@ async function sendRollToAllRoll20Tabs(rollData) {
     const tabs = await browserAPI.tabs.query({ url: '*://app.roll20.net/*' });
 
     if (tabs.length === 0) {
-      debug.warn('⚠️ No Roll20 tabs found - roll not sent');
+      debug.warn('No Roll20 tabs found - roll not sent');
       return { success: false, error: 'No Roll20 tabs open. Please open Roll20 in a browser tab.' };
     }
 
@@ -1258,10 +1258,10 @@ async function sendRollToAllRoll20Tabs(rollData) {
     }
 
     if (successCount > 0) {
-      debug.log(`✅ Roll sent to ${successCount}/${tabs.length} Roll20 tab(s)`);
+      debug.log(`Roll sent to ${successCount}/${tabs.length} Roll20 tab(s)`);
       return { success: true, tabsSent: successCount, tabsFailed: failCount };
     } else {
-      debug.error(`❌ Failed to send roll to any Roll20 tabs. Errors: ${errors.join(', ')}`);
+      debug.error(`Failed to send roll to any Roll20 tabs. Errors: ${errors.join(', ')}`);
       return { success: false, error: 'Failed to send roll to Roll20. Try refreshing the Roll20 page.' };
     }
   } catch (error) {
@@ -1354,27 +1354,27 @@ browserAPI.runtime.onInstalled.addListener((details) => {
  */
 async function openExtensionPopup() {
   try {
-    debug.log('🚀 Opening extension popup after installation...');
+    debug.log('Opening extension popup after installation...');
     
     // For Chrome, we can open the popup directly
     if (!isFirefox) {
       // Chrome doesn't have a direct API to open popup, but we can open the options page
       // which serves a similar purpose for first-time setup
       browserAPI.runtime.openOptionsPage();
-      debug.log('✅ Opened options page for Chrome');
+      debug.log('Opened options page for Chrome');
     } else {
       // For Firefox, we can try to open the popup
       try {
         // Firefox doesn't have a direct popup opening API either
         // So we'll open the options page as well
         browserAPI.runtime.openOptionsPage();
-        debug.log('✅ Opened options page for Firefox');
+        debug.log('Opened options page for Firefox');
       } catch (error) {
-        debug.log('⚠️ Could not open options page:', error);
+        debug.log('Could not open options page:', error);
       }
     }
   } catch (error) {
-    debug.log('❌ Error opening popup/options:', error);
+    debug.log('Error opening popup/options:', error);
   }
 }
 
@@ -1397,7 +1397,7 @@ async function setDiscordWebhookSettings(webhookUrl, enabled = true, serverName 
     if (serverName) {
       settings.discordServerName = serverName;
     }
-    debug.log('📝 Saving Discord webhook settings:', {
+    debug.log('Saving Discord webhook settings:', {
       webhookUrl: webhookUrl ? `${webhookUrl.substring(0, 50)}...` : '(empty)',
       enabled,
       serverName
@@ -1406,7 +1406,7 @@ async function setDiscordWebhookSettings(webhookUrl, enabled = true, serverName 
 
     // Verify storage was successful
     const verification = await browserAPI.storage.local.get(['discordWebhookUrl', 'discordWebhookEnabled']);
-    debug.log('✅ Discord webhook settings verified:', {
+    debug.log('Discord webhook settings verified:', {
       storedUrl: verification.discordWebhookUrl ? `${verification.discordWebhookUrl.substring(0, 50)}...` : '(empty)',
       storedEnabled: verification.discordWebhookEnabled
     });
@@ -1448,7 +1448,7 @@ async function testDiscordWebhook(webhookUrl) {
 
     const testEmbed = {
       embeds: [{
-        title: '🎲 FoundCloud Connected!',
+        title: 'FoundCloud Connected!',
         description: 'Discord webhook integration is working correctly.',
         color: 0x4ECDC4, // Teal color matching the extension theme
         footer: {
@@ -1465,15 +1465,15 @@ async function testDiscordWebhook(webhookUrl) {
     });
 
     if (response.ok || response.status === 204) {
-      debug.log('✅ Discord webhook test successful');
+      debug.log('Discord webhook test successful');
       return { success: true };
     } else {
       const errorText = await response.text();
-      debug.warn('❌ Discord webhook test failed:', response.status, errorText);
+      debug.warn('Discord webhook test failed:', response.status, errorText);
       return { success: false, error: `HTTP ${response.status}: ${errorText}` };
     }
   } catch (error) {
-    debug.error('❌ Discord webhook test error:', error);
+    debug.error('Discord webhook test error:', error);
     return { success: false, error: error.message };
   }
 }
@@ -1513,15 +1513,15 @@ async function postToDiscordWebhook(payload) {
     });
 
     if (response.ok || response.status === 204) {
-      debug.log('✅ Posted to Discord:', payload.type);
+      debug.log('Posted to Discord:', payload.type);
       return { success: true };
     } else {
       const errorText = await response.text();
-      debug.warn('❌ Discord post failed:', response.status);
+      debug.warn('Discord post failed:', response.status);
       return { success: false, error: `HTTP ${response.status}` };
     }
   } catch (error) {
-    debug.error('❌ Discord post error:', error);
+    debug.error('Discord post error:', error);
     return { success: false, error: error.message };
   }
 }
@@ -1539,7 +1539,7 @@ function buildDiscordMessage(payload) {
   const { type, characterName, combatant, round, actions, initiative } = payload;
 
   // Action economy status icons
-  const getIcon = (used) => used ? '❌' : '✅';
+  const getIcon = (used) => used ? '' : '';
 
   // Build action status string
   const buildActionStatus = (acts) => {
@@ -1573,7 +1573,7 @@ function buildDiscordMessage(payload) {
 
     return {
       embeds: [{
-        title: `🎲 ${characterName}'s Turn`,
+        title: `${characterName}'s Turn`,
         description: actionStatus || 'Combat turn started!',
         color: 0x4ECDC4, // Teal - active turn
         fields: [
@@ -1590,7 +1590,7 @@ function buildDiscordMessage(payload) {
   if (type === 'turnEnd') {
     return {
       embeds: [{
-        title: `⏸️ ${characterName}'s Turn Ended`,
+        title: `${characterName}'s Turn Ended`,
         color: 0x95A5A6, // Gray - inactive
         fields: [
           { name: 'Character', value: characterName, inline: true }
@@ -1607,7 +1607,7 @@ function buildDiscordMessage(payload) {
 
     return {
       embeds: [{
-        title: `⚔️ ${characterName}`,
+        title: `${characterName}`,
         description: actionStatus,
         color: hasUsedActions ? 0xF39C12 : 0x4ECDC4, // Orange if actions used, teal if available
         fields: [
@@ -1623,7 +1623,7 @@ function buildDiscordMessage(payload) {
   if (type === 'combatStart') {
     return {
       embeds: [{
-        title: '⚔️ Combat Started!',
+        title: 'Combat Started!',
         description: combatant ? `First up: **${combatant}**` : 'Roll for initiative!',
         color: 0xE74C3C, // Red - combat
         footer: { text: 'COMBAT_START' },
@@ -1635,7 +1635,7 @@ function buildDiscordMessage(payload) {
   if (type === 'roundChange') {
     return {
       embeds: [{
-        title: `🔄 Round ${round}`,
+        title: `Round ${round}`,
         description: combatant ? `Current turn: **${combatant}**` : 'New round begins!',
         color: 0x9B59B6, // Purple - round change
         footer: { text: `ROUND_CHANGE|Round:${round}` },
@@ -1646,7 +1646,7 @@ function buildDiscordMessage(payload) {
 
   // Default simple message
   return {
-    content: payload.message || `🎲 ${characterName || 'Unknown'}: ${type}`
+    content: payload.message || `${characterName || 'Unknown'}: ${type}`
   };
 }
 
@@ -1683,7 +1683,7 @@ async function linkDiscordUserToAuthTokens(discordUserId, discordUsername, disco
     }
     const visitorId = 'user_' + Math.abs(hash).toString(36);
 
-    debug.log('🔗 Linking Discord user to auth_tokens:', discordUserId, discordUsername, discordGlobalName, 'for browser:', visitorId);
+    debug.log('Linking Discord user to auth_tokens:', discordUserId, discordUsername, discordGlobalName, 'for browser:', visitorId);
 
     // Build update payload with all available Discord fields
     const updatePayload = {
@@ -1713,7 +1713,7 @@ async function linkDiscordUserToAuthTokens(discordUserId, discordUsername, disco
     );
 
     if (response.ok) {
-      debug.log('✅ Discord user linked to auth_tokens');
+      debug.log('Discord user linked to auth_tokens');
 
       // Also update any existing characters with this user's DiceCloud ID
       const authResult = await browserAPI.storage.local.get(['diceCloudUserId']);
@@ -1724,11 +1724,11 @@ async function linkDiscordUserToAuthTokens(discordUserId, discordUsername, disco
       return { success: true };
     } else {
       const errorText = await response.text();
-      debug.error('❌ Failed to link Discord user:', response.status, errorText);
+      debug.error('Failed to link Discord user:', response.status, errorText);
       return { success: false, error: errorText };
     }
   } catch (error) {
-    debug.error('❌ Error linking Discord user:', error);
+    debug.error('Error linking Discord user:', error);
     return { success: false, error: error.message };
   }
 }
@@ -1740,7 +1740,7 @@ async function linkDiscordUserToCharacters(discordUserId, diceCloudUserId) {
   if (!isSupabaseConfigured()) return;
 
   try {
-    debug.log('🔗 Linking Discord user to existing characters:', discordUserId);
+    debug.log('Linking Discord user to existing characters:', discordUserId);
 
     // Update characters that have user_id_dicecloud matching but discord_user_id is 'not_linked'
     const response = await fetch(
@@ -1761,12 +1761,12 @@ async function linkDiscordUserToCharacters(discordUserId, diceCloudUserId) {
     );
 
     if (response.ok) {
-      debug.log('✅ Updated existing characters with Discord user ID');
+      debug.log('Updated existing characters with Discord user ID');
     } else {
-      debug.warn('⚠️ Could not update existing characters:', response.status);
+      debug.warn('Could not update existing characters:', response.status);
     }
   } catch (error) {
-    debug.warn('⚠️ Error updating existing characters:', error);
+    debug.warn('Error updating existing characters:', error);
   }
 }
 
@@ -1789,7 +1789,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
   }
 
   try {
-    debug.log('🎭 Storing character in Supabase:', characterData.name || characterData.id);
+    debug.log('Storing character in Supabase:', characterData.name || characterData.id);
 
     // Generate a browser ID for looking up auth tokens
     const browserFingerprint = [
@@ -1812,7 +1812,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
       const stored = await browserAPI.storage.local.get(['diceCloudUserId']);
       dicecloudUserId = stored.diceCloudUserId || null;
       if (dicecloudUserId) {
-        debug.log('✅ Got DiceCloud user ID from storage:', dicecloudUserId);
+        debug.log('Got DiceCloud user ID from storage:', dicecloudUserId);
       }
     }
 
@@ -1862,7 +1862,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
         if (pairings.length > 0) {
           payload.pairing_id = pairings[0].id;
           payload.discord_user_id = pairings[0].discord_user_id;
-          debug.log('✅ Linked to pairing:', pairings[0].id);
+          debug.log('Linked to pairing:', pairings[0].id);
         }
       }
     } else {
@@ -1884,11 +1884,11 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
           const authTokens = await authResponse.json();
           if (authTokens.length > 0 && authTokens[0].discord_user_id) {
             discordUserId = authTokens[0].discord_user_id;
-            debug.log('✅ Found Discord user ID from auth_tokens:', discordUserId);
+            debug.log('Found Discord user ID from auth_tokens:', discordUserId);
           }
         }
       } catch (error) {
-        debug.warn('⚠️ Failed to check auth_tokens:', error.message);
+        debug.warn('Failed to check auth_tokens:', error.message);
       }
 
       // 2. If not in auth_tokens, check pairings table for this DiceCloud user
@@ -1907,7 +1907,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
             const pairings = await pairingResponse.json();
             if (pairings.length > 0 && pairings[0].discord_user_id) {
               discordUserId = pairings[0].discord_user_id;
-              debug.log('✅ Found Discord user ID from pairings:', discordUserId);
+              debug.log('Found Discord user ID from pairings:', discordUserId);
               // Also update auth_tokens so future lookups are faster
               await linkDiscordUserToAuthTokens(
                 discordUserId,
@@ -1917,7 +1917,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
             }
           }
         } catch (error) {
-          debug.warn('⚠️ Failed to check pairings:', error.message);
+          debug.warn('Failed to check pairings:', error.message);
         }
       }
 
@@ -1939,7 +1939,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
               const pairings = await pairingResponse.json();
               if (pairings.length > 0 && pairings[0].discord_user_id) {
                 discordUserId = pairings[0].discord_user_id;
-                debug.log('✅ Found Discord user ID from stored pairing:', discordUserId);
+                debug.log('Found Discord user ID from stored pairing:', discordUserId);
                 // Also update auth_tokens with all Discord info
                 await linkDiscordUserToAuthTokens(
                   discordUserId,
@@ -1950,17 +1950,17 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
             }
           }
         } catch (error) {
-          debug.warn('⚠️ Failed to check stored pairing:', error.message);
+          debug.warn('Failed to check stored pairing:', error.message);
         }
       }
 
       payload.discord_user_id = discordUserId || 'not_linked';
       if (!discordUserId) {
-        debug.log('⚠️ No Discord user ID found from any source, using placeholder');
+        debug.log('No Discord user ID found from any source, using placeholder');
       }
     }
 
-    debug.log('📤 Sending character payload to Supabase:', payload.character_name);
+    debug.log('Sending character payload to Supabase:', payload.character_name);
 
     // Try POST first (insert)
     const response = await fetch(
@@ -1979,7 +1979,7 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      debug.log('⚠️ Character POST failed, trying PATCH:', response.status, errorText);
+      debug.log('Character POST failed, trying PATCH:', response.status, errorText);
 
       // Try PATCH (update) instead
       const updateResponse = await fetch(
@@ -1998,18 +1998,18 @@ async function storeCharacterToCloud(characterData, pairingCode = null) {
 
       if (!updateResponse.ok) {
         const patchError = await updateResponse.text();
-        debug.error('❌ Character PATCH also failed:', updateResponse.status, patchError);
+        debug.error('Character PATCH also failed:', updateResponse.status, patchError);
         throw new Error(`Character update failed: ${patchError}`);
       }
-      debug.log('✅ Character updated via PATCH');
+      debug.log('Character updated via PATCH');
     } else {
-      debug.log('✅ Character inserted via POST');
+      debug.log('Character inserted via POST');
     }
 
-    debug.log('✅ Character stored in Supabase:', characterData.name);
+    debug.log('Character stored in Supabase:', characterData.name);
     return { success: true };
   } catch (error) {
-    debug.error('❌ Failed to store character in Supabase:', error);
+    debug.error('Failed to store character in Supabase:', error);
     return { success: false, error: error.message };
   }
 }
@@ -2029,7 +2029,7 @@ async function syncCharacterColorToSupabase(characterId, color) {
   }
 
   try {
-    debug.log('🎨 Syncing character color to Supabase:', characterId, color);
+    debug.log('Syncing character color to Supabase:', characterId, color);
 
     // Update only the notification_color field
     const response = await fetch(
@@ -2050,14 +2050,14 @@ async function syncCharacterColorToSupabase(characterId, color) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      debug.error('❌ Failed to sync color to Supabase:', response.status, errorText);
+      debug.error('Failed to sync color to Supabase:', response.status, errorText);
       return { success: false, error: `Sync failed: ${response.status}` };
     }
 
-    debug.log('✅ Character color synced to Supabase successfully');
+    debug.log('Character color synced to Supabase successfully');
     return { success: true };
   } catch (error) {
-    debug.error('❌ Failed to sync character color to Supabase:', error);
+    debug.error('Failed to sync character color to Supabase:', error);
     return { success: false, error: error.message };
   }
 }
@@ -2068,21 +2068,21 @@ async function syncCharacterColorToSupabase(characterId, color) {
  */
 async function checkDiscordCharacterIntegration(characterName, characterId) {
   try {
-    debug.log(`🔍 Checking Discord integration for character: ${characterName} (${characterId})`);
+    debug.log(`Checking Discord integration for character: ${characterName} (${characterId})`);
     
     // Check for both webhook and pairing-based integration
     const webhookResult = await getDiscordWebhookSettings();
     const pairingResult = await browserAPI.storage.local.get(['discordPairingId', 'discordPairingCode']);
     
-    debug.log(`🔍 Webhook result:`, { hasUrl: !!webhookResult.webhookUrl, enabled: webhookResult.enabled });
-    debug.log(`🔍 Pairing result:`, { hasPairingId: !!pairingResult.discordPairingId, hasCode: !!pairingResult.discordPairingCode });
+    debug.log(`Webhook result:`, { hasUrl: !!webhookResult.webhookUrl, enabled: webhookResult.enabled });
+    debug.log(`Pairing result:`, { hasPairingId: !!pairingResult.discordPairingId, hasCode: !!pairingResult.discordPairingCode });
     
     // Check if either webhook or pairing is configured
     const hasWebhookIntegration = webhookResult.webhookUrl && webhookResult.enabled;
     const hasPairingIntegration = pairingResult.discordPairingId || pairingResult.discordPairingCode;
     
     if (!hasWebhookIntegration && !hasPairingIntegration) {
-      debug.log('❌ Discord integration not configured - no webhook or pairing found');
+      debug.log('Discord integration not configured - no webhook or pairing found');
       return {
         success: true,
         found: false,
@@ -2099,9 +2099,9 @@ async function checkDiscordCharacterIntegration(characterName, characterId) {
       const webhookUrl = new URL(webhookResult.webhookUrl);
       const botId = webhookUrl.pathname.split('/')[2];
       
-      debug.log(`🤖 Checking with bot ID: ${botId} for character: ${characterName}`);
+      debug.log(`Checking with bot ID: ${botId} for character: ${characterName}`);
     } else if (hasPairingIntegration) {
-      debug.log(`🤖 Checking with pairing system for character: ${characterName}`);
+      debug.log(`Checking with pairing system for character: ${characterName}`);
       serverName = 'Discord Server (Paired)';
     }
     
@@ -2111,7 +2111,7 @@ async function checkDiscordCharacterIntegration(characterName, characterId) {
     const activeCharacterName = characterData?.character_name || characterData?.name;
 
     if (characterData && activeCharacterName === characterName) {
-      debug.log(`✅ Character ${characterName} found in local storage and matches Discord integration`);
+      debug.log(`Character ${characterName} found in local storage and matches Discord integration`);
 
       return {
         success: true,
@@ -2127,7 +2127,7 @@ async function checkDiscordCharacterIntegration(characterName, characterId) {
         }
       };
     } else {
-      debug.log(`❌ Character ${characterName} not found in local storage or doesn't match active character`);
+      debug.log(`Character ${characterName} not found in local storage or doesn't match active character`);
 
       return {
         success: true,
@@ -2144,7 +2144,7 @@ async function checkDiscordCharacterIntegration(characterName, characterId) {
     }
     
   } catch (error) {
-    debug.error('❌ Error checking Discord character integration:', error);
+    debug.error('Error checking Discord character integration:', error);
     return {
       success: false,
       error: error.message
@@ -2158,7 +2158,7 @@ async function checkDiscordCharacterIntegration(characterName, characterId) {
  */
 async function fetchFromDiceCloudAPI(url, token) {
   try {
-    debug.log('🔌 Fetching from DiceCloud API:', url);
+    debug.log('Fetching from DiceCloud API:', url);
 
     const headers = {
       'Content-Type': 'application/json'
@@ -2175,15 +2175,15 @@ async function fetchFromDiceCloudAPI(url, token) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      debug.error('❌ DiceCloud API fetch failed:', response.status, errorText);
+      debug.error('DiceCloud API fetch failed:', response.status, errorText);
       return { success: false, error: `API error: ${response.status}` };
     }
 
     const data = await response.json();
-    debug.log('✅ DiceCloud API fetch successful');
+    debug.log('DiceCloud API fetch successful');
     return { success: true, data: data };
   } catch (error) {
-    debug.error('❌ Failed to fetch from DiceCloud API:', error);
+    debug.error('Failed to fetch from DiceCloud API:', error);
     return { success: false, error: error.message };
   }
 }
@@ -2232,13 +2232,13 @@ function subscribeToRealtimePairing(pairingCode) {
   const projectRef = SUPABASE_URL.replace('https://', '').split('.')[0];
   const wsUrl = `wss://${projectRef}.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_ANON_KEY}&vsn=1.0.0`;
 
-  debug.log('🔌 Connecting to Supabase Realtime for pairing:', pairingCode);
+  debug.log('Connecting to Supabase Realtime for pairing:', pairingCode);
 
   try {
     realtimeSocket = new WebSocket(wsUrl);
 
     realtimeSocket.onopen = () => {
-      debug.log('✅ Realtime WebSocket connected');
+      debug.log('Realtime WebSocket connected');
 
       // Send join message to subscribe to pairing updates
       const joinMessage = {
@@ -2276,7 +2276,7 @@ function subscribeToRealtimePairing(pairingCode) {
     realtimeSocket.onmessage = async (event) => {
       try {
         const message = JSON.parse(event.data);
-        debug.log('📨 Realtime message:', message.event);
+        debug.log('Realtime message:', message.event);
 
         // Handle postgres_changes events
         if (message.event === 'postgres_changes' && message.payload?.data?.record) {
@@ -2284,7 +2284,7 @@ function subscribeToRealtimePairing(pairingCode) {
 
           // Check if pairing was completed
           if (record.status === 'connected' && record.discord_user_id) {
-            debug.log('🎉 Pairing completed via Realtime! Discord user:', record.discord_user_id);
+            debug.log('Pairing completed via Realtime! Discord user:', record.discord_user_id);
 
             // Update auth_tokens with full Discord info
             await linkDiscordUserToAuthTokens(
@@ -2295,7 +2295,7 @@ function subscribeToRealtimePairing(pairingCode) {
 
             // IMPORTANT: Save webhook settings directly - don't rely on popup being open
             if (record.webhook_url) {
-              debug.log('📝 Saving webhook URL from Realtime:', record.webhook_url.substring(0, 50) + '...');
+              debug.log('Saving webhook URL from Realtime:', record.webhook_url.substring(0, 50) + '...');
               await setDiscordWebhookSettings(record.webhook_url, true, record.discord_guild_name);
 
               // Also save pairing ID for command polling
@@ -2306,7 +2306,7 @@ function subscribeToRealtimePairing(pairingCode) {
 
               // Subscribe to command realtime
               subscribeToCommandRealtime(record.id);
-              debug.log('✅ Discord webhook and pairing ID saved from Realtime');
+              debug.log('Discord webhook and pairing ID saved from Realtime');
             }
 
             // Notify popup that pairing is complete (if it's open)
@@ -2339,7 +2339,7 @@ function subscribeToRealtimePairing(pairingCode) {
     };
 
     realtimeSocket.onclose = () => {
-      debug.log('🔌 Realtime WebSocket closed');
+      debug.log('Realtime WebSocket closed');
       if (realtimeHeartbeat) {
         clearInterval(realtimeHeartbeat);
         realtimeHeartbeat = null;
@@ -2363,7 +2363,7 @@ function unsubscribeFromRealtimePairing() {
     realtimeHeartbeat = null;
   }
   currentPairingCode = null;
-  debug.log('🔌 Unsubscribed from Realtime pairing updates');
+  debug.log('Unsubscribed from Realtime pairing updates');
 }
 
 // Before creating new pairing, expire old ones
@@ -2419,10 +2419,10 @@ async function createDiscordPairing(code, diceCloudUsername, diceCloudUserId) {
           }
         );
         if (expireResponse.ok) {
-          debug.log('🧹 Expired old pairings (pending + connected) for user:', diceCloudUserId);
+          debug.log('Expired old pairings (pending + connected) for user:', diceCloudUserId);
         }
       } catch (expireError) {
-        debug.warn('⚠️ Could not expire old pairings:', expireError.message);
+        debug.warn('Could not expire old pairings:', expireError.message);
         // Continue anyway - this is not critical
       }
     }
@@ -2444,7 +2444,7 @@ async function createDiscordPairing(code, diceCloudUsername, diceCloudUserId) {
     });
 
     if (response.ok) {
-      debug.log('✅ Discord pairing created:', code, 'for DiceCloud user:', diceCloudUserId);
+      debug.log('Discord pairing created:', code, 'for DiceCloud user:', diceCloudUserId);
 
       // Subscribe to Realtime updates for this pairing code
       // This will notify us immediately when the Discord bot completes the pairing
@@ -2453,11 +2453,11 @@ async function createDiscordPairing(code, diceCloudUsername, diceCloudUserId) {
       return { success: true, code };
     } else {
       const error = await response.text();
-      debug.error('❌ Failed to create pairing:', error);
+      debug.error('Failed to create pairing:', error);
       return { success: false, error: 'Failed to create pairing code' };
     }
   } catch (error) {
-    debug.error('❌ Supabase error:', error);
+    debug.error('Supabase error:', error);
     return { success: false, error: error.message };
   }
 }
@@ -2487,7 +2487,7 @@ async function checkDiscordPairing(code) {
       if (data.length > 0) {
         const pairing = data[0];
         if (pairing.status === 'connected' && pairing.webhook_url) {
-          debug.log('✅ Discord pairing connected!');
+          debug.log('Discord pairing connected!');
           return {
             success: true,
             connected: true,
@@ -2508,7 +2508,7 @@ async function checkDiscordPairing(code) {
       return { success: false, error: 'Failed to check pairing' };
     }
   } catch (error) {
-    debug.error('❌ Supabase check error:', error);
+    debug.error('Supabase check error:', error);
     return { success: false, error: error.message };
   }
 }
@@ -2539,7 +2539,7 @@ async function subscribeToCommandRealtime(pairingId) {
   }
 
   if (!isSupabaseConfigured()) {
-    debug.warn('Supabase not configured — cannot subscribe to commands');
+    debug.warn('Supabase not configured - cannot subscribe to commands');
     return;
   }
 
@@ -2557,13 +2557,13 @@ async function subscribeToCommandRealtime(pairingId) {
   const projectRef = SUPABASE_URL.replace('https://', '').split('.')[0];
   const wsUrl = `wss://${projectRef}.supabase.co/realtime/v1/websocket?apikey=${SUPABASE_ANON_KEY}&vsn=1.0.0`;
 
-  debug.log('🔌 Connecting to Supabase Realtime for commands, pairing:', pairingId);
+  debug.log('Connecting to Supabase Realtime for commands, pairing:', pairingId);
 
   try {
     commandRealtimeSocket = new WebSocket(wsUrl);
 
     commandRealtimeSocket.onopen = () => {
-      debug.log('✅ Command Realtime WebSocket connected');
+      debug.log('Command Realtime WebSocket connected');
 
       // CORRECTED: Subscribe to postgres_changes for INSERT events on rollcloud_commands
       const topic = `realtime:public:rollcloud_commands`;
@@ -2573,17 +2573,17 @@ async function subscribeToCommandRealtime(pairingId) {
         payload: {
           config: {
             postgres_changes: [{
-              event: 'INSERT',  // ✅ Listen for new commands being inserted
+              event: 'INSERT',  // Listen for new commands being inserted
               schema: 'public',
-              table: 'rollcloud_commands',  // ✅ Correct table
-              filter: `pairing_id=eq.${pairingId}`  // ✅ Only this pairing's commands
+              table: 'rollcloud_commands',  // Correct table
+              filter: `pairing_id=eq.${pairingId}`  // Only this pairing's commands
             }]
           }
         },
         ref: 'cmd_1'
       };
       
-      debug.log('📤 Subscribing to postgres_changes:', JSON.stringify(joinMessage, null, 2));
+      debug.log('Subscribing to postgres_changes:', JSON.stringify(joinMessage, null, 2));
       commandRealtimeSocket.send(JSON.stringify(joinMessage));
 
       // Heartbeat every 30s to keep connection alive
@@ -2607,42 +2607,42 @@ async function subscribeToCommandRealtime(pairingId) {
         const message = JSON.parse(event.data);
 
         // Log ALL raw messages for debugging
-        debug.log('📨 RAW Realtime message:', JSON.stringify(message).substring(0, 500));
+        debug.log('RAW Realtime message:', JSON.stringify(message).substring(0, 500));
 
         // Handle Phoenix protocol replies (subscription confirmation)
         if (message.event === 'phx_reply') {
           if (message.payload?.status === 'ok') {
-            debug.log('✅ Realtime subscription confirmed for topic:', message.topic || 'unknown');
+            debug.log('Realtime subscription confirmed for topic:', message.topic || 'unknown');
           } else {
-            debug.error('❌ Realtime subscription FAILED:', message.payload?.response || message.payload);
+            debug.error('Realtime subscription FAILED:', message.payload?.response || message.payload);
           }
           return;
         }
 
         // Handle system messages
         if (message.event === 'system' && message.payload?.status === 'ok') {
-          debug.log('✅ Realtime system ready:', message.payload?.message || 'connected');
+          debug.log('Realtime system ready:', message.payload?.message || 'connected');
           return;
         }
 
-        // ✅ CORRECTED: Handle postgres_changes events (not broadcast)
+        // CORRECTED: Handle postgres_changes events (not broadcast)
         if (message.event === 'postgres_changes') {
           const payload = message.payload;
           
-          debug.log('📥 postgres_changes event received:', payload?.data?.type || 'unknown type');
+          debug.log('postgres_changes event received:', payload?.data?.type || 'unknown type');
 
           // For INSERT events, the new record is in payload.data.record
           if (payload?.data?.type === 'INSERT' && payload.data.record) {
             const record = payload.data.record;
             
-            debug.log('📥 New command inserted! Type:', record.command_type, 'ID:', record.id);
+            debug.log('New command inserted! Type:', record.command_type, 'ID:', record.id);
 
             // Only process if status is pending
             if (record.status === 'pending') {
-              debug.log('⚡ Executing command:', record.command_type);
+              debug.log('Executing command:', record.command_type);
               await executeCommand(record);
             } else {
-              debug.log('⏭️ Skipping command with status:', record.status);
+              debug.log('Skipping command with status:', record.status);
             }
           }
           return;
@@ -2652,10 +2652,10 @@ async function subscribeToCommandRealtime(pairingId) {
         if (message.event === 'broadcast') {
           const record = message.payload?.record ?? message.payload?.new ?? message.payload;
 
-          debug.log('📥 Broadcast received! Record:', JSON.stringify(record).substring(0, 300));
+          debug.log('Broadcast received! Record:', JSON.stringify(record).substring(0, 300));
 
           if (record && record.status === 'pending') {
-            debug.log('📥 Realtime command received via broadcast:', record.command_type, record.id);
+            debug.log('Realtime command received via broadcast:', record.command_type, record.id);
             await executeCommand(record);
           }
         }
@@ -2669,7 +2669,7 @@ async function subscribeToCommandRealtime(pairingId) {
     };
 
     commandRealtimeSocket.onclose = () => {
-      debug.log('🔌 Command Realtime WebSocket closed');
+      debug.log('Command Realtime WebSocket closed');
       if (commandRealtimeHeartbeat) {
         clearInterval(commandRealtimeHeartbeat);
         commandRealtimeHeartbeat = null;
@@ -2677,7 +2677,7 @@ async function subscribeToCommandRealtime(pairingId) {
 
       // Auto-reconnect after 5 seconds if we still have a pairing
       if (currentPairingId) {
-        debug.log('⏳ Scheduling command realtime reconnect in 5s...');
+        debug.log('Scheduling command realtime reconnect in 5s...');
         commandRealtimeReconnectTimeout = setTimeout(() => {
           if (currentPairingId) {
             subscribeToCommandRealtime(currentPairingId);
@@ -2706,7 +2706,7 @@ function unsubscribeFromCommandRealtime() {
     clearInterval(commandRealtimeHeartbeat);
     commandRealtimeHeartbeat = null;
   }
-  debug.log('🔇 Unsubscribed from command Realtime');
+  debug.log('Unsubscribed from command Realtime');
 }
 
 /**
@@ -2734,7 +2734,7 @@ async function drainPendingCommands() {
 
     const commands = await response.json();
     if (commands.length > 0) {
-      debug.log(`📥 Draining ${commands.length} pending command(s)`);
+      debug.log(`Draining ${commands.length} pending command(s)`);
       for (const command of commands) {
         await executeCommand(command);
       }
@@ -2748,7 +2748,7 @@ async function drainPendingCommands() {
  * Execute a command from Discord
  */
 async function executeCommand(command) {
-  debug.log('⚡ Executing command:', command.command_type, command);
+  debug.log('Executing command:', command.command_type, command);
 
   try {
     // Mark as processing
@@ -2792,9 +2792,9 @@ async function executeCommand(command) {
       result
     );
 
-    debug.log('✅ Command executed:', command.command_type, result);
+    debug.log('Command executed:', command.command_type, result);
   } catch (error) {
-    debug.error('❌ Command execution failed:', error);
+    debug.error('Command execution failed:', error);
     await updateCommandStatus(command.id, 'failed', null, error.message);
   }
 }
@@ -2829,7 +2829,7 @@ async function executeRollCommand(command) {
 
   if (!result || !result.success) {
     const errorMsg = result?.error || 'Failed to send roll to Roll20';
-    debug.error('❌ Roll command failed:', errorMsg);
+    debug.error('Roll command failed:', errorMsg);
     return { success: false, message: errorMsg };
   }
 
@@ -2979,12 +2979,12 @@ async function storePairingId(pairingId) {
 (async () => {
   try {
     const settings = await browserAPI.storage.local.get(['discordWebhookEnabled', 'discordPairingId']);
-    debug.log('🔄 Auto-start check - webhookEnabled:', settings.discordWebhookEnabled, 'pairingId:', settings.discordPairingId ? 'set' : 'not set');
+    debug.log('Auto-start check - webhookEnabled:', settings.discordWebhookEnabled, 'pairingId:', settings.discordPairingId ? 'set' : 'not set');
     if (settings.discordWebhookEnabled && settings.discordPairingId) {
       debug.log('Auto-starting command realtime subscription...');
       await subscribeToCommandRealtime(settings.discordPairingId);
     } else {
-      debug.log('⏭️ Skipping auto-start - webhook not enabled or no pairing ID');
+      debug.log('Skipping auto-start - webhook not enabled or no pairing ID');
     }
   } catch (error) {
     debug.warn('Failed to auto-start command realtime:', error);
@@ -3059,16 +3059,16 @@ async function postTurnToSupabase(payload) {
     });
 
     if (response.ok) {
-      debug.log('✅ Turn posted to Supabase for Pip Bot:', eventType);
+      debug.log('Turn posted to Supabase for Pip Bot:', eventType);
       return { success: true };
     } else {
       const error = await response.text();
-      debug.warn('❌ Failed to post turn to Supabase:', error);
+      debug.warn('Failed to post turn to Supabase:', error);
       // Fall back to webhook
       return await postToDiscordWebhook(payload);
     }
   } catch (error) {
-    debug.error('❌ Error posting turn to Supabase:', error);
+    debug.error('Error posting turn to Supabase:', error);
     // Fall back to webhook
     return await postToDiscordWebhook(payload);
   }
@@ -3150,7 +3150,7 @@ async function connectToInstaller() {
     // Send a ping to test connection
     installerPort.postMessage({ type: 'ping' });
     
-    debug.log('✅ Connected to installer via native messaging');
+    debug.log('Connected to installer via native messaging');
     return installerPort;
   } catch (error) {
     debug.warn('Failed to connect to installer:', error);
@@ -3164,7 +3164,7 @@ async function connectToInstaller() {
 function handleInstallerMessage(message) {
   switch (message.type) {
     case 'pong':
-      debug.log('✅ Installer is available, requesting pairing code...');
+      debug.log('Installer is available, requesting pairing code...');
       // After confirming connection, request pairing code
       if (installerPort) {
         installerPort.postMessage({ type: 'getPairingCode' });
@@ -3173,7 +3173,7 @@ function handleInstallerMessage(message) {
 
     case 'pairingCode':
       if (message.code) {
-        debug.log('📥 Received pairing code from installer:', message.code);
+        debug.log('Received pairing code from installer:', message.code);
         // Store the pairing code and start the pairing process
         handleInstallerPairingCode(message.code, message.username);
       } else {
@@ -3206,13 +3206,13 @@ async function handleInstallerPairingCode(code, installerUsername = null) {
       diceCloudUsername = loginStatus.username || 'DiceCloud User';
     }
 
-    debug.log('📤 Creating Discord pairing with code:', code, 'username:', diceCloudUsername);
+    debug.log('Creating Discord pairing with code:', code, 'username:', diceCloudUsername);
 
     // Create pairing in Supabase
     const result = await createDiscordPairing(code, diceCloudUsername);
 
     if (result.success) {
-      debug.log('✅ Pairing created from installer code');
+      debug.log('Pairing created from installer code');
 
       // Notify popup that pairing is in progress
       broadcastToPopup({

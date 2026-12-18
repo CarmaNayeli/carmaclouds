@@ -1146,15 +1146,15 @@
 <body>
   <div class="container">
     <div id="branding-header">
-      <h1>🎲 OwlCloud</h1>
+      <h1>OwlCloud</h1>
       <p class="subtitle">DiceCloud → Owlbear Rodeo</p>
     </div>
 
     <!-- Browser Extension Notice -->
     <div id="extension-notice" style="padding: 12px; background: rgba(139, 92, 246, 0.15); border-radius: 8px; border: 1px solid rgba(139, 92, 246, 0.3); margin-bottom: 16px; position: relative; display: none;">
-      <button id="dismiss-notice" style="position: absolute; top: 8px; right: 8px; background: none; border: none; color: #c0c0c0; cursor: pointer; font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 4px; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.color='#fff';" onmouseout="this.style.background='none'; this.style.color='#c0c0c0';">✕</button>
+      <button id="dismiss-notice" style="position: absolute; top: 8px; right: 8px; background: none; border: none; color: #c0c0c0; cursor: pointer; font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 4px; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.color='#fff';" onmouseout="this.style.background='none'; this.style.color='#c0c0c0';"></button>
       <div style="font-weight: 600; color: var(--theme-primary-light); font-size: 13px; margin-bottom: 6px; padding-right: 24px;">
-        📦 Browser Extension Required
+        Browser Extension Required
       </div>
       <div style="color: #c0c0c0; font-size: 12px; line-height: 1.4; margin-bottom: 8px;">
         OwlCloud is not standalone. Install the CarmaClouds browser extension to sync your DiceCloud characters.
@@ -1183,13 +1183,13 @@
     <div class="tabs-container">
       <!-- Tab Navigation -->
       <div class="tabs-nav">
-        <button class="tab-button active" data-tab="settings">⚙️ Settings</button>
-        <button class="tab-button" data-tab="stats">📊 Stats & Resources</button>
-        <button class="tab-button" data-tab="abilities">🎯 Abilities</button>
-        <button class="tab-button" data-tab="features">🎭 Features</button>
-        <button class="tab-button" data-tab="actions">⚔️ Actions</button>
-        <button class="tab-button" data-tab="spells">✨ Spells</button>
-        <button class="tab-button" data-tab="inventory">🎒 Inventory</button>
+        <button class="tab-button active" data-tab="settings">Settings</button>
+        <button class="tab-button" data-tab="stats">Stats & Resources</button>
+        <button class="tab-button" data-tab="abilities">Abilities</button>
+        <button class="tab-button" data-tab="features">Features</button>
+        <button class="tab-button" data-tab="actions">Actions</button>
+        <button class="tab-button" data-tab="spells">Spells</button>
+        <button class="tab-button" data-tab="inventory">Inventory</button>
       </div>
 
       <!-- Tab Contents -->
@@ -1207,7 +1207,7 @@
         <div id="no-character-section" style="display: none;">
           <div style="padding: 16px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.3); margin-bottom: 16px;">
             <div style="font-weight: 600; color: var(--theme-primary-light); font-size: 14px; margin-bottom: 8px;">
-              🎭 No Characters Found
+              No Characters Found
             </div>
             <div style="color: #c0c0c0; font-size: 13px; line-height: 1.4; margin-bottom: 12px;">
               Sign in below to access your characters from any device, or install the browser extension to sync a character.
@@ -1220,7 +1220,7 @@
 
         <!-- 2. Chat Button -->
         <button class="button button-secondary" id="open-chat-window-btn" style="margin-bottom: 16px;">
-          💬 Open Chat Window
+          Open Chat Window
         </button>
 
         <!-- 3. Character Switcher -->
@@ -1237,14 +1237,14 @@
 
         <!-- 3.5. Fetch Character Button (visible when signed in) -->
         <button class="button" id="fetch-character-standalone-btn" onclick="handleFetchCharacter()" style="margin-bottom: 16px; display: none;">
-          🔄 Fetch Character
+          Fetch Character
         </button>
 
         <!-- 4. Sign In (Collapsible) -->
         <div style="margin-bottom: 16px; padding: 16px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border);">
           <div class="section-header collapsible" id="auth-section-header" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease; margin: 0;">
             <div style="color: var(--theme-primary-light); font-weight: 600; font-size: 14px;">
-              🔐 Character Sync
+              Character Sync
             </div>
             <span style="color: var(--theme-primary-light); font-size: 12px; transition: transform 0.2s ease;">▼</span>
           </div>
@@ -1257,18 +1257,18 @@
 
         <!-- 5. Unsync Button -->
         <button class="button" id="unsync-character-btn" onclick="handleUnsyncCharacter()" style="margin-bottom: 8px; background: rgba(251, 146, 60, 0.2); border: 1px solid #FB923C; color: #FB923C; display: none;">
-          🔓 Unsync from Owlbear
+          Unsync from Owlbear
         </button>
 
         <button class="button button-secondary" id="sync-character-btn" style="margin-bottom: 16px; display: none;">
-          🔄 Sync from DiceCloud
+          Sync from DiceCloud
         </button>
 
         <!-- Theme selector -->
         <div style="margin-top: 16px; padding: 16px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border);">
           <div class="section-header collapsible" id="theme-section-header" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
             <div style="color: var(--theme-primary-light); font-weight: 600; font-size: 14px;">
-              🎨 Theme
+              Theme
             </div>
             <span style="color: var(--theme-primary-light); font-size: 12px; transition: transform 0.2s ease;">▼</span>
           </div>
@@ -1362,13 +1362,13 @@
         <input type="number" id="hp-input" placeholder="Enter amount" min="0" style="width: 100%; padding: 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-bg-card); color: var(--theme-text-primary); font-size: 16px; margin-bottom: 12px;">
         <div class="spell-level-options">
           <div class="spell-level-option" onclick="applyHP('damage')" style="border-left: 3px solid #EF4444;">
-            <span class="spell-level-label" style="color: #EF4444;">💥 Take Damage</span>
+            <span class="spell-level-label" style="color: #EF4444;">Take Damage</span>
           </div>
           <div class="spell-level-option" onclick="applyHP('healing')" style="border-left: 3px solid #10B981;">
-            <span class="spell-level-label" style="color: #10B981;">❤️ Heal</span>
+            <span class="spell-level-label" style="color: #10B981;">Heal</span>
           </div>
           <div class="spell-level-option" onclick="applyHP('temp')" style="border-left: 3px solid #3B82F6;">
-            <span class="spell-level-label" style="color: #3B82F6;">🛡️ Temp HP</span>
+            <span class="spell-level-label" style="color: #3B82F6;">Temp HP</span>
           </div>
         </div>
       </div>

@@ -32,8 +32,8 @@
   // src/content/dicecloud.js
   (function() {
     "use strict";
-    debug.log("\u{1F3B2} RollCloud: DiceCloud content script loaded");
-    debug.log("\u{1F4CD} Current URL:", window.location.href);
+    debug.log("RollCloud: DiceCloud content script loaded");
+    debug.log("Current URL:", window.location.href);
     const API_BASE = "https://dicecloud.com/api";
     const STANDARD_VARS = {
       abilities: ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
@@ -114,7 +114,7 @@
     }
     function getCharacterIdFromUrl() {
       const url = window.location.pathname;
-      debug.log("\u{1F50D} Parsing URL:", url);
+      debug.log("Parsing URL:", url);
       const patterns = [
         /\/character\/([^/]+)/,
         // /character/ABC123
@@ -126,32 +126,32 @@
       for (const pattern of patterns) {
         const match = url.match(pattern);
         if (match) {
-          debug.log("\u2705 Found character ID:", match[1]);
+          debug.log("Found character ID:", match[1]);
           return match[1];
         }
       }
-      debug.error("\u274C Could not extract character ID from URL");
+      debug.error("Could not extract character ID from URL");
       return null;
     }
     async function fetchCharacterDataFromAPI() {
-      debug.log("\u{1F4E1} Starting API fetch...");
+      debug.log("Starting API fetch...");
       const characterId = getCharacterIdFromUrl();
       if (!characterId) {
         const error = "Not on a character page. Navigate to a character sheet first.";
-        debug.error("\u274C", error);
+        debug.error("", error);
         throw new Error(error);
       }
-      debug.log("\u{1F510} Requesting API token from background...");
+      debug.log("Requesting API token from background...");
       let tokenResponse;
       try {
         tokenResponse = await browserAPI.runtime.sendMessage({ action: "getApiToken" });
-        debug.log("\u{1F511} Token response from background:", tokenResponse);
+        debug.log("Token response from background:", tokenResponse);
       } catch (error) {
         debug.error("Extension context error:", error);
-        debug.log("\u{1F504} Background script not responding, trying direct storage...");
+        debug.log("Background script not responding, trying direct storage...");
         try {
           const storageResult = await browserAPI.storage.local.get(["diceCloudToken", "tokenExpires", "username"]);
-          debug.log("\u{1F4E6} Direct storage result:", storageResult);
+          debug.log("Direct storage result:", storageResult);
           if (storageResult.diceCloudToken) {
             tokenResponse = {
               success: true,
@@ -159,9 +159,9 @@
               tokenExpires: storageResult.tokenExpires,
               username: storageResult.username
             };
-            debug.log("\u2705 Token obtained from direct storage");
+            debug.log("Token obtained from direct storage");
           } else {
-            debug.error("\u274C No token found in storage, storage keys:", Object.keys(storageResult));
+            debug.error("No token found in storage, storage keys:", Object.keys(storageResult));
             throw new Error("No token found in storage");
           }
         } catch (storageError) {
@@ -170,10 +170,10 @@
         }
       }
       if (tokenResponse && !tokenResponse.success) {
-        debug.log("\u{1F504} Background script reported failure, trying direct storage...");
+        debug.log("Background script reported failure, trying direct storage...");
         try {
           const storageResult = await browserAPI.storage.local.get(["diceCloudToken", "tokenExpires", "username"]);
-          debug.log("\u{1F4E6} Direct storage result (background failed):", storageResult);
+          debug.log("Direct storage result (background failed):", storageResult);
           if (storageResult.diceCloudToken) {
             tokenResponse = {
               success: true,
@@ -181,9 +181,9 @@
               tokenExpires: storageResult.tokenExpires,
               username: storageResult.username
             };
-            debug.log("\u2705 Token obtained from direct storage (background failed)");
+            debug.log("Token obtained from direct storage (background failed)");
           } else {
-            debug.error("\u274C No token found in storage, storage keys:", Object.keys(storageResult));
+            debug.error("No token found in storage, storage keys:", Object.keys(storageResult));
             throw new Error("No token found in storage");
           }
         } catch (storageError) {
@@ -191,17 +191,17 @@
           throw new Error("Extension reloaded. Please refresh the page.");
         }
       }
-      debug.log("\u{1F50D} Final token response:", tokenResponse);
+      debug.log("Final token response:", tokenResponse);
       if (!tokenResponse.success || !tokenResponse.token) {
         const error = "Not logged in to DiceCloud. Please login via the extension popup.";
-        debug.error("\u274C", error);
+        debug.error("", error);
         throw new Error(error);
       }
-      debug.log("\u2705 API token obtained");
-      debug.log("\u{1F4E1} Fetching character data for ID:", characterId);
+      debug.log("API token obtained");
+      debug.log("Fetching character data for ID:", characterId);
       const timestamp = Date.now();
       const apiUrl = `${API_BASE}/creature/${characterId}?_t=${timestamp}`;
-      debug.log("\u{1F310} API URL:", apiUrl);
+      debug.log("API URL:", apiUrl);
       try {
         const response = await fetch(apiUrl, {
           method: "GET",
@@ -214,18 +214,18 @@
           },
           cache: "no-store"
         });
-        debug.log("\u{1F4E8} API Response status:", response.status);
+        debug.log("API Response status:", response.status);
         if (!response.ok) {
           if (response.status === 401) {
             throw new Error("API token expired. Please login again via the extension popup.");
           }
           const errorText = await response.text();
-          debug.error("\u274C API Error Response:", errorText);
+          debug.error("API Error Response:", errorText);
           throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`);
         }
         const data = await response.json();
-        debug.log("\u2705 Received API data:", data);
-        debug.log("\u{1F4CA} Data structure:", {
+        debug.log("Received API data:", data);
+        debug.log("Data structure:", {
           hasCreatures: !!data.creatures,
           creaturesCount: data.creatures && data.creatures.length || 0,
           hasVariables: !!data.creatureVariables,
@@ -235,7 +235,7 @@
         });
         return parseCharacterData(data);
       } catch (fetchError) {
-        debug.error("\u274C Fetch error:", fetchError);
+        debug.error("Fetch error:", fetchError);
         throw fetchError;
       }
     }
@@ -265,24 +265,24 @@
       return "d8";
     }
     function parseCharacterData(apiData) {
-      debug.log("\u{1F527} Parsing character data...");
+      debug.log("Parsing character data...");
       if (!apiData.creatures || apiData.creatures.length === 0) {
-        debug.error("\u274C No creatures found in API response");
+        debug.error("No creatures found in API response");
         throw new Error("No character data found in API response");
       }
       const creature = apiData.creatures[0];
       const variables = apiData.creatureVariables && apiData.creatureVariables[0] || {};
       const properties = apiData.creatureProperties || [];
-      debug.log("\u{1F4DD} Creature:", creature);
-      debug.log("\u{1F4CA} Variables count:", Object.keys(variables).length);
-      debug.log("\u{1F4CB} Properties count:", properties.length);
+      debug.log("Creature:", creature);
+      debug.log("Variables count:", Object.keys(variables).length);
+      debug.log("Properties count:", properties.length);
       try {
         const propArmorMatches = properties.filter((p) => {
           const name = p && p.name ? String(p.name) : "";
           const type = p && p.type ? String(p.type) : "";
           return /armor|\bac\b/i.test(name) || /armor|\bac\b/i.test(type);
         });
-        debug.log(`\u{1F6E1}\uFE0F Properties with type/name containing armor/AC: ${propArmorMatches.length}`, propArmorMatches.map((p) => ({
+        debug.log(`Properties with type/name containing armor/AC: ${propArmorMatches.length}`, propArmorMatches.map((p) => ({
           id: p._id || p.id || null,
           name: p.name,
           type: p.type,
@@ -294,13 +294,13 @@
           disabled: p.disabled
         })));
       } catch (e) {
-        debug.warn("\u26A0\uFE0F Error while listing armor-like properties:", e && e.message ? e.message : e);
+        debug.warn("Error while listing armor-like properties:", e && e.message ? e.message : e);
       }
       const calculateArmorClass = () => {
         let baseAC = 10;
         let armorAC = null;
         const acBonuses = [];
-        debug.log("\u{1F6E1}\uFE0F Calculating AC from properties...");
+        debug.log("Calculating AC from properties...");
         try {
           const extractNumeric2 = (val) => {
             if (val === null || val === void 0)
@@ -346,7 +346,7 @@
               if (dn.hasOwnProperty(k)) {
                 const num = extractNumeric2(dn[k]);
                 if (num !== null) {
-                  debug.log(`\u{1F6E1}\uFE0F Using denormalizedStats.${k}:`, num);
+                  debug.log(`Using denormalizedStats.${k}:`, num);
                   return num;
                 }
               }
@@ -355,14 +355,14 @@
           if (creature && creature.armorClass !== void 0) {
             const num = extractNumeric2(creature.armorClass);
             if (num !== null) {
-              debug.log("\u{1F6E1}\uFE0F Using creature.armorClass:", num);
+              debug.log("Using creature.armorClass:", num);
               return num;
             }
           }
           if (creature && creature.stats && creature.stats.ac !== void 0) {
             const num = extractNumeric2(creature.stats.ac);
             if (num !== null) {
-              debug.log("\u{1F6E1}\uFE0F Using creature.stats.ac:", num);
+              debug.log("Using creature.stats.ac:", num);
               return num;
             }
           }
@@ -374,14 +374,14 @@
                   const v = variables[vn];
                   const candidate = extractNumeric2(v && (v.total ?? v.value ?? v));
                   if (candidate !== null) {
-                    debug.log(`\u{1F6E1}\uFE0F Using variable ${vn}:`, candidate);
+                    debug.log(`Using variable ${vn}:`, candidate);
                     return candidate;
                   }
                 }
               }
             }
           } catch (e) {
-            debug.warn("\u26A0\uFE0F Error while checking variables for AC:", e && e.message ? e.message : e);
+            debug.warn("Error while checking variables for AC:", e && e.message ? e.message : e);
           }
           try {
             if (Array.isArray(properties) && properties.length > 0) {
@@ -390,16 +390,16 @@
                 const propAmount = propAC.amount ?? propAC.value ?? propAC.total ?? propAC.baseValue ?? propAC;
                 const propNum = extractNumeric2(propAmount);
                 if (propNum !== null) {
-                  debug.log('\u{1F6E1}\uFE0F Using property "Armor Class":', propNum, propAC);
+                  debug.log('Using property "Armor Class":', propNum, propAC);
                   return propNum;
                 }
               }
             }
           } catch (e) {
-            debug.warn("\u26A0\uFE0F Error while checking properties for Armor Class:", e && e.message ? e.message : e);
+            debug.warn("Error while checking properties for Armor Class:", e && e.message ? e.message : e);
           }
         } catch (e) {
-          debug.warn("\u26A0\uFE0F Error while checking denormalized AC fields:", e && e.message ? e.message : e);
+          debug.warn("Error while checking denormalized AC fields:", e && e.message ? e.message : e);
         }
         try {
           const findNumericRecursively = (obj, depth = 0, path = "") => {
@@ -442,8 +442,8 @@
             return null;
           };
           if (creature && creature.denormalizedStats) {
-            debug.log("\u{1F6E1}\uFE0F Deep-scanning denormalizedStats for numeric AC candidates...");
-            debug.log("\u{1F6E1}\uFE0F denormalizedStats snapshot:", creature.denormalizedStats);
+            debug.log("Deep-scanning denormalizedStats for numeric AC candidates...");
+            debug.log("denormalizedStats snapshot:", creature.denormalizedStats);
             const nameRegex = /armor|armorClass|armor_class|ac|ac_total/i;
             const findNamedNumericRecursively = (obj, depth = 0, path = "") => {
               if (obj === null || obj === void 0 || depth > 6)
@@ -479,45 +479,45 @@
             };
             const namedFound = findNamedNumericRecursively(creature.denormalizedStats, 0, "denormalizedStats");
             if (namedFound) {
-              debug.log(`\u{1F6E1}\uFE0F Found named numeric candidate in denormalizedStats at ${namedFound.path}:`, namedFound.value);
+              debug.log(`Found named numeric candidate in denormalizedStats at ${namedFound.path}:`, namedFound.value);
               return namedFound.value;
             }
             const found = findNumericRecursively(creature.denormalizedStats, 0, "denormalizedStats");
             if (found) {
-              debug.log(`\u{1F6E1}\uFE0F Found numeric candidate in denormalizedStats at ${found.path}:`, found.value);
+              debug.log(`Found numeric candidate in denormalizedStats at ${found.path}:`, found.value);
               return found.value;
             }
           }
         } catch (e) {
-          debug.warn("\u26A0\uFE0F Error during deep denormalizedStats scan:", e && e.message ? e.message : e);
+          debug.warn("Error during deep denormalizedStats scan:", e && e.message ? e.message : e);
         }
         try {
           const armorVarKeys = Object.keys(variables || {}).filter((k) => /armor|\bac\b/i.test(k));
           if (armorVarKeys.length > 0) {
-            debug.log("\u{1F6E1}\uFE0F armor variable candidates:", armorVarKeys);
+            debug.log("armor variable candidates:", armorVarKeys);
             for (const key of armorVarKeys) {
               try {
                 const candidateVar = variables[key];
                 const candidateNum = extractNumeric(candidateVar && (candidateVar.total ?? candidateVar.value ?? candidateVar));
                 if (candidateNum !== null) {
-                  debug.log(`\u{1F6E1}\uFE0F Using variable ${key}:`, candidateNum);
+                  debug.log(`Using variable ${key}:`, candidateNum);
                   return candidateNum;
                 } else {
-                  debug.log(`\u{1F6E1}\uFE0F Variable ${key} exists but did not yield numeric AC:`, candidateVar);
+                  debug.log(`Variable ${key} exists but did not yield numeric AC:`, candidateVar);
                 }
               } catch (inner) {
-                debug.log("\u26A0\uFE0F Error inspecting variable", key, inner && inner.message ? inner.message : inner);
+                debug.log("Error inspecting variable", key, inner && inner.message ? inner.message : inner);
               }
             }
           }
         } catch (e) {
-          debug.warn("\u26A0\uFE0F Error while scanning variables for AC:", e && e.message ? e.message : e);
+          debug.warn("Error while scanning variables for AC:", e && e.message ? e.message : e);
         }
-        debug.log(`\u{1F6E1}\uFE0F Total properties to scan: ${properties.length}`);
+        debug.log(`Total properties to scan: ${properties.length}`);
         const effectProps = properties.filter((p) => p.type === "effect");
-        debug.log(`\u{1F6E1}\uFE0F Found ${effectProps.length} effect properties`);
+        debug.log(`Found ${effectProps.length} effect properties`);
         if (effectProps.length > 0) {
-          debug.log("\u{1F6E1}\uFE0F Sample effect properties:", effectProps.slice(0, 5).map((p) => ({
+          debug.log("Sample effect properties:", effectProps.slice(0, 5).map((p) => ({
             name: p.name,
             type: p.type,
             stat: p.stat,
@@ -530,7 +530,7 @@
           const armorEffects = effectProps.filter(
             (p) => p.stat === "armor" || Array.isArray(p.stats) && p.stats.includes("armor") || typeof p.stats === "string" && p.stats === "armor" || p.name && p.name.toLowerCase().includes("armor")
           );
-          debug.log(`\u{1F6E1}\uFE0F Found ${armorEffects.length} armor-related effects:`, armorEffects.map((p) => ({
+          debug.log(`Found ${armorEffects.length} armor-related effects:`, armorEffects.map((p) => ({
             name: p.name,
             type: p.type,
             stat: p.stat,
@@ -549,7 +549,7 @@
             return;
           const spellACEffects = ["shield", "shield of faith", "armor of agathys", "mage armor", "barkskin"];
           if (prop.name && spellACEffects.some((spell) => prop.name.toLowerCase().includes(spell))) {
-            debug.log(`  \u23ED\uFE0F Skipping spell effect: ${prop.name} (only applies when spell is active)`);
+            debug.log(`  Skipping spell effect: ${prop.name} (only applies when spell is active)`);
             return;
           }
           const hasArmorStat = prop.stat === "armor" || Array.isArray(prop.stats) && prop.stats.includes("armor") || typeof prop.stats === "string" && prop.stats === "armor";
@@ -561,39 +561,39 @@
               amount = parseFloat(prop.amount);
             } else if (prop.amount && typeof prop.amount === "object" && prop.amount.calculation) {
               const calc = prop.amount.calculation;
-              debug.log(`\u{1F6E1}\uFE0F Found calculated armor amount: "${calc}" for ${prop.name || "Unnamed"}`);
+              debug.log(`Found calculated armor amount: "${calc}" for ${prop.name || "Unnamed"}`);
               const baseMatch = calc.match(/^(\d+)/);
               if (baseMatch) {
                 amount = parseInt(baseMatch[1]);
-                debug.log(`  \u{1F4CA} Extracted base AC value: ${amount} from calculation`);
+                debug.log(`  Extracted base AC value: ${amount} from calculation`);
               }
             }
             if (amount !== null && !isNaN(amount)) {
               const operation = prop.operation || "";
-              debug.log(`\u{1F6E1}\uFE0F Found armor effect: ${prop.name || "Unnamed"} - Operation: ${operation}, Amount: ${amount}`);
+              debug.log(`Found armor effect: ${prop.name || "Unnamed"} - Operation: ${operation}, Amount: ${amount}`);
               if (operation === "base" || operation === "Base value") {
                 if (armorAC === null || amount > armorAC) {
                   armorAC = amount;
-                  debug.log(`  \u2705 Set armor AC to ${amount} from ${prop.name || "Unnamed"}`);
+                  debug.log(`  Set armor AC to ${amount} from ${prop.name || "Unnamed"}`);
                 }
               } else if (operation === "add" || operation === "Add") {
                 acBonuses.push({ name: prop.name, amount });
-                debug.log(`  \u2705 Added AC bonus: +${amount} from ${prop.name || "Unnamed"}`);
+                debug.log(`  Added AC bonus: +${amount} from ${prop.name || "Unnamed"}`);
               }
             }
           }
         });
-        debug.log("\u{1F6E1}\uFE0F Full armorClass variable object:", variables.armorClass);
+        debug.log("Full armorClass variable object:", variables.armorClass);
         if (variables.armorClass && (variables.armorClass.total || variables.armorClass.value)) {
           const variableAC = variables.armorClass.total || variables.armorClass.value;
-          debug.log(`\u{1F6E1}\uFE0F Using Dicecloud's calculated AC: ${variableAC}`);
+          debug.log(`Using Dicecloud's calculated AC: ${variableAC}`);
           return variableAC;
         }
         let finalAC = armorAC !== null ? armorAC : baseAC;
         acBonuses.forEach((bonus) => {
           finalAC += bonus.amount;
         });
-        debug.log(`\u{1F6E1}\uFE0F Dicecloud didn't provide AC variable, calculating from effects:`);
+        debug.log(`Dicecloud didn't provide AC variable, calculating from effects:`);
         debug.log(`   Base: ${armorAC !== null ? armorAC + " (armor)" : baseAC + " (unarmored)"}`);
         debug.log(`   Bonuses: ${acBonuses.map((b) => `+${b.amount} (${b.name})`).join(", ") || "none"}`);
         debug.log(`   Final AC: ${finalAC}`);
@@ -684,9 +684,9 @@
           const calculatedMod = characterData.attributeMods[abilityName] || 0;
           if (diceCloudMod !== 0 && diceCloudMod !== calculatedMod) {
             characterData.attributeMods[abilityName] = diceCloudMod;
-            debug.log(`\u{1F4CA} Using Dice Cloud modifier for ${abilityName}: ${diceCloudMod} (calculated: ${calculatedMod})`);
+            debug.log(`Using Dice Cloud modifier for ${abilityName}: ${diceCloudMod} (calculated: ${calculatedMod})`);
           } else {
-            debug.log(`\u{1F4CA} Using calculated modifier for ${abilityName}: ${calculatedMod}`);
+            debug.log(`Using calculated modifier for ${abilityName}: ${calculatedMod}`);
           }
         }
       });
@@ -703,7 +703,7 @@
           characterData.skills[skill] = variables[skill].total || variables[skill].value || 0;
         }
       });
-      debug.log("\u{1F50D} Extracting spell slots...");
+      debug.log("Extracting spell slots...");
       characterData.spellSlots = {};
       for (let level = 1; level <= 9; level++) {
         const diceCloudVarName = `slotLevel${level}`;
@@ -714,9 +714,9 @@
           const maxSlots = variables[diceCloudVarName].total || variables[diceCloudVarName].value || 0;
           characterData.spellSlots[currentKey] = currentSlots;
           characterData.spellSlots[maxKey] = maxSlots;
-          debug.log(`  \u2705 Level ${level}: ${currentSlots}/${maxSlots} (from ${diceCloudVarName})`);
+          debug.log(`  Level ${level}: ${currentSlots}/${maxSlots} (from ${diceCloudVarName})`);
         } else {
-          debug.log(`  \u26A0\uFE0F Level ${level}: ${diceCloudVarName} not found in variables`);
+          debug.log(`  Level ${level}: ${diceCloudVarName} not found in variables`);
         }
       }
       const pactMagicVarNames = [
@@ -762,25 +762,25 @@
           const slotLevelFromProp = extractValue(variables[varName].spellSlotLevel) ?? extractValue(variables[varName].slotLevel) ?? extractValue(variables[varName].level);
           if (slotLevelFromProp) {
             slotLevel = slotLevelFromProp;
-            debug.log(`  \u{1F4CA} Found slot level ${slotLevel} from ${varName} property`);
+            debug.log(`  Found slot level ${slotLevel} from ${varName} property`);
           } else {
             for (const levelVarName of slotLevelVarNames) {
               if (variables[levelVarName]) {
                 slotLevel = extractValue(variables[levelVarName]) || variables[levelVarName].value || 1;
-                debug.log(`  \u{1F4CA} Found slot level ${slotLevel} from variable ${levelVarName}`);
+                debug.log(`  Found slot level ${slotLevel} from variable ${levelVarName}`);
                 break;
               }
             }
           }
           if (slotLevel === 1 && variables.warlockLevel) {
             slotLevel = Math.min(5, Math.ceil(variables.warlockLevel.value / 2));
-            debug.log(`  \u{1F4CA} Calculated slot level ${slotLevel} from warlockLevel`);
+            debug.log(`  Calculated slot level ${slotLevel} from warlockLevel`);
           }
           characterData.spellSlots.pactMagicSlots = currentSlots;
           characterData.spellSlots.pactMagicSlotsMax = maxSlots;
           characterData.spellSlots.pactMagicSlotLevel = slotLevel;
-          debug.log(`  \u2705 Pact Magic: ${currentSlots}/${maxSlots} at level ${slotLevel} (from ${varName})`);
-          debug.log(`  \u{1F4CB} Full ${varName} variable:`, JSON.stringify(variables[varName]));
+          debug.log(`  Pact Magic: ${currentSlots}/${maxSlots} at level ${slotLevel} (from ${varName})`);
+          debug.log(`  Full ${varName} variable:`, JSON.stringify(variables[varName]));
           foundPactMagic = true;
           break;
         }
@@ -789,13 +789,13 @@
         const lower = k.toLowerCase();
         return lower.includes("slot") || lower.includes("pact") || lower.includes("warlock") || lower.includes("spell") && !lower.includes("attack");
       });
-      debug.log("\u{1F50D} All slot/pact/warlock/spell related variables:", slotRelatedVars);
+      debug.log("All slot/pact/warlock/spell related variables:", slotRelatedVars);
       if (slotRelatedVars.length > 0) {
         slotRelatedVars.forEach((varName) => {
           debug.log(`   ${varName}:`, variables[varName]);
         });
       }
-      debug.log("\u{1F4CA} Final spell slots object:", characterData.spellSlots);
+      debug.log("Final spell slots object:", characterData.spellSlots);
       const kingdomSkills = [
         "agriculture",
         "arts",
@@ -875,18 +875,18 @@
         }
       });
       debug.log(`Extracted ${Object.keys(characterData.otherVariables).length} additional variables`);
-      debug.log("\u{1F50D} Checking for race in otherVariables:", Object.keys(characterData.otherVariables).filter((key) => key.toLowerCase().includes("race")).map((key) => `${key}: ${characterData.otherVariables[key]}`));
+      debug.log("Checking for race in otherVariables:", Object.keys(characterData.otherVariables).filter((key) => key.toLowerCase().includes("race")).map((key) => `${key}: ${characterData.otherVariables[key]}`));
       const propertyIdToName = /* @__PURE__ */ new Map();
       properties.forEach((prop) => {
         if (prop._id && prop.name) {
           propertyIdToName.set(prop._id, prop.name);
         }
       });
-      debug.log(`\u{1F4CB} Built property ID map with ${propertyIdToName.size} entries`);
+      debug.log(`Built property ID map with ${propertyIdToName.size} entries`);
       const sampleEntries = Array.from(propertyIdToName.entries()).slice(0, 10);
-      debug.log("\u{1F4CB} Sample property ID map entries:", sampleEntries);
+      debug.log("Sample property ID map entries:", sampleEntries);
       const classEntries = properties.filter((p) => p.type === "class" && p._id && p.name);
-      debug.log("\u{1F4CB} Class entries in map:", classEntries.map((p) => ({ id: p._id, name: p.name, type: p.type })));
+      debug.log("Class entries in map:", classEntries.map((p) => ({ id: p._id, name: p.name, type: p.type })));
       const uniqueClasses = /* @__PURE__ */ new Set();
       const uniqueResources = /* @__PURE__ */ new Set();
       const propertyTypes = /* @__PURE__ */ new Set();
@@ -900,9 +900,9 @@
           const nameMatchesRace = commonRaces.some((race) => prop.name.toLowerCase().includes(race));
           if (nameMatchesRace) {
             const parentDepth = prop.ancestors ? prop.ancestors.length : 0;
-            debug.log(`\u{1F50D} DEBUG: Found folder "${prop.name}" with parentDepth ${parentDepth}, ancestors:`, prop.ancestors);
+            debug.log(`DEBUG: Found folder "${prop.name}" with parentDepth ${parentDepth}, ancestors:`, prop.ancestors);
             if (parentDepth <= 2) {
-              debug.log("\u{1F50D} Found potential race folder:", {
+              debug.log("Found potential race folder:", {
                 name: prop.name,
                 type: prop.type,
                 _id: prop._id,
@@ -912,39 +912,39 @@
                 raceName = prop.name;
                 racePropertyId = prop._id;
                 characterData.race = prop.name;
-                debug.log("\u{1F50D} Set race to:", prop.name, "(ID:", prop._id, ")");
+                debug.log("Set race to:", prop.name, "(ID:", prop._id, ")");
                 raceFound = true;
               }
             } else {
-              debug.log(`\u{1F50D} DEBUG: Skipping "${prop.name}" - parentDepth ${parentDepth} > 2`);
+              debug.log(`DEBUG: Skipping "${prop.name}" - parentDepth ${parentDepth} > 2`);
             }
           }
         }
         if (prop.type === "race") {
-          debug.log("\u{1F50D} Found race property:", prop);
+          debug.log("Found race property:", prop);
           if (prop.name) {
             raceName = prop.name;
             racePropertyId = prop._id;
             characterData.race = prop.name;
-            debug.log("\u{1F50D} Set race to:", prop.name, "(ID:", prop._id, ")");
+            debug.log("Set race to:", prop.name, "(ID:", prop._id, ")");
             raceFound = true;
           }
         } else if (prop.type === "species") {
-          debug.log("\u{1F50D} Found species property:", prop);
+          debug.log("Found species property:", prop);
           if (prop.name) {
             raceName = prop.name;
             racePropertyId = prop._id;
             characterData.race = prop.name;
-            debug.log("\u{1F50D} Set race to (from species):", prop.name, "(ID:", prop._id, ")");
+            debug.log("Set race to (from species):", prop.name, "(ID:", prop._id, ")");
             raceFound = true;
           }
         } else if (prop.type === "characterRace") {
-          debug.log("\u{1F50D} Found characterRace property:", prop);
+          debug.log("Found characterRace property:", prop);
           if (prop.name) {
             raceName = prop.name;
             racePropertyId = prop._id;
             characterData.race = prop.name;
-            debug.log("\u{1F50D} Set race to (from characterRace):", prop.name, "(ID:", prop._id, ")");
+            debug.log("Set race to (from characterRace):", prop.name, "(ID:", prop._id, ")");
             raceFound = true;
           }
         }
@@ -953,9 +953,9 @@
             if (prop.name && !prop.inactive && !prop.disabled) {
               const cleanName = prop.name.replace(/\s*\[Multiclass\]/i, "").trim();
               const normalizedClassName = cleanName.toLowerCase().trim();
-              debug.log(`\u{1F4DA} Found class property: "${prop.name}" (cleaned: "${cleanName}", normalized: "${normalizedClassName}")`);
+              debug.log(`Found class property: "${prop.name}" (cleaned: "${cleanName}", normalized: "${normalizedClassName}")`);
               if (!uniqueClasses.has(normalizedClassName)) {
-                debug.log(`  \u2705 Adding class (not in set yet)`);
+                debug.log(`  Adding class (not in set yet)`);
                 uniqueClasses.add(normalizedClassName);
                 if (characterData.class) {
                   characterData.class += ` / ${cleanName}`;
@@ -963,16 +963,16 @@
                   characterData.class = cleanName;
                 }
               } else {
-                debug.log(`  \u23ED\uFE0F  Skipping class (already in set:`, Array.from(uniqueClasses), ")");
+                debug.log(`   Skipping class (already in set:`, Array.from(uniqueClasses), ")");
               }
             } else if (prop.name && (prop.inactive || prop.disabled)) {
-              debug.log(`  \u23ED\uFE0F  Skipping inactive/disabled class: ${prop.name}`);
+              debug.log(`   Skipping inactive/disabled class: ${prop.name}`);
             }
             break;
           case "classLevel":
             if (prop.inactive || prop.disabled) {
               if (prop.name) {
-                debug.log(`  \u23ED\uFE0F  Skipping inactive/disabled classLevel: ${prop.name}`);
+                debug.log(`   Skipping inactive/disabled classLevel: ${prop.name}`);
               }
               break;
             }
@@ -980,9 +980,9 @@
             if (prop.name) {
               const cleanName = prop.name.replace(/\s*\[Multiclass\]/i, "").trim();
               const normalizedClassName = cleanName.toLowerCase().trim();
-              debug.log(`\u{1F4CA} Found classLevel property: "${prop.name}" (cleaned: "${cleanName}", normalized: "${normalizedClassName}")`);
+              debug.log(`Found classLevel property: "${prop.name}" (cleaned: "${cleanName}", normalized: "${normalizedClassName}")`);
               if (!uniqueClasses.has(normalizedClassName)) {
-                debug.log(`  \u2705 Adding class from classLevel (not in set yet)`);
+                debug.log(`  Adding class from classLevel (not in set yet)`);
                 uniqueClasses.add(normalizedClassName);
                 if (characterData.class) {
                   characterData.class += ` / ${cleanName}`;
@@ -990,26 +990,26 @@
                   characterData.class = cleanName;
                 }
               } else {
-                debug.log(`  \u23ED\uFE0F  Skipping classLevel (already in set:`, Array.from(uniqueClasses), ")");
+                debug.log(`   Skipping classLevel (already in set:`, Array.from(uniqueClasses), ")");
               }
             }
             break;
           case "race":
             if (prop.name) {
               characterData.race = prop.name;
-              debug.log("\u{1F50D} Found race property:", prop.name);
+              debug.log("Found race property:", prop.name);
             }
             break;
           case "species":
             if (prop.name) {
               characterData.race = prop.name;
-              debug.log("\u{1F50D} Found species property (using as race):", prop.name);
+              debug.log("Found species property (using as race):", prop.name);
             }
             break;
           case "characterRace":
             if (prop.name) {
               characterData.race = prop.name;
-              debug.log("\u{1F50D} Found characterRace property:", prop.name);
+              debug.log("Found characterRace property:", prop.name);
             }
             break;
           case "background":
@@ -1019,7 +1019,7 @@
             break;
           case "feature":
             if (prop.inactive || prop.disabled) {
-              debug.log(`\u23ED\uFE0F Skipping inactive/disabled feature: ${prop.name}`);
+              debug.log(`Skipping inactive/disabled feature: ${prop.name}`);
               break;
             }
             let featureSummary = "";
@@ -1081,16 +1081,16 @@
                 description: feature.description
                 // Preserve description separately
               });
-              debug.log(`\u2694\uFE0F Added feature with roll to actions: ${feature.name}`);
+              debug.log(`Added feature with roll to actions: ${feature.name}`);
             }
             break;
           case "toggle":
             if (prop.inactive || prop.disabled) {
-              debug.log(`\u23ED\uFE0F Skipping inactive/disabled toggle: ${prop.name}`);
+              debug.log(`Skipping inactive/disabled toggle: ${prop.name}`);
               break;
             }
-            debug.log(`\u{1F518} Found toggle: ${prop.name} (enabled on DiceCloud: ${prop.enabled})`);
-            debug.log(`\u{1F518} Toggle full object:`, prop);
+            debug.log(`Found toggle: ${prop.name} (enabled on DiceCloud: ${prop.enabled})`);
+            debug.log(`Toggle full object:`, prop);
             const conditionNames = [
               "guidance",
               "bless",
@@ -1108,8 +1108,8 @@
             const toggleChildren = apiData.creatureProperties.filter((child) => {
               return child.parent && child.parent.id === prop._id;
             });
-            debug.log(`\u{1F518} Toggle "${prop.name}" has ${toggleChildren.length} children:`, toggleChildren.map((c) => c.name));
-            debug.log(`\u{1F518} Toggle children full objects:`, toggleChildren);
+            debug.log(`Toggle "${prop.name}" has ${toggleChildren.length} children:`, toggleChildren.map((c) => c.name));
+            debug.log(`Toggle children full objects:`, toggleChildren);
             if (isConditionToggle && prop.enabled) {
               let effectValue = "";
               toggleChildren.forEach((child) => {
@@ -1128,14 +1128,14 @@
                 active: true,
                 source: "dicecloud"
               });
-              debug.log(`\u2728 Added active condition: ${prop.name} (${effectValue || "1d4"})`);
+              debug.log(`Added active condition: ${prop.name} (${effectValue || "1d4"})`);
             }
             toggleChildren.forEach((child) => {
-              debug.log(`\u{1F518}   Child "${child.name}" has type: ${child.type}`);
+              debug.log(`  Child "${child.name}" has type: ${child.type}`);
             });
             toggleChildren.forEach((child) => {
               if (child.inactive || child.disabled) {
-                debug.log(`\u23ED\uFE0F Skipping inactive/disabled toggle child: ${child.name}`);
+                debug.log(`Skipping inactive/disabled toggle child: ${child.name}`);
                 return;
               }
               if (child.type === "feature" || child.type === "damage" || child.type === "effect") {
@@ -1188,7 +1188,7 @@
                   } else if (typeof child.amount === "object") {
                     damageValue = child.amount.value || child.amount.calculation || "";
                   }
-                  debug.log(`\u{1F3AF} Found damage property: "${child.name || prop.name}" with value: "${damageValue}"`);
+                  debug.log(`Found damage property: "${child.name || prop.name}" with value: "${damageValue}"`);
                 } else if (child.type === "effect" && child.operation === "add" && child.amount) {
                   if (typeof child.amount === "string") {
                     damageValue = child.amount;
@@ -1209,16 +1209,16 @@
                   roll: rollValue,
                   damage: damageValue
                 };
-                debug.log(`\u{1F518} Created toggle feature: "${toggleFeature.name}" with damage: "${damageValue}", roll: "${rollValue}"`);
+                debug.log(`Created toggle feature: "${toggleFeature.name}" with damage: "${damageValue}", roll: "${rollValue}"`);
                 characterData.features.push(toggleFeature);
                 const validActionTypes = ["action", "bonus", "reaction", "free", "legendary", "lair", "other"];
                 const hasValidActionType = child.actionType && validActionTypes.includes(child.actionType.toLowerCase());
                 const hasValidRoll = typeof toggleFeature.roll === "string" && toggleFeature.roll.trim().length > 0;
                 const hasValidDamage = typeof toggleFeature.damage === "string" && toggleFeature.damage.trim().length > 0;
-                debug.log(`\u{1F518} Checking "${toggleFeature.name}": hasValidRoll=${hasValidRoll}, hasValidDamage=${hasValidDamage}, hasValidActionType=${hasValidActionType}, type=${child.type}`);
+                debug.log(`Checking "${toggleFeature.name}": hasValidRoll=${hasValidRoll}, hasValidDamage=${hasValidDamage}, hasValidActionType=${hasValidActionType}, type=${child.type}`);
                 const isDamageEffect = child.type === "effect" && hasValidDamage;
                 const shouldAddToActions = (child.type !== "effect" || isDamageEffect) && (hasValidRoll || hasValidDamage || hasValidActionType);
-                debug.log(`\u{1F518} shouldAddToActions for "${toggleFeature.name}": ${shouldAddToActions} (isDamageEffect=${isDamageEffect})`);
+                debug.log(`shouldAddToActions for "${toggleFeature.name}": ${shouldAddToActions} (isDamageEffect=${isDamageEffect})`);
                 if (shouldAddToActions) {
                   const defaultType = hasValidRoll || hasValidDamage ? "action" : "other";
                   characterData.actions.push({
@@ -1233,9 +1233,9 @@
                     // Preserve description separately
                   });
                   if (toggleFeature.damage || toggleFeature.roll) {
-                    debug.log(`\u2694\uFE0F Added toggle feature to actions: ${toggleFeature.name}`);
+                    debug.log(`Added toggle feature to actions: ${toggleFeature.name}`);
                   } else {
-                    debug.log(`\u2728 Added toggle non-attack feature to actions: ${toggleFeature.name} (${child.actionType || "feature"})`);
+                    debug.log(`Added toggle non-attack feature to actions: ${toggleFeature.name} (${child.actionType || "feature"})`);
                   }
                 }
               }
@@ -1243,7 +1243,7 @@
             break;
           case "spell":
             if (prop.inactive || prop.disabled) {
-              debug.log(`\u23ED\uFE0F Skipping inactive/disabled spell: ${prop.name}`);
+              debug.log(`Skipping inactive/disabled spell: ${prop.name}`);
               break;
             }
             let summary = "";
@@ -1278,7 +1278,7 @@
             }
             let source = "Unknown Source";
             const parentId = typeof prop.parent === "object" ? prop.parent?.id : prop.parent;
-            debug.log(`\u{1F50D} Spell "${prop.name}" debug:`, {
+            debug.log(`Spell "${prop.name}" debug:`, {
               parent: prop.parent,
               parentId,
               parentInMap: parentId ? propertyIdToName.has(parentId) : false,
@@ -1298,7 +1298,7 @@
             });
             if (parentId && propertyIdToName.has(parentId)) {
               source = propertyIdToName.get(parentId);
-              debug.log(`\u2705 Found source from parent for "${prop.name}": ${source}`);
+              debug.log(`Found source from parent for "${prop.name}": ${source}`);
             } else if (prop.ancestors && prop.ancestors.length > 0) {
               let found = false;
               for (let i = prop.ancestors.length - 1; i >= 0 && !found; i--) {
@@ -1306,12 +1306,12 @@
                 const ancestorId = typeof ancestor === "object" ? ancestor.id : ancestor;
                 if (ancestorId && propertyIdToName.has(ancestorId)) {
                   source = propertyIdToName.get(ancestorId);
-                  debug.log(`\u2705 Found source from ancestor[${i}] for "${prop.name}": ${source}`);
+                  debug.log(`Found source from ancestor[${i}] for "${prop.name}": ${source}`);
                   found = true;
                 }
               }
               if (!found) {
-                debug.log(`\u274C No source found in ${prop.ancestors.length} ancestors for "${prop.name}"`);
+                debug.log(`No source found in ${prop.ancestors.length} ancestors for "${prop.name}"`);
               }
             }
             if (source === "Unknown Source" && prop.libraryTags && prop.libraryTags.length > 0) {
@@ -1324,20 +1324,20 @@
                   return className.charAt(0).toUpperCase() + className.slice(1);
                 });
                 source = classNames.join(" / ");
-                debug.log(`\u2705 Found source from libraryTags for "${prop.name}": ${source}`);
+                debug.log(`Found source from libraryTags for "${prop.name}": ${source}`);
               }
             } else if (source === "Unknown Source" && prop.tags && prop.tags.length > 0) {
               source = prop.tags.join(", ");
-              debug.log(`\u2705 Found source from tags for "${prop.name}": ${source}`);
+              debug.log(`Found source from tags for "${prop.name}": ${source}`);
             }
             if (source === "Unknown Source") {
-              debug.log(`\u274C No source found for "${prop.name}"`);
+              debug.log(`No source found for "${prop.name}"`);
             }
             const levelRequirement = source.match(/(\d+)(?:st|nd|rd|th)?\s+Level/i);
             const requiredLevel = levelRequirement ? parseInt(levelRequirement[1]) : 0;
             const characterLevel = characterData.level || 1;
             if (requiredLevel > characterLevel) {
-              debug.log(`\u23ED\uFE0F Skipping "${prop.name}" from "${source}" (requires level ${requiredLevel}, character is level ${characterLevel})`);
+              debug.log(`Skipping "${prop.name}" from "${source}" (requires level ${requiredLevel}, character is level ${characterLevel})`);
               break;
             }
             if (prop.name === "Convert Spell Slot to Sorcery Points") {
@@ -1367,7 +1367,7 @@
                 usesUsed: 0,
                 resources: null
               });
-              debug.log(`\u2728 Added Font of Magic conversion as action: ${prop.name}`);
+              debug.log(`Added Font of Magic conversion as action: ${prop.name}`);
               break;
             }
             let attackRoll = "";
@@ -1381,23 +1381,23 @@
                   return ancestorId === prop._id;
                 });
                 if (hasSpellAsAncestor) {
-                  console.log(`  \u2705 Including spell child: ${p.name} (${p.type})`, { amount: p.amount, roll: p.roll, inactive: p.inactive, disabled: p.disabled });
+                  console.log(`  Including spell child: ${p.name} (${p.type})`, { amount: p.amount, roll: p.roll, inactive: p.inactive, disabled: p.disabled });
                 }
                 return hasSpellAsAncestor;
               }
               return false;
             });
-            debug.log(`\u{1F50D} Spell "${prop.name}" has ${spellChildren.length} child properties:`, spellChildren.map((c) => ({ type: c.type, name: c.name })));
+            debug.log(`Spell "${prop.name}" has ${spellChildren.length} child properties:`, spellChildren.map((c) => ({ type: c.type, name: c.name })));
             spellChildren.forEach((child) => {
-              debug.log(`  \u{1F4CB} Processing child: ${child.name} (${child.type})`);
+              debug.log(`  Processing child: ${child.name} (${child.type})`);
               const spellNameLower = (prop.name || "").toLowerCase().trim();
               const isDefensiveSpell = spellNameLower === "shield" || spellNameLower.startsWith("shield ") || spellNameLower === "absorb elements" || spellNameLower === "counterspell";
               if (isDefensiveSpell && (child.type === "attack" || child.type === "roll" && child.name && child.name.toLowerCase().includes("attack"))) {
-                debug.log(`    \u{1F6E1}\uFE0F Defensive spell - skipping attack child: ${child.name}`);
+                debug.log(`    Defensive spell - skipping attack child: ${child.name}`);
                 return;
               }
               if (child.type === "attack" || child.type === "roll" && child.name && child.name.toLowerCase().includes("attack")) {
-                debug.log(`    \u{1F3AF} Attack child found:`, { name: child.name, roll: child.roll, type: child.type });
+                debug.log(`    Attack child found:`, { name: child.name, roll: child.roll, type: child.type });
                 if (child.roll) {
                   if (typeof child.roll === "string") {
                     attackRoll = child.roll;
@@ -1407,17 +1407,17 @@
                   } else if (typeof child.roll === "object" && child.roll.calculation) {
                     attackRoll = child.roll.calculation;
                   } else {
-                    debug.log(`    \u26A0\uFE0F Attack child has unexpected roll structure:`, child.roll);
+                    debug.log(`    Attack child has unexpected roll structure:`, child.roll);
                     attackRoll = "use_spell_attack_bonus";
                   }
                 } else {
-                  debug.log(`    \u26A0\uFE0F Attack child has no roll property, using spell attack bonus`);
+                  debug.log(`    Attack child has no roll property, using spell attack bonus`);
                   attackRoll = "use_spell_attack_bonus";
                 }
-                debug.log(`    \u2705 Attack roll set to: ${attackRoll}`);
+                debug.log(`    Attack roll set to: ${attackRoll}`);
               }
               if (child.type === "damage" || child.type === "roll" && child.name && child.name.toLowerCase().includes("damage")) {
-                debug.log(`    \u{1F4CA} Damage child found:`, {
+                debug.log(`    Damage child found:`, {
                   name: child.name,
                   amount: child.amount,
                   roll: child.roll,
@@ -1460,9 +1460,9 @@
                       damage: damageFormula,
                       damageType: child.damageType || "damage"
                     });
-                    console.log(`    \u2705 Added damage roll: ${damageFormula} (${child.damageType || "damage"})`);
+                    console.log(`    Added damage roll: ${damageFormula} (${child.damageType || "damage"})`);
                   } else {
-                    console.log(`    \u23ED\uFE0F Skipping non-roll formula: ${damageFormula} (hasDice: ${hasDiceNotation}, isHalfSave: ${isHalfDamageSave}, isVar: ${isVariableReference})`);
+                    console.log(`    Skipping non-roll formula: ${damageFormula} (hasDice: ${hasDiceNotation}, isHalfSave: ${isHalfDamageSave}, isVar: ${isVariableReference})`);
                   }
                 }
               }
@@ -1475,16 +1475,16 @@
                 seenRolls.add(key);
                 uniqueDamageRolls.push(roll);
               } else {
-                console.log(`    \u{1F504} Skipping duplicate damage roll: ${roll.damage} (${roll.damageType})`);
+                console.log(`    Skipping duplicate damage roll: ${roll.damage} (${roll.damageType})`);
               }
             });
             damageRolls = uniqueDamageRolls;
             const lowerDesc = fullDescription.toLowerCase();
             const hasTempHPKeyword = lowerDesc.includes("temporary hit point") || lowerDesc.includes("temp hp") || lowerDesc.includes("temporary hp");
             if (hasTempHPKeyword) {
-              debug.log(`  \u{1F6E1}\uFE0F Spell "${prop.name}" mentions temporary hit points`);
+              debug.log(`  Spell "${prop.name}" mentions temporary hit points`);
               if (damageRolls.length === 0) {
-                debug.log(`  \u{1F6E1}\uFE0F No damage children found, extracting temp HP from description`);
+                debug.log(`  No damage children found, extracting temp HP from description`);
                 const beforeTempHP = fullDescription.substring(0, fullDescription.toLowerCase().indexOf("temporary"));
                 const dicePattern = /(\d+d\d+(?:\s*[+\-]\s*\d+)?)/i;
                 const match = beforeTempHP.match(dicePattern);
@@ -1494,7 +1494,7 @@
                     damage: formula,
                     damageType: "temphp"
                   });
-                  debug.log(`  \u2705 Extracted temp HP dice formula from description: ${formula}`);
+                  debug.log(`  Extracted temp HP dice formula from description: ${formula}`);
                 } else {
                   const numberPattern = /(?:gain|additional)\s+(\d+)(?:\s+(?:additional))?\s+temporary/i;
                   const numberMatch = fullDescription.match(numberPattern);
@@ -1504,14 +1504,14 @@
                       damage: amount,
                       damageType: "temphp"
                     });
-                    debug.log(`  \u2705 Extracted temp HP fixed amount from description: ${amount}`);
+                    debug.log(`  Extracted temp HP fixed amount from description: ${amount}`);
                   }
                 }
               } else {
                 damageRolls.forEach((roll) => {
                   if (roll.damageType === "damage" || !roll.damageType || roll.damageType === "healing") {
                     roll.damageType = "temphp";
-                    debug.log(`  \u{1F6E1}\uFE0F Corrected ${prop.name} damage type to temphp`);
+                    debug.log(`  Corrected ${prop.name} damage type to temphp`);
                   }
                 });
               }
@@ -1520,7 +1520,7 @@
             let damageType = damageRolls.length > 0 ? damageRolls[0].damageType : "";
             if (description) {
               const lowerDesc2 = description.toLowerCase();
-              debug.log(`  \u{1F50D} Checking description for spell attack (attackRoll currently: "${attackRoll}")`);
+              debug.log(`  Checking description for spell attack (attackRoll currently: "${attackRoll}")`);
               const spellNameLower = (prop.name || "").toLowerCase();
               const isDefensiveSpell = spellNameLower === "shield" || spellNameLower.startsWith("shield ") || spellNameLower === "absorb elements" || spellNameLower === "counterspell";
               const hasOffensiveAttack = /\bmake\s+(?:a|an)\s+(?:\w+\s+){0,3}(spell attack|attack roll)\b/i.test(description);
@@ -1528,14 +1528,14 @@
               const hasAttackMention = hasOffensiveAttack && !hasDefensivePattern;
               if (!attackRoll && hasAttackMention && !isDefensiveSpell) {
                 attackRoll = "use_spell_attack_bonus";
-                debug.log(`  \u{1F4A1} Found offensive attack pattern in description, marking for spell attack bonus`);
+                debug.log(`  Found offensive attack pattern in description, marking for spell attack bonus`);
               } else if (!attackRoll) {
-                debug.log(`  \u26A0\uFE0F No attack pattern found in description for "${prop.name}"`);
+                debug.log(`  No attack pattern found in description for "${prop.name}"`);
               } else if (isDefensiveSpell && attackRoll) {
-                debug.log(`  \u{1F6E1}\uFE0F Defensive spell detected - removing attack roll`);
+                debug.log(`  Defensive spell detected - removing attack roll`);
                 attackRoll = "";
               } else {
-                debug.log(`  \u2139\uFE0F Attack roll already set from child properties, skipping description check`);
+                debug.log(`  Attack roll already set from child properties, skipping description check`);
               }
               if (!damage) {
                 const damagePattern = /(\d+d\d+(?:\s*\+\s*\d+)?)\s+(\w+)\s+damage/i;
@@ -1543,29 +1543,29 @@
                 if (damageMatch) {
                   damage = damageMatch[1].replace(/\s/g, "");
                   damageType = damageMatch[2];
-                  debug.log(`  \u{1F4A1} Found damage in description: ${damage} ${damageType}`);
+                  debug.log(`  Found damage in description: ${damage} ${damageType}`);
                 }
               }
             }
             let cleanRange = prop.range || "";
             if (cleanRange && cleanRange.toLowerCase().includes("spellsniper")) {
-              debug.log(`  \u{1F50D} Cleaning spellSniper from range: "${cleanRange}"`);
+              debug.log(`  Cleaning spellSniper from range: "${cleanRange}"`);
               let match = cleanRange.match(/\{(\d+)\s*\*\s*\([^)]*spellSniper[^)]*\)\}/i);
               if (match) {
                 const baseValue = match[1];
                 const afterMatch = cleanRange.substring(match.index + match[0].length).trim();
                 cleanRange = `${baseValue} ${afterMatch}`.trim();
-                debug.log(`  \u2705 Extracted base range (pattern 1): "${cleanRange}"`);
+                debug.log(`  Extracted base range (pattern 1): "${cleanRange}"`);
               } else {
                 match = cleanRange.match(/\{(\d+)[^}]*spellSniper[^}]*\}/i);
                 if (match) {
                   const baseValue = match[1];
                   const afterMatch = cleanRange.substring(match.index + match[0].length).trim();
                   cleanRange = `${baseValue} ${afterMatch}`.trim();
-                  debug.log(`  \u2705 Extracted base range (pattern 2): "${cleanRange}"`);
+                  debug.log(`  Extracted base range (pattern 2): "${cleanRange}"`);
                 } else {
                   cleanRange = cleanRange.replace(/\{[^}]*spellSniper[^}]*\}/gi, "").trim();
-                  debug.log(`  \u2705 Removed spellSniper expression (fallback): "${cleanRange}"`);
+                  debug.log(`  Removed spellSniper expression (fallback): "${cleanRange}"`);
                 }
               }
             }
@@ -1593,7 +1593,7 @@
                   damageRolls[i].orGroup = orGroupId;
                   damageRolls[i].isOrGroupMember = true;
                 });
-                debug.log(`\u{1F500} Detected OR condition in "${prop.name}": ${roll.damage} with types: ${roll.orChoices.map((c) => c.damageType).join(" OR ")}`);
+                debug.log(`Detected OR condition in "${prop.name}": ${roll.damage} with types: ${roll.orChoices.map((c) => c.damageType).join(" OR ")}`);
               }
             });
             let isLifesteal = false;
@@ -1603,11 +1603,11 @@
             );
             if (isKnownLifesteal) {
               isLifesteal = true;
-              debug.log(`\u{1F489} Detected lifesteal mechanic in "${prop.name}" (known lifesteal spell)`);
+              debug.log(`Detected lifesteal mechanic in "${prop.name}" (known lifesteal spell)`);
               const hasDamage = damageRolls.some((r) => r.damageType && r.damageType.toLowerCase() !== "healing" && r.damageType.toLowerCase() !== "temphp");
               const hasHealing = damageRolls.some((r) => r.damageType && r.damageType.toLowerCase() === "healing");
               if (hasDamage && !hasHealing) {
-                debug.log(`  \u{1F489} Adding synthetic healing roll for lifesteal spell "${prop.name}"`);
+                debug.log(`  Adding synthetic healing roll for lifesteal spell "${prop.name}"`);
                 const damageRoll = damageRolls.find((r) => r.damageType && r.damageType.toLowerCase() !== "healing" && r.damageType.toLowerCase() !== "temphp");
                 if (damageRoll) {
                   const lowerDesc2 = fullDescription.toLowerCase();
@@ -1617,7 +1617,7 @@
                     damage: healingFormula,
                     damageType: "healing"
                   });
-                  debug.log(`  \u2705 Added healing roll: ${healingFormula}`);
+                  debug.log(`  Added healing roll: ${healingFormula}`);
                 }
               }
             } else if (damageRolls.length >= 2) {
@@ -1646,9 +1646,9 @@
                   (indicator) => lowerDesc2.includes(indicator) && (lowerDesc2.includes("damage") || lowerDesc2.includes("necrotic") || lowerDesc2.includes("dealt"))
                 );
                 if (isLifesteal) {
-                  debug.log(`\u{1F489} Detected lifesteal mechanic in "${prop.name}"`);
+                  debug.log(`Detected lifesteal mechanic in "${prop.name}"`);
                 } else {
-                  debug.log(`\u{1F50D} Not lifesteal: "${prop.name}" - has damage and healing but description doesn't match patterns`);
+                  debug.log(`Not lifesteal: "${prop.name}" - has damage and healing but description doesn't match patterns`);
                   debug.log(`    Description snippet: ${lowerDesc2.substring(0, 200)}`);
                 }
               }
@@ -1656,7 +1656,7 @@
             const finalSpellNameLower = (prop.name || "").toLowerCase();
             const isFinalDefensiveSpell = finalSpellNameLower === "shield" || finalSpellNameLower.startsWith("shield ") || finalSpellNameLower === "absorb elements" || finalSpellNameLower === "counterspell";
             if (isFinalDefensiveSpell && attackRoll) {
-              debug.log(`  \u{1F6E1}\uFE0F Defensive spell detected - removing attack roll (was: "${attackRoll}")`);
+              debug.log(`  Defensive spell detected - removing attack roll (was: "${attackRoll}")`);
               attackRoll = "";
             }
             const knownAttackSpells = ["guiding bolt", "scorching ray", "eldritch blast", "fire bolt", "ray of frost", "chromatic orb"];
@@ -1665,7 +1665,7 @@
             );
             if (isKnownAttackSpell && !attackRoll) {
               attackRoll = "use_spell_attack_bonus";
-              debug.log(`  \u2694\uFE0F Known attack spell "${prop.name}" missing attack roll - adding it`);
+              debug.log(`  Known attack spell "${prop.name}" missing attack roll - adding it`);
             }
             const knownCantripDamage = {
               "eldritch blast": { damage: "1d10", damageType: "force" },
@@ -1696,14 +1696,14 @@
                     damage: damageInfo.damage,
                     damageType: damageInfo.damageType
                   });
-                  debug.log(`  \u2705 Added default cantrip damage for "${prop.name}": ${damageInfo.damage} ${damageInfo.damageType}`);
+                  debug.log(`  Added default cantrip damage for "${prop.name}": ${damageInfo.damage} ${damageInfo.damageType}`);
                   break;
                 }
               }
             }
             const isMeldIntoStone = prop.name && prop.name.toLowerCase().includes("meld into stone");
             if (isMeldIntoStone && damageRolls.length === 0) {
-              debug.log(`  \u{1FAA8} Meld into Stone detected - extracting conditional damage from description`);
+              debug.log(`  Meld into Stone detected - extracting conditional damage from description`);
               const damagePattern = /(\d+d\d+)(?:\s+\w+)?\s+damage/i;
               const match = fullDescription.match(damagePattern);
               if (match) {
@@ -1712,11 +1712,11 @@
                   damage: formula,
                   damageType: "bludgeoning"
                 });
-                debug.log(`  \u2705 Added conditional damage for Meld into Stone: ${formula} bludgeoning`);
+                debug.log(`  Added conditional damage for Meld into Stone: ${formula} bludgeoning`);
               }
             }
             if (attackRoll || damageRolls.length > 0) {
-              debug.log(`\u{1F4CA} Spell "${prop.name}" final values:`, {
+              debug.log(`Spell "${prop.name}" final values:`, {
                 attackRoll: attackRoll || "(none)",
                 damageRolls: damageRolls.length > 0 ? damageRolls : "(none)",
                 isLifesteal,
@@ -1870,7 +1870,7 @@
                         for (const effect of damageProp.amount.effects) {
                           if (effect.operation === "add" && effect.amount) {
                             if (effect.amount.calculation) {
-                              debug.log(`\u23ED\uFE0F Skipping dice formula effect in weapon damage: ${effect.amount.calculation} (handled by separate action)`);
+                              debug.log(`Skipping dice formula effect in weapon damage: ${effect.amount.calculation} (handled by separate action)`);
                               continue;
                             }
                             if (effect.amount.value !== void 0) {
@@ -1917,7 +1917,7 @@
                   uses: prop.uses
                 };
                 characterData.features.push(metamagicFeature);
-                debug.log(`\u{1F52E} Added metamagic action to features: ${prop.name}`);
+                debug.log(`Added metamagic action to features: ${prop.name}`);
               }
               const validActionTypes = ["action", "bonus", "reaction", "free", "legendary", "lair", "other"];
               const hasValidActionType = prop.actionType && validActionTypes.includes(prop.actionType.toLowerCase());
@@ -1944,21 +1944,21 @@
                 };
                 characterData.actions.push(action);
                 if (attackRoll2) {
-                  debug.log(`\u2694\uFE0F Added attack action: ${action.name} (attack: ${attackRoll2}, damage: ${damage2} ${damageType2})`);
+                  debug.log(`Added attack action: ${action.name} (attack: ${attackRoll2}, damage: ${damage2} ${damageType2})`);
                 } else {
-                  debug.log(`\u2728 Added non-attack action: ${action.name} (${prop.actionType || "other"})`);
+                  debug.log(`Added non-attack action: ${action.name} (${prop.actionType || "other"})`);
                 }
               }
             } else if (prop.inactive || prop.disabled) {
-              debug.log(`\u23ED\uFE0F Skipped action: ${prop.name} (inactive: ${!!prop.inactive}, disabled: ${!!prop.disabled})`);
+              debug.log(`Skipped action: ${prop.name} (inactive: ${!!prop.inactive}, disabled: ${!!prop.disabled})`);
             }
             break;
           case "attribute":
             if (prop.name && (prop.attributeType === "resource" || prop.attributeType === "healthBar") && !prop.inactive && !prop.disabled) {
-              debug.log(`\u{1F50D} Potential resource found: ${prop.name} (type: ${prop.attributeType}, variable: ${prop.variableName || "none"})`);
+              debug.log(`Potential resource found: ${prop.name} (type: ${prop.attributeType}, variable: ${prop.variableName || "none"})`);
               const lowerName = prop.name.toLowerCase();
               if (lowerName.includes("slot level to create")) {
-                debug.log(`\u23ED\uFE0F Skipping filtered resource: ${prop.name}`);
+                debug.log(`Skipping filtered resource: ${prop.name}`);
                 break;
               }
               const extractNumericValue = (val, depth = 0) => {
@@ -2017,25 +2017,25 @@
               }
               const resourceKey = (prop.variableName || prop.name).toLowerCase();
               if (resource.max <= 0) {
-                debug.log(`  \u23ED\uFE0F  Skipping utility resource (max=0): ${resource.name}`);
+                debug.log(`   Skipping utility resource (max=0): ${resource.name}`);
                 break;
               }
               if (!uniqueResources.has(resourceKey)) {
                 uniqueResources.add(resourceKey);
                 characterData.resources.push(resource);
-                debug.log(`\u{1F48E} Added resource: ${resource.name} (${resource.current}/${resource.max})`);
+                debug.log(`Added resource: ${resource.name} (${resource.current}/${resource.max})`);
               } else {
-                debug.log(`  \u23ED\uFE0F  Skipping duplicate resource: ${resource.name}`);
+                debug.log(`   Skipping duplicate resource: ${resource.name}`);
               }
             }
             break;
         }
       });
-      debug.log("\u{1F50D} All property types found in character:", Array.from(propertyTypes).sort());
+      debug.log("All property types found in character:", Array.from(propertyTypes).sort());
       extractCompanions(characterData, apiData);
-      debug.log("\u{1F50D} DEBUG: Checking for companions");
+      debug.log("DEBUG: Checking for companions");
       debug.log(
-        "\u{1F4CA} Properties with type=creature:",
+        "Properties with type=creature:",
         apiData.creatureProperties.filter((p) => p.type === "creature").map((p) => ({
           name: p.name,
           type: p.type,
@@ -2043,11 +2043,11 @@
         }))
       );
       debug.log(
-        '\u{1F4CA} Features with "companion" in name:',
+        'Features with "companion" in name:',
         characterData.features.filter((f) => /companion|beast/i.test(f.name)).map((f) => f.name)
       );
       if (racePropertyId && raceName) {
-        debug.log("\u{1F50D} Looking for subrace children of race property ID:", racePropertyId);
+        debug.log("Looking for subrace children of race property ID:", racePropertyId);
         const subraceProps = apiData.creatureProperties.filter((prop) => {
           const isChild = prop.parent && prop.parent.id === racePropertyId;
           const hasSubraceTag = prop.tags && Array.isArray(prop.tags) && prop.tags.some(
@@ -2055,7 +2055,7 @@
           );
           const isFolder = prop.type === "folder";
           if (isChild) {
-            debug.log("\u{1F50D} Found child of race:", {
+            debug.log("Found child of race:", {
               name: prop.name,
               type: prop.type,
               tags: prop.tags,
@@ -2067,15 +2067,15 @@
         });
         if (subraceProps.length > 0) {
           const subraceProp = subraceProps[0];
-          debug.log("\u{1F50D} Found subrace child property:", subraceProp.name, "with tags:", subraceProp.tags);
+          debug.log("Found subrace child property:", subraceProp.name, "with tags:", subraceProp.tags);
           characterData.race = `${raceName} - ${subraceProp.name}`;
-          debug.log("\u{1F50D} Combined race with subrace:", characterData.race);
+          debug.log("Combined race with subrace:", characterData.race);
         } else {
-          debug.log("\u{1F50D} No subrace children found for race");
+          debug.log("No subrace children found for race");
         }
       }
       if (!raceFound && !characterData.race) {
-        debug.log("\u{1F50D} Race not found in properties, checking otherVariables...");
+        debug.log("Race not found in properties, checking otherVariables...");
         const raceVars = Object.keys(characterData.otherVariables).filter(
           (key) => key.toLowerCase().includes("race") || key.toLowerCase().includes("species")
         );
@@ -2104,43 +2104,43 @@
           const subRaceVar = raceVars.find((key) => key.toLowerCase() === "subrace");
           if (subRaceVar) {
             const subRaceValue = characterData.otherVariables[subRaceVar];
-            debug.log(`\u{1F50D} DEBUG: subRace value:`, subRaceValue, `type:`, typeof subRaceValue);
+            debug.log(`DEBUG: subRace value:`, subRaceValue, `type:`, typeof subRaceValue);
             if (typeof subRaceValue === "object" && subRaceValue !== null) {
-              debug.log(`\u{1F50D} DEBUG: subRace object keys:`, Object.keys(subRaceValue));
+              debug.log(`DEBUG: subRace object keys:`, Object.keys(subRaceValue));
               if (subRaceValue.name) {
                 suberaceName = formatRaceName(subRaceValue.name);
-                debug.log(`\u{1F50D} Found subrace name: ${suberaceName}`);
+                debug.log(`Found subrace name: ${suberaceName}`);
               } else if (subRaceValue.text) {
                 suberaceName = formatRaceName(subRaceValue.text);
-                debug.log(`\u{1F50D} Found subrace text: ${suberaceName}`);
+                debug.log(`Found subrace text: ${suberaceName}`);
               } else if (subRaceValue.value) {
                 suberaceName = formatRaceName(subRaceValue.value);
-                debug.log(`\u{1F50D} Found subrace value: ${suberaceName}`);
+                debug.log(`Found subrace value: ${suberaceName}`);
               }
             } else if (typeof subRaceValue === "string") {
               suberaceName = formatRaceName(subRaceValue);
-              debug.log(`\u{1F50D} Found subrace string: ${suberaceName}`);
+              debug.log(`Found subrace string: ${suberaceName}`);
             }
           }
           const raceVar = raceVars.find((key) => key.toLowerCase() === "race");
           if (raceVar) {
             const raceValue = characterData.otherVariables[raceVar];
-            debug.log(`\u{1F50D} DEBUG: race value:`, raceValue, `type:`, typeof raceValue);
+            debug.log(`DEBUG: race value:`, raceValue, `type:`, typeof raceValue);
             if (typeof raceValue === "object" && raceValue !== null) {
-              debug.log(`\u{1F50D} DEBUG: race object keys:`, Object.keys(raceValue));
+              debug.log(`DEBUG: race object keys:`, Object.keys(raceValue));
               if (raceValue.name) {
                 raceName2 = formatRaceName(raceValue.name);
-                debug.log(`\u{1F50D} Found race name: ${raceName2}`);
+                debug.log(`Found race name: ${raceName2}`);
               } else if (raceValue.text) {
                 raceName2 = formatRaceName(raceValue.text);
-                debug.log(`\u{1F50D} Found race text: ${raceName2}`);
+                debug.log(`Found race text: ${raceName2}`);
               } else if (raceValue.value) {
                 raceName2 = formatRaceName(raceValue.value);
-                debug.log(`\u{1F50D} Found race value: ${raceName2}`);
+                debug.log(`Found race value: ${raceName2}`);
               }
             } else if (typeof raceValue === "string") {
               raceName2 = formatRaceName(raceValue);
-              debug.log(`\u{1F50D} Found race string: ${raceName2}`);
+              debug.log(`Found race string: ${raceName2}`);
             }
           }
           if (!raceName2) {
@@ -2150,7 +2150,7 @@
                 const extracted = extractRaceFromVarName(varName);
                 if (extracted) {
                   raceName2 = extracted;
-                  debug.log(`\u{1F50D} Extracted race from variable name: ${varName} -> ${raceName2}`);
+                  debug.log(`Extracted race from variable name: ${varName} -> ${raceName2}`);
                   break;
                 }
               }
@@ -2158,50 +2158,50 @@
           }
           if (raceName2 && suberaceName) {
             characterData.race = `${raceName2} - ${suberaceName}`;
-            debug.log(`\u{1F50D} Combined race and subrace: ${characterData.race}`);
+            debug.log(`Combined race and subrace: ${characterData.race}`);
           } else if (suberaceName) {
             characterData.race = suberaceName;
-            debug.log(`\u{1F50D} Using subrace as race: ${characterData.race}`);
+            debug.log(`Using subrace as race: ${characterData.race}`);
           } else if (raceName2) {
             characterData.race = raceName2;
-            debug.log(`\u{1F50D} Using race: ${characterData.race}`);
+            debug.log(`Using race: ${characterData.race}`);
           } else {
-            debug.log("\u{1F50D} Could not determine race from variables:", raceVars);
+            debug.log("Could not determine race from variables:", raceVars);
           }
         } else {
-          debug.log("\u{1F50D} No race found in otherVariables either");
+          debug.log("No race found in otherVariables either");
         }
       }
       if (characterData.resources && characterData.resources.length > 0) {
-        debug.log(`\u{1F50D} Found ${characterData.resources.length} resources:`, characterData.resources.map((r) => r.name));
+        debug.log(`Found ${characterData.resources.length} resources:`, characterData.resources.map((r) => r.name));
         const hpResource = characterData.resources.find(
           (r) => r.name.toLowerCase().includes("hit points") || r.name.toLowerCase() === "hp" || r.variableName?.toLowerCase() === "hitpoints"
         );
         const tempHpResource = characterData.resources.find(
           (r) => r.name.toLowerCase().includes("temporary hit points") || r.name.toLowerCase().includes("temp hp") || r.variableName?.toLowerCase() === "temphitpoints"
         );
-        debug.log(`\u{1F50D} HP resource found: ${hpResource ? hpResource.name : "none"}`);
-        debug.log(`\u{1F50D} Temp HP resource found: ${tempHpResource ? tempHpResource.name : "none"}`);
+        debug.log(`HP resource found: ${hpResource ? hpResource.name : "none"}`);
+        debug.log(`Temp HP resource found: ${tempHpResource ? tempHpResource.name : "none"}`);
         if (hpResource) {
           characterData.hitPoints = {
             current: hpResource.current,
             max: hpResource.max
           };
-          debug.log(`\u{1F49A} Mapped HP resource: ${hpResource.name} (${hpResource.current}/${hpResource.max})`);
+          debug.log(`Mapped HP resource: ${hpResource.name} (${hpResource.current}/${hpResource.max})`);
         }
         if (tempHpResource) {
           characterData.temporaryHP = tempHpResource.current;
-          debug.log(`\u{1F499} Mapped Temp HP resource: ${tempHpResource.name} (${tempHpResource.current})`);
+          debug.log(`Mapped Temp HP resource: ${tempHpResource.name} (${tempHpResource.current})`);
         }
       } else {
-        debug.log("\u{1F50D} No resources found in character data");
+        debug.log("No resources found in character data");
       }
       debug.log("Parsed character data:", characterData);
       return characterData;
     }
     function extractCompanions(characterData, apiData) {
-      debug.log("\u{1F43E}\u{1F43E}\u{1F43E} extractCompanions FUNCTION STARTED \u{1F43E}\u{1F43E}\u{1F43E}");
-      debug.log("\u{1F43E} Searching for companion creatures in features...");
+      debug.log("extractCompanions FUNCTION STARTED ");
+      debug.log("Searching for companion creatures in features...");
       const companionPatterns = [
         /companion/i,
         /beast of/i,
@@ -2216,43 +2216,43 @@
         /beast master/i,
         /ranger's companion/i
       ];
-      debug.log("\u{1F43E} Total features to check:", characterData.features.length);
+      debug.log("Total features to check:", characterData.features.length);
       characterData.features.forEach((feature, index) => {
         const isCompanion = companionPatterns.some((pattern) => pattern.test(feature.name));
         if (isCompanion) {
-          debug.log(`\u{1F43E} Found potential companion: ${feature.name} (index ${index})`);
-          debug.log(`\u{1F50D} DEBUG: Feature object keys:`, Object.keys(feature));
-          debug.log(`\u{1F50D} DEBUG: Has description:`, !!feature.description);
-          debug.log(`\u{1F50D} DEBUG: Description value:`, feature.description);
+          debug.log(`Found potential companion: ${feature.name} (index ${index})`);
+          debug.log(`DEBUG: Feature object keys:`, Object.keys(feature));
+          debug.log(`DEBUG: Has description:`, !!feature.description);
+          debug.log(`DEBUG: Description value:`, feature.description);
           if (feature.description) {
-            debug.log(`\u{1F50D} DEBUG: Companion description:`, feature.description);
+            debug.log(`DEBUG: Companion description:`, feature.description);
             const companion = parseCompanionStatBlock(feature.name, feature.description);
             if (companion) {
               characterData.companions.push(companion);
-              debug.log(`\u2705 Added companion: ${companion.name}`);
+              debug.log(`Added companion: ${companion.name}`);
             } else {
-              debug.log(`\u274C Failed to parse companion: ${feature.name} - no valid stat block found`);
+              debug.log(`Failed to parse companion: ${feature.name} - no valid stat block found`);
             }
           } else {
-            debug.log(`\u26A0\uFE0F Companion ${feature.name} has no description - skipping (no stat block)`);
+            debug.log(`Companion ${feature.name} has no description - skipping (no stat block)`);
           }
         }
       });
-      debug.log(`\u{1F43E} Total companions found: ${characterData.companions.length}`);
+      debug.log(`Total companions found: ${characterData.companions.length}`);
     }
     function parseCompanionStatBlock(name, description) {
       let descText = description;
       if (typeof description === "object" && description !== null) {
         descText = description.value || description.text || "";
       } else if (typeof description !== "string") {
-        debug.log(`\u26A0\uFE0F Companion "${name}" has invalid description type:`, typeof description);
+        debug.log(`Companion "${name}" has invalid description type:`, typeof description);
         return null;
       }
       if (!descText || descText.trim() === "") {
-        debug.log(`\u26A0\uFE0F Companion "${name}" has empty description`);
+        debug.log(`Companion "${name}" has empty description`);
         return null;
       }
-      debug.log(`\u{1F50D} DEBUG: Parsing companion "${name}" with description:`, descText);
+      debug.log(`DEBUG: Parsing companion "${name}" with description:`, descText);
       const companion = {
         name,
         size: "",
@@ -2274,7 +2274,7 @@
         companion.size = sizeTypeMatch[1];
         companion.type = sizeTypeMatch[2];
         companion.alignment = sizeTypeMatch[3];
-        debug.log(`\u2705 Parsed size/type: ${companion.size} ${companion.type}, ${companion.alignment}`);
+        debug.log(`Parsed size/type: ${companion.size} ${companion.type}, ${companion.alignment}`);
       }
       const acPatterns = [
         /\*\*AC\*\*\s+(\d+)/i,
@@ -2286,7 +2286,7 @@
         const acMatch = descText.match(pattern);
         if (acMatch) {
           companion.ac = parseInt(acMatch[1]);
-          debug.log(`\u2705 Parsed AC: ${companion.ac}`);
+          debug.log(`Parsed AC: ${companion.ac}`);
           break;
         }
       }
@@ -2301,7 +2301,7 @@
         const hpMatch = descText.match(pattern);
         if (hpMatch) {
           companion.hp = hpMatch[1];
-          debug.log(`\u2705 Parsed HP: ${companion.hp}`);
+          debug.log(`Parsed HP: ${companion.hp}`);
           break;
         }
       }
@@ -2313,50 +2313,50 @@
         const speedMatch = descText.match(pattern);
         if (speedMatch) {
           companion.speed = speedMatch[1].trim();
-          debug.log(`\u2705 Parsed Speed: ${companion.speed}`);
+          debug.log(`Parsed Speed: ${companion.speed}`);
           break;
         }
       }
       const abilities = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
       const lines = descText.split("\n");
       let abilityLine = null;
-      debug.log(`\u{1F50D} DEBUG: Checking ${lines.length} lines for ability table`);
+      debug.log(`DEBUG: Checking ${lines.length} lines for ability table`);
       for (const line of lines) {
         if (line.match(/^>?\s*\|\s*\d+\s*\([+\-]\d+\)\s*\|\s*\d+\s*\([+\-]\d+\)\s*\|\s*\d+\s*\([+\-]\d+\)\s*\|\s*\d+\s*\([+\-]\d+\)\s*\|\s*\d+\s*\([+\-]\d+\)\s*\|\s*\d+\s*\([+\-]\d+\)\s*\|/)) {
           abilityLine = line;
-          debug.log(`\u{1F50D} DEBUG: Found matching ability line`);
+          debug.log(`DEBUG: Found matching ability line`);
         }
       }
       if (abilityLine) {
-        debug.log(`\u{1F50D} Found ability line: ${abilityLine}`);
+        debug.log(`Found ability line: ${abilityLine}`);
         const cleanLine = abilityLine.replace(/^>\|/, "");
         const abilityValues = cleanLine.split("|").filter((val) => val.trim());
-        debug.log(`\u{1F50D} Split ability values:`, abilityValues);
+        debug.log(`Split ability values:`, abilityValues);
         if (abilityValues.length >= 6) {
           const abilityScores = abilityValues.slice(-6);
-          debug.log(`\u{1F50D} Using ability scores:`, abilityScores);
+          debug.log(`Using ability scores:`, abilityScores);
           abilities.forEach((ability, index) => {
             if (index < abilityScores.length) {
               const abilityText = abilityScores[index].trim();
-              debug.log(`\u{1F50D} DEBUG: Processing ${ability} with text: "${abilityText}"`);
+              debug.log(`DEBUG: Processing ${ability} with text: "${abilityText}"`);
               const abilityMatch = abilityText.match(/(\d+)\s*\(([+\-]\d+)\)/);
-              debug.log(`\u{1F50D} DEBUG: ${ability} regex result:`, abilityMatch);
+              debug.log(`DEBUG: ${ability} regex result:`, abilityMatch);
               if (abilityMatch) {
                 companion.abilities[ability.toLowerCase()] = {
                   score: parseInt(abilityMatch[1]),
                   modifier: parseInt(abilityMatch[2])
                 };
-                debug.log(`\u2705 Parsed ${ability}: ${abilityMatch[1]} (${abilityMatch[2]})`);
+                debug.log(`Parsed ${ability}: ${abilityMatch[1]} (${abilityMatch[2]})`);
               } else {
-                debug.log(`\u274C Failed to parse ${ability} from "${abilityText}"`);
+                debug.log(`Failed to parse ${ability} from "${abilityText}"`);
               }
             }
           });
         } else {
-          debug.log(`\u274C Not enough ability values found. Found ${abilityValues.length} values`);
+          debug.log(`Not enough ability values found. Found ${abilityValues.length} values`);
         }
       } else {
-        debug.log(`\u274C No ability line found, trying fallback`);
+        debug.log(`No ability line found, trying fallback`);
         abilities.forEach((ability) => {
           const regex = new RegExp(ability + "\\s+(\\d+)\\s*\\(([+\\-]\\d+)\\)", "i");
           const match = descText.match(regex);
@@ -2365,7 +2365,7 @@
               score: parseInt(match[1]),
               modifier: parseInt(match[2])
             };
-            debug.log(`\u2705 Parsed ${ability}: ${match[1]} (${match[2]})`);
+            debug.log(`Parsed ${ability}: ${match[1]} (${match[2]})`);
           }
         });
       }
@@ -2377,7 +2377,7 @@
         const sensesMatch = descText.match(pattern);
         if (sensesMatch) {
           companion.senses = sensesMatch[1].trim();
-          debug.log(`\u2705 Parsed Senses: ${companion.senses}`);
+          debug.log(`Parsed Senses: ${companion.senses}`);
           break;
         }
       }
@@ -2389,7 +2389,7 @@
         const languagesMatch = descText.match(pattern);
         if (languagesMatch) {
           companion.languages = languagesMatch[1].trim();
-          debug.log(`\u2705 Parsed Languages: ${companion.languages}`);
+          debug.log(`Parsed Languages: ${companion.languages}`);
           break;
         }
       }
@@ -2401,7 +2401,7 @@
         const pbMatch = descText.match(pattern);
         if (pbMatch) {
           companion.proficiencyBonus = parseInt(pbMatch[1]);
-          debug.log(`\u2705 Parsed Proficiency Bonus: ${companion.proficiencyBonus}`);
+          debug.log(`Parsed Proficiency Bonus: ${companion.proficiencyBonus}`);
           break;
         }
       }
@@ -2412,29 +2412,29 @@
           name: featureMatch[1].trim(),
           description: featureMatch[2].trim()
         });
-        debug.log(`\u2705 Parsed Feature: ${featureMatch[1].trim()}`);
+        debug.log(`Parsed Feature: ${featureMatch[1].trim()}`);
       }
       const actionsMatch = descText.match(/###?\s*Actions\s+([\s\S]+)/i);
       if (actionsMatch) {
         const actionsText = actionsMatch[1];
-        debug.log(`\u{1F50D} DEBUG: Found actions section:`, actionsText);
+        debug.log(`DEBUG: Found actions section:`, actionsText);
         const attackLines = actionsText.split("\n").filter((line) => line.includes("***") && line.includes("Melee Weapon Attack"));
         attackLines.forEach((attackLine) => {
-          debug.log(`\u{1F50D} DEBUG: Processing attack line:`, attackLine);
+          debug.log(`DEBUG: Processing attack line:`, attackLine);
           const nameMatch = attackLine.match(/\*\*\*(\w+)\.\*\*\*/);
           const bonusMatch = attackLine.match(/\*\*(\+\d+)\*\*/);
           const reachMatch = attackLine.match(/reach\s*([\d\s]+ft\.)/);
           let damageMatch = attackLine.match(/\*?Hit:\*?\s*\*\*([^*]+?)\*\*/);
-          debug.log(`\u{1F50D} DEBUG: Damage pattern 1 result:`, damageMatch);
+          debug.log(`DEBUG: Damage pattern 1 result:`, damageMatch);
           if (!damageMatch) {
             damageMatch = attackLine.match(/\*?Hit:\*?\s*\*\*([^*]+?)(?:\s+[a-z]+|$)/i);
-            debug.log(`\u{1F50D} DEBUG: Damage pattern 2 result:`, damageMatch);
+            debug.log(`DEBUG: Damage pattern 2 result:`, damageMatch);
           }
           if (!damageMatch) {
             damageMatch = attackLine.match(/\*?Hit:\*?\s*\*\*([^*]+)/);
-            debug.log(`\u{1F50D} DEBUG: Damage pattern 3 result:`, damageMatch);
+            debug.log(`DEBUG: Damage pattern 3 result:`, damageMatch);
           }
-          debug.log(`\u{1F50D} DEBUG: Final damage match:`, damageMatch);
+          debug.log(`DEBUG: Final damage match:`, damageMatch);
           if (nameMatch && bonusMatch && reachMatch && damageMatch) {
             companion.actions.push({
               name: nameMatch[1].trim(),
@@ -2443,47 +2443,47 @@
               reach: reachMatch[1].trim(),
               damage: damageMatch[1].trim()
             });
-            debug.log(`\u2705 Parsed Action: ${nameMatch[1].trim()}`);
-            debug.log(`\u{1F50D} DEBUG: Parsed damage: "${damageMatch[1].trim()}"`);
+            debug.log(`Parsed Action: ${nameMatch[1].trim()}`);
+            debug.log(`DEBUG: Parsed damage: "${damageMatch[1].trim()}"`);
           } else {
-            debug.log(`\u274C Failed to parse attack. Matches:`, { nameMatch, bonusMatch, reachMatch, damageMatch });
+            debug.log(`Failed to parse attack. Matches:`, { nameMatch, bonusMatch, reachMatch, damageMatch });
           }
         });
       } else {
-        debug.log(`\u{1F50D} DEBUG: No actions section found`);
+        debug.log(`DEBUG: No actions section found`);
       }
       if (companion.ac > 0 || companion.hp || Object.keys(companion.abilities).length > 0) {
-        debug.log(`\u2705 Successfully parsed companion "${name}"`);
-        debug.log(`\u{1F50D} DEBUG: Final companion object:`, companion);
+        debug.log(`Successfully parsed companion "${name}"`);
+        debug.log(`DEBUG: Final companion object:`, companion);
         return companion;
       }
-      debug.log(`\u274C Failed to parse any stats for companion "${name}"`);
+      debug.log(`Failed to parse any stats for companion "${name}"`);
       return null;
     }
     async function extractCharacterData() {
       try {
-        debug.log("\u{1F680} Starting character extraction...");
+        debug.log("Starting character extraction...");
         const characterData = await fetchCharacterDataFromAPI();
         if (characterData) {
-          debug.log("\u2705 Character data extracted via API:", characterData.name);
+          debug.log("Character data extracted via API:", characterData.name);
           return characterData;
         }
-        debug.log("\u{1F504} API failed, trying DOM extraction...");
+        debug.log("API failed, trying DOM extraction...");
         const domData = extractCharacterDataFromDOM();
         if (domData) {
-          debug.log("\u2705 Character data extracted via DOM:", domData.name);
+          debug.log("Character data extracted via DOM:", domData.name);
           return domData;
         }
-        debug.error("\u274C Both API and DOM extraction failed");
+        debug.error("Both API and DOM extraction failed");
         return null;
       } catch (error) {
-        debug.error("\u274C Error extracting character data:", error);
+        debug.error("Error extracting character data:", error);
         throw error;
       }
     }
     function handleRollRequest(name, formula) {
       return new Promise((resolve, reject) => {
-        debug.log(`\u{1F3B2} Handling roll request: ${name} with formula ${formula}`);
+        debug.log(`Handling roll request: ${name} with formula ${formula}`);
         const rollResult = Math.floor(Math.random() * 20) + 1;
         const totalResult = rollResult + (formula.includes("+") ? parseInt(formula.split("+")[1]) : 0);
         const rollData = {
@@ -2494,17 +2494,17 @@
           // Add the raw d20 roll!
           timestamp: Date.now()
         };
-        debug.log("\u{1F3B2} Simulated roll:", rollData);
+        debug.log("Simulated roll:", rollData);
         sendRollToRoll20(rollData);
-        showNotification(`Rolled ${name}: ${formula} = ${totalResult} \u{1F3B2}`, "success");
+        showNotification(`Rolled ${name}: ${formula} = ${totalResult} `, "success");
         resolve();
       });
     }
     function extractSpellsFromDOM(characterData) {
       try {
-        debug.log("\u{1F50D} Extracting spells from DOM...");
-        debug.log("\u{1F50D} Current hostname:", window.location.hostname);
-        debug.log("\u{1F50D} Current URL:", window.location.href);
+        debug.log("Extracting spells from DOM...");
+        debug.log("Current hostname:", window.location.hostname);
+        debug.log("Current URL:", window.location.href);
         const spellSelectors = [
           '[class*="spell"]',
           '[class*="magic"]',
@@ -2539,9 +2539,9 @@
           } catch (e) {
           }
         });
-        debug.log(`\u{1F50D} Found ${spellElements.length} potential spell elements`);
+        debug.log(`Found ${spellElements.length} potential spell elements`);
         if (window.location.hostname !== "dicecloud.com" && !window.location.hostname.includes("dicecloud")) {
-          debug.log("\u{1F50D} Not in Dice Cloud, trying broader search...");
+          debug.log("Not in Dice Cloud, trying broader search...");
           const allElements = document.querySelectorAll("*");
           let spellTextElements = [];
           allElements.forEach((element) => {
@@ -2550,7 +2550,7 @@
               spellTextElements.push(element);
             }
           });
-          debug.log(`\u{1F50D} Found ${spellTextElements.length} elements with spell-related text`);
+          debug.log(`Found ${spellTextElements.length} elements with spell-related text`);
           spellElements.push(...spellTextElements);
         }
         spellElements.forEach((element, index) => {
@@ -2561,21 +2561,21 @@
               return;
             }
             if (lowerText.includes("spell slots") || lowerText.includes("slot") || lowerText.includes("slots")) {
-              debug.log(`\u{1F50D} Skipping spell slot element: ${text.substring(0, 50)}`);
+              debug.log(`Skipping spell slot element: ${text.substring(0, 50)}`);
               return;
             }
             if (lowerText.includes("stats") || lowerText.includes("actions") || lowerText.includes("inventory") || lowerText.includes("features") || lowerText.includes("journal") || lowerText.includes("build") || lowerText.includes("hit points") || lowerText.includes("armor class") || lowerText.includes("speed")) {
-              debug.log(`\u{1F50D} Skipping navigation element: ${text.substring(0, 50)}`);
+              debug.log(`Skipping navigation element: ${text.substring(0, 50)}`);
               return;
             }
             if (text.length < 20) {
               return;
             }
             if (text.includes(characterData.name) || lowerText.includes("grey")) {
-              debug.log(`\u{1F50D} Skipping character name element: ${text.substring(0, 50)}`);
+              debug.log(`Skipping character name element: ${text.substring(0, 50)}`);
               return;
             }
-            debug.log(`\u{1F50D} Processing element ${index}:`, text.substring(0, 100));
+            debug.log(`Processing element ${index}:`, text.substring(0, 100));
             let spellName = "";
             const boldText = element.querySelector('strong, b, [class*="name"], [class*="title"], .text-h6, .subtitle-1');
             if (boldText) {
@@ -2589,7 +2589,7 @@
             }
             const knownSpells = ["detect magic", "disguise self", "summon fey", "fireball", "magic missile", "cure wounds"];
             if (knownSpells.includes(spellName.toLowerCase()) && text.length < 100) {
-              debug.log(`\u{1F50D} Skipping incomplete spell entry for "${spellName}"`);
+              debug.log(`Skipping incomplete spell entry for "${spellName}"`);
               return;
             }
             let spellLevel = 0;
@@ -2610,7 +2610,7 @@
               );
               if (existingSpell) {
                 existingSpell.description = description;
-                debug.log(`\u2705 Updated description for "${spellName}": "${description.substring(0, 50)}..."`);
+                debug.log(`Updated description for "${spellName}": "${description.substring(0, 50)}..."`);
               } else {
                 characterData.spells.push({
                   name: spellName,
@@ -2623,23 +2623,23 @@
                   duration: "",
                   prepared: false
                 });
-                debug.log(`\u2705 Added new spell "${spellName}" (Level ${spellLevel}): "${description.substring(0, 50)}..."`);
+                debug.log(`Added new spell "${spellName}" (Level ${spellLevel}): "${description.substring(0, 50)}..."`);
               }
             } else {
-              debug.log(`\u{1F50D} No meaningful description found for "${spellName}"`);
+              debug.log(`No meaningful description found for "${spellName}"`);
             }
           } catch (error) {
-            debug.error(`\u274C Error processing spell element ${index}:`, error);
+            debug.error(`Error processing spell element ${index}:`, error);
           }
         });
-        debug.log(`\u2705 Spell extraction complete. Found ${characterData.spells.length} spells with descriptions.`);
+        debug.log(`Spell extraction complete. Found ${characterData.spells.length} spells with descriptions.`);
       } catch (error) {
-        debug.error("\u274C Error extracting spells from DOM:", error);
+        debug.error("Error extracting spells from DOM:", error);
       }
     }
     function extractCharacterDataFromDOM() {
       try {
-        debug.log("\u{1F50D} Extracting character data from DOM...");
+        debug.log("Extracting character data from DOM...");
         const characterData = {
           id: getCharacterIdFromUrl(),
           // CRITICAL: Store character ID for proper persistence
@@ -2703,16 +2703,16 @@
           characterData.attributeMods[attr] = Math.floor((score - 10) / 2);
         });
         extractSpellsFromDOM(characterData);
-        debug.log("\u2705 DOM extraction completed:", characterData);
+        debug.log("DOM extraction completed:", characterData);
         return characterData;
       } catch (error) {
-        debug.error("\u274C Error extracting from DOM:", error);
+        debug.error("Error extracting from DOM:", error);
         return null;
       }
     }
     async function extractAndStoreCharacterData() {
       try {
-        debug.log("\u{1F680} Starting character extraction...");
+        debug.log("Starting character extraction...");
         showNotification("Extracting character data...", "info");
         const characterData = await fetchCharacterDataFromAPI();
         if (characterData && characterData.name) {
@@ -2722,28 +2722,28 @@
               data: characterData
             }, (response) => {
               if (browserAPI.runtime.lastError) {
-                debug.error("\u274C Extension context error:", browserAPI.runtime.lastError);
+                debug.error("Extension context error:", browserAPI.runtime.lastError);
                 showNotification("Extension reloaded. Please refresh the page.", "error");
                 return;
               }
               if (response && response.success) {
-                debug.log("\u2705 Character data stored successfully");
+                debug.log("Character data stored successfully");
                 showNotification(`${characterData.name} extracted! Navigate to Roll20 to import.`, "success");
               } else {
-                debug.error("\u274C Failed to store character data:", response && response.error);
+                debug.error("Failed to store character data:", response && response.error);
                 showNotification("Failed to store character data", "error");
               }
             });
           } catch (error) {
-            debug.error("\u274C Extension context invalidated:", error);
+            debug.error("Extension context invalidated:", error);
             showNotification("Extension reloaded. Please refresh the page.", "error");
           }
         } else {
-          debug.error("\u274C No character name found");
+          debug.error("No character name found");
           showNotification("Failed to extract character data", "error");
         }
       } catch (error) {
-        debug.error("\u274C Error extracting character:", error);
+        debug.error("Error extracting character:", error);
         debug.error("Stack trace:", error.stack);
         showNotification(error.message, "error");
       }
@@ -2781,7 +2781,7 @@
       if (!document.getElementById("dc-check-structure-btn")) {
         const debugButton = document.createElement("button");
         debugButton.id = "dc-check-structure-btn";
-        debugButton.textContent = "\u{1F50D} Check Structure";
+        debugButton.textContent = "Check Structure";
         debugButton.style.cssText = `
         position: fixed;
         top: 10px;
@@ -2796,7 +2796,7 @@
         font-size: 12px;
       `;
         debugButton.addEventListener("click", async () => {
-          console.log("\u{1F50D} [DiceCloud Structure] Fetching complete property structure...");
+          console.log("[DiceCloud Structure] Fetching complete property structure...");
           const pathParts = window.location.pathname.split("/");
           let characterId = null;
           if (pathParts.includes("character")) {
@@ -2807,7 +2807,7 @@
           } else {
             characterId = pathParts[pathParts.length - 1];
           }
-          console.log("\u{1F50D} [DiceCloud Structure] Extracted character ID:", characterId);
+          console.log("[DiceCloud Structure] Extracted character ID:", characterId);
           if (characterId && characterId !== "New-Character") {
             try {
               const response = await fetch(`https://dicecloud.com/api/creature/${characterId}`, {
@@ -2818,7 +2818,7 @@
               if (response.ok) {
                 const data = await response.json();
                 const properties = data.creatureProperties || [];
-                console.log(`\u{1F50D} [DiceCloud Structure] Total properties: ${properties.length}`);
+                console.log(`[DiceCloud Structure] Total properties: ${properties.length}`);
                 const propertyMap = /* @__PURE__ */ new Map();
                 properties.forEach((p) => {
                   if (p._id) {
@@ -2865,7 +2865,7 @@
                 downloadLink.click();
                 document.body.removeChild(downloadLink);
                 URL.revokeObjectURL(url);
-                console.log("\u{1F50D} [DiceCloud Structure] JSON file generated and download initiated");
+                console.log("[DiceCloud Structure] JSON file generated and download initiated");
                 alert(`Structure exported!
 
 Found ${properties.length} total properties
@@ -2874,20 +2874,20 @@ Property types: ${exportData.propertyTypes.map((t) => `${t.type}: ${t.count}`).j
 
 JSON file will download shortly.`);
               } else {
-                console.error("\u{1F50D} [DiceCloud Structure] Failed to fetch character data:", response.status);
+                console.error("[DiceCloud Structure] Failed to fetch character data:", response.status);
                 alert("Failed to fetch character data. Make sure you're logged in.");
               }
             } catch (error) {
-              console.error("\u{1F50D} [DiceCloud Structure] Error checking structure:", error);
+              console.error("[DiceCloud Structure] Error checking structure:", error);
               alert("Error fetching structure. Check console for details.");
             }
           } else {
-            console.error("\u{1F50D} [DiceCloud Structure] Could not extract valid character ID from URL");
+            console.error("[DiceCloud Structure] Could not extract valid character ID from URL");
             alert("Could not extract character ID from URL. Make sure you're on a character page.");
           }
         });
         document.body.appendChild(debugButton);
-        debug.log("\u{1F50D} Check Structure button added");
+        debug.log("Check Structure button added");
       }
     }
     browserAPI.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
@@ -2903,10 +2903,10 @@ JSON file will download shortly.`);
           return true;
         case "rollInDiceCloud":
           handleRollRequest(request.roll.name, request.roll.formula).then(() => {
-            debug.log("\u2705 Roll handled in Dice Cloud");
+            debug.log("Roll handled in Dice Cloud");
             sendResponse({ success: true });
           }).catch((error) => {
-            debug.error("\u274C Failed to handle roll in Dice Cloud:", error);
+            debug.error("Failed to handle roll in Dice Cloud:", error);
             sendResponse({ success: false, error: error.message });
           });
           return true;
@@ -2958,7 +2958,7 @@ JSON file will download shortly.`);
           `;
             hintOverlay.innerHTML = `
             <div style="display: flex; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 18px; margin-right: 8px;">\u{1F3B2}</span>
+              <span style="font-size: 18px; margin-right: 8px;"></span>
               <strong>RollCloud Extension</strong>
             </div>
             <div>Please log in to DiceCloud (Google Sign-In or username/password), then click the "Connect with DiceCloud" button again.</div>
@@ -2995,71 +2995,71 @@ JSON file will download shortly.`);
             const loginTokenExpires = localStorageData["Meteor.loginTokenExpires"];
             const userId = localStorageData["Meteor.userId"];
             if (loginToken && userId) {
-              debug.log("\u2705 Found auth token in localStorage");
+              debug.log("Found auth token in localStorage");
               const authId = userId;
               let displayUsername = "DiceCloud User";
               try {
-                debug.log("\u{1F50D} Checking for Meteor.user()...");
+                debug.log("Checking for Meteor.user()...");
                 if (typeof window.Meteor !== "undefined" && window.Meteor.user) {
-                  debug.log("\u2705 Meteor object available:", typeof window.Meteor);
+                  debug.log("Meteor object available:", typeof window.Meteor);
                   const meteorUser = window.Meteor.user();
-                  debug.log("\u{1F4E6} Meteor.user() result:", meteorUser);
+                  debug.log("Meteor.user() result:", meteorUser);
                   if (meteorUser) {
                     displayUsername = meteorUser.username || meteorUser.emails?.[0]?.address || meteorUser.profile?.username || meteorUser.profile?.name || meteorUser.services?.google?.email || meteorUser.services?.facebook?.email || "DiceCloud User";
-                    debug.log("\u2705 Found display username via Meteor.user():", displayUsername);
+                    debug.log("Found display username via Meteor.user():", displayUsername);
                   } else {
-                    debug.log("\u274C Meteor.user() returned null/undefined");
+                    debug.log("Meteor.user() returned null/undefined");
                   }
                 } else {
-                  debug.log("\u274C Meteor.user() not available. window.Meteor:", typeof window.Meteor);
-                  debug.log("\u{1F50D} Available window properties:", Object.keys(window).filter((k) => k.toLowerCase().includes("meteor")).slice(0, 10));
+                  debug.log("Meteor.user() not available. window.Meteor:", typeof window.Meteor);
+                  debug.log("Available window properties:", Object.keys(window).filter((k) => k.toLowerCase().includes("meteor")).slice(0, 10));
                 }
               } catch (e) {
-                debug.log("\u26A0\uFE0F Meteor.user() error:", e.message);
+                debug.log("Meteor.user() error:", e.message);
               }
               if (displayUsername === "DiceCloud User") {
                 try {
-                  debug.log("\u{1F50D} Checking localStorage for user data...");
+                  debug.log("Checking localStorage for user data...");
                   const allLocalStorageData = await getAllPageLocalStorage();
                   const allKeys = Object.keys(allLocalStorageData);
-                  debug.log("\u{1F4CB} All localStorage keys:", allKeys);
+                  debug.log("All localStorage keys:", allKeys);
                   const meteorUserKeys = allKeys.filter(
                     (key) => (key.includes("Meteor.user") || key.includes("user") || key.includes("User")) && !key.includes("Meteor.userId") && !key.includes("Meteor.loginToken")
                   );
-                  debug.log("\u{1F50D} Found user-related localStorage keys:", meteorUserKeys);
+                  debug.log("Found user-related localStorage keys:", meteorUserKeys);
                   for (const meteorUserKey of meteorUserKeys) {
                     try {
                       const userData = allLocalStorageData[meteorUserKey];
-                      debug.log(`\u{1F4E6} Raw data from key "${meteorUserKey}":`, userData?.substring(0, 200));
+                      debug.log(`Raw data from key "${meteorUserKey}":`, userData?.substring(0, 200));
                       if (userData) {
                         let parsed;
                         try {
                           parsed = JSON.parse(userData);
-                          debug.log(`\u{1F4E6} Parsed data from key "${meteorUserKey}":`, parsed);
+                          debug.log(`Parsed data from key "${meteorUserKey}":`, parsed);
                         } catch (parseError) {
-                          debug.log(`\u26A0\uFE0F Key "${meteorUserKey}" is not JSON, trying raw value`);
+                          debug.log(`Key "${meteorUserKey}" is not JSON, trying raw value`);
                           if (userData.length > 2 && userData !== "Chepi" && !userData.match(/^[a-zA-Z0-9]{10,}$/)) {
                             displayUsername = userData.trim();
-                            debug.log(`\u2705 Found display username from localStorage key "${meteorUserKey}":`, displayUsername);
+                            debug.log(`Found display username from localStorage key "${meteorUserKey}":`, displayUsername);
                             break;
                           }
                           continue;
                         }
                         displayUsername = parsed.username || parsed.emails?.[0]?.address || parsed.profile?.username || parsed.profile?.name || parsed.name || parsed.email || "DiceCloud User";
                         if (displayUsername !== "DiceCloud User") {
-                          debug.log("\u2705 Found display username in localStorage:", displayUsername);
+                          debug.log("Found display username in localStorage:", displayUsername);
                           break;
                         }
                       }
                     } catch (keyError) {
-                      debug.log(`\u26A0\uFE0F Error processing key "${meteorUserKey}":`, keyError.message);
+                      debug.log(`Error processing key "${meteorUserKey}":`, keyError.message);
                     }
                   }
                   if (meteorUserKeys.length === 0) {
-                    debug.log("\u2139\uFE0F No additional user data keys found in localStorage (only Meteor.userId and tokens)");
+                    debug.log("No additional user data keys found in localStorage (only Meteor.userId and tokens)");
                   }
                 } catch (e) {
-                  debug.log("\u26A0\uFE0F Failed to check localStorage user data:", e.message);
+                  debug.log("Failed to check localStorage user data:", e.message);
                 }
               }
               if (displayUsername === "DiceCloud User") {
@@ -3077,13 +3077,13 @@ JSON file will download shortly.`);
                       const candidateUsername = userObj.username || userObj.email || userObj.name;
                       if (candidateUsername && candidateUsername !== "Chepi") {
                         displayUsername = candidateUsername;
-                        debug.log("\u2705 Found display username in window object:", displayUsername);
+                        debug.log("Found display username in window object:", displayUsername);
                         break;
                       }
                     }
                   }
                 } catch (e) {
-                  debug.log("\u26A0\uFE0F Failed to check window objects:", e.message);
+                  debug.log("Failed to check window objects:", e.message);
                 }
               }
               if (displayUsername === "DiceCloud User") {
@@ -3102,14 +3102,14 @@ JSON file will download shortly.`);
                     const candidate = el.textContent.trim();
                     if (candidate !== "Chepi" && candidate.length > 2 && !candidate.match(/^[A-Z][a-z]+$/)) {
                       displayUsername = candidate;
-                      debug.log(`\u2705 Found display username with selector "${selector}":`, displayUsername);
+                      debug.log(`Found display username with selector "${selector}":`, displayUsername);
                       break;
                     }
                   }
                 }
               }
-              debug.log("\u2705 Auth ID for database:", authId);
-              debug.log("\u2705 Display username for UI:", displayUsername);
+              debug.log("Auth ID for database:", authId);
+              debug.log("Display username for UI:", displayUsername);
               const responseData = {
                 success: true,
                 token: loginToken,
@@ -3120,17 +3120,17 @@ JSON file will download shortly.`);
                 authId
                 // Auth ID for database storage
               };
-              debug.log("\u{1F4E4} About to send response:", responseData);
+              debug.log("About to send response:", responseData);
               return responseData;
             } else {
-              debug.warn("\u26A0\uFE0F No auth token found - user may not be logged in");
+              debug.warn("No auth token found - user may not be logged in");
               return {
                 success: false,
                 error: "Not logged in to DiceCloud. Please log in first."
               };
             }
           } catch (error) {
-            debug.error("\u274C Error extracting auth token:", error);
+            debug.error("Error extracting auth token:", error);
             return {
               success: false,
               error: "Failed to extract token: " + error.message
@@ -3188,7 +3188,7 @@ JSON file will download shortly.`);
       if (elementsWithDice.length > 0) {
         debug.log(`Found ${elementsWithDice.length} elements with dice notation:`);
         debug.table(elementsWithDice.slice(0, 20));
-        debug.log("\n\u{1F4CB} Full element details (expand to inspect):");
+        debug.log("\nFull element details (expand to inspect):");
         elementsWithDice.slice(0, 5).forEach((item, i) => {
           debug.log(`
 [${i}] Element:`, item.element);
@@ -3197,7 +3197,7 @@ JSON file will download shortly.`);
           debug.log(`[${i}] Parent chain:`, getParentChain(item.element));
         });
       } else {
-        debug.log("\u274C No elements with dice notation found!");
+        debug.log("No elements with dice notation found!");
         debug.log("This might mean:");
         debug.log("1. No rolls have been made yet - try making a roll");
         debug.log("2. Rolls appear in a different format");
@@ -3235,7 +3235,7 @@ JSON file will download shortly.`);
         for (const selector of selectors) {
           const element = document.querySelector(selector);
           if (element) {
-            debug.log("\u2713 Roll log detection: Found roll log using selector:", selector);
+            debug.log("Roll log detection: Found roll log using selector:", selector);
             debug.log("Roll log element:", element);
             return element;
           }
@@ -3244,14 +3244,14 @@ JSON file will download shortly.`);
       };
       const rollLog = findRollLog();
       if (!rollLog) {
-        debug.log("\u23F3 Roll log not found, will retry in 2 seconds...");
-        debug.log("\u{1F4A1} Run window.debugDiceCloudRolls() in console for detailed debug info");
+        debug.log("Roll log not found, will retry in 2 seconds...");
+        debug.log("Run window.debugDiceCloudRolls() in console for detailed debug info");
         setTimeout(observeRollLog, 2e3);
         return;
       }
-      debug.log("\u2705 Observing DiceCloud roll log for new rolls");
-      debug.log("\u{1F4CB} Roll log classes:", rollLog.className);
-      debug.log("\u{1F3B2} Ready to detect rolls!");
+      debug.log("Observing DiceCloud roll log for new rolls");
+      debug.log("Roll log classes:", rollLog.className);
+      debug.log("Ready to detect rolls!");
       const observerStartTime = Date.now();
       const observer = new MutationObserver((mutations) => {
         mutations.forEach((mutation) => {
@@ -3260,18 +3260,18 @@ JSON file will download shortly.`);
               if (node.className && node.className.includes("log-entry")) {
                 const nodeTimestamp = node.getAttribute("data-timestamp") || node.querySelector("[data-timestamp]")?.getAttribute("data-timestamp");
                 if (nodeTimestamp && parseInt(nodeTimestamp) > observerStartTime) {
-                  debug.log("\u{1F3B2} New roll detected:", node);
+                  debug.log("New roll detected:", node);
                   const rollData = parseRollFromElement(node);
                   if (rollData) {
-                    debug.log("\u2705 Successfully parsed roll:", rollData);
+                    debug.log("Successfully parsed roll:", rollData);
                     sendRollToRoll20(rollData);
                   } else {
-                    debug.log("\u26A0\uFE0F  Could not parse roll data from element");
+                    debug.log(" Could not parse roll data from element");
                   }
                 } else if (!nodeTimestamp) {
-                  debug.log("\u{1F504} Ignoring node without timestamp (likely existing content)");
+                  debug.log("Ignoring node without timestamp (likely existing content)");
                 } else {
-                  debug.log("\u{1F504} Ignoring existing roll entry (added before observer started)");
+                  debug.log("Ignoring existing roll entry (added before observer started)");
                 }
               }
             }
@@ -3282,24 +3282,24 @@ JSON file will download shortly.`);
         childList: true,
         subtree: true
       });
-      debug.log("\u{1F4A1} TIP: Make a test roll to see if it gets detected");
+      debug.log("TIP: Make a test roll to see if it gets detected");
     }
     window.debugDiceCloudRolls = debugPageStructure;
     function parseRollFromElement(element) {
       try {
         const fullText = element.textContent || element.innerText || "";
-        debug.log("\u{1F50D} Full roll text:", fullText);
+        debug.log("Full roll text:", fullText);
         const lines = fullText.split("\n").filter((line) => line.trim());
         const name = lines[0]?.trim() || "Unknown Roll";
         const formulaLine = lines.find((line) => line.includes("d20") || line.includes("d6") || line.includes("d8") || line.includes("d10") || line.includes("d12") || line.includes("d4"));
         if (!formulaLine) {
-          debug.log("\u26A0\uFE0F  No dice formula found in roll text");
+          debug.log(" No dice formula found in roll text");
           return null;
         }
-        debug.log("\u{1F4CA} Formula line:", formulaLine);
+        debug.log("Formula line:", formulaLine);
         const formulaMatch = formulaLine.match(/^(.+?)\s*=\s*(.+)$/);
         if (!formulaMatch) {
-          debug.log("\u26A0\uFE0F  Could not parse formula from:", formulaLine);
+          debug.log(" Could not parse formula from:", formulaLine);
           return null;
         }
         const baseRollMatch = formulaMatch[1].match(/\[\s*(\d+)\s*\]/);
@@ -3307,7 +3307,7 @@ JSON file will download shortly.`);
         let formula = formulaMatch[1].replace(/\s*\[\s*\d+\s*\]\s*/g, "").trim();
         formula = formula.replace(/\s+/g, "");
         const result = formulaMatch[2].trim();
-        debug.log(`\u{1F4CA} Parsed: name="${name}", formula="${formula}", result="${result}", baseRoll="${baseRoll}"`);
+        debug.log(`Parsed: name="${name}", formula="${formula}", result="${result}", baseRoll="${baseRoll}"`);
         return {
           name,
           formula,
@@ -3317,7 +3317,7 @@ JSON file will download shortly.`);
           timestamp: Date.now()
         };
       } catch (error) {
-        debug.error("\u274C Error parsing roll element:", error);
+        debug.error("Error parsing roll element:", error);
         return null;
       }
     }
@@ -3511,13 +3511,13 @@ JSON file will download shortly.`);
       const critical = detectCritical(rollData);
       const advantage = detectAdvantageDisadvantage(rollData);
       let bgGradient = "linear-gradient(135deg, #667eea 0%, #764ba2 100%)";
-      let icon = "\u{1F3B2}";
+      let icon = "";
       if (critical === "critical-success") {
         bgGradient = "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)";
-        icon = "\u2B50";
+        icon = "";
       } else if (critical === "critical-failure") {
         bgGradient = "linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%)";
-        icon = "\u{1F480}";
+        icon = "";
       }
       const notification = document.createElement("div");
       notification.className = "dc-roll-notification";
@@ -3529,7 +3529,7 @@ JSON file will download shortly.`);
         <div class="notification-status">
           ${critical ? `<span class="critical-badge">${critical.toUpperCase().replace("-", " ")}</span>` : ""}
           ${advantage !== "normal" ? `<span class="advantage-badge">${advantage.toUpperCase()}</span>` : ""}
-          <span>Sent to Roll20! \u{1F680}</span>
+          <span>Sent to Roll20! </span>
         </div>
       </div>
     `;
@@ -3625,7 +3625,7 @@ JSON file will download shortly.`);
       panel.id = "dc-roll-history";
       panel.innerHTML = `
       <div class="history-header">
-        <span class="history-title">\u{1F3B2} Roll History</span>
+        <span class="history-title">Roll History</span>
         <button class="history-toggle">\u2212</button>
       </div>
       <div class="history-content">
@@ -3853,7 +3853,7 @@ JSON file will download shortly.`);
       panel.id = "dc-roll-stats";
       panel.innerHTML = `
       <div class="stats-header">
-        <span class="stats-title">\u{1F4CA} Statistics</span>
+        <span class="stats-title">Statistics</span>
         <button class="stats-toggle">\u2212</button>
       </div>
       <div class="stats-content">
@@ -3874,11 +3874,11 @@ JSON file will download shortly.`);
           <span class="stat-value" id="stat-lowest">\u221E</span>
         </div>
         <div class="stat-item">
-          <span class="stat-label">\u2B50 Critical Hits</span>
+          <span class="stat-label">Critical Hits</span>
           <span class="stat-value" id="stat-crits">0</span>
         </div>
         <div class="stat-item">
-          <span class="stat-label">\u{1F480} Critical Fails</span>
+          <span class="stat-label">Critical Fails</span>
           <span class="stat-value" id="stat-fails">0</span>
         </div>
       </div>
@@ -4022,7 +4022,7 @@ JSON file will download shortly.`);
       panel.id = "dc-roll-settings";
       panel.innerHTML = `
       <div class="settings-header">
-        <span class="settings-title">\u2699\uFE0F Roll Settings</span>
+        <span class="settings-title">Roll Settings</span>
         <button class="settings-toggle">\u2212</button>
       </div>
       <div class="settings-content">
@@ -4041,7 +4041,7 @@ JSON file will download shortly.`);
           </div>
           <div class="setting-description">
             <span id="mode-description">
-              ${rollStats.settings.advantageMode === "advantage" ? "\u{1F3B2} Rolling with advantage (2d20kh1)" : rollStats.settings.advantageMode === "disadvantage" ? "\u{1F3B2} Rolling with disadvantage (2d20kl1)" : "\u{1F3B2} Rolling normally (1d20)"}
+              ${rollStats.settings.advantageMode === "advantage" ? "Rolling with advantage (2d20kh1)" : rollStats.settings.advantageMode === "disadvantage" ? "Rolling with disadvantage (2d20kl1)" : "Rolling normally (1d20)"}
             </span>
           </div>
         </div>
@@ -4087,11 +4087,11 @@ JSON file will download shortly.`);
           btn.classList.add("active");
           const description = panel.querySelector("#mode-description");
           if (mode === "advantage") {
-            description.textContent = "\u{1F3B2} Rolling with advantage (2d20kh1)";
+            description.textContent = "Rolling with advantage (2d20kh1)";
           } else if (mode === "disadvantage") {
-            description.textContent = "\u{1F3B2} Rolling with disadvantage (2d20kl1)";
+            description.textContent = "Rolling with disadvantage (2d20kl1)";
           } else {
-            description.textContent = "\u{1F3B2} Rolling normally (1d20)";
+            description.textContent = "Rolling normally (1d20)";
           }
           browserAPI.storage.local.set({ rollSettings: rollStats.settings });
           debug.log("Roll mode changed to:", mode);
@@ -4215,11 +4215,11 @@ JSON file will download shortly.`);
       const description = panel.querySelector("#mode-description");
       if (description) {
         if (rollStats.settings.advantageMode === "advantage") {
-          description.textContent = "\u{1F3B2} Rolling with advantage (2d20kh1)";
+          description.textContent = "Rolling with advantage (2d20kh1)";
         } else if (rollStats.settings.advantageMode === "disadvantage") {
-          description.textContent = "\u{1F3B2} Rolling with disadvantage (2d20kl1)";
+          description.textContent = "Rolling with disadvantage (2d20kl1)";
         } else {
-          description.textContent = "\u{1F3B2} Rolling normally (1d20)";
+          description.textContent = "Rolling normally (1d20)";
         }
       }
     }
@@ -4238,9 +4238,9 @@ JSON file will download shortly.`);
       });
     }
     function sendRollToRoll20(rollData) {
-      debug.log("\u{1F680} sendRollToRoll20 called with:", rollData);
+      debug.log("sendRollToRoll20 called with:", rollData);
       if (!rollStats.settings.enabled) {
-        debug.log("\u26A0\uFE0F Roll forwarding disabled in settings");
+        debug.log("Roll forwarding disabled in settings");
         return;
       }
       const modifiedRoll = {
@@ -4252,22 +4252,22 @@ JSON file will download shortly.`);
       }
       showRollNotification(modifiedRoll);
       addToRollHistory(modifiedRoll);
-      debug.log("\u{1F4E1} Sending roll to Roll20...");
+      debug.log("Sending roll to Roll20...");
       try {
         browserAPI.runtime.sendMessage({
           action: "sendRollToRoll20",
           roll: modifiedRoll
         }, (response) => {
           if (browserAPI.runtime.lastError) {
-            debug.error("\u274C Chrome runtime error:", browserAPI.runtime.lastError);
+            debug.error("Chrome runtime error:", browserAPI.runtime.lastError);
             showNotification("Roll20 not available. Is Roll20 open?", "warning");
             return;
           }
           if (response && response.success) {
-            debug.log("\u2705 Roll sent to Roll20:", response);
-            showNotification(`${modifiedRoll.name} roll sent to Roll20! \u{1F3B2}`, "success");
+            debug.log("Roll sent to Roll20:", response);
+            showNotification(`${modifiedRoll.name} roll sent to Roll20! `, "success");
           } else {
-            debug.error("\u274C Failed to send roll to Roll20:", response?.error);
+            debug.error("Failed to send roll to Roll20:", response?.error);
             showNotification("Roll20 not available. Is Roll20 open?", "warning");
           }
         });
@@ -4291,7 +4291,7 @@ JSON file will download shortly.`);
             button.style.top = top;
             button.style.bottom = "auto";
           } else {
-            debug.log("\u{1F504} Clearing invalid button position");
+            debug.log("Clearing invalid button position");
             localStorage.removeItem(`${storageKey}_position`);
           }
         } catch (e) {
@@ -4358,7 +4358,7 @@ JSON file will download shortly.`);
         padding: 5px 0;
       `;
         const hideOption = document.createElement("div");
-        hideOption.textContent = "\u{1F648} Hide Button";
+        hideOption.textContent = "Hide Button";
         hideOption.style.cssText = `
         padding: 8px 16px;
         cursor: pointer;
@@ -4377,7 +4377,7 @@ JSON file will download shortly.`);
           showNotification("Button hidden. Reload page to show it again.", "info");
         });
         const resetOption = document.createElement("div");
-        resetOption.textContent = "\u{1F504} Reset Position";
+        resetOption.textContent = "Reset Position";
         resetOption.style.cssText = `
         padding: 8px 16px;
         cursor: pointer;
@@ -4448,14 +4448,14 @@ JSON file will download shortly.`);
         margin-bottom: 20px;
       `;
         const title = document.createElement("h2");
-        title.textContent = "\u{1F4E6} Choose Character Slot";
+        title.textContent = "Choose Character Slot";
         title.style.cssText = `
         margin: 0;
         font-size: 24px;
         color: #FC57F9;
       `;
         const closeBtn = document.createElement("button");
-        closeBtn.textContent = "\u2715";
+        closeBtn.textContent = "";
         closeBtn.style.cssText = `
         background: transparent;
         border: none;
@@ -4583,7 +4583,7 @@ JSON file will download shortly.`);
         return;
       const button = document.createElement("button");
       button.id = "dc-sync-btn";
-      button.innerHTML = "\u{1F504} Sync to RollCloud";
+      button.innerHTML = "Sync to RollCloud";
       button.style.cssText = `
       position: fixed;
       bottom: 20px;
@@ -4613,27 +4613,27 @@ JSON file will download shortly.`);
           await syncCharacterData(slotId);
         } catch (error) {
           if (error.message !== "Slot selection cancelled") {
-            debug.error("\u274C Error during sync:", error);
+            debug.error("Error during sync:", error);
           }
         }
       });
       document.body.appendChild(button);
       makeSyncButtonDraggable(button, "dc-sync-btn");
-      debug.log("\u2705 Sync button added to Dice Cloud");
+      debug.log("Sync button added to Dice Cloud");
     }
     function syncCharacterData(slotId) {
-      debug.log("\u{1F504} Starting character data sync...", slotId ? `to ${slotId}` : "");
+      debug.log("Starting character data sync...", slotId ? `to ${slotId}` : "");
       const button = document.getElementById("dc-sync-btn");
       if (button) {
-        button.innerHTML = "\u23F3 Syncing...";
+        button.innerHTML = "Syncing...";
         button.disabled = true;
       }
       return extractCharacterData().then((characterData) => {
         if (!characterData) {
-          debug.error("\u274C No character data found to sync");
+          debug.error("No character data found to sync");
           showNotification("No character data found. Make sure you have a character open.", "error");
           if (button) {
-            button.innerHTML = "\u{1F504} Sync to RollCloud";
+            button.innerHTML = "Sync to RollCloud";
             button.disabled = false;
           }
           throw new Error("No character data found");
@@ -4646,14 +4646,14 @@ JSON file will download shortly.`);
               slotId
             }, (response) => {
               if (browserAPI.runtime.lastError) {
-                debug.error("\u274C Extension context error:", browserAPI.runtime.lastError);
-                debug.log("\u{1F504} Background script not responding, trying direct storage...");
+                debug.error("Extension context error:", browserAPI.runtime.lastError);
+                debug.log("Background script not responding, trying direct storage...");
                 browserAPI.storage.local.get(["characterProfiles"], (result) => {
                   if (browserAPI.runtime.lastError) {
-                    debug.error("\u274C Storage also failed:", browserAPI.runtime.lastError);
+                    debug.error("Storage also failed:", browserAPI.runtime.lastError);
                     showNotification("Extension context error. Please refresh the page.", "error");
                     if (button) {
-                      button.innerHTML = "\u{1F504} Sync to RollCloud";
+                      button.innerHTML = "Sync to RollCloud";
                       button.disabled = false;
                     }
                     reject(new Error("Extension context error"));
@@ -4663,21 +4663,21 @@ JSON file will download shortly.`);
                   profiles[slotId] = characterData;
                   browserAPI.storage.local.set({ characterProfiles: profiles }, () => {
                     if (browserAPI.runtime.lastError) {
-                      debug.error("\u274C Direct storage failed:", browserAPI.runtime.lastError);
+                      debug.error("Direct storage failed:", browserAPI.runtime.lastError);
                       showNotification("Storage error. Please refresh the page.", "error");
                       if (button) {
-                        button.innerHTML = "\u{1F504} Sync to RollCloud";
+                        button.innerHTML = "Sync to RollCloud";
                         button.disabled = false;
                       }
                       reject(new Error("Storage error"));
                     } else {
-                      debug.log("\u2705 Character data synced via direct storage:", characterData.name);
-                      showNotification(`\u2705 ${characterData.name} synced to RollCloud! \u{1F3B2}`, "success");
+                      debug.log("Character data synced via direct storage:", characterData.name);
+                      showNotification(`${characterData.name} synced to RollCloud! `, "success");
                       if (button) {
-                        button.innerHTML = "\u2705 Synced!";
+                        button.innerHTML = "Synced!";
                         button.disabled = false;
                         setTimeout(() => {
-                          button.innerHTML = "\u{1F504} Sync to RollCloud";
+                          button.innerHTML = "Sync to RollCloud";
                         }, 2e3);
                       }
                       try {
@@ -4689,7 +4689,7 @@ JSON file will download shortly.`);
                           if (browserAPI.runtime.lastError) {
                             debug.log("Popup notification failed (non-critical):", browserAPI.runtime.lastError);
                           } else {
-                            debug.log("\u2705 Popup notified successfully");
+                            debug.log("Popup notified successfully");
                           }
                         });
                       } catch (notifyError) {
@@ -4700,13 +4700,13 @@ JSON file will download shortly.`);
                   });
                 });
               } else {
-                debug.log("\u2705 Character data synced to extension:", characterData.name);
-                showNotification(`\u2705 ${characterData.name} synced to RollCloud! \u{1F3B2}`, "success");
+                debug.log("Character data synced to extension:", characterData.name);
+                showNotification(`${characterData.name} synced to RollCloud! `, "success");
                 if (button) {
-                  button.innerHTML = "\u2705 Synced!";
+                  button.innerHTML = "Synced!";
                   button.disabled = false;
                   setTimeout(() => {
-                    button.innerHTML = "\u{1F504} Sync to RollCloud";
+                    button.innerHTML = "Sync to RollCloud";
                   }, 2e3);
                 }
                 resolve();
@@ -4716,24 +4716,24 @@ JSON file will download shortly.`);
           storeData();
         });
       }).catch((error) => {
-        debug.error("\u274C Error during character extraction:", error);
+        debug.error("Error during character extraction:", error);
         if (error.message && error.message.includes("Not logged in")) {
-          showNotification("\u26A0\uFE0F Please login to DiceCloud first! Click the RollCloud extension icon to login.", "error", 5e3);
+          showNotification("Please login to DiceCloud first! Click the RollCloud extension icon to login.", "error", 5e3);
         } else if (error.message && error.message.includes("Extension reloaded")) {
           showNotification("Extension context error. Please refresh the page.", "error");
         } else {
           showNotification("Failed to extract character data. Please try again.", "error");
         }
         if (button) {
-          button.innerHTML = "\u{1F504} Sync to RollCloud";
+          button.innerHTML = "Sync to RollCloud";
           button.disabled = false;
         }
         throw error;
       });
     }
     async function handleDiscordLink(dicecloudUserId, discordInfo) {
-      debug.log(`\u{1F517} Handling Discord link for user: ${dicecloudUserId}`);
-      debug.log(`\u{1F464} Discord info:`, discordInfo);
+      debug.log(`Handling Discord link for user: ${dicecloudUserId}`);
+      debug.log(`Discord info:`, discordInfo);
       try {
         const tokenResponse = await browserAPI.runtime.sendMessage({ action: "getApiToken" });
         if (!tokenResponse.success || !tokenResponse.token) {
@@ -4755,10 +4755,10 @@ JSON file will download shortly.`);
         if (!success) {
           throw new Error("Failed to update auth_tokens with Discord info");
         }
-        debug.log(`\u2705 Successfully updated Discord link for user: ${dicecloudUserId}`);
-        showNotification("\u{1F517} Discord account linked successfully!", "success");
+        debug.log(`Successfully updated Discord link for user: ${dicecloudUserId}`);
+        showNotification("Discord account linked successfully!", "success");
       } catch (error) {
-        debug.error("\u274C Error handling Discord link:", error);
+        debug.error("Error handling Discord link:", error);
         showNotification("Failed to link Discord account", "error");
         throw error;
       }
@@ -4767,29 +4767,29 @@ JSON file will download shortly.`);
       try {
         const { explicitlyLoggedOut } = await browserAPI.storage.local.get("explicitlyLoggedOut");
         if (explicitlyLoggedOut) {
-          debug.log("\u23ED\uFE0F Skipping auto-refresh: user explicitly logged out");
+          debug.log("Skipping auto-refresh: user explicitly logged out");
           return;
         }
         const existingToken = await browserAPI.storage.local.get(["diceCloudToken", "diceCloudUserId"]);
         if (existingToken.diceCloudToken && existingToken.diceCloudUserId) {
-          debug.log("\u{1F4CB} Token already exists, skipping auto-refresh to preserve manual login");
+          debug.log("Token already exists, skipping auto-refresh to preserve manual login");
           return;
         }
-        debug.log("\u{1F50D} Attempting direct localStorage access...");
+        debug.log("Attempting direct localStorage access...");
         let loginToken, userId, tokenExpires;
         try {
           loginToken = localStorage.getItem("Meteor.loginToken");
           userId = localStorage.getItem("Meteor.userId");
           tokenExpires = localStorage.getItem("Meteor.loginTokenExpires");
-          debug.log("\u2705 Direct access successful:", { hasToken: !!loginToken, hasUserId: !!userId });
+          debug.log("Direct access successful:", { hasToken: !!loginToken, hasUserId: !!userId });
         } catch (directAccessError) {
-          debug.log("\u26A0\uFE0F Direct access failed:", directAccessError.message);
-          debug.log("\u2139\uFE0F Auto-login is not available in this browser due to content script isolation.");
-          debug.log("\u2139\uFE0F Please use manual login via the extension popup instead.");
+          debug.log("Direct access failed:", directAccessError.message);
+          debug.log("Auto-login is not available in this browser due to content script isolation.");
+          debug.log("Please use manual login via the extension popup instead.");
           return;
         }
         if (loginToken && userId) {
-          debug.log("\u{1F504} Auto-refreshing DiceCloud auth token...");
+          debug.log("Auto-refreshing DiceCloud auth token...");
           debug.log("   Token:", loginToken.substring(0, 10) + "...");
           debug.log("   User ID:", userId);
           await browserAPI.storage.local.set({
@@ -4797,44 +4797,44 @@ JSON file will download shortly.`);
             diceCloudUserId: userId,
             tokenExpires
           });
-          debug.log("\u2705 Auth token auto-refreshed successfully");
+          debug.log("Auth token auto-refreshed successfully");
         } else {
-          debug.log("\u26A0\uFE0F No auth token found in localStorage");
+          debug.log("No auth token found in localStorage");
           debug.log("   This is normal if you haven't logged into DiceCloud yet");
           debug.log("   Please log in to DiceCloud and refresh the page");
         }
       } catch (error) {
-        debug.error("\u274C Failed to auto-refresh token:", error);
+        debug.error("Failed to auto-refresh token:", error);
         debug.error("   Error details:", error.message);
         debug.error("   Stack:", error.stack);
       }
     }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => {
-        debug.log("\u{1F4C4} DOM loaded, adding buttons...");
+        debug.log("DOM loaded, adding buttons...");
         addSyncButton();
         observeRollLog();
         autoRefreshToken();
         setTimeout(() => {
-          debug.log("\u{1F504} Retrying auto-refresh (2s delay)...");
+          debug.log("Retrying auto-refresh (2s delay)...");
           autoRefreshToken();
         }, 2e3);
         setTimeout(() => {
-          debug.log("\u{1F504} Final auto-refresh attempt (5s delay)...");
+          debug.log("Final auto-refresh attempt (5s delay)...");
           autoRefreshToken();
         }, 5e3);
       });
     } else {
-      debug.log("\u{1F4C4} DOM already loaded, adding buttons...");
+      debug.log("DOM already loaded, adding buttons...");
       addSyncButton();
       observeRollLog();
       autoRefreshToken();
       setTimeout(() => {
-        debug.log("\u{1F504} Retrying auto-refresh (2s delay)...");
+        debug.log("Retrying auto-refresh (2s delay)...");
         autoRefreshToken();
       }, 2e3);
       setTimeout(() => {
-        debug.log("\u{1F504} Final auto-refresh attempt (5s delay)...");
+        debug.log("Final auto-refresh attempt (5s delay)...");
         autoRefreshToken();
       }, 5e3);
     }

@@ -6,10 +6,10 @@ A browser extension that bridges DiceCloud V2 characters to your VTT with Discor
 
 ## Platform Support
 
-**✅ Currently Supported:**
+**Currently Supported:**
 - **Roll20**: Full support with all features
 
-**🚧 In Development:**
+**In Development:**
 - **Foundry VTT**: Planned hybrid approach (browser extension + companion Foundry module)
   - See [FOUNDRY_MODULE_AUDIT.md](./FOUNDRY_MODULE_AUDIT.md) for detailed roadmap
 
@@ -87,9 +87,9 @@ FoundCloud is adopting a **hybrid architecture** for Foundry VTT support:
 ### Implementation Phases
 
 **Phase 1: Research & Planning** (Current)
-- ✅ Architectural decision made (hybrid approach)
-- ⏳ Foundry API research and prototyping
-- ⏳ Technical specification creation
+- Architectural decision made (hybrid approach)
+- Foundry API research and prototyping
+- Technical specification creation
 
 **Phase 2: Minimal Viable Integration** (2-3 weeks)
 - Browser extension enhancement for Foundry communication

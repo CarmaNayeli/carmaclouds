@@ -76,7 +76,7 @@ async function handleView(interaction) {
 
     const embed = new EmbedBuilder()
       .setColor(0x1E88E5)
-      .setTitle('📋 Dice Cat Changelog')
+      .setTitle('Dice Cat Changelog')
       .setDescription(recentChanges.join('\n').substring(0, 4000))
       .setFooter({ text: 'Dice Cat • Board Gaming Community' })
       .setTimestamp();
@@ -85,7 +85,7 @@ async function handleView(interaction) {
   } catch (error) {
     console.error('Error reading changelog:', error);
     await interaction.reply({
-      content: '❌ Failed to read changelog file.',
+      content: 'Failed to read changelog file.',
       flags: 64 // ephemeral
     });
   }
@@ -95,7 +95,7 @@ async function handlePost(interaction) {
   // Check if user has Administrator permission
   if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
     return await interaction.reply({
-      content: '❌ You need Administrator permission to post changelogs.',
+      content: 'You need Administrator permission to post changelogs.',
       flags: 64 // ephemeral
     });
   }
@@ -139,7 +139,7 @@ async function handlePost(interaction) {
 
     const embed = new EmbedBuilder()
       .setColor(0x1E88E5)
-      .setTitle(`🎲 Dice Cat: ${title}`)
+      .setTitle(`Dice Cat: ${title}`)
       .setDescription(recentChanges.join('\n').substring(0, 4000))
       .setFooter({ text: 'Check out the app: https://dicecat.app' })
       .setTimestamp();
@@ -150,13 +150,13 @@ async function handlePost(interaction) {
     });
 
     await interaction.reply({
-      content: `✅ Changelog posted to ${targetChannel}`,
+      content: `Changelog posted to ${targetChannel}`,
       flags: 64 // ephemeral
     });
   } catch (error) {
     console.error('Error posting changelog:', error);
     await interaction.reply({
-      content: '❌ Failed to post changelog.',
+      content: 'Failed to post changelog.',
       flags: 64 // ephemeral
     });
   }

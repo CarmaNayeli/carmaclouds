@@ -26,7 +26,7 @@ export default function ChangelogPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">📋 RollCloud Changelog</h1>
+        <h1 className="text-3xl font-bold">RollCloud Changelog</h1>
         <button
           onClick={fetchChangelog}
           className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
@@ -36,7 +36,7 @@ export default function ChangelogPage() {
       </div>
 
       <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-        <h3 className="font-semibold mb-2">ℹ️ About Changelog</h3>
+        <h3 className="font-semibold mb-2">ℹ About Changelog</h3>
         <p className="text-sm">
           This page displays the latest updates from RollCloud.
           Use <code className="bg-blue-100 dark:bg-blue-900 px-1 rounded">/changelog post</code> in Discord
@@ -61,7 +61,7 @@ export default function ChangelogPage() {
 
       {/* Command Help */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-        <h2 className="text-xl font-bold mb-4">📚 Changelog Commands</h2>
+        <h2 className="text-xl font-bold mb-4">Changelog Commands</h2>
         <div className="space-y-3 text-sm">
           <div>
             <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono">

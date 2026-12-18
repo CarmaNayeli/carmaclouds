@@ -137,7 +137,7 @@ async function handleCreate(interaction) {
   const color = colorHex.replace('#', '');
   if (!/^[0-9A-Fa-f]{6}$/.test(color)) {
     return interaction.reply({
-      content: '❌ Invalid color! Use hex format like #5865F2',
+      content: 'Invalid color! Use hex format like #5865F2',
       flags: 64 // ephemeral,
     });
   }
@@ -152,13 +152,13 @@ async function handleCreate(interaction) {
     const message = await interaction.channel.send({ embeds: [embed] });
 
     await interaction.reply({
-      content: `✅ Reaction role message created!\n\nMessage ID: \`${message.id}\`\n\nUse \`/reactionrole add message_id:${message.id}\` to add roles.`,
+      content: `Reaction role message created!\n\nMessage ID: \`${message.id}\`\n\nUse \`/reactionrole add message_id:${message.id}\` to add roles.`,
       flags: 64 // ephemeral,
     });
   } catch (error) {
     console.error('Error creating reaction role message:', error);
     await interaction.reply({
-      content: '❌ Failed to create message. Make sure I have permission to send messages!',
+      content: 'Failed to create message. Make sure I have permission to send messages!',
       flags: 64 // ephemeral,
     });
   }
@@ -176,7 +176,7 @@ async function handleAdd(interaction) {
   const botMember = await interaction.guild.members.fetchMe();
   if (role.position >= botMember.roles.highest.position) {
     return interaction.reply({
-      content: `❌ I cannot manage the role ${role.name} because it's higher than or equal to my highest role!`,
+      content: `I cannot manage the role ${role.name} because it's higher than or equal to my highest role!`,
       flags: 64 // ephemeral,
     });
   }
@@ -184,7 +184,7 @@ async function handleAdd(interaction) {
   // Check if role is @everyone
   if (role.id === interaction.guild.id) {
     return interaction.reply({
-      content: '❌ Cannot assign the @everyone role!',
+      content: 'Cannot assign the @everyone role!',
       flags: 64 // ephemeral,
     });
   }
@@ -207,24 +207,24 @@ async function handleAdd(interaction) {
     addReactionRole(messageId, emojiIdentifier, role.id);
 
     await interaction.reply({
-      content: `✅ Added reaction role: ${emojiInput} → ${role.name}`,
+      content: `Added reaction role: ${emojiInput} → ${role.name}`,
       flags: 64 // ephemeral,
     });
   } catch (error) {
     console.error('Error adding reaction role:', error);
     if (error.code === 10008) {
       await interaction.reply({
-        content: '❌ Message not found! Make sure the message ID is correct and in this channel.',
+        content: 'Message not found! Make sure the message ID is correct and in this channel.',
         flags: 64 // ephemeral,
       });
     } else if (error.code === 10014) {
       await interaction.reply({
-        content: '❌ Unknown emoji! Make sure the emoji is from this server or use a standard Unicode emoji.',
+        content: 'Unknown emoji! Make sure the emoji is from this server or use a standard Unicode emoji.',
         flags: 64 // ephemeral,
       });
     } else {
       await interaction.reply({
-        content: '❌ Failed to add reaction role. Check my permissions and try again.',
+        content: 'Failed to add reaction role. Check my permissions and try again.',
         flags: 64 // ephemeral,
       });
     }
@@ -263,13 +263,13 @@ async function handleRemove(interaction) {
     }
 
     await interaction.reply({
-      content: `✅ Removed reaction role: ${emojiInput}`,
+      content: `Removed reaction role: ${emojiInput}`,
       flags: 64 // ephemeral,
     });
   } catch (error) {
     console.error('Error removing reaction role:', error);
     await interaction.reply({
-      content: '❌ Failed to remove reaction role. It has been removed from storage, but the reaction may still be on the message.',
+      content: 'Failed to remove reaction role. It has been removed from storage, but the reaction may still be on the message.',
       flags: 64 // ephemeral,
     });
   }
@@ -286,14 +286,14 @@ async function handleList(interaction) {
 
     if (Object.keys(reactionRoles).length === 0) {
       return interaction.reply({
-        content: '❌ No reaction roles found for this message.',
+        content: 'No reaction roles found for this message.',
         flags: 64 // ephemeral,
       });
     }
 
     const message = await interaction.channel.messages.fetch(messageId);
     const embed = new EmbedBuilder()
-      .setTitle('📋 Reaction Roles')
+      .setTitle('Reaction Roles')
       .setDescription(`Message: [Jump to message](${message.url})`)
       .setColor(0x5865F2);
 
@@ -315,7 +315,7 @@ async function handleList(interaction) {
   } catch (error) {
     console.error('Error listing reaction roles:', error);
     await interaction.reply({
-      content: '❌ Failed to list reaction roles.',
+      content: 'Failed to list reaction roles.',
       flags: 64 // ephemeral,
     });
   }
@@ -332,7 +332,7 @@ async function handleDelete(interaction) {
 
     if (Object.keys(reactionRoles).length === 0) {
       return interaction.reply({
-        content: '❌ No reaction roles found for this message.',
+        content: 'No reaction roles found for this message.',
         flags: 64 // ephemeral,
       });
     }
@@ -340,13 +340,13 @@ async function handleDelete(interaction) {
     removeMessage(messageId);
 
     await interaction.reply({
-      content: `✅ Deleted all reaction roles for message \`${messageId}\``,
+      content: `Deleted all reaction roles for message \`${messageId}\``,
       flags: 64 // ephemeral,
     });
   } catch (error) {
     console.error('Error deleting reaction roles:', error);
     await interaction.reply({
-      content: '❌ Failed to delete reaction roles.',
+      content: 'Failed to delete reaction roles.',
       flags: 64 // ephemeral,
     });
   }

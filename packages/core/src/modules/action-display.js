@@ -1456,7 +1456,7 @@ function buildActionsDisplay(container, actions) {
     if (hasDetails) {
       const detailsBtn = document.createElement('button');
       detailsBtn.className = 'details-btn';
-      detailsBtn.innerHTML = '▼ Details';
+      detailsBtn.innerHTML = `${ccIcon('chevron-down')} Details`;
       detailsBtn.style.cssText = `
         background: #34495e;
         color: white;
@@ -1473,7 +1473,7 @@ function buildActionsDisplay(container, actions) {
         const descDiv = actionCard.querySelector('.action-details');
         if (descDiv) {
           descDiv.style.display = descDiv.style.display === 'none' ? 'block' : 'none';
-          detailsBtn.innerHTML = descDiv.style.display === 'none' ? '▼ Details' : '▲ Hide';
+          detailsBtn.innerHTML = descDiv.style.display === 'none' ? `${ccIcon('chevron-down')} Details` : `${ccIcon('chevron-up')} Hide`;
         }
       });
       buttonsDiv.appendChild(detailsBtn);

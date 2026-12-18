@@ -48,8 +48,8 @@ export default {
       if (!character) {
         return await interaction.editReply({
           content: targetUser.id === interaction.user.id 
-            ? '❌ You don\'t have an active character set. Use `/character` to set one.'
-            : `❌ ${targetUser.username} doesn\'t have an active character set.`,
+            ? 'You don\'t have an active character set. Use `/character` to set one.'
+            : `${targetUser.username} doesn\'t have an active character set.`,
           flags: 64 // ephemeral
         });
       }
@@ -59,7 +59,7 @@ export default {
       const actions = parseActions(rawData);
 
       // Debug logging to help diagnose missing actions
-      console.log(`⚔️ Parsing actions for ${character.character_name}:`, {
+      console.log(`Parsing actions for ${character.character_name}:`, {
         hasRawData: !!character.raw_dicecloud_data,
         rawDataType: typeof rawData,
         actionCount: actions?.length || 0
@@ -71,7 +71,7 @@ export default {
           ? `\nLast synced: ${new Date(character.updated_at).toLocaleString()}`
           : '\n*Note: Character may need to be re-synced from DiceCloud.*';
         return await interaction.editReply({
-          content: `❌ **${character.character_name}** doesn't have any actions.${syncHint}\n\n*If you recently added actions in DiceCloud, try syncing your character again using the extension.*`,
+          content: `**${character.character_name}** doesn't have any actions.${syncHint}\n\n*If you recently added actions in DiceCloud, try syncing your character again using the extension.*`,
           flags: 64
         });
       }
@@ -94,7 +94,7 @@ export default {
 
       if (filteredActions.length === 0) {
         return await interaction.editReply({
-          content: `❌ No actions found matching your criteria for **${character.character_name}**.`,
+          content: `No actions found matching your criteria for **${character.character_name}**.`,
           flags: 64
         });
       }
@@ -112,7 +112,7 @@ export default {
 
       // Create embed
       const embed = new EmbedBuilder()
-        .setTitle(`⚔️ ${character.character_name}'s Actions`)
+        .setTitle(`${character.character_name}'s Actions`)
         .setColor(0xe74c3c)
         .setFooter({ 
           text: `Use /use <action> to perform an action • Total: ${filteredActions.length} actions` 
@@ -121,25 +121,25 @@ export default {
       // Add action lists by type
       const typeOrder = ['attack', 'action', 'feature', 'legendary', 'lair', 'other'];
       const typeEmojis = {
-        attack: '⚔️',
-        action: '🎯',
-        feature: '✨',
-        legendary: '👑',
-        lair: '🏰',
-        other: '📋'
+        attack: '',
+        action: '',
+        feature: '',
+        legendary: '',
+        lair: '',
+        other: ''
       };
 
       typeOrder.forEach(type => {
         if (actionsByType[type]) {
           const actions = actionsByType[type].slice(0, 25); // Discord field limit
           const actionList = actions.map(action => {
-            let emoji = typeEmojis[type] || '📋';
+            let emoji = typeEmojis[type] || '';
             let description = '';
             
-            if (action.damageRoll) description += `💥 ${action.damageRoll}`;
-            if (action.saveDC && action.saveAbility) description += ` 🛡️ ${action.saveAbility} DC ${action.saveDC}`;
-            if (action.range) description += ` 📏 ${action.range}`;
-            if (action.recharge && action.recharge !== 'None') description += ` ⚡ ${action.recharge}`;
+            if (action.damageRoll) description += `${action.damageRoll}`;
+            if (action.saveDC && action.saveAbility) description += ` ${action.saveAbility} DC ${action.saveDC}`;
+            if (action.range) description += ` ${action.range}`;
+            if (action.recharge && action.recharge !== 'None') description += ` ${action.recharge}`;
             
             return `${emoji} **${action.name}**${description ? ` - ${description}` : ''}`;
           }).join('\n');
@@ -157,7 +157,7 @@ export default {
     } catch (error) {
       console.error('Actions command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while fetching actions. Please try again.',
+        content: 'An error occurred while fetching actions. Please try again.',
         flags: 64
       });
     }

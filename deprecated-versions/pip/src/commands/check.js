@@ -74,7 +74,7 @@ export default {
 
       if (!character) {
         return await interaction.editReply({
-          content: '❌ You don\'t have an active character set. Use `/character` to set one.',
+          content: 'You don\'t have an active character set. Use `/character` to set one.',
           flags: 64
         });
       }
@@ -110,7 +110,7 @@ export default {
 
         if (!spell) {
           return await interaction.editReply({
-            content: `❌ Spell "**${searchName}**" not found. Use \`/spells\` to see your available spells.`,
+            content: `Spell "**${searchName}**" not found. Use \`/spells\` to see your available spells.`,
             flags: 64
           });
         }
@@ -126,7 +126,7 @@ export default {
 
         if (!action) {
           return await interaction.editReply({
-            content: `❌ Action "**${searchName}**" not found. Use \`/actions\` to see your available actions.`,
+            content: `Action "**${searchName}**" not found. Use \`/actions\` to see your available actions.`,
             flags: 64
           });
         }
@@ -139,7 +139,7 @@ export default {
     } catch (error) {
       console.error('Check command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while checking the spell/action. Please try again.',
+        content: 'An error occurred while checking the spell/action. Please try again.',
         flags: 64
       });
     }
@@ -151,8 +151,8 @@ function buildSpellEmbed(spell, characterName) {
 
   // Build title with tags
   let titleTags = '';
-  if (spell.concentration) titleTags += ' 🧠';
-  if (spell.ritual) titleTags += ' 📖';
+  if (spell.concentration) titleTags += ' ';
+  if (spell.ritual) titleTags += ' ';
 
   // Build spell level text with school
   let levelText = spellLevel === 0 ? 'Cantrip' : `Level ${spellLevel}`;
@@ -161,7 +161,7 @@ function buildSpellEmbed(spell, characterName) {
   }
 
   const embed = new EmbedBuilder()
-    .setTitle(`📜 ${spell.name}${titleTags}`)
+    .setTitle(`${spell.name}${titleTags}`)
     .setColor(0x9b59b6)
     .setFooter({ text: `${characterName}'s Spellbook • Use /cast to cast this spell` });
 
@@ -184,7 +184,7 @@ function buildSpellEmbed(spell, characterName) {
       if (d.damage) {
         const type = d.damageType || 'damage';
         const isHealing = type.toLowerCase() === 'healing';
-        const emoji = isHealing ? '💚' : '💥';
+        const emoji = isHealing ? '' : '';
         description += `**${isHealing ? 'Healing' : 'Damage'}:** ${emoji} ${d.damage}`;
         if (!isHealing && d.damageType) description += ` ${d.damageType}`;
         description += '\n';
@@ -193,22 +193,22 @@ function buildSpellEmbed(spell, characterName) {
   }
 
   if (spell.healingRoll) {
-    description += `**Healing:** 💚 ${spell.healingRoll}\n`;
+    description += `**Healing:** ${spell.healingRoll}\n`;
   }
 
   if (spell.attackRoll && spell.attackRoll !== '(none)') {
-    description += `**Attack:** ⚔️ Spell Attack\n`;
+    description += `**Attack:** Spell Attack\n`;
   }
 
   if (spell.saveDC && spell.saveAbility) {
-    description += `**Save:** 🛡️ ${spell.saveAbility} DC ${spell.saveDC}\n`;
+    description += `**Save:** ${spell.saveAbility} DC ${spell.saveDC}\n`;
   }
 
   // Add upcast info if applicable
   if (spellLevel > 0 && spell.description) {
     const upcastMatch = spell.description.match(/at higher levels[.:]/i);
     if (upcastMatch) {
-      description += `\n📈 **Can be upcast** (use \`/cast spell level:X\`)\n`;
+      description += `\n**Can be upcast** (use \`/cast spell level:X\`)\n`;
     }
   }
 
@@ -234,15 +234,15 @@ function buildSpellEmbed(spell, characterName) {
 
 function buildActionEmbed(action, characterName) {
   const typeEmojis = {
-    attack: '⚔️',
-    action: '🎯',
-    feature: '✨',
-    legendary: '👑',
-    lair: '🏰',
-    other: '📋'
+    attack: '',
+    action: '',
+    feature: '',
+    legendary: '',
+    lair: '',
+    other: ''
   };
 
-  const emoji = typeEmojis[action.actionType] || '📋';
+  const emoji = typeEmojis[action.actionType] || '';
   const actionType = action.actionType
     ? action.actionType.charAt(0).toUpperCase() + action.actionType.slice(1)
     : 'Action';
@@ -261,24 +261,24 @@ function buildActionEmbed(action, characterName) {
   // Attack info
   if (action.attackBonus !== undefined && action.attackBonus !== null) {
     const bonus = action.attackBonus >= 0 ? `+${action.attackBonus}` : action.attackBonus;
-    description += `**Attack:** ⚔️ ${bonus} to hit\n`;
+    description += `**Attack:** ${bonus} to hit\n`;
   }
 
   // Damage info
   if (action.damageRoll) {
-    description += `**Damage:** 💥 ${action.damageRoll}`;
+    description += `**Damage:** ${action.damageRoll}`;
     if (action.damageType) description += ` ${action.damageType}`;
     description += '\n';
   }
 
   // Save info
   if (action.saveDC && action.saveAbility) {
-    description += `**Save:** 🛡️ ${action.saveAbility} DC ${action.saveDC}\n`;
+    description += `**Save:** ${action.saveAbility} DC ${action.saveDC}\n`;
   }
 
   // Recharge
   if (action.recharge && action.recharge !== 'None') {
-    description += `**Recharge:** ⚡ ${action.recharge}\n`;
+    description += `**Recharge:** ${action.recharge}\n`;
   }
 
   // Uses/resources

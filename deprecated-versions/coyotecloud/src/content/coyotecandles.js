@@ -1,5 +1,5 @@
 /**
- * CoyoteCloud bridge — content script for Coyotes & Candles
+ * CoyoteCloud bridge - content script for Coyotes & Candles
  *
  * Coyotes & Candles has a built-in VTT (the "meet" room) with its own character
  * sheet system. This script bridges identity so that the site's "Import from

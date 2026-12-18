@@ -15,7 +15,7 @@ const RESOURCES_DIR = path.join(ROOT_DIR, 'resources');
 const UPDATER_DIST = path.join(UPDATER_DIR, 'dist', 'OwlCloud Updater 1.0.0.exe');
 const UPDATER_TARGET = path.join(RESOURCES_DIR, 'OwlCloud-Updater.exe');
 
-console.log('\n🔨 Building OwlCloud Updater...\n');
+console.log('\nBuilding OwlCloud Updater...\n');
 
 // Ensure resources directory exists
 if (!fs.existsSync(RESOURCES_DIR)) {
@@ -37,14 +37,14 @@ try {
 
     const stats = fs.statSync(UPDATER_TARGET);
     const size = (stats.size / (1024 * 1024)).toFixed(1);
-    console.log(`   ✅ OwlCloud-Updater.exe (${size} MB)`);
+    console.log(`   OwlCloud-Updater.exe (${size} MB)`);
   } else {
-    console.error('   ❌ Updater executable not found at:', UPDATER_DIST);
+    console.error('   Updater executable not found at:', UPDATER_DIST);
     process.exit(1);
   }
 
-  console.log('\n✅ Updater build complete!\n');
+  console.log('\nUpdater build complete!\n');
 } catch (error) {
-  console.error('\n❌ Updater build failed:', error.message);
+  console.error('\nUpdater build failed:', error.message);
   process.exit(1);
 }

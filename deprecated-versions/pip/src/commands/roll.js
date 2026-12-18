@@ -85,7 +85,7 @@ export default {
     // If no dice input provided, show help
     if (!diceInput) {
       return await interaction.editReply({
-        content: '❌ Please provide either:\n• **Dice notation**: `/roll 2d6+3`\n• **Character check**: `/roll check:strength`\n\nUse `/roll help` for more examples.',
+        content: 'Please provide either:\n• **Dice notation**: `/roll 2d6+3`\n• **Character check**: `/roll check:strength`\n\nUse `/roll help` for more examples.',
         flags: 64 // ephemeral
       });
     }
@@ -95,7 +95,7 @@ export default {
 
     if (!parsed) {
       return await interaction.editReply({
-        content: '❌ Invalid dice notation! Use format like: `2d6`, `1d20+5`, `3d10-2`\n\nOr use the `check` option for character-based rolls.',
+        content: 'Invalid dice notation! Use format like: `2d6`, `1d20+5`, `3d10-2`\n\nOr use the `check` option for character-based rolls.',
         flags: 64 // ephemeral
       });
     }
@@ -104,7 +104,7 @@ export default {
 
     if (count > 100 || sides > 1000) {
       return await interaction.editReply({
-        content: '❌ Dice limits: max 100 dice, max 1000 sides.',
+        content: 'Dice limits: max 100 dice, max 1000 sides.',
         flags: 64 // ephemeral
       });
     }
@@ -128,7 +128,7 @@ async function rollCharacterCheck(interaction, checkType, advantage, disadvantag
 
   if (!character) {
     return await interaction.editReply({
-      content: '❌ No active character. Use `/character <name>` to set one, or use plain dice notation.',
+      content: 'No active character. Use `/character <name>` to set one, or use plain dice notation.',
       flags: 64 // ephemeral
     });
   }
@@ -175,7 +175,7 @@ async function rollCharacterCheck(interaction, checkType, advantage, disadvantag
 async function sendRollToExtension(interaction, rollData) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
     return await interaction.editReply({
-      content: '❌ Extension integration not available. Supabase configuration is missing.',
+      content: 'Extension integration not available. Supabase configuration is missing.',
       flags: 64 // ephemeral
     });
   }
@@ -195,7 +195,7 @@ async function sendRollToExtension(interaction, rollData) {
 
     if (!pairingResponse.ok) {
       return await interaction.editReply({
-        content: '❌ Failed to check extension connection.',
+        content: 'Failed to check extension connection.',
         flags: 64 // ephemeral
       });
     }
@@ -204,7 +204,7 @@ async function sendRollToExtension(interaction, rollData) {
     
     if (pairings.length === 0) {
       return await interaction.editReply({
-        content: '❌ No extension connection found. Use `/rollcloud <code>` to connect your extension.',
+        content: 'No extension connection found. Use `/rollcloud <code>` to connect your extension.',
         flags: 64 // ephemeral
       });
     }
@@ -249,7 +249,7 @@ async function sendRollToExtension(interaction, rollData) {
       console.error('Failed to create roll command:', commandResponse.status, errorBody);
       console.error('Payload was:', JSON.stringify(commandPayload));
       return await interaction.editReply({
-        content: `❌ Failed to send roll to extension. (${commandResponse.status})`,
+        content: `Failed to send roll to extension. (${commandResponse.status})`,
         flags: 64 // ephemeral
       });
     }
@@ -257,7 +257,7 @@ async function sendRollToExtension(interaction, rollData) {
     // Acknowledge the roll command
     const embed = new EmbedBuilder()
       .setColor(0x4ECDC4)
-      .setTitle('🎲 Roll Sent to Roll20')
+      .setTitle('Roll Sent to Roll20')
       .setDescription(`**${rollData.rollName}**\n\nThe roll has been sent to your Roll20 extension and will appear in the chat.`)
       .addFields(
         { name: 'Roll Formula', value: rollData.rollString, inline: true },
@@ -271,7 +271,7 @@ async function sendRollToExtension(interaction, rollData) {
   } catch (error) {
     console.error('Error sending roll to extension:', error);
     await interaction.editReply({
-      content: '❌ Failed to send roll to extension. Please try again.',
+      content: 'Failed to send roll to extension. Please try again.',
       flags: 64 // ephemeral
     });
   }

@@ -134,7 +134,7 @@
       }
       function validateMessageOrigin(event, allowedOrigins) {
         if (!event || !event.origin) {
-          debug.warn("\u274C Invalid message event or missing origin");
+          debug.warn("Invalid message event or missing origin");
           return false;
         }
         const origin = event.origin;
@@ -143,17 +143,17 @@
             const pattern = allowed.replace(/\./g, "\\.").replace(/\*/g, "[^.]+");
             const regex = new RegExp("^" + pattern + "$");
             if (regex.test(origin)) {
-              debug.log("\u2705 Message origin validated:", origin);
+              debug.log("Message origin validated:", origin);
               return true;
             }
           } else {
             if (origin === allowed) {
-              debug.log("\u2705 Message origin validated:", origin);
+              debug.log("Message origin validated:", origin);
               return true;
             }
           }
         }
-        debug.warn("\u274C Rejected message from untrusted origin:", origin);
+        debug.warn("Rejected message from untrusted origin:", origin);
         return false;
       }
       function createHTMLUtils(config = {}) {
@@ -174,15 +174,15 @@
            */
           safePostMessage(target, message, origin = defaultOrigin) {
             if (!target || target.closed) {
-              debug.warn("\u26A0\uFE0F Target window is closed or invalid");
+              debug.warn("Target window is closed or invalid");
               return false;
             }
             try {
               target.postMessage(message, origin);
-              debug.log("\u{1F4E4} Message sent to:", origin);
+              debug.log("Message sent to:", origin);
               return true;
             } catch (error) {
-              debug.error("\u274C Failed to send message:", error);
+              debug.error("Failed to send message:", error);
               return false;
             }
           },
@@ -235,44 +235,44 @@
            * Initialize theme manager
            */
           async init() {
-            debug.log("\u{1F3A8} ThemeManager.init() starting...");
+            debug.log("ThemeManager.init() starting...");
             try {
               if (typeof window === "undefined" || !window.matchMedia) {
-                debug.warn("\u26A0\uFE0F window.matchMedia not available, defaulting to light theme");
+                debug.warn("window.matchMedia not available, defaulting to light theme");
                 this.systemPrefersDark = false;
               } else {
                 const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
                 this.systemPrefersDark = darkModeQuery.matches;
-                debug.log("\u{1F3A8} System dark mode query result:", {
+                debug.log("System dark mode query result:", {
                   matches: darkModeQuery.matches,
                   media: darkModeQuery.media,
                   systemPrefersDark: this.systemPrefersDark
                 });
-                console.log("\u{1F3A8} THEME DEBUG: Dark mode query matches:", darkModeQuery.matches);
-                console.log("\u{1F3A8} THEME DEBUG: systemPrefersDark set to:", this.systemPrefersDark);
+                console.log("THEME DEBUG: Dark mode query matches:", darkModeQuery.matches);
+                console.log("THEME DEBUG: systemPrefersDark set to:", this.systemPrefersDark);
                 if (darkModeQuery.media === "not all") {
-                  debug.warn("\u26A0\uFE0F Dark mode media query not supported, defaulting to light theme");
+                  debug.warn("Dark mode media query not supported, defaulting to light theme");
                   this.systemPrefersDark = false;
                 }
                 try {
                   darkModeQuery.addEventListener("change", (e) => {
                     this.systemPrefersDark = e.matches;
-                    debug.log("\u{1F3A8} System dark mode preference changed:", this.systemPrefersDark);
+                    debug.log("System dark mode preference changed:", this.systemPrefersDark);
                     if (this.currentTheme === this.THEMES.SYSTEM) {
                       this.applyTheme(this.THEMES.SYSTEM);
                     }
                   });
                 } catch (listenerError) {
-                  debug.warn("\u26A0\uFE0F Could not add dark mode change listener:", listenerError);
+                  debug.warn("Could not add dark mode change listener:", listenerError);
                 }
               }
             } catch (error) {
-              debug.error("\u274C Error detecting system theme preference:", error);
+              debug.error("Error detecting system theme preference:", error);
               this.systemPrefersDark = false;
             }
             await this.loadThemePreference();
             this.applyTheme(this.currentTheme);
-            debug.log("\u{1F3A8} Theme Manager initialized:", {
+            debug.log("Theme Manager initialized:", {
               currentTheme: this.currentTheme,
               effectiveTheme: this.getEffectiveTheme(this.currentTheme),
               systemPrefersDark: this.systemPrefersDark
@@ -309,7 +309,7 @@
               } else if (typeof localStorage !== "undefined") {
                 localStorage.setItem(storageKey, theme);
               }
-              debug.log("\u{1F4BE} Theme preference saved:", theme);
+              debug.log("Theme preference saved:", theme);
             } catch (error) {
               debug.error("Failed to save theme preference:", error);
             }
@@ -319,18 +319,18 @@
            */
           applyTheme(theme) {
             const effectiveTheme = this.getEffectiveTheme(theme);
-            debug.log("\u{1F3A8} Applying theme:", {
+            debug.log("Applying theme:", {
               requested: theme,
               effective: effectiveTheme,
               systemPrefersDark: this.systemPrefersDark
             });
-            console.log("\u{1F3A8} THEME DEBUG: Applying theme - requested:", theme, "effective:", effectiveTheme, "systemPrefersDark:", this.systemPrefersDark);
+            console.log("THEME DEBUG: Applying theme - requested:", theme, "effective:", effectiveTheme, "systemPrefersDark:", this.systemPrefersDark);
             document.documentElement.classList.remove("theme-light", "theme-dark");
             document.documentElement.classList.add(`theme-${effectiveTheme}`);
             document.documentElement.setAttribute("data-theme", effectiveTheme);
-            console.log("\u{1F3A8} THEME DEBUG: Applied class:", `theme-${effectiveTheme}`, "to document element");
-            console.log("\u{1F3A8} THEME DEBUG: Document classes:", document.documentElement.className);
-            debug.log("\u{1F3A8} Theme applied successfully:", effectiveTheme);
+            console.log("THEME DEBUG: Applied class:", `theme-${effectiveTheme}`, "to document element");
+            console.log("THEME DEBUG: Document classes:", document.documentElement.className);
+            debug.log("Theme applied successfully:", effectiveTheme);
           },
           /**
            * Get the effective theme (resolves 'system' to light/dark)
@@ -390,7 +390,7 @@
                 const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
                 const oldValue = this.systemPrefersDark;
                 this.systemPrefersDark = darkModeQuery.matches;
-                debug.log("\u{1F504} Refreshed system preference:", {
+                debug.log("Refreshed system preference:", {
                   oldValue,
                   newValue: this.systemPrefersDark,
                   mediaQuery: darkModeQuery.media,
@@ -402,7 +402,7 @@
                 return this.systemPrefersDark;
               }
             } catch (error) {
-              debug.error("\u274C Error refreshing system preference:", error);
+              debug.error("Error refreshing system preference:", error);
             }
             return this.systemPrefersDark;
           }
@@ -483,7 +483,7 @@
             const newId = this._generateFingerprintUserId();
             await browserAPI.storage.local.set({ persistentBrowserUserId: newId });
             this._cachedUserId = newId;
-            debug.log("\u{1F511} Created persistent browser user ID:", newId);
+            debug.log("Created persistent browser user ID:", newId);
             return newId;
           } catch (error) {
             debug.error("Failed to get/create persistent user ID:", error);
@@ -521,12 +521,12 @@
           try {
             const date = new Date(dateValue);
             if (isNaN(date.getTime())) {
-              debug.warn("\u26A0\uFE0F Invalid date value:", dateValue);
+              debug.warn("Invalid date value:", dateValue);
               return null;
             }
             return date.toISOString();
           } catch (e) {
-            debug.warn("\u26A0\uFE0F Failed to normalize date:", dateValue, e);
+            debug.warn("Failed to normalize date:", dateValue, e);
             return null;
           }
         }
@@ -535,7 +535,7 @@
          */
         async storeToken(tokenData) {
           try {
-            debug.log("\u{1F310} Storing token in Supabase...");
+            debug.log("Storing token in Supabase...");
             await browserAPI.storage.local.remove(["sessionInvalidated", "sessionConflict"]);
             const visitorId = await this.getOrCreatePersistentUserId();
             const sessionId = this.generateSessionId();
@@ -544,7 +544,7 @@
             }
             const conflictCheck = await this.checkForTokenConflicts(visitorId, tokenData.token);
             if (conflictCheck.hasConflict) {
-              debug.log("\u26A0\uFE0F Token conflict detected - different browser logged in");
+              debug.log("Token conflict detected - different browser logged in");
               await this.storeConflictInfo(conflictCheck);
             }
             const normalizedTokenExpires = this.normalizeDate(tokenData.tokenExpires);
@@ -581,9 +581,9 @@
             if (tokenData.discordGlobalName) {
               payload.discord_global_name = tokenData.discordGlobalName;
             }
-            debug.log("\u{1F310} Storing with browser ID:", visitorId, "Session ID:", sessionId, "DiceCloud ID:", tokenData.authId);
+            debug.log("Storing with browser ID:", visitorId, "Session ID:", sessionId, "DiceCloud ID:", tokenData.authId);
             if (tokenData.discordUserId) {
-              debug.log("\u{1F517} Linking Discord account:", tokenData.discordUsername);
+              debug.log("Linking Discord account:", tokenData.discordUsername);
             }
             const response = await fetch(`${this.supabaseUrl}/rest/v1/${this.tableName}`, {
               method: "POST",
@@ -595,10 +595,10 @@
               },
               body: JSON.stringify(payload)
             });
-            debug.log("\u{1F4E5} Supabase POST response status:", response.status);
+            debug.log("Supabase POST response status:", response.status);
             if (!response.ok) {
               const errorText = await response.text();
-              debug.log("\u26A0\uFE0F Supabase POST failed, trying PATCH. Error:", response.status, errorText);
+              debug.log("Supabase POST failed, trying PATCH. Error:", response.status, errorText);
               const updatePayload = {
                 dicecloud_token: tokenData.token,
                 username: tokenData.username || "DiceCloud User",
@@ -638,18 +638,18 @@
                 },
                 body: JSON.stringify(updatePayload)
               });
-              debug.log("\u{1F4E5} Supabase PATCH response status:", updateResponse.status);
+              debug.log("Supabase PATCH response status:", updateResponse.status);
               if (!updateResponse.ok) {
                 const patchErrorText = await updateResponse.text();
-                debug.error("\u274C Supabase PATCH also failed:", updateResponse.status, patchErrorText);
+                debug.error("Supabase PATCH also failed:", updateResponse.status, patchErrorText);
                 throw new Error(`Supabase update failed: ${updateResponse.status} - ${patchErrorText}`);
               }
             }
             await this.storeCurrentSession(sessionId);
-            debug.log("\u2705 Token stored in Supabase successfully");
+            debug.log("Token stored in Supabase successfully");
             return { success: true };
           } catch (error) {
-            debug.error("\u274C Failed to store token in Supabase:", error);
+            debug.error("Failed to store token in Supabase:", error);
             return { success: false, error: error.message };
           }
         }
@@ -658,11 +658,11 @@
          */
         async retrieveToken() {
           try {
-            debug.log("\u{1F310} Retrieving token from Supabase...");
+            debug.log("Retrieving token from Supabase...");
             const userId = await this.getOrCreatePersistentUserId();
-            debug.log("\u{1F50D} Using persistent user ID for lookup:", userId);
+            debug.log("Using persistent user ID for lookup:", userId);
             const url = `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}&select=*`;
-            debug.log("\u{1F310} Supabase query URL:", url);
+            debug.log("Supabase query URL:", url);
             const response = await fetch(url, {
               method: "GET",
               headers: {
@@ -671,21 +671,21 @@
                 "Content-Type": "application/json"
               }
             });
-            debug.log("\u{1F4E5} Supabase response status:", response.status);
-            debug.log("\u{1F4E5} Supabase response headers:", response.headers);
+            debug.log("Supabase response status:", response.status);
+            debug.log("Supabase response headers:", response.headers);
             if (!response.ok) {
               const errorText = await response.text();
-              debug.error("\u274C Supabase fetch failed:", response.status, errorText);
+              debug.error("Supabase fetch failed:", response.status, errorText);
               throw new Error(`Supabase fetch failed: ${response.status} - ${errorText}`);
             }
             const data = await response.json();
-            debug.log("\u{1F4E6} Supabase response data:", data);
+            debug.log("Supabase response data:", data);
             if (data && data.length > 0) {
               const tokenData = data[0];
-              debug.log("\u{1F50D} Found token data:", tokenData);
+              debug.log("Found token data:", tokenData);
               if (tokenData.invalidated_at) {
-                debug.log("\u{1F6AB} Session was invalidated at:", tokenData.invalidated_at);
-                debug.log("\u{1F6AB} Invalidated reason:", tokenData.invalidated_reason);
+                debug.log("Session was invalidated at:", tokenData.invalidated_at);
+                debug.log("Invalidated reason:", tokenData.invalidated_reason);
                 await browserAPI.storage.local.remove(["diceCloudToken", "diceCloudUserId", "tokenExpires", "username", "currentSessionId"]);
                 await browserAPI.storage.local.set({
                   sessionInvalidated: {
@@ -705,18 +705,18 @@
               if (tokenData.token_expires) {
                 const expiryDate = new Date(tokenData.token_expires);
                 const now = /* @__PURE__ */ new Date();
-                debug.log("\u23F0 Token expiry check:", { expiryDate, now, expired: now >= expiryDate });
+                debug.log("Token expiry check:", { expiryDate, now, expired: now >= expiryDate });
                 if (now >= expiryDate) {
-                  debug.log("\u26A0\uFE0F Supabase token expired, removing...");
+                  debug.log("Supabase token expired, removing...");
                   await this.deleteToken();
                   return { success: false, error: "Token expired" };
                 }
               }
               if (tokenData.session_id) {
                 await this.storeCurrentSession(tokenData.session_id);
-                debug.log("\u{1F4BE} Restored session ID from Supabase:", tokenData.session_id);
+                debug.log("Restored session ID from Supabase:", tokenData.session_id);
               }
-              debug.log("\u2705 Token retrieved from Supabase");
+              debug.log("Token retrieved from Supabase");
               return {
                 success: true,
                 token: tokenData.dicecloud_token,
@@ -728,11 +728,11 @@
                 discordGlobalName: tokenData.discord_global_name
               };
             } else {
-              debug.log("\u2139\uFE0F No token found in Supabase for user:", userId);
+              debug.log("No token found in Supabase for user:", userId);
               return { success: false, error: "No token found" };
             }
           } catch (error) {
-            debug.error("\u274C Failed to retrieve token from Supabase:", error);
+            debug.error("Failed to retrieve token from Supabase:", error);
             return { success: false, error: error.message };
           }
         }
@@ -742,9 +742,9 @@
          */
         async getTokenFromDatabase() {
           try {
-            debug.log("\u{1F310} Getting raw token data from Supabase...");
+            debug.log("Getting raw token data from Supabase...");
             const userId = await this.getOrCreatePersistentUserId();
-            debug.log("\u{1F50D} Using persistent user ID:", userId);
+            debug.log("Using persistent user ID:", userId);
             const url = `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}&select=*`;
             const response = await fetch(url, {
               method: "GET",
@@ -756,22 +756,22 @@
             });
             if (!response.ok) {
               const errorText = await response.text();
-              debug.error("\u274C Supabase fetch failed:", response.status, errorText);
+              debug.error("Supabase fetch failed:", response.status, errorText);
               return { success: false, error: `Fetch failed: ${response.status}` };
             }
             const data = await response.json();
             if (data && data.length > 0) {
-              debug.log("\u2705 Found token data in database");
+              debug.log("Found token data in database");
               return {
                 success: true,
                 tokenData: data[0]
               };
             } else {
-              debug.log("\u2139\uFE0F No token found in database");
+              debug.log("No token found in database");
               return { success: false, error: "No token found" };
             }
           } catch (error) {
-            debug.error("\u274C Failed to get token from database:", error);
+            debug.error("Failed to get token from database:", error);
             return { success: false, error: error.message };
           }
         }
@@ -780,7 +780,7 @@
          */
         async deleteToken() {
           try {
-            debug.log("\u{1F310} Deleting token from Supabase...");
+            debug.log("Deleting token from Supabase...");
             const userId = await this.getOrCreatePersistentUserId();
             const response = await fetch(`${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}`, {
               method: "DELETE",
@@ -793,10 +793,10 @@
             if (!response.ok) {
               throw new Error(`Supabase delete failed: ${response.status}`);
             }
-            debug.log("\u2705 Token deleted from Supabase");
+            debug.log("Token deleted from Supabase");
             return { success: true };
           } catch (error) {
-            debug.error("\u274C Failed to delete token from Supabase:", error);
+            debug.error("Failed to delete token from Supabase:", error);
             return { success: false, error: error.message };
           }
         }
@@ -806,17 +806,17 @@
          */
         async storeCharacterData(characterSyncData) {
           try {
-            debug.log("\u{1F3AD} Storing character data in cloud:", characterSyncData.characterId);
+            debug.log("Storing character data in cloud:", characterSyncData.characterId);
             const characterData2 = characterSyncData.characterData;
             const result = await this.storeCharacter(characterData2);
             if (result.success) {
-              debug.log("\u2705 Character data stored in cloud successfully");
+              debug.log("Character data stored in cloud successfully");
             } else {
-              debug.error("\u274C Failed to store character data in cloud:", result.error);
+              debug.error("Failed to store character data in cloud:", result.error);
             }
             return result;
           } catch (error) {
-            debug.error("\u274C Error in storeCharacterData:", error);
+            debug.error("Error in storeCharacterData:", error);
             return { success: false, error: error.message };
           }
         }
@@ -831,7 +831,7 @@
             if (!forceRefresh) {
               const cached = this.characterCache.get(cacheKey);
               if (cached && Date.now() - cached.timestamp < this.cacheExpiryMs) {
-                debug.log("\u{1F4E6} Using cached character data (cache hit)");
+                debug.log("Using cached character data (cache hit)");
                 return {
                   success: true,
                   characters: cached.characters,
@@ -840,7 +840,7 @@
                 };
               }
             }
-            debug.log("\u{1F3AD} Retrieving character data from cloud for user:", diceCloudUserId);
+            debug.log("Retrieving character data from cloud for user:", diceCloudUserId);
             const response = await fetch(
               `${this.supabaseUrl}/rest/v1/clouds_characters?user_id_dicecloud=eq.${diceCloudUserId}&select=*`,
               {
@@ -867,7 +867,7 @@
               timestamp: Date.now()
             });
             await this.savePersistentCache();
-            debug.log(`\u{1F4E6} Retrieved ${data.length} characters from cloud (cached for 1h memory + 24h storage)`);
+            debug.log(`Retrieved ${data.length} characters from cloud (cached for 1h memory + 24h storage)`);
             return {
               success: true,
               characters,
@@ -875,7 +875,7 @@
               fromCache: false
             };
           } catch (error) {
-            debug.error("\u274C Failed to get character data:", error);
+            debug.error("Failed to get character data:", error);
             return { success: false, error: error.message };
           }
         }
@@ -885,7 +885,7 @@
          */
         async storeCharacter(characterData2, pairingCode = null) {
           try {
-            debug.log("\u{1F3AD} Storing character in Supabase:", characterData2.name);
+            debug.log("Storing character in Supabase:", characterData2.name);
             const payload = {
               user_id_dicecloud: characterData2.dicecloudUserId || characterData2.userId || null,
               dicecloud_character_id: characterData2.id,
@@ -947,11 +947,11 @@
                   const authTokens = await authResponse.json();
                   if (authTokens.length > 0 && authTokens[0].discord_user_id) {
                     discordUserId = authTokens[0].discord_user_id;
-                    debug.log("\u2705 Found Discord user ID from auth_tokens:", discordUserId);
+                    debug.log("Found Discord user ID from auth_tokens:", discordUserId);
                   }
                 }
               } catch (error) {
-                debug.log("\u26A0\uFE0F Failed to check auth_tokens for Discord user ID:", error.message);
+                debug.log("Failed to check auth_tokens for Discord user ID:", error.message);
               }
               if (!discordUserId && payload.user_id_dicecloud) {
                 try {
@@ -968,18 +968,18 @@
                     const pairings = await pairingResponse.json();
                     if (pairings.length > 0 && pairings[0].discord_user_id) {
                       discordUserId = pairings[0].discord_user_id;
-                      debug.log("\u2705 Found Discord user ID from pairings:", discordUserId);
+                      debug.log("Found Discord user ID from pairings:", discordUserId);
                     }
                   }
                 } catch (error) {
-                  debug.log("\u26A0\uFE0F Failed to check pairings for Discord user ID:", error.message);
+                  debug.log("Failed to check pairings for Discord user ID:", error.message);
                 }
               }
               if (discordUserId) {
                 payload.discord_user_id = discordUserId;
               } else {
                 payload.discord_user_id = "not_linked";
-                debug.log("\u26A0\uFE0F No Discord user ID found, using placeholder");
+                debug.log("No Discord user ID found, using placeholder");
               }
             }
             const response = await fetch(
@@ -997,7 +997,7 @@
             );
             if (!response.ok) {
               const errorText = await response.text();
-              debug.log("\u26A0\uFE0F Character POST failed, trying PATCH:", errorText);
+              debug.log("Character POST failed, trying PATCH:", errorText);
               const updateResponse = await fetch(
                 `${this.supabaseUrl}/rest/v1/rollcloud_characters?dicecloud_character_id=eq.${characterData2.id}`,
                 {
@@ -1016,11 +1016,11 @@
                 throw new Error(`Character update failed: ${patchError}`);
               }
             }
-            debug.log("\u2705 Character stored in Supabase:", characterData2.name);
+            debug.log("Character stored in Supabase:", characterData2.name);
             this.invalidateCharacterCache(characterData2.id, payload.user_id_dicecloud, payload.discord_user_id);
             return { success: true };
           } catch (error) {
-            debug.error("\u274C Failed to store character:", error);
+            debug.error("Failed to store character:", error);
             return { success: false, error: error.message };
           }
         }
@@ -1034,7 +1034,7 @@
             if (!forceRefresh) {
               const cached = this.characterCache.get(cacheKey);
               if (cached && Date.now() - cached.timestamp < this.cacheExpiryMs) {
-                debug.log("\u{1F4E6} Using cached character (cache hit)");
+                debug.log("Using cached character (cache hit)");
                 return { success: true, character: cached.character, fromCache: true };
               }
             }
@@ -1061,7 +1061,7 @@
             }
             return { success: false, error: "Character not found" };
           } catch (error) {
-            debug.error("\u274C Failed to get character:", error);
+            debug.error("Failed to get character:", error);
             return { success: false, error: error.message };
           }
         }
@@ -1075,7 +1075,7 @@
             if (!forceRefresh) {
               const cached = this.characterCache.get(cacheKey);
               if (cached && Date.now() - cached.timestamp < this.cacheExpiryMs) {
-                debug.log("\u{1F4E6} Using cached Discord character (cache hit)");
+                debug.log("Using cached Discord character (cache hit)");
                 return { success: true, character: cached.character, fromCache: true };
               }
             }
@@ -1102,7 +1102,7 @@
             }
             return { success: false, error: "No character linked to this Discord user" };
           } catch (error) {
-            debug.error("\u274C Failed to get character by Discord user:", error);
+            debug.error("Failed to get character by Discord user:", error);
             return { success: false, error: error.message };
           }
         }
@@ -1125,7 +1125,7 @@
             }
             return await response.json();
           } catch (error) {
-            debug.error("\u274C Failed to get auth tokens:", error);
+            debug.error("Failed to get auth tokens:", error);
             throw error;
           }
         }
@@ -1151,10 +1151,10 @@
               const errorText = await response.text();
               throw new Error(`Failed to update auth tokens: ${errorText}`);
             }
-            debug.log("\u2705 Auth tokens updated successfully");
+            debug.log("Auth tokens updated successfully");
             return true;
           } catch (error) {
-            debug.error("\u274C Failed to update auth tokens:", error);
+            debug.error("Failed to update auth tokens:", error);
             throw error;
           }
         }
@@ -1167,9 +1167,9 @@
               currentSessionId: sessionId,
               sessionStartTime: Date.now()
             });
-            debug.log("\u{1F4BE} Stored current session ID:", sessionId);
+            debug.log("Stored current session ID:", sessionId);
           } catch (error) {
-            debug.error("\u274C Failed to store session ID:", error);
+            debug.error("Failed to store session ID:", error);
           }
         }
         /**
@@ -1180,14 +1180,14 @@
         async invalidateOtherSessions(diceCloudUserId, currentSessionId) {
           try {
             if (!diceCloudUserId) {
-              debug.warn("\u26A0\uFE0F No DiceCloud user ID provided, skipping invalidation");
+              debug.warn("No DiceCloud user ID provided, skipping invalidation");
               return;
             }
-            debug.log("\u{1F512} Invalidating other sessions for DiceCloud user:", diceCloudUserId);
+            debug.log("Invalidating other sessions for DiceCloud user:", diceCloudUserId);
             const ourBrowserId = await this.getOrCreatePersistentUserId();
-            debug.log("\u{1F50D} Our browser ID:", ourBrowserId);
+            debug.log("Our browser ID:", ourBrowserId);
             const queryUrl = `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id_dicecloud=eq.${encodeURIComponent(diceCloudUserId)}&select=user_id,session_id,username,browser_info,invalidated_at`;
-            debug.log("\u{1F50D} Query URL:", queryUrl);
+            debug.log("Query URL:", queryUrl);
             const response = await fetch(queryUrl, {
               headers: {
                 "apikey": this.supabaseKey,
@@ -1196,26 +1196,26 @@
             });
             if (!response.ok) {
               const errorText = await response.text();
-              debug.warn("\u26A0\uFE0F Failed to fetch other sessions:", response.status, errorText);
+              debug.warn("Failed to fetch other sessions:", response.status, errorText);
               return;
             }
             const otherSessions = await response.json();
-            debug.log("\u{1F50D} Found sessions for this account:", otherSessions.length, otherSessions);
+            debug.log("Found sessions for this account:", otherSessions.length, otherSessions);
             if (otherSessions.length === 0) {
-              debug.log("\u2139\uFE0F No other sessions found for this DiceCloud account");
+              debug.log("No other sessions found for this DiceCloud account");
               return;
             }
             let invalidatedCount = 0;
             for (const session of otherSessions) {
               if (session.user_id === ourBrowserId) {
-                debug.log("\u23ED\uFE0F Skipping our own browser session:", session.session_id);
+                debug.log("Skipping our own browser session:", session.session_id);
                 continue;
               }
               if (session.invalidated_at) {
-                debug.log("\u23ED\uFE0F Session already invalidated:", session.session_id);
+                debug.log("Session already invalidated:", session.session_id);
                 continue;
               }
-              debug.log("\u{1F6AB} Invalidating session from other browser:", session.session_id, "browser:", session.user_id);
+              debug.log("Invalidating session from other browser:", session.session_id, "browser:", session.user_id);
               const invalidateResponse = await fetch(
                 `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${encodeURIComponent(session.user_id)}`,
                 {
@@ -1235,19 +1235,19 @@
               );
               if (invalidateResponse.ok) {
                 const result = await invalidateResponse.json();
-                debug.log("\u2705 Session invalidated:", session.session_id, "Result:", result);
+                debug.log("Session invalidated:", session.session_id, "Result:", result);
                 invalidatedCount++;
               } else {
                 const errorText = await invalidateResponse.text();
-                debug.warn("\u26A0\uFE0F Failed to invalidate session:", session.session_id, "Status:", invalidateResponse.status, "Error:", errorText);
+                debug.warn("Failed to invalidate session:", session.session_id, "Status:", invalidateResponse.status, "Error:", errorText);
                 if (errorText.includes("column") && errorText.includes("does not exist")) {
-                  debug.error("\u274C Database migration needed! Run supabase/add_session_invalidation.sql");
+                  debug.error("Database migration needed! Run supabase/add_session_invalidation.sql");
                 }
               }
             }
-            debug.log(`\u{1F512} Invalidation complete: ${invalidatedCount} session(s) invalidated`);
+            debug.log(`Invalidation complete: ${invalidatedCount} session(s) invalidated`);
           } catch (error) {
-            debug.error("\u274C Error invalidating other sessions:", error);
+            debug.error("Error invalidating other sessions:", error);
           }
         }
         /**
@@ -1265,14 +1265,14 @@
               }
             );
             if (!response.ok) {
-              debug.warn("\u26A0\uFE0F Failed to check for conflicts:", response.status);
+              debug.warn("Failed to check for conflicts:", response.status);
               return { hasConflict: false };
             }
             const existingSessions = await response.json();
-            debug.log("\u{1F50D} Checking for conflicts with existing sessions:", existingSessions.length);
+            debug.log("Checking for conflicts with existing sessions:", existingSessions.length);
             for (const session of existingSessions) {
               if (session.dicecloud_token !== newToken) {
-                debug.log("\u26A0\uFE0F Found session with different token:", session.session_id);
+                debug.log("Found session with different token:", session.session_id);
                 return {
                   hasConflict: true,
                   conflictingSession: {
@@ -1286,7 +1286,7 @@
             }
             return { hasConflict: false };
           } catch (error) {
-            debug.error("\u274C Error checking for conflicts:", error);
+            debug.error("Error checking for conflicts:", error);
             return { hasConflict: false };
           }
         }
@@ -1302,9 +1302,9 @@
                 detectedAt: Date.now()
               }
             });
-            debug.log("\u{1F4BE} Stored conflict information");
+            debug.log("Stored conflict information");
           } catch (error) {
-            debug.error("\u274C Failed to store conflict info:", error);
+            debug.error("Failed to store conflict info:", error);
           }
         }
         /**
@@ -1313,15 +1313,15 @@
         async checkSessionValidity() {
           try {
             const { currentSessionId, sessionConflict, sessionInvalidated } = await browserAPI.storage.local.get(["currentSessionId", "sessionConflict", "sessionInvalidated"]);
-            debug.log("\u{1F50D} checkSessionValidity - currentSessionId:", currentSessionId);
-            debug.log("\u{1F50D} checkSessionValidity - sessionConflict:", sessionConflict);
-            debug.log("\u{1F50D} checkSessionValidity - sessionInvalidated:", sessionInvalidated);
+            debug.log("checkSessionValidity - currentSessionId:", currentSessionId);
+            debug.log("checkSessionValidity - sessionConflict:", sessionConflict);
+            debug.log("checkSessionValidity - sessionInvalidated:", sessionInvalidated);
             if (!currentSessionId) {
-              debug.log("\u2705 No session ID stored - session valid (new/fresh state)");
+              debug.log("No session ID stored - session valid (new/fresh state)");
               return { valid: true, reason: "no_session" };
             }
             if (sessionInvalidated) {
-              debug.log("\u26A0\uFE0F Found sessionInvalidated flag in local storage");
+              debug.log("Found sessionInvalidated flag in local storage");
               return {
                 valid: false,
                 reason: "invalidated_by_other_login",
@@ -1330,11 +1330,11 @@
               };
             }
             if (sessionConflict && sessionConflict.detected) {
-              debug.log("\u26A0\uFE0F Found sessionConflict flag in local storage");
+              debug.log("Found sessionConflict flag in local storage");
               return { valid: false, reason: "conflict_detected", conflict: sessionConflict };
             }
             const userId = await this.getOrCreatePersistentUserId();
-            debug.log("\u{1F50D} Checking session in database for user:", userId);
+            debug.log("Checking session in database for user:", userId);
             const response = await fetch(
               `${this.supabaseUrl}/rest/v1/${this.tableName}?user_id=eq.${userId}&select=dicecloud_token,username,session_id,invalidated_at,invalidated_reason,invalidated_by_session`,
               {
@@ -1345,18 +1345,18 @@
               }
             );
             if (!response.ok) {
-              debug.warn("\u26A0\uFE0F Database check failed with status:", response.status);
+              debug.warn("Database check failed with status:", response.status);
               return { valid: false, reason: "check_failed" };
             }
             const sessions = await response.json();
-            debug.log("\u{1F50D} Found sessions in database:", sessions.length, sessions);
+            debug.log("Found sessions in database:", sessions.length, sessions);
             if (sessions.length === 0) {
-              debug.warn("\u26A0\uFE0F No session found in database for this browser");
+              debug.warn("No session found in database for this browser");
               return { valid: false, reason: "session_not_found" };
             }
             const session = sessions[0];
             if (session.invalidated_at) {
-              debug.log("\u{1F6AB} Session was invalidated by another login at:", session.invalidated_at);
+              debug.log("Session was invalidated by another login at:", session.invalidated_at);
               await browserAPI.storage.local.set({
                 sessionInvalidated: {
                   at: session.invalidated_at,
@@ -1372,19 +1372,19 @@
               };
             }
             if (session.session_id !== currentSessionId) {
-              debug.log("\u26A0\uFE0F Session ID mismatch - local:", currentSessionId, "remote:", session.session_id);
+              debug.log("Session ID mismatch - local:", currentSessionId, "remote:", session.session_id);
               return { valid: false, reason: "session_replaced" };
             }
             const { diceCloudToken } = await browserAPI.storage.local.get("diceCloudToken");
             if (diceCloudToken && session.dicecloud_token !== diceCloudToken) {
-              debug.log("\u26A0\uFE0F Token mismatch - local token differs from database");
+              debug.log("Token mismatch - local token differs from database");
               return { valid: false, reason: "token_mismatch" };
             }
-            debug.log("\u2705 Session is valid");
+            debug.log("Session is valid");
             await this.updateSessionHeartbeat(currentSessionId);
             return { valid: true };
           } catch (error) {
-            debug.error("\u274C Error checking session validity:", error);
+            debug.error("Error checking session validity:", error);
             return { valid: true };
           }
         }
@@ -1410,10 +1410,10 @@
               }
             );
             if (!response.ok) {
-              debug.error("\u274C Failed to update session heartbeat:", response.status);
+              debug.error("Failed to update session heartbeat:", response.status);
             }
           } catch (error) {
-            debug.error("\u274C Error updating session heartbeat:", error);
+            debug.error("Error updating session heartbeat:", error);
           }
         }
         /**
@@ -1422,9 +1422,9 @@
         async clearConflictInfo() {
           try {
             await browserAPI.storage.local.remove(["sessionConflict"]);
-            debug.log("\u{1F5D1}\uFE0F Cleared conflict information");
+            debug.log("Cleared conflict information");
           } catch (error) {
-            debug.error("\u274C Failed to clear conflict info:", error);
+            debug.error("Failed to clear conflict info:", error);
           }
         }
         /**
@@ -1445,7 +1445,7 @@
           keysToInvalidate.forEach((key) => {
             if (this.characterCache.has(key)) {
               this.characterCache.delete(key);
-              debug.log("\u{1F5D1}\uFE0F Invalidated cache:", key);
+              debug.log("Invalidated cache:", key);
             }
           });
           await this.savePersistentCache();
@@ -1458,7 +1458,7 @@
           if (typeof browserAPI !== "undefined") {
             await browserAPI.storage.local.remove([this.cacheStorageKey]);
           }
-          debug.log("\u{1F5D1}\uFE0F Cleared all character cache (memory + storage)");
+          debug.log("Cleared all character cache (memory + storage)");
         }
         /**
          * Get cache stats for debugging
@@ -1478,12 +1478,12 @@
         async loadPersistentCache() {
           try {
             if (typeof browserAPI === "undefined") {
-              debug.log("\u26A0\uFE0F browserAPI not available yet, skipping cache load");
+              debug.log("browserAPI not available yet, skipping cache load");
               return;
             }
             const stored = await browserAPI.storage.local.get([this.cacheStorageKey]);
             if (!stored || !stored[this.cacheStorageKey]) {
-              debug.log("\u{1F4E6} No persistent cache found");
+              debug.log("No persistent cache found");
               return;
             }
             const persistentCache = stored[this.cacheStorageKey];
@@ -1495,9 +1495,9 @@
                 loadedCount++;
               }
             }
-            debug.log(`\u{1F4E6} Loaded ${loadedCount} entries from persistent cache`);
+            debug.log(`Loaded ${loadedCount} entries from persistent cache`);
           } catch (error) {
-            debug.error("\u274C Failed to load persistent cache:", error);
+            debug.error("Failed to load persistent cache:", error);
           }
         }
         /**
@@ -1515,36 +1515,36 @@
             await browserAPI.storage.local.set({
               [this.cacheStorageKey]: cacheObject
             });
-            debug.log("\u{1F4BE} Saved cache to persistent storage");
+            debug.log("Saved cache to persistent storage");
           } catch (error) {
-            debug.error("\u274C Failed to save persistent cache:", error);
+            debug.error("Failed to save persistent cache:", error);
           }
         }
       };
       if (typeof window !== "undefined") {
         window.SupabaseTokenManager = SupabaseTokenManager;
-        console.log("\u{1F50D} [Supabase Client] Checking for createSupabaseClient function...", typeof window.createSupabaseClient);
+        console.log("[Supabase Client] Checking for createSupabaseClient function...", typeof window.createSupabaseClient);
         if (typeof window.createSupabaseClient === "function") {
           try {
             window.supabaseClient = window.createSupabaseClient(SUPABASE_URL2, SUPABASE_ANON_KEY2);
-            console.log("\u2705 [Supabase Client] Created global Supabase auth client");
-            debug.log("\u2705 Created global Supabase auth client");
+            console.log("[Supabase Client] Created global Supabase auth client");
+            debug.log("Created global Supabase auth client");
           } catch (error) {
-            console.error("\u274C [Supabase Client] Failed to create Supabase client:", error);
-            debug.error("\u274C Failed to create Supabase client:", error);
+            console.error("[Supabase Client] Failed to create Supabase client:", error);
+            debug.error("Failed to create Supabase client:", error);
           }
         } else {
-          console.warn("\u26A0\uFE0F [Supabase Client] createSupabaseClient function not available yet - will retry on DOMContentLoaded");
+          console.warn("[Supabase Client] createSupabaseClient function not available yet - will retry on DOMContentLoaded");
           window.addEventListener("DOMContentLoaded", () => {
-            console.log("\u{1F50D} [Supabase Client] DOMContentLoaded - retrying createSupabaseClient check...", typeof window.createSupabaseClient);
+            console.log("[Supabase Client] DOMContentLoaded - retrying createSupabaseClient check...", typeof window.createSupabaseClient);
             if (typeof window.createSupabaseClient === "function" && !window.supabaseClient) {
               try {
                 window.supabaseClient = window.createSupabaseClient(SUPABASE_URL2, SUPABASE_ANON_KEY2);
-                console.log("\u2705 [Supabase Client] Created global Supabase auth client (after DOMContentLoaded)");
-                debug.log("\u2705 Created global Supabase auth client (after DOMContentLoaded)");
+                console.log("[Supabase Client] Created global Supabase auth client (after DOMContentLoaded)");
+                debug.log("Created global Supabase auth client (after DOMContentLoaded)");
               } catch (error) {
-                console.error("\u274C [Supabase Client] Failed to create Supabase client:", error);
-                debug.error("\u274C Failed to create Supabase client:", error);
+                console.error("[Supabase Client] Failed to create Supabase client:", error);
+                debug.error("Failed to create Supabase client:", error);
               }
             }
           });
@@ -1859,10 +1859,10 @@
         header.className = "spell-header";
         let tags = "";
         if (spell.concentration) {
-          tags += '<span class="concentration-tag">\u{1F9E0} Concentration</span>';
+          tags += '<span class="concentration-tag">Concentration</span>';
         }
         if (spell.ritual) {
-          tags += '<span class="ritual-tag">\u{1F4D6} Ritual</span>';
+          tags += '<span class="ritual-tag">Ritual</span>';
         }
         header.innerHTML = `
     <div>
@@ -1871,7 +1871,7 @@
       ${tags}
     </div>
     <div style="display: flex; gap: 8px;">
-      <button class="cast-btn" data-spell-index="${index}">\u2728 Cast</button>
+      <button class="cast-btn" data-spell-index="${index}">Cast</button>
       <button class="toggle-btn">\u25BC Details</button>
     </div>
   `;
@@ -1908,9 +1908,9 @@
         ${action.uses ? `<span class="uses-badge">${action.uses} uses</span>` : ""}
       </div>
       <div class="action-buttons" style="display: flex; gap: 8px;">
-        ${action.attackRoll ? `<button class="attack-btn" data-action-index="${index}">\u2694\uFE0F Attack</button>` : ""}
-        ${action.damage ? `<button class="damage-btn" data-action-index="${index}">\u{1F4A5} Damage</button>` : ""}
-        ${action.uses ? `<button class="use-btn" data-action-index="${index}">\u2728 Use</button>` : ""}
+        ${action.attackRoll ? `<button class="attack-btn" data-action-index="${index}">Attack</button>` : ""}
+        ${action.damage ? `<button class="damage-btn" data-action-index="${index}">Damage</button>` : ""}
+        ${action.uses ? `<button class="use-btn" data-action-index="${index}">Use</button>` : ""}
         <button class="toggle-btn">\u25BC</button>
       </div>
     </div>
@@ -1946,26 +1946,26 @@
       "use strict";
       function getColorEmoji2(color) {
         const colorEmojiMap = {
-          "#3498db": "\u{1F535}",
+          "#3498db": "",
           // Blue
-          "#e74c3c": "\u{1F534}",
+          "#e74c3c": "",
           // Red
-          "#27ae60": "\u{1F7E2}",
+          "#27ae60": "",
           // Green
-          "#9b59b6": "\u{1F7E3}",
+          "#9b59b6": "",
           // Purple
-          "#e67e22": "\u{1F7E0}",
+          "#e67e22": "",
           // Orange
-          "#f1c40f": "\u{1F7E1}",
+          "#f1c40f": "",
           // Yellow
-          "#95a5a6": "\u26AA",
+          "#95a5a6": "",
           // Grey
-          "#34495e": "\u26AB",
+          "#34495e": "",
           // Black
-          "#8b4513": "\u{1F7E4}"
+          "#8b4513": ""
           // Brown
         };
-        return colorEmojiMap[color] || "\u{1F535}";
+        return colorEmojiMap[color] || "";
       }
       function getColorName(hexColor) {
         const colorMap = {
@@ -2002,14 +2002,14 @@
   var import_debug = __toESM(require_debug());
 
   // ../core/src/common/browser-polyfill.js
-  console.log("\u{1F310} Loading browser polyfill...");
+  console.log("Loading browser polyfill...");
   var globalScope = typeof window !== "undefined" ? window : self;
   var browserAPI2;
   if (typeof browser !== "undefined" && browser.runtime) {
-    console.log("\u{1F98A} Detected Firefox");
+    console.log("Detected Firefox");
     browserAPI2 = browser;
   } else if (typeof chrome !== "undefined" && chrome.runtime) {
-    console.log("\u{1F310} Detected Chrome");
+    console.log("Detected Chrome");
     const isChromeContextValid = () => {
       try {
         return chrome && chrome.runtime && chrome.runtime.id;
@@ -2023,13 +2023,13 @@
           if (typeof callback === "function") {
             try {
               if (!isChromeContextValid()) {
-                console.error("\u274C Extension context invalidated");
+                console.error("Extension context invalidated");
                 callback(null);
                 return;
               }
               chrome.runtime.sendMessage(message, callback);
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               callback(null);
             }
             return;
@@ -2048,7 +2048,7 @@
                 }
               });
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               reject(error);
             }
           });
@@ -2060,7 +2060,7 @@
               return null;
             return chrome.runtime.getURL(path);
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -2070,7 +2070,7 @@
               return null;
             return chrome.runtime.getManifest();
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -2080,7 +2080,7 @@
               return null;
             return chrome.runtime.id;
           } catch (error) {
-            console.error("\u274C Extension context error:", error.message);
+            console.error("Extension context error:", error.message);
             return null;
           }
         },
@@ -2096,17 +2096,17 @@
         connectNative: (application) => {
           try {
             if (!isChromeContextValid()) {
-              console.error("\u274C Extension context invalidated");
+              console.error("Extension context invalidated");
               return null;
             }
             const port = chrome.runtime.connectNative(application);
             if (chrome.runtime.lastError) {
-              console.warn("\u26A0\uFE0F Native messaging error:", chrome.runtime.lastError.message);
+              console.warn("Native messaging error:", chrome.runtime.lastError.message);
               return null;
             }
             return port;
           } catch (error) {
-            console.error("\u274C Native messaging error:", error.message);
+            console.error("Native messaging error:", error.message);
             return null;
           }
         }
@@ -2215,13 +2215,13 @@
           if (typeof callback === "function") {
             try {
               if (!isChromeContextValid()) {
-                console.error("\u274C Extension context invalidated");
+                console.error("Extension context invalidated");
                 callback(null);
                 return;
               }
               chrome.tabs.sendMessage(tabId, message, callback);
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               callback(null);
             }
             return;
@@ -2240,7 +2240,7 @@
                 }
               });
             } catch (error) {
-              console.error("\u274C Extension context error:", error.message);
+              console.error("Extension context error:", error.message);
               reject(error);
             }
           });
@@ -2286,15 +2286,15 @@
       }
     };
   } else {
-    console.error("\u274C FATAL: No browser API available!");
+    console.error("FATAL: No browser API available!");
     throw new Error("No browser API available");
   }
   globalScope.browserAPI = browserAPI2;
   if (!globalScope.browserAPI || !globalScope.browserAPI.runtime) {
-    console.error("\u274C FATAL: Browser API not available!");
+    console.error("FATAL: Browser API not available!");
     throw new Error("Browser API not available");
   }
-  console.log("\u2705 Browser API ready:", typeof browser !== "undefined" && browserAPI2 === browser ? "Firefox" : "Chrome");
+  console.log("Browser API ready:", typeof browser !== "undefined" && browserAPI2 === browser ? "Firefox" : "Chrome");
 
   // ../core/src/browser.js
   var import_html_utils = __toESM(require_html_utils());
@@ -2715,7 +2715,7 @@
     const edgeCase = getEdgeCase2(spell.name, ruleset);
     if (!edgeCase)
       return { options, skipNormalButtons: false };
-    debug.log(`\u{1F3AF} Applying ${ruleset} edge case for spell: ${spell.name}`);
+    debug.log(`Applying ${ruleset} edge case for spell: ${spell.name}`);
     let modifiedOptions = options;
     let skipNormalButtons = false;
     switch (edgeCase.type) {
@@ -2741,7 +2741,7 @@
             {
               type: "cast",
               label: "Cast Spell",
-              icon: "\u2728",
+              icon: "",
               color: "#9b59b6",
               edgeCaseNote: edgeCase.notes || "Spell has conditional damage"
             },
@@ -2785,10 +2785,10 @@
     ];
     const has2024Features = has2024Indicators.some((check) => check());
     if (has2024Features) {
-      debug.log("\u{1F50D} Detected 2024 ruleset from character data");
+      debug.log("Detected 2024 ruleset from character data");
       return "2024";
     }
-    debug.log("\u{1F50D} Defaulting to 2014 ruleset");
+    debug.log("Defaulting to 2014 ruleset");
     return "2014";
   }
   if (typeof globalThis !== "undefined") {
@@ -3814,27 +3814,27 @@
         break;
       case "advantage_disadvantage":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u2696\uFE0F ${edgeCase.description}`;
+          opt.edgeCaseNote = `${edgeCase.description}`;
         });
         break;
       case "conditional_advantage":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u2705 ${edgeCase.condition}`;
+          opt.edgeCaseNote = `${edgeCase.condition}`;
         });
         break;
       case "reaction":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u26A1 ${edgeCase.timing}`;
+          opt.edgeCaseNote = `${edgeCase.timing}`;
         });
         break;
       case "save_reroll":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F504} ${edgeCase.trigger}`;
+          opt.edgeCaseNote = `${edgeCase.trigger}`;
         });
         break;
       case "bonus_action":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u26A1 Bonus Action`;
+          opt.edgeCaseNote = `Bonus Action`;
         });
         break;
       case "divine_smite_modal":
@@ -3842,7 +3842,7 @@
         break;
       case "resource_damage":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F4B0} Cost: ${edgeCase.resource}`;
+          opt.edgeCaseNote = `Cost: ${edgeCase.resource}`;
         });
         break;
       case "healing_pool":
@@ -4487,54 +4487,54 @@
     switch (edgeCase.type) {
       case "innate_magic":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F52E} ${edgeCase.spells.join(", ")}`;
+          opt.edgeCaseNote = `${edgeCase.spells.join(", ")}`;
         });
         break;
       case "damage_resistance":
         if (Array.isArray(edgeCase.damageTypes)) {
           modifiedOptions.forEach((opt) => {
-            opt.edgeCaseNote = `\u{1F6E1}\uFE0F Resistance to: ${edgeCase.damageTypes.join(", ")}`;
+            opt.edgeCaseNote = `Resistance to: ${edgeCase.damageTypes.join(", ")}`;
           });
         } else {
           modifiedOptions.forEach((opt) => {
-            opt.edgeCaseNote = `\u{1F6E1}\uFE0F Resistance to: ${edgeCase.damageType}`;
+            opt.edgeCaseNote = `Resistance to: ${edgeCase.damageType}`;
           });
         }
         break;
       case "save_advantage":
         if (Array.isArray(edgeCase.saveTypes)) {
           modifiedOptions.forEach((opt) => {
-            opt.edgeCaseNote = `\u2705 Advantage on: ${edgeCase.saveTypes.join(", ")} saves`;
+            opt.edgeCaseNote = `Advantage on: ${edgeCase.saveTypes.join(", ")} saves`;
           });
         } else {
           modifiedOptions.forEach((opt) => {
-            opt.edgeCaseNote = `\u2705 Advantage on: ${edgeCase.saveAdvantage}`;
+            opt.edgeCaseNote = `Advantage on: ${edgeCase.saveAdvantage}`;
           });
         }
         break;
       case "flight":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1FAB6} Fly ${edgeCase.speed} ${edgeCase.limitation ? `(${edgeCase.limitation})` : ""}`;
+          opt.edgeCaseNote = `Fly ${edgeCase.speed} ${edgeCase.limitation ? `(${edgeCase.limitation})` : ""}`;
         });
         break;
       case "natural_weapon":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u2694\uFE0F ${edgeCase.damageFormula} ${edgeCase.damageType}`;
+          opt.edgeCaseNote = `${edgeCase.damageFormula} ${edgeCase.damageType}`;
         });
         break;
       case "telepathy":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F9E0} ${edgeCase.range} telepathy`;
+          opt.edgeCaseNote = `${edgeCase.range} telepathy`;
         });
         break;
       case "skill_bonus":
         if (Array.isArray(edgeCase.skills)) {
           modifiedOptions.forEach((opt) => {
-            opt.edgeCaseNote = `\u{1F4DA} Bonus to: ${edgeCase.skills.join(", ")}`;
+            opt.edgeCaseNote = `Bonus to: ${edgeCase.skills.join(", ")}`;
           });
         } else {
           modifiedOptions.forEach((opt) => {
-            opt.edgeCaseNote = `\u{1F4DA} ${edgeCase.condition}`;
+            opt.edgeCaseNote = `${edgeCase.condition}`;
           });
         }
         break;
@@ -5095,13 +5095,13 @@
     switch (edgeCase.type) {
       case "contest_check":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u2694\uFE0F ${edgeCase.attackType} vs ${edgeCase.defenseType}`;
+          opt.edgeCaseNote = `${edgeCase.attackType} vs ${edgeCase.defenseType}`;
         });
         break;
       case "reaction":
       case "reaction_attack":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u26A1 ${edgeCase.timing}`;
+          opt.edgeCaseNote = `${edgeCase.timing}`;
         });
         break;
       case "bonus_action":
@@ -5109,39 +5109,39 @@
       case "bonus_action_defense":
       case "bonus_action_setup":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u26A1 Bonus Action`;
+          opt.edgeCaseNote = `Bonus Action`;
         });
         break;
       case "attack_with_debuff":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F3AF} Hit + ${edgeCase.saveType} save or ${edgeCase.saveFailure}`;
+          opt.edgeCaseNote = `Hit + ${edgeCase.saveType} save or ${edgeCase.saveFailure}`;
         });
         break;
       case "ally_reaction":
       case "ally_movement":
       case "ally_buff":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F91D} ${edgeCase.effect}`;
+          opt.edgeCaseNote = `${edgeCase.effect}`;
         });
         break;
       case "area_damage":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F4A5} ${edgeCase.condition}: ${edgeCase.effect}`;
+          opt.edgeCaseNote = `${edgeCase.condition}: ${edgeCase.effect}`;
         });
         break;
       case "situational_advantage":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u2705 ${edgeCase.condition}`;
+          opt.edgeCaseNote = `${edgeCase.condition}`;
         });
         break;
       case "defensive_action":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F6E1}\uFE0F ${edgeCase.effects.join(", ")}`;
+          opt.edgeCaseNote = `${edgeCase.effects.join(", ")}`;
         });
         break;
       case "environmental_modifier":
         modifiedOptions.forEach((opt) => {
-          opt.edgeCaseNote = `\u{1F30D} ${edgeCase.effects.join(", ")}`;
+          opt.edgeCaseNote = `${edgeCase.effects.join(", ")}`;
         });
         break;
       default:
@@ -5740,15 +5740,15 @@
     function announceAction2(action) {
       const colorBanner = getColoredBanner(characterData);
       const actionTypeEmoji = {
-        "bonus": "\u26A1",
-        "reaction": "\u{1F6E1}\uFE0F",
-        "action": "\u2694\uFE0F",
-        "free": "\u{1F4A8}",
-        "legendary": "\u{1F451}",
-        "lair": "\u{1F3F0}",
-        "other": "\u2728"
+        "bonus": "",
+        "reaction": "",
+        "action": "",
+        "free": "",
+        "legendary": "",
+        "lair": "",
+        "other": ""
       };
-      const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || "\u2728";
+      const emoji = actionTypeEmoji[action.actionType?.toLowerCase()] || "";
       const actionTypeText = action.actionType ? ` (${action.actionType})` : "";
       let message = `&{template:default} {{name=${colorBanner}${characterData.name}}} {{${emoji} Action=${action.name}}} {{Type=${action.actionType || "action"}}}`;
       if (action.summary) {
@@ -5767,9 +5767,9 @@
         message += ` {{Uses=${usesText}}}`;
       }
       const colorEmoji = typeof getColorEmoji === "function" ? getColorEmoji(characterData.notificationColor) : "";
-      const notificationText = colorEmoji ? `${colorEmoji} ${characterData.name} used ${action.name}!` : `\u2728 ${characterData.name} used ${action.name}!`;
+      const notificationText = colorEmoji ? `${colorEmoji} ${characterData.name} used ${action.name}!` : `${characterData.name} used ${action.name}!`;
       showNotification(notificationText);
-      debug.log("\u2705 Action announcement displayed");
+      debug.log("Action announcement displayed");
       const messageData = {
         action: "announceSpell",
         message,
@@ -5778,23 +5778,23 @@
       if (window.opener && !window.opener.closed) {
         try {
           window.opener.postMessage(messageData, "*");
-          debug.log("\u{1F4E8} Action announcement sent to Roll20 via window.opener");
+          debug.log("Action announcement sent to Roll20 via window.opener");
         } catch (error) {
-          debug.warn("\u26A0\uFE0F Could not send via window.opener:", error.message);
+          debug.warn("Could not send via window.opener:", error.message);
         }
       } else {
-        debug.warn("\u26A0\uFE0F No window.opener available, action not sent to Roll20");
+        debug.warn("No window.opener available, action not sent to Roll20");
       }
     }
     function postActionToChat(actionLabel, state) {
-      const emoji = state === "used" ? "\u274C" : "\u2705";
+      const emoji = state === "used" ? "" : "";
       const message = `${emoji} ${characterData.name} ${state === "used" ? "uses" : "restores"} ${actionLabel}`;
       postToChatIfOpener(message);
       postActionEconomyToDiscord();
     }
     globalThis.announceAction = announceAction2;
     globalThis.postActionToChat = postActionToChat;
-    console.log("\u2705 Action Announcements module loaded");
+    console.log("Action Announcements module loaded");
   })();
 
   // ../core/src/modules/action-display.js
@@ -5806,8 +5806,8 @@
       let sneakAttackDamage = null;
       let elementalWeaponEnabled = false;
       let elementalWeaponDamage = null;
-      debug.log("\u{1F50D} buildActionsDisplay called with actions:", actions.map((a) => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
-      debug.log("\u{1F50D} Total actions received:", actions.length);
+      debug.log("buildActionsDisplay called with actions:", actions.map((a) => ({ name: a.name, damage: a.damage, actionType: a.actionType })));
+      debug.log("Total actions received:", actions.length);
       function normalizeActionName(name) {
         if (!name)
           return "";
@@ -5841,57 +5841,57 @@
         const actionName = (action.name || "").trim();
         const normalizedName = normalizeActionName(actionName);
         if (!normalizedName) {
-          debug.log("\u26A0\uFE0F Skipping action with no name");
+          debug.log("Skipping action with no name");
           return;
         }
         if (!actionsByNormalizedName[normalizedName]) {
           actionsByNormalizedName[normalizedName] = action;
           deduplicatedActions.push(action);
-          debug.log(`\u{1F4DD} First occurrence of action: "${actionName}" (normalized: "${normalizedName}")`);
+          debug.log(`First occurrence of action: "${actionName}" (normalized: "${normalizedName}")`);
         } else {
           const existingAction = actionsByNormalizedName[normalizedName];
           if (action.source && !existingAction.source.includes(action.source)) {
             existingAction.source = existingAction.source ? existingAction.source + "; " + action.source : action.source;
-            debug.log(`\u{1F4DD} Combined duplicate action "${actionName}": ${existingAction.source}`);
+            debug.log(`Combined duplicate action "${actionName}": ${existingAction.source}`);
           }
           if (action.description && action.description !== existingAction.description) {
             existingAction.description = existingAction.description ? existingAction.description + "\n\n" + action.description : action.description;
-            debug.log(`\u{1F4DD} Combined descriptions for "${actionName}"`);
+            debug.log(`Combined descriptions for "${actionName}"`);
           }
           if (action.uses && !existingAction.uses) {
             existingAction.uses = action.uses;
-            debug.log(`\u{1F4DD} Added uses to "${actionName}"`);
+            debug.log(`Added uses to "${actionName}"`);
           }
           if (action.damage && !existingAction.damage) {
             existingAction.damage = action.damage;
-            debug.log(`\u{1F4DD} Added damage to "${actionName}"`);
+            debug.log(`Added damage to "${actionName}"`);
           }
           if (action.attackRoll && !existingAction.attackRoll) {
             existingAction.attackRoll = action.attackRoll;
-            debug.log(`\u{1F4DD} Added attackRoll to "${actionName}"`);
+            debug.log(`Added attackRoll to "${actionName}"`);
           }
-          debug.log(`\u{1F504} Merged duplicate action: "${actionName}"`);
+          debug.log(`Merged duplicate action: "${actionName}"`);
         }
       });
-      debug.log(`\u{1F4CA} Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
+      debug.log(`Deduplicated ${actions.length} actions to ${deduplicatedActions.length} unique actions`);
       let filteredActions = deduplicatedActions.filter((action) => {
         const actionName = (action.name || "").toLowerCase();
         if (actionName.includes("divine smite")) {
           if (actionName !== "divine smite" && !actionName.match(/^divine smite$/)) {
-            debug.log(`\u23ED\uFE0F Filtering out duplicate Divine Smite entry: ${action.name}`);
+            debug.log(`Filtering out duplicate Divine Smite entry: ${action.name}`);
             return false;
           } else {
-            debug.log(`\u2705 Keeping main Divine Smite entry: ${action.name}`);
+            debug.log(`Keeping main Divine Smite entry: ${action.name}`);
           }
         }
         if (actionName.includes("lay on hands")) {
           const normalizedActionName = action.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
           const normalizedSearch = "lay on hands: heal";
-          debug.log(`\u{1F50D} Found Lay on Hands action: "${action.name}"`);
-          debug.log(`\u{1F50D} Normalized action name: "${normalizedActionName}"`);
-          debug.log(`\u{1F50D} Normalized search term: "${normalizedSearch}"`);
-          debug.log(`\u{1F50D} Do they match? ${normalizedActionName === normalizedSearch}`);
-          debug.log(`\u{1F50D} Action object:`, action);
+          debug.log(`Found Lay on Hands action: "${action.name}"`);
+          debug.log(`Normalized action name: "${normalizedActionName}"`);
+          debug.log(`Normalized search term: "${normalizedSearch}"`);
+          debug.log(`Do they match? ${normalizedActionName === normalizedSearch}`);
+          debug.log(`Action object:`, action);
         }
         if (actionFilters.actionType !== "all") {
           const actionType = (action.actionType || "").toLowerCase();
@@ -5915,15 +5915,15 @@
         }
         return true;
       });
-      debug.log(`\u{1F50D} Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
+      debug.log(`Filtered ${deduplicatedActions.length} actions to ${filteredActions.length} actions`);
       const sneakAttackAction = deduplicatedActions.find(
         (a) => a.name === "Sneak Attack" || a.name.toLowerCase().includes("sneak attack")
       );
-      debug.log("\u{1F3AF} Sneak Attack search result:", sneakAttackAction);
+      debug.log("Sneak Attack search result:", sneakAttackAction);
       if (sneakAttackAction && sneakAttackAction.damage) {
         sneakAttackDamage = sneakAttackAction.damage;
         const resolvedDamage = resolveVariablesInFormula(sneakAttackDamage);
-        debug.log(`\u{1F3AF} Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
+        debug.log(`Sneak Attack damage: "${sneakAttackDamage}" resolved to "${resolvedDamage}"`);
         const toggleSection = document.createElement("div");
         toggleSection.style.cssText = "background: #2c3e50; color: white; padding: 10px; border-radius: 5px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;";
         const toggleLabel = document.createElement("label");
@@ -5935,7 +5935,7 @@
         checkbox.style.cssText = "width: 18px; height: 18px; cursor: pointer;";
         checkbox.addEventListener("change", (e) => {
           sneakAttackEnabled = e.target.checked;
-          debug.log(`\u{1F3AF} Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? "ON" : "OFF"} (independent of DiceCloud)`);
+          debug.log(`Sneak Attack toggle on our sheet: ${sneakAttackEnabled ? "ON" : "OFF"} (independent of DiceCloud)`);
         });
         const labelText = document.createElement("span");
         labelText.textContent = `Add Sneak Attack (${resolvedDamage}) to weapon damage`;
@@ -5948,7 +5948,7 @@
         (s) => s.name === "Elemental Weapon" || s.spell && s.spell.name === "Elemental Weapon"
       );
       if (hasElementalWeapon) {
-        debug.log(`\u2694\uFE0F Elemental Weapon spell found, adding toggle`);
+        debug.log(`Elemental Weapon spell found, adding toggle`);
         elementalWeaponDamage = "1d4";
         const elementalToggleSection = document.createElement("div");
         elementalToggleSection.style.cssText = "background: #8b4513; color: white; padding: 10px; border-radius: 5px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;";
@@ -5961,7 +5961,7 @@
         elementalCheckbox.style.cssText = "width: 18px; height: 18px; cursor: pointer;";
         elementalCheckbox.addEventListener("change", (e) => {
           elementalWeaponEnabled = e.target.checked;
-          debug.log(`\u2694\uFE0F Elemental Weapon toggle: ${elementalWeaponEnabled ? "ON" : "OFF"}`);
+          debug.log(`Elemental Weapon toggle: ${elementalWeaponEnabled ? "ON" : "OFF"}`);
         });
         const elementalLabelText = document.createElement("span");
         elementalLabelText.textContent = `Add Elemental Weapon (${elementalWeaponDamage}) to weapon damage`;
@@ -5974,7 +5974,7 @@
         (f) => f.name && f.name.toLowerCase().includes("lucky")
       );
       if (hasLuckyFeat) {
-        debug.log(`\u{1F396}\uFE0F Lucky feat found, adding action button`);
+        debug.log(`Lucky feat found, adding action button`);
         const luckyActionSection = document.createElement("div");
         luckyActionSection.style.cssText = "background: #f39c12; color: white; padding: 12px; border-radius: 5px; margin-bottom: 10px;";
         const luckyButton = document.createElement("button");
@@ -6000,13 +6000,13 @@
         const luckyResource = getLuckyResource();
         const luckPointsAvailable = luckyResource ? luckyResource.current : 0;
         luckyButton.innerHTML = `
-      <span style="font-size: 16px;">\u{1F396}\uFE0F</span>
+      <span style="font-size: 16px;"></span>
       <span>Use Lucky Point (${luckPointsAvailable}/3)</span>
     `;
         luckyButton.addEventListener("click", () => {
           const currentLuckyResource = getLuckyResource();
           if (!currentLuckyResource || currentLuckyResource.current <= 0) {
-            showNotification("\u274C No luck points available!", "error");
+            showNotification("No luck points available!", "error");
             return;
           }
           showLuckyModal();
@@ -6016,14 +6016,14 @@
       }
       filteredActions.forEach((action, index) => {
         if ((action.name === "Sneak Attack" || action.name.toLowerCase().includes("sneak attack")) && action.actionType === "feature") {
-          debug.log("\u23ED\uFE0F Skipping standalone Sneak Attack button (using toggle instead)");
+          debug.log("Skipping standalone Sneak Attack button (using toggle instead)");
           return;
         }
         if (action.damage && action.attackRoll && sneakAttackDamage) {
           const sneakPattern = new RegExp(`\\+?${sneakAttackDamage.replace(/[+\-]/g, "")}`, "g");
           const cleanedDamage = action.damage.replace(sneakPattern, "");
           if (cleanedDamage !== action.damage) {
-            debug.log(`\u{1F9F9} Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
+            debug.log(`Cleaned weapon damage: "${action.damage}" -> "${cleanedDamage}"`);
             action.damage = cleanedDamage;
           }
         }
@@ -6050,7 +6050,7 @@
         if (actionOptionsResult.skipNormalButtons) {
           const actionBtn = document.createElement("button");
           actionBtn.className = "action-btn";
-          actionBtn.textContent = "\u2728 Use";
+          actionBtn.textContent = "Use";
           actionBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -6069,25 +6069,25 @@
             const normalizedActionName = action.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
             const normalizedSearch = "lay on hands: heal";
             if (normalizedActionName === normalizedSearch) {
-              debug.log(`\u{1F49A} Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-              debug.log(`\u{1F49A} Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+              debug.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+              debug.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
               const layOnHandsPool = getLayOnHandsResource();
               if (layOnHandsPool) {
                 showLayOnHandsModal(layOnHandsPool);
               } else {
-                showNotification("\u274C No Lay on Hands pool resource found", "error");
+                showNotification("No Lay on Hands pool resource found", "error");
               }
               return;
             }
             if (action.name.toLowerCase().includes("lay on hands")) {
-              debug.log(`\u{1F6A8} FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-              debug.log(`\u{1F6A8} This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-              debug.log(`\u{1F6A8} Showing modal anyway for debugging`);
+              debug.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+              debug.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+              debug.log(`Showing modal anyway for debugging`);
               const layOnHandsPool = getLayOnHandsResource();
               if (layOnHandsPool) {
                 showLayOnHandsModal(layOnHandsPool);
               } else {
-                showNotification("\u274C No Lay on Hands pool resource found", "error");
+                showNotification("No Lay on Hands pool resource found", "error");
               }
               return;
             }
@@ -6127,25 +6127,25 @@
               const normalizedActionName = action.name.toLowerCase().replace(/[^a-z0-9\s:]/g, "").replace(/\s+/g, " ").trim();
               const normalizedSearch = "lay on hands: heal";
               if (normalizedActionName === normalizedSearch) {
-                debug.log(`\u{1F49A} Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
-                debug.log(`\u{1F49A} Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
+                debug.log(`Lay on Hands: Heal action clicked: ${action.name}, showing custom modal`);
+                debug.log(`Normalized match: "${normalizedActionName}" === "${normalizedSearch}"`);
                 const layOnHandsPool = getLayOnHandsResource();
                 if (layOnHandsPool) {
                   showLayOnHandsModal(layOnHandsPool);
                 } else {
-                  showNotification("\u274C No Lay on Hands pool resource found", "error");
+                  showNotification("No Lay on Hands pool resource found", "error");
                 }
                 return;
               }
               if (action.name.toLowerCase().includes("lay on hands")) {
-                debug.log(`\u{1F6A8} FALLBACK: Caught Lay on Hands action: "${action.name}"`);
-                debug.log(`\u{1F6A8} This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
-                debug.log(`\u{1F6A8} Showing modal anyway for debugging`);
+                debug.log(`FALLBACK: Caught Lay on Hands action: "${action.name}"`);
+                debug.log(`This action didn't match 'lay on hands: heal' but contains 'lay on hands'`);
+                debug.log(`Showing modal anyway for debugging`);
                 const layOnHandsPool = getLayOnHandsResource();
                 if (layOnHandsPool) {
                   showLayOnHandsModal(layOnHandsPool);
                 } else {
-                  showNotification("\u274C No Lay on Hands pool resource found", "error");
+                  showNotification("No Lay on Hands pool resource found", "error");
                 }
                 return;
               }
@@ -6158,15 +6158,15 @@
                 if (typeof window.markActionEconomyUsed === "function") {
                   window.markActionEconomyUsed(actionType);
                 }
-                debug.log(`\u{1F3AF} Attack button clicked for "${action.name}", formula: "${option.formula}"`);
-                console.log(`\u{1F3AF} ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
+                debug.log(`Attack button clicked for "${action.name}", formula: "${option.formula}"`);
+                console.log(`ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
                 try {
                   roll(`${action.name} Attack`, option.formula);
-                  debug.log(`\u2705 Attack roll called successfully for "${action.name}"`);
+                  debug.log(`Attack roll called successfully for "${action.name}"`);
                 } catch (error) {
-                  debug.error(`\u274C Error rolling attack for "${action.name}":`, error);
-                  console.error("\u274C ATTACK ERROR:", error);
-                  showNotification(`\u274C Error rolling attack: ${error.message}`, "error");
+                  debug.error(`Error rolling attack for "${action.name}":`, error);
+                  console.error("ATTACK ERROR:", error);
+                  showNotification(`Error rolling attack: ${error.message}`, "error");
                 }
               } else if (option.type === "healing" || option.type === "temphp" || option.type === "damage") {
                 if (action.uses && !decrementActionUses(action)) {
@@ -6176,34 +6176,34 @@
                 if (kiCost > 0) {
                   const kiResource = getKiPointsResource();
                   if (!kiResource) {
-                    showNotification(`\u274C No Ki Points resource found`, "error");
+                    showNotification(`No Ki Points resource found`, "error");
                     return;
                   }
                   if (kiResource.current < kiCost) {
-                    showNotification(`\u274C Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
+                    showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
                     return;
                   }
                   kiResource.current -= kiCost;
                   saveCharacterData();
-                  debug.log(`\u2728 Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-                  showNotification(`\u2728 ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+                  debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+                  showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
                   buildSheet(characterData);
                 }
                 const sorceryCost = getSorceryPointCostFromAction(action);
                 if (sorceryCost > 0) {
                   const sorceryResource = getSorceryPointsResource();
                   if (!sorceryResource) {
-                    showNotification(`\u274C No Sorcery Points resource found`, "error");
+                    showNotification(`No Sorcery Points resource found`, "error");
                     return;
                   }
                   if (sorceryResource.current < sorceryCost) {
-                    showNotification(`\u274C Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
+                    showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
                     return;
                   }
                   sorceryResource.current -= sorceryCost;
                   saveCharacterData();
-                  debug.log(`\u2728 Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-                  showNotification(`\u2728 ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+                  debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+                  showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
                   buildSheet(characterData);
                 }
                 if (!decrementActionResources(action)) {
@@ -6213,11 +6213,11 @@
                 let damageFormula = option.formula;
                 if (option.type === "damage" && sneakAttackEnabled && sneakAttackDamage && action.attackRoll) {
                   damageFormula += `+${sneakAttackDamage}`;
-                  debug.log(`\u{1F3AF} Adding Sneak Attack to ${action.name} damage: ${damageFormula}`);
+                  debug.log(`Adding Sneak Attack to ${action.name} damage: ${damageFormula}`);
                 }
                 if (option.type === "damage" && elementalWeaponEnabled && elementalWeaponDamage && action.attackRoll) {
                   damageFormula += `+${elementalWeaponDamage}`;
-                  debug.log(`\u2694\uFE0F Adding Elemental Weapon to ${action.name} damage: ${damageFormula}`);
+                  debug.log(`Adding Elemental Weapon to ${action.name} damage: ${damageFormula}`);
                 }
                 roll(`${action.name} ${rollType}`, damageFormula);
               }
@@ -6228,7 +6228,7 @@
         if (actionOptions.length === 0 && !actionOptionsResult.skipNormalButtons) {
           const useBtn = document.createElement("button");
           useBtn.className = "use-btn";
-          useBtn.textContent = "\u2728 Use";
+          useBtn.textContent = "Use";
           useBtn.style.cssText = `
         background: #9b59b6;
         color: white;
@@ -6245,11 +6245,11 @@
                 (r) => r.name === "Channel Divinity" || r.variableName === "channelDivinityCleric" || r.variableName === "channelDivinityPaladin" || r.variableName === "channelDivinity"
               );
               if (!channelDivinityResource) {
-                showNotification("\u274C No Channel Divinity resource found", "error");
+                showNotification("No Channel Divinity resource found", "error");
                 return;
               }
               if (channelDivinityResource.current <= 0) {
-                showNotification("\u274C No Channel Divinity uses remaining!", "error");
+                showNotification("No Channel Divinity uses remaining!", "error");
                 return;
               }
               showDivineSparkModal(action, channelDivinityResource);
@@ -6260,11 +6260,11 @@
                 (r) => r.name === "Channel Divinity" || r.variableName === "channelDivinityCleric" || r.variableName === "channelDivinityPaladin" || r.variableName === "channelDivinity"
               );
               if (!channelDivinityResource) {
-                showNotification("\u274C No Channel Divinity resource found", "error");
+                showNotification("No Channel Divinity resource found", "error");
                 return;
               }
               if (channelDivinityResource.current <= 0) {
-                showNotification("\u274C No Channel Divinity uses remaining!", "error");
+                showNotification("No Channel Divinity uses remaining!", "error");
                 return;
               }
               showHarnessDivinePowerModal(action, channelDivinityResource);
@@ -6661,34 +6661,34 @@
             if (kiCost > 0) {
               const kiResource = getKiPointsResource();
               if (!kiResource) {
-                showNotification(`\u274C No Ki Points resource found`, "error");
+                showNotification(`No Ki Points resource found`, "error");
                 return;
               }
               if (kiResource.current < kiCost) {
-                showNotification(`\u274C Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
+                showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, "error");
                 return;
               }
               kiResource.current -= kiCost;
               saveCharacterData();
-              debug.log(`\u2728 Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-              showNotification(`\u2728 ${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
+              debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
+              showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
               buildSheet(characterData);
             }
             const sorceryCost = getSorceryPointCostFromAction(action);
             if (sorceryCost > 0) {
               const sorceryResource = getSorceryPointsResource();
               if (!sorceryResource) {
-                showNotification(`\u274C No Sorcery Points resource found`, "error");
+                showNotification(`No Sorcery Points resource found`, "error");
                 return;
               }
               if (sorceryResource.current < sorceryCost) {
-                showNotification(`\u274C Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
+                showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, "error");
                 return;
               }
               sorceryResource.current -= sorceryCost;
               saveCharacterData();
-              debug.log(`\u2728 Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-              showNotification(`\u2728 ${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
+              debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
+              showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
               buildSheet(characterData);
             }
             if (!decrementActionResources(action)) {
@@ -6696,7 +6696,7 @@
             }
             announceAction(action);
             const actionType = action.actionType || "action";
-            debug.log(`\u{1F3AF} Action type for "${action.name}": "${actionType}"`);
+            debug.log(`Action type for "${action.name}": "${actionType}"`);
             if (typeof window.markActionEconomyUsed === "function") {
               window.markActionEconomyUsed(actionType);
             }
@@ -6707,7 +6707,7 @@
         if (hasDetails) {
           const detailsBtn = document.createElement("button");
           detailsBtn.className = "details-btn";
-          detailsBtn.textContent = "\u{1F4CB} Details";
+          detailsBtn.textContent = "Details";
           detailsBtn.style.cssText = `
         background: #34495e;
         color: white;
@@ -6724,7 +6724,7 @@
             const descDiv = actionCard.querySelector(".action-details");
             if (descDiv) {
               descDiv.style.display = descDiv.style.display === "none" ? "block" : "none";
-              detailsBtn.textContent = descDiv.style.display === "none" ? "\u{1F4CB} Details" : "\u{1F4CB} Hide";
+              detailsBtn.textContent = descDiv.style.display === "none" ? "Details" : "Hide";
             }
           });
           buttonsDiv.appendChild(detailsBtn);
@@ -6774,7 +6774,7 @@
       const usesUsed = action.usesUsed || 0;
       const usesRemaining = action.usesLeft !== void 0 ? action.usesLeft : usesTotal - usesUsed;
       if (usesRemaining <= 0) {
-        showNotification(`\u274C No uses remaining for ${action.name}`, "error");
+        showNotification(`No uses remaining for ${action.name}`, "error");
         return false;
       }
       action.usesUsed = usesUsed + 1;
@@ -6783,14 +6783,14 @@
       }
       const newRemaining = action.usesLeft !== void 0 ? action.usesLeft : usesTotal - action.usesUsed;
       saveCharacterData();
-      showNotification(`\u2705 Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
+      showNotification(`Used ${action.name} (${newRemaining}/${usesTotal} remaining)`);
       const actionsContainer = document.getElementById("actions-container");
       buildActionsDisplay2(actionsContainer, characterData.actions);
       return true;
     }
     window.buildActionsDisplay = buildActionsDisplay2;
     window.decrementActionUses = decrementActionUses;
-    console.log("\u2705 Action Display module loaded");
+    console.log("Action Display module loaded");
   })();
 
   // ../core/src/modules/action-filters.js
@@ -6874,7 +6874,7 @@
         }
         return true;
       });
-      debug.log(`\u{1F50D} Filtered actions: ${filteredActions.length}/${characterData.actions.length} (type=${actionFilters2.actionType}, category=${actionFilters2.category}, search="${actionFilters2.search}")`);
+      debug.log(`Filtered actions: ${filteredActions.length}/${characterData.actions.length} (type=${actionFilters2.actionType}, category=${actionFilters2.category}, search="${actionFilters2.search}")`);
       const container = document.getElementById("actions-container");
       buildActionsDisplay(container, filteredActions);
     }
@@ -6889,7 +6889,7 @@
         }
       }
     });
-    console.log("\u2705 Action Filters module loaded");
+    console.log("Action Filters module loaded");
   })();
 
   // ../core/src/modules/action-options.js
@@ -6905,13 +6905,13 @@
         }
         options.push({
           type: "attack",
-          label: "\u{1F3AF} Attack Roll",
+          label: "Attack Roll",
           formula,
-          icon: "\u{1F3AF}",
+          icon: "",
           color: "#e74c3c"
         });
       }
-      debug.log(`\u{1F3B2} Action "${action.name}" damage check:`, {
+      debug.log(`Action "${action.name}" damage check:`, {
         damage: action.damage,
         damageType: typeof action.damage,
         damageValue: action.damage,
@@ -6920,47 +6920,47 @@
       let damageFormula = action.damage;
       if (typeof action.damage === "object" && action.damage !== null) {
         damageFormula = action.damage.value || action.damage.calculation || action.damage.formula || "";
-        debug.log(`\u{1F50D} Extracted damage from object: "${damageFormula}"`);
+        debug.log(`Extracted damage from object: "${damageFormula}"`);
       }
       const isValidDiceFormula = damageFormula && typeof damageFormula === "string" && (/\d*d\d+/.test(damageFormula) || /\d*d\d+/.test(damageFormula.replace(/\s*\+\s*/g, "+")));
-      debug.log(`\u2705 Damage validation result: isValid=${isValidDiceFormula}, formula="${damageFormula}"`);
+      debug.log(`Damage validation result: isValid=${isValidDiceFormula}, formula="${damageFormula}"`);
       if (isValidDiceFormula) {
         const isHealing = action.damageType && action.damageType.toLowerCase().includes("heal");
         const isTempHP = action.damageType && (action.damageType.toLowerCase() === "temphp" || action.damageType.toLowerCase() === "temporary" || action.damageType.toLowerCase().includes("temp"));
         let btnText;
         if (isHealing) {
-          btnText = "\u{1F49A} Heal";
+          btnText = "Heal";
         } else if (action.actionType === "feature" || !action.attackRoll) {
-          btnText = "\u{1F3B2} Roll";
+          btnText = "Roll";
         } else {
-          btnText = "\u{1F4A5} Damage Roll";
+          btnText = "Damage Roll";
         }
         options.push({
           type: isHealing ? "healing" : isTempHP ? "temphp" : "damage",
           label: btnText,
           formula: damageFormula,
-          icon: isTempHP ? "\u{1F6E1}\uFE0F" : isHealing ? "\u{1F49A}" : "\u{1F4A5}",
+          icon: isTempHP ? "" : isHealing ? "" : "",
           color: isTempHP ? "#3498db" : isHealing ? "#27ae60" : "#e67e22"
         });
       }
       let edgeCaseResult;
       if (isClassFeatureEdgeCase(action.name)) {
         edgeCaseResult = applyClassFeatureEdgeCaseModifications(action, options);
-        debug.log(`\u{1F50D} Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+        debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
       } else if (isRacialFeatureEdgeCase(action.name)) {
         edgeCaseResult = applyRacialFeatureEdgeCaseModifications(action, options);
-        debug.log(`\u{1F50D} Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+        debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
       } else if (isCombatManeuverEdgeCase(action.name)) {
         edgeCaseResult = applyCombatManeuverEdgeCaseModifications(action, options);
-        debug.log(`\u{1F50D} Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
+        debug.log(`Edge case applied for "${action.name}": skipNormalButtons = ${edgeCaseResult.skipNormalButtons}`);
       } else {
         edgeCaseResult = { options, skipNormalButtons: false };
-        debug.log(`\u{1F50D} No edge case for "${action.name}": skipNormalButtons = false`);
+        debug.log(`No edge case for "${action.name}": skipNormalButtons = false`);
       }
       return edgeCaseResult;
     }
     globalThis.getActionOptions = getActionOptions3;
-    console.log("\u2705 Action Options module loaded");
+    console.log("Action Options module loaded");
   })();
 
   // ../core/src/browser.js
@@ -6982,13 +6982,13 @@
       };
     }
     function showHalflingLuckPopup2(rollData) {
-      debug.log("\u{1F340} Halfling Luck popup called with:", rollData);
+      debug.log("Halfling Luck popup called with:", rollData);
       if (!document.body) {
-        debug.error("\u274C document.body not available for Halfling Luck popup");
-        showNotification("\u{1F340} Halfling Luck triggered! (Popup failed to display)", "info");
+        debug.error("document.body not available for Halfling Luck popup");
+        showNotification("Halfling Luck triggered! (Popup failed to display)", "info");
         return;
       }
-      debug.log("\u{1F340} Creating popup overlay...");
+      debug.log("Creating popup overlay...");
       const colors = getPopupThemeColors2();
       const popupOverlay = document.createElement("div");
       popupOverlay.style.cssText = `
@@ -7014,9 +7014,9 @@
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
       text-align: center;
     `;
-      debug.log("\u{1F340} Setting popup content HTML...");
+      debug.log("Setting popup content HTML...");
       popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">\u{1F340}</div>
+      <div style="font-size: 24px; margin-bottom: 16px;"></div>
       <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Halfling Luck!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You rolled a natural 1! As a Halfling, you can reroll this d20.
@@ -7036,7 +7036,7 @@
           cursor: pointer;
           font-weight: bold;
           font-size: 14px;
-        ">\u{1F3B2} Reroll</button>
+        ">Reroll</button>
         <button id="halflingKeepBtn" style="
           background: #e74c3c;
           color: white;
@@ -7049,47 +7049,47 @@
         ">Keep Roll</button>
       </div>
     `;
-      debug.log("\u{1F340} Appending popup to document.body...");
+      debug.log("Appending popup to document.body...");
       popupOverlay.appendChild(popupContent);
       document.body.appendChild(popupOverlay);
       document.getElementById("halflingRerollBtn").addEventListener("click", () => {
-        debug.log("\u{1F340} User chose to reroll");
+        debug.log("User chose to reroll");
         performHalflingReroll(rollData);
         document.body.removeChild(popupOverlay);
       });
       document.getElementById("halflingKeepBtn").addEventListener("click", () => {
-        debug.log("\u{1F340} User chose to keep roll");
+        debug.log("User chose to keep roll");
         document.body.removeChild(popupOverlay);
       });
       popupOverlay.addEventListener("click", (e) => {
         if (e.target === popupOverlay) {
-          debug.log("\u{1F340} User closed popup");
+          debug.log("User closed popup");
           document.body.removeChild(popupOverlay);
         }
       });
-      debug.log("\u{1F340} Halfling Luck popup displayed");
+      debug.log("Halfling Luck popup displayed");
     }
     function performHalflingReroll(originalRollData) {
-      debug.log("\u{1F340} Performing Halfling reroll for:", originalRollData);
+      debug.log("Performing Halfling reroll for:", originalRollData);
       const formula = originalRollData.rollType;
       const baseFormula = formula.split("+")[0];
       const rerollData = {
-        name: `\u{1F340} ${originalRollData.rollName} (Halfling Luck)`,
+        name: `${originalRollData.rollName} (Halfling Luck)`,
         formula: baseFormula,
         color: "#2D8B83",
         characterName: characterData.name
       };
-      debug.log("\u{1F340} Reroll data:", rerollData);
-      showNotification("\u{1F340} Halfling Luck reroll initiated!", "success");
+      debug.log("Reroll data:", rerollData);
+      showNotification("Halfling Luck reroll initiated!", "success");
     }
     function showLuckyPopup2(rollData) {
-      debug.log("\u{1F396}\uFE0F Lucky popup called with:", rollData);
+      debug.log("Lucky popup called with:", rollData);
       if (!document.body) {
-        debug.error("\u274C document.body not available for Lucky popup");
-        showNotification("\u{1F396}\uFE0F Lucky triggered! (Popup failed to display)", "info");
+        debug.error("document.body not available for Lucky popup");
+        showNotification("Lucky triggered! (Popup failed to display)", "info");
         return;
       }
-      debug.log("\u{1F396}\uFE0F Creating Lucky popup overlay...");
+      debug.log("Creating Lucky popup overlay...");
       const colors = getPopupThemeColors2();
       const popupOverlay = document.createElement("div");
       popupOverlay.style.cssText = `
@@ -7115,9 +7115,9 @@
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
       text-align: center;
     `;
-      debug.log("\u{1F396}\uFE0F Setting Lucky popup content HTML...");
+      debug.log("Setting Lucky popup content HTML...");
       popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">\u{1F396}\uFE0F</div>
+      <div style="font-size: 24px; margin-bottom: 16px;"></div>
       <h2 style="margin: 0 0 8px 0; color: #f39c12;">Lucky Feat!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You rolled a ${rollData.baseRoll}! You have ${rollData.luckPointsRemaining} luck points remaining.
@@ -7139,7 +7139,7 @@
           font-weight: bold;
           transition: background 0.2s;
         ">
-          \u{1F3B2} Reroll (Use Luck Point)
+          Reroll (Use Luck Point)
         </button>
         <button id="luckyKeepBtn" style="
           background: #95a5a6;
@@ -7158,7 +7158,7 @@
     `;
       popupOverlay.appendChild(popupContent);
       document.body.appendChild(popupOverlay);
-      debug.log("\u{1F396}\uFE0F Appending Lucky popup to document.body...");
+      debug.log("Appending Lucky popup to document.body...");
       const rerollBtn = document.getElementById("luckyRerollBtn");
       const keepBtn = document.getElementById("luckyKeepBtn");
       rerollBtn.addEventListener("mouseenter", () => rerollBtn.style.background = "#e67e22");
@@ -7181,27 +7181,27 @@
           popupOverlay.remove();
         }
       });
-      debug.log("\u{1F396}\uFE0F Lucky popup displayed");
+      debug.log("Lucky popup displayed");
     }
     function performLuckyReroll(originalRollData) {
-      debug.log("\u{1F396}\uFE0F Performing Lucky reroll for:", originalRollData);
+      debug.log("Performing Lucky reroll for:", originalRollData);
       const baseFormula = originalRollData.rollType.replace(/[+-]\d+$/i, "");
       const rerollData = {
-        name: `\u{1F396}\uFE0F ${originalRollData.rollName} (Lucky Reroll)`,
+        name: `${originalRollData.rollName} (Lucky Reroll)`,
         formula: baseFormula,
         color: "#f39c12",
         characterName: characterData.name
       };
-      showNotification("\u{1F396}\uFE0F Lucky reroll initiated!", "success");
+      showNotification("Lucky reroll initiated!", "success");
     }
     function showTraitChoicePopup(rollData) {
-      debug.log("\u{1F3AF} Trait choice popup called with:", rollData);
+      debug.log("Trait choice popup called with:", rollData);
       if (!document.body) {
-        debug.error("\u274C document.body not available for trait choice popup");
-        showNotification("\u{1F3AF} Trait choice triggered! (Popup failed to display)", "info");
+        debug.error("document.body not available for trait choice popup");
+        showNotification("Trait choice triggered! (Popup failed to display)", "info");
         return;
       }
-      debug.log("\u{1F3AF} Creating trait choice overlay...");
+      debug.log("Creating trait choice overlay...");
       const colors = getPopupThemeColors2();
       const popupOverlay = document.createElement("div");
       popupOverlay.style.cssText = `
@@ -7234,11 +7234,11 @@
         let color = "";
         let description = "";
         if (trait.name === "Halfling Luck") {
-          icon = "\u{1F340}";
+          icon = "";
           color = "#2D8B83";
           description = "Reroll natural 1s (must use new roll)";
         } else if (trait.name === "Lucky") {
-          icon = "\u{1F396}\uFE0F";
+          icon = "";
           color = "#f39c12";
           const luckyResource = getLuckyResource();
           description = `Reroll any roll (${luckyResource?.current || 0}/3 points left)`;
@@ -7269,9 +7269,9 @@
         </button>
       `;
       });
-      debug.log("\u{1F3AF} Setting trait choice popup content HTML...");
+      debug.log("Setting trait choice popup content HTML...");
       popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">\u{1F3AF}</div>
+      <div style="font-size: 24px; margin-bottom: 16px;"></div>
       <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Multiple Traits Available!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You rolled a ${rollData.baseRoll}! Choose which trait to use:
@@ -7301,7 +7301,7 @@
     `;
       popupOverlay.appendChild(popupContent);
       document.body.appendChild(popupOverlay);
-      debug.log("\u{1F3AF} Appending trait choice popup to document.body...");
+      debug.log("Appending trait choice popup to document.body...");
       const traitButtons = document.querySelectorAll(".trait-option-btn");
       const cancelBtn = document.getElementById("cancelTraitBtn");
       traitButtons.forEach((btn, index) => {
@@ -7316,7 +7316,7 @@
         });
         btn.addEventListener("click", () => {
           const trait = allTraits[index];
-          debug.log(`\u{1F3AF} User chose trait: ${trait.name}`);
+          debug.log(`User chose trait: ${trait.name}`);
           popupOverlay.remove();
           if (trait.name === "Halfling Luck") {
             showHalflingLuckPopup2({
@@ -7347,13 +7347,13 @@
           popupOverlay.remove();
         }
       });
-      debug.log("\u{1F3AF} Trait choice popup displayed");
+      debug.log("Trait choice popup displayed");
     }
     function showWildMagicSurgePopup2(d100Roll, effect) {
-      debug.log("\u{1F300} Wild Magic Surge popup called with:", d100Roll, effect);
+      debug.log("Wild Magic Surge popup called with:", d100Roll, effect);
       if (!document.body) {
-        debug.error("\u274C document.body not available for Wild Magic Surge popup");
-        showNotification(`\u{1F300} Wild Magic Surge! d100: ${d100Roll}`, "warning");
+        debug.error("document.body not available for Wild Magic Surge popup");
+        showNotification(`Wild Magic Surge! d100: ${d100Roll}`, "warning");
         return;
       }
       const colors = getPopupThemeColors2();
@@ -7382,7 +7382,7 @@
       text-align: center;
     `;
       popupContent.innerHTML = `
-      <div style="font-size: 32px; margin-bottom: 16px;">\u{1F300}</div>
+      <div style="font-size: 32px; margin-bottom: 16px;"></div>
       <h2 style="margin: 0 0 8px 0; color: #9b59b6;">Wild Magic Surge!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         Your spell triggers a wild magic surge!
@@ -7420,16 +7420,16 @@
           document.body.removeChild(popupOverlay);
         }
       });
-      debug.log("\u{1F300} Wild Magic Surge popup displayed");
+      debug.log("Wild Magic Surge popup displayed");
     }
     function showBardicInspirationPopup2(rollData) {
-      debug.log("\u{1F3B5} Bardic Inspiration popup called with:", rollData);
+      debug.log("Bardic Inspiration popup called with:", rollData);
       if (!document.body) {
-        debug.error("\u274C document.body not available for Bardic Inspiration popup");
-        showNotification("\u{1F3B5} Bardic Inspiration available! (Popup failed to display)", "info");
+        debug.error("document.body not available for Bardic Inspiration popup");
+        showNotification("Bardic Inspiration available! (Popup failed to display)", "info");
         return;
       }
-      debug.log("\u{1F3B5} Creating Bardic Inspiration popup overlay...");
+      debug.log("Creating Bardic Inspiration popup overlay...");
       const colors = getPopupThemeColors2();
       const popupOverlay = document.createElement("div");
       popupOverlay.style.cssText = `
@@ -7455,9 +7455,9 @@
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
       text-align: center;
     `;
-      debug.log("\u{1F3B5} Setting Bardic Inspiration popup content HTML...");
+      debug.log("Setting Bardic Inspiration popup content HTML...");
       popupContent.innerHTML = `
-      <div style="font-size: 32px; margin-bottom: 16px;">\u{1F3B5}</div>
+      <div style="font-size: 32px; margin-bottom: 16px;"></div>
       <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Bardic Inspiration!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         Add a <strong>${rollData.inspirationDie}</strong> to this roll?
@@ -7469,7 +7469,7 @@
         <strong>Uses Left:</strong> ${rollData.usesRemaining}
       </div>
       <div style="margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 8px; color: ${colors.text}; font-size: 13px; text-align: left;">
-        <strong>\u{1F4A1} How it works:</strong><br>
+        <strong>How it works:</strong><br>
         \u2022 Roll the inspiration die and add it to your total<br>
         \u2022 Can be used on ability checks, attack rolls, or saves<br>
         \u2022 Only one inspiration die can be used per roll
@@ -7485,7 +7485,7 @@
           font-weight: bold;
           font-size: 14px;
           transition: background 0.2s;
-        ">\u{1F3B2} Use Inspiration</button>
+        ">Use Inspiration</button>
         <button id="bardicDeclineBtn" style="
           background: #7f8c8d;
           color: white;
@@ -7499,7 +7499,7 @@
         ">Decline</button>
       </div>
     `;
-      debug.log("\u{1F3B5} Appending Bardic Inspiration popup to document.body...");
+      debug.log("Appending Bardic Inspiration popup to document.body...");
       popupOverlay.appendChild(popupContent);
       document.body.appendChild(popupOverlay);
       const useBtn = document.getElementById("bardicUseBtn");
@@ -7517,44 +7517,44 @@
         declineBtn.style.background = "#7f8c8d";
       });
       useBtn.addEventListener("click", () => {
-        debug.log("\u{1F3B5} User chose to use Bardic Inspiration");
+        debug.log("User chose to use Bardic Inspiration");
         performBardicInspirationRoll(rollData);
         document.body.removeChild(popupOverlay);
       });
       declineBtn.addEventListener("click", () => {
-        debug.log("\u{1F3B5} User declined Bardic Inspiration");
+        debug.log("User declined Bardic Inspiration");
         showNotification("Bardic Inspiration declined", "info");
         document.body.removeChild(popupOverlay);
       });
       popupOverlay.addEventListener("click", (e) => {
         if (e.target === popupOverlay) {
-          debug.log("\u{1F3B5} User closed Bardic Inspiration popup");
+          debug.log("User closed Bardic Inspiration popup");
           document.body.removeChild(popupOverlay);
         }
       });
-      debug.log("\u{1F3B5} Bardic Inspiration popup displayed");
+      debug.log("Bardic Inspiration popup displayed");
     }
     function performBardicInspirationRoll(rollData) {
-      debug.log("\u{1F3B5} Performing Bardic Inspiration roll with data:", rollData);
+      debug.log("Performing Bardic Inspiration roll with data:", rollData);
       const success = useBardicInspiration();
       if (!success) {
-        debug.error("\u274C Failed to use Bardic Inspiration (no uses left?)");
-        showNotification("\u274C Failed to use Bardic Inspiration", "error");
+        debug.error("Failed to use Bardic Inspiration (no uses left?)");
+        showNotification("Failed to use Bardic Inspiration", "error");
         return;
       }
       const dieSize = parseInt(rollData.inspirationDie.substring(1));
       const inspirationRoll = Math.floor(Math.random() * dieSize) + 1;
-      debug.log(`\u{1F3B5} Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
+      debug.log(`Rolled ${rollData.inspirationDie}: ${inspirationRoll}`);
       const inspirationMessage = `/roll ${rollData.inspirationDie}`;
-      const chatMessage = `\u{1F3B5} Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
-      showNotification(`\u{1F3B5} Bardic Inspiration: +${inspirationRoll}!`, "success");
-      debug.log("\u{1F3B5} Bardic Inspiration roll complete");
+      const chatMessage = `Bardic Inspiration for ${rollData.rollName}: [[${inspirationRoll}]] (${rollData.inspirationDie})`;
+      showNotification(`Bardic Inspiration: +${inspirationRoll}!`, "success");
+      debug.log("Bardic Inspiration roll complete");
     }
     function showElvenAccuracyPopup2(rollData) {
-      debug.log("\u{1F9DD} Elven Accuracy popup called with:", rollData);
+      debug.log("Elven Accuracy popup called with:", rollData);
       if (!document.body) {
-        debug.error("\u274C document.body not available for Elven Accuracy popup");
-        showNotification("\u{1F9DD} Elven Accuracy triggered!", "info");
+        debug.error("document.body not available for Elven Accuracy popup");
+        showNotification("Elven Accuracy triggered!", "info");
         return;
       }
       const colors = getPopupThemeColors2();
@@ -7583,7 +7583,7 @@
       text-align: center;
     `;
       popupContent.innerHTML = `
-      <div style="font-size: 24px; margin-bottom: 16px;">\u{1F9DD}</div>
+      <div style="font-size: 24px; margin-bottom: 16px;"></div>
       <h2 style="margin: 0 0 8px 0; color: #27ae60;">Elven Accuracy!</h2>
       <p style="margin: 0 0 16px 0; color: ${colors.text};">
         You have advantage! Would you like to reroll the lower die?
@@ -7602,7 +7602,7 @@
           cursor: pointer;
           font-weight: bold;
           font-size: 14px;
-        ">\u{1F3B2} Reroll Lower Die</button>
+        ">Reroll Lower Die</button>
         <button id="elvenKeepBtn" style="
           background: #95a5a6;
           color: white;
@@ -7624,12 +7624,12 @@
       keepBtn.addEventListener("mouseenter", () => keepBtn.style.background = "#7f8c8d");
       keepBtn.addEventListener("mouseleave", () => keepBtn.style.background = "#95a5a6");
       rerollBtn.addEventListener("click", () => {
-        debug.log("\u{1F9DD} User chose to reroll with Elven Accuracy");
+        debug.log("User chose to reroll with Elven Accuracy");
         performElvenAccuracyReroll(rollData);
         document.body.removeChild(popupOverlay);
       });
       keepBtn.addEventListener("click", () => {
-        debug.log("\u{1F9DD} User chose to keep original advantage rolls");
+        debug.log("User chose to keep original advantage rolls");
         document.body.removeChild(popupOverlay);
       });
       popupOverlay.addEventListener("click", (e) => {
@@ -7637,19 +7637,19 @@
           document.body.removeChild(popupOverlay);
         }
       });
-      debug.log("\u{1F9DD} Elven Accuracy popup displayed");
+      debug.log("Elven Accuracy popup displayed");
     }
     function performElvenAccuracyReroll(originalRollData) {
-      debug.log("\u{1F9DD} Performing Elven Accuracy reroll for:", originalRollData);
+      debug.log("Performing Elven Accuracy reroll for:", originalRollData);
       const thirdRoll = Math.floor(Math.random() * 20) + 1;
       const rerollData = {
-        name: `\u{1F9DD} ${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
+        name: `${originalRollData.rollName} (Elven Accuracy - 3rd die)`,
         formula: "1d20",
         color: "#27ae60",
         characterName: characterData.name
       };
-      debug.log("\u{1F9DD} Third die roll:", thirdRoll);
-      showNotification(`\u{1F9DD} Elven Accuracy! Third die: ${thirdRoll}`, "success");
+      debug.log("Third die roll:", thirdRoll);
+      showNotification(`Elven Accuracy! Third die: ${thirdRoll}`, "success");
     }
     globalThis.getPopupThemeColors = getPopupThemeColors2;
     globalThis.showHalflingLuckPopup = showHalflingLuckPopup2;
@@ -7662,7 +7662,7 @@
     globalThis.performLuckyReroll = performLuckyReroll;
     globalThis.performBardicInspirationRoll = performBardicInspirationRoll;
     globalThis.performElvenAccuracyReroll = performElvenAccuracyReroll;
-    debug.log("\u2705 Character Trait Popups module loaded");
+    debug.log("Character Trait Popups module loaded");
   })();
 
   // ../core/src/modules/character-traits.js
@@ -7674,11 +7674,11 @@
       name: "Halfling Luck",
       description: "When you roll a 1 on an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F9EC} Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
-        debug.log(`\u{1F9EC} Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes("d20")}, rollResult === 1: ${parseInt(rollResult) === 1}`);
+        debug.log(`Halfling Luck onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Halfling Luck DEBUG - rollType exists: ${!!rollType}, includes d20: ${rollType && rollType.includes("d20")}, rollResult === 1: ${parseInt(rollResult) === 1}`);
         const numericRollResult = parseInt(rollResult);
         if (rollType && rollType.includes("d20") && numericRollResult === 1) {
-          debug.log(`\u{1F9EC} Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
+          debug.log(`Halfling Luck: TRIGGERED! Roll was ${numericRollResult}`);
           try {
             showHalflingLuckPopup({
               rollResult: numericRollResult,
@@ -7687,12 +7687,12 @@
               rollName
             });
           } catch (error) {
-            debug.error("\u274C Error showing Halfling Luck popup:", error);
-            showNotification("\u{1F340} Halfling Luck triggered! Check console for details.", "info");
+            debug.error("Error showing Halfling Luck popup:", error);
+            showNotification("Halfling Luck triggered! Check console for details.", "info");
           }
           return true;
         }
-        debug.log(`\u{1F9EC} Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+        debug.log(`Halfling Luck: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
         return false;
       }
     };
@@ -7700,18 +7700,18 @@
       name: "Lucky",
       description: "You have 3 luck points. When you make an attack roll, ability check, or saving throw, you can spend one luck point to roll an additional d20. You can then choose which of the d20 rolls to use.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F396}\uFE0F Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Lucky feat onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         const numericRollResult = parseInt(rollResult);
         if (rollType && rollType.includes("d20")) {
-          debug.log(`\u{1F396}\uFE0F Lucky: Checking if we should offer reroll for ${numericRollResult}`);
+          debug.log(`Lucky: Checking if we should offer reroll for ${numericRollResult}`);
           const luckyResource = getLuckyResource();
           if (!luckyResource || luckyResource.current <= 0) {
-            debug.log(`\u{1F396}\uFE0F Lucky: No luck points available (${luckyResource?.current || 0})`);
+            debug.log(`Lucky: No luck points available (${luckyResource?.current || 0})`);
             return false;
           }
-          debug.log(`\u{1F396}\uFE0F Lucky: Has ${luckyResource.current} luck points available`);
+          debug.log(`Lucky: Has ${luckyResource.current} luck points available`);
           if (numericRollResult <= 10) {
-            debug.log(`\u{1F396}\uFE0F Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
+            debug.log(`Lucky: TRIGGERED! Offering reroll for roll ${numericRollResult}`);
             try {
               showLuckyPopup({
                 rollResult: numericRollResult,
@@ -7721,13 +7721,13 @@
                 luckPointsRemaining: luckyResource.current
               });
             } catch (error) {
-              debug.error("\u274C Error showing Lucky popup:", error);
-              showNotification("\u{1F396}\uFE0F Lucky triggered! Check console for details.", "info");
+              debug.error("Error showing Lucky popup:", error);
+              showNotification("Lucky triggered! Check console for details.", "info");
             }
             return true;
           }
         }
-        debug.log(`\u{1F396}\uFE0F Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
+        debug.log(`Lucky: No trigger - Roll: ${numericRollResult}, Type: ${rollType}`);
         return false;
       }
     };
@@ -7735,9 +7735,9 @@
       name: "Elven Accuracy",
       description: "Whenever you have advantage on an attack roll using Dexterity, Intelligence, Wisdom, or Charisma, you can reroll one of the dice once.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F9DD} Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Elven Accuracy onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         if (rollType && rollType.includes("advantage") && rollType.includes("attack")) {
-          debug.log(`\u{1F9DD} Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
+          debug.log(`Elven Accuracy: TRIGGERED! Offering to reroll lower die`);
           showElvenAccuracyPopup({
             rollName,
             rollType,
@@ -7752,11 +7752,11 @@
       name: "Dwarven Resilience",
       description: "You have advantage on saving throws against poison.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u26CF\uFE0F Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Dwarven Resilience onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         const lowerRollName = rollName.toLowerCase();
         if (rollType && rollType.includes("save") && lowerRollName.includes("poison")) {
-          debug.log(`\u26CF\uFE0F Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
-          showNotification("\u26CF\uFE0F Dwarven Resilience: Advantage on poison saves!", "success");
+          debug.log(`Dwarven Resilience: TRIGGERED! Auto-applying advantage`);
+          showNotification("Dwarven Resilience: Advantage on poison saves!", "success");
           return true;
         }
         return false;
@@ -7766,13 +7766,13 @@
       name: "Gnome Cunning",
       description: "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F3A9} Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Gnome Cunning onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         const lowerRollName = rollName.toLowerCase();
         const isMentalSave = lowerRollName.includes("intelligence") || lowerRollName.includes("wisdom") || lowerRollName.includes("charisma") || lowerRollName.includes("int save") || lowerRollName.includes("wis save") || lowerRollName.includes("cha save");
         const isMagic = lowerRollName.includes("spell") || lowerRollName.includes("magic") || lowerRollName.includes("charm") || lowerRollName.includes("illusion");
         if (rollType && rollType.includes("save") && isMentalSave && isMagic) {
-          debug.log(`\u{1F3A9} Gnome Cunning: TRIGGERED! Auto-applying advantage`);
-          showNotification("\u{1F3A9} Gnome Cunning: Advantage on mental saves vs magic!", "success");
+          debug.log(`Gnome Cunning: TRIGGERED! Auto-applying advantage`);
+          showNotification("Gnome Cunning: Advantage on mental saves vs magic!", "success");
           return true;
         }
         return false;
@@ -7782,11 +7782,11 @@
       name: "Reliable Talent",
       description: "Whenever you make an ability check that lets you add your proficiency bonus, you treat a d20 roll of 9 or lower as a 10.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F3AF} Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Reliable Talent onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         const numericRollResult = parseInt(rollResult);
         if (rollType && rollType.includes("skill") && numericRollResult < 10) {
-          debug.log(`\u{1F3AF} Reliable Talent: TRIGGERED! Minimum roll is 10`);
-          showNotification(`\u{1F3AF} Reliable Talent: ${numericRollResult} becomes 10!`, "success");
+          debug.log(`Reliable Talent: TRIGGERED! Minimum roll is 10`);
+          showNotification(`Reliable Talent: ${numericRollResult} becomes 10!`, "success");
           return true;
         }
         return false;
@@ -7796,12 +7796,12 @@
       name: "Jack of All Trades",
       description: "You can add half your proficiency bonus (rounded down) to any ability check you make that doesn't already include your proficiency bonus.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F3B5} Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Jack of All Trades onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         if (rollType && rollType.includes("skill")) {
           const profBonus = characterData.proficiencyBonus || 2;
           const halfProf = Math.floor(profBonus / 2);
-          debug.log(`\u{1F3B5} Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
-          showNotification(`\u{1F3B5} Jack: Add +${halfProf} if non-proficient`, "info");
+          debug.log(`Jack of All Trades: Reminder to add +${halfProf} if non-proficient`);
+          showNotification(`Jack: Add +${halfProf} if non-proficient`, "info");
           return true;
         }
         return false;
@@ -7811,15 +7811,15 @@
       name: "Rage",
       description: "While raging, you gain bonus damage on melee weapon attacks using Strength.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F621} Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Rage Damage onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         const isRaging = characterData.conditions && characterData.conditions.some(
           (c) => c.toLowerCase().includes("rage") || c.toLowerCase().includes("raging")
         );
         if (isRaging && rollType && rollType.includes("attack")) {
           const level = characterData.level || 1;
           const rageDamage = level < 9 ? 2 : level < 16 ? 3 : 4;
-          debug.log(`\u{1F621} Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
-          showNotification(`\u{1F621} Rage: Add +${rageDamage} damage!`, "success");
+          debug.log(`Rage Damage: TRIGGERED! Adding +${rageDamage} damage`);
+          showNotification(`Rage: Add +${rageDamage} damage!`, "success");
           return true;
         }
         return false;
@@ -7829,13 +7829,13 @@
       name: "Brutal Critical",
       description: "You can roll one additional weapon damage die when determining the extra damage for a critical hit with a melee attack.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F4A5} Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Brutal Critical onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         const numericRollResult = parseInt(rollResult);
         if (rollType && rollType.includes("attack") && numericRollResult === 20) {
           const level = characterData.level || 1;
           const extraDice = level < 13 ? 1 : level < 17 ? 2 : 3;
-          debug.log(`\u{1F4A5} Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
-          showNotification(`\u{1F4A5} Brutal Critical: Roll ${extraDice} extra weapon die!`, "success");
+          debug.log(`Brutal Critical: TRIGGERED! Roll ${extraDice} extra weapon die/dice`);
+          showNotification(`Brutal Critical: Roll ${extraDice} extra weapon die!`, "success");
           return true;
         }
         return false;
@@ -7850,22 +7850,22 @@
         const roll1 = Math.floor(Math.random() * 20) + 1;
         const roll2 = Math.floor(Math.random() * 20) + 1;
         this.portentRolls = [roll1, roll2];
-        debug.log(`\u{1F52E} Portent: Rolled ${roll1} and ${roll2}`);
-        showNotification(`\u{1F52E} Portent: You rolled ${roll1} and ${roll2}`, "info");
+        debug.log(`Portent: Rolled ${roll1} and ${roll2}`);
+        showNotification(`Portent: You rolled ${roll1} and ${roll2}`, "info");
         return this.portentRolls;
       },
       usePortentRoll: function(index) {
         if (index >= 0 && index < this.portentRolls.length) {
           const roll2 = this.portentRolls.splice(index, 1)[0];
-          debug.log(`\u{1F52E} Portent: Used portent roll ${roll2}`);
-          showNotification(`\u{1F52E} Portent: Applied roll of ${roll2}`, "success");
+          debug.log(`Portent: Used portent roll ${roll2}`);
+          showNotification(`Portent: Applied roll of ${roll2}`, "success");
           return roll2;
         }
         return null;
       },
       onRoll: function(rollResult, rollType, rollName) {
         if (this.portentRolls.length > 0) {
-          showNotification(`\u{1F52E} ${this.portentRolls.length} Portent dice available`, "info");
+          showNotification(`${this.portentRolls.length} Portent dice available`, "info");
         }
         return false;
       }
@@ -7978,15 +7978,15 @@
       onSpellCast: function(spellLevel) {
         if (spellLevel >= 1) {
           const surgeRoll = Math.floor(Math.random() * 20) + 1;
-          debug.log(`\u{1F300} Wild Magic: Rolled ${surgeRoll} for surge check`);
+          debug.log(`Wild Magic: Rolled ${surgeRoll} for surge check`);
           if (surgeRoll === 1) {
             const surgeTableRoll = Math.floor(Math.random() * 100) + 1;
             const effect = WILD_MAGIC_EFFECTS[surgeTableRoll - 1];
-            debug.log(`\u{1F300} Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
+            debug.log(`Wild Magic: SURGE! d100 = ${surgeTableRoll}: ${effect}`);
             showWildMagicSurgePopup(surgeTableRoll, effect);
             return true;
           } else {
-            showNotification(`\u{1F300} Wild Magic check: ${surgeRoll} (no surge)`, "info");
+            showNotification(`Wild Magic check: ${surgeRoll} (no surge)`, "info");
           }
         }
         return false;
@@ -7999,18 +7999,18 @@
       name: "Bardic Inspiration",
       description: "You can inspire others through stirring words or music. As a bonus action, grant an ally a Bardic Inspiration die they can add to an ability check, attack roll, or saving throw.",
       onRoll: function(rollResult, rollType, rollName) {
-        debug.log(`\u{1F3B5} Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
+        debug.log(`Bardic Inspiration onRoll called with: ${rollResult}, ${rollType}, ${rollName}`);
         if (rollType && rollType.includes("d20")) {
-          debug.log(`\u{1F3B5} Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
+          debug.log(`Bardic Inspiration: Checking if we should offer inspiration for ${rollName}`);
           const inspirationResource = getBardicInspirationResource();
           if (!inspirationResource || inspirationResource.current <= 0) {
-            debug.log(`\u{1F3B5} Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
+            debug.log(`Bardic Inspiration: No uses available (${inspirationResource?.current || 0})`);
             return false;
           }
-          debug.log(`\u{1F3B5} Bardic Inspiration: Has ${inspirationResource.current} uses available`);
+          debug.log(`Bardic Inspiration: Has ${inspirationResource.current} uses available`);
           const level = characterData.level || 1;
           const inspirationDie = level < 5 ? "d6" : level < 10 ? "d8" : level < 15 ? "d10" : "d12";
-          debug.log(`\u{1F3B5} Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
+          debug.log(`Bardic Inspiration: TRIGGERED! Offering ${inspirationDie}`);
           try {
             showBardicInspirationPopup({
               rollResult: parseInt(rollResult),
@@ -8021,84 +8021,84 @@
               usesRemaining: inspirationResource.current
             });
           } catch (error) {
-            debug.error("\u274C Error showing Bardic Inspiration popup:", error);
-            showNotification(`\u{1F3B5} Bardic Inspiration available! (${inspirationDie})`, "info");
+            debug.error("Error showing Bardic Inspiration popup:", error);
+            showNotification(`Bardic Inspiration available! (${inspirationDie})`, "info");
           }
           return true;
         }
-        debug.log(`\u{1F3B5} Bardic Inspiration: No trigger - Type: ${rollType}`);
+        debug.log(`Bardic Inspiration: No trigger - Type: ${rollType}`);
         return false;
       }
     };
     function initRacialTraits2() {
-      debug.log("\u{1F9EC} Initializing racial traits...");
-      debug.log("\u{1F9EC} Character data:", characterData);
-      debug.log("\u{1F9EC} Character race:", characterData?.race);
+      debug.log("Initializing racial traits...");
+      debug.log("Character data:", characterData);
+      debug.log("Character race:", characterData?.race);
       activeRacialTraits = [];
       if (!characterData || !characterData.race) {
-        debug.log("\u{1F9EC} No race data available");
+        debug.log("No race data available");
         return;
       }
       const race = characterData.race.toLowerCase();
       if (race.includes("halfling")) {
-        debug.log("\u{1F9EC} Halfling detected, adding Halfling Luck trait");
+        debug.log("Halfling detected, adding Halfling Luck trait");
         activeRacialTraits.push(HalflingLuck);
       }
       if (characterData.features && characterData.features.some(
         (f) => f.name && f.name.toLowerCase().includes("elven accuracy")
       )) {
-        debug.log("\u{1F9DD} Elven Accuracy feat detected");
+        debug.log("Elven Accuracy feat detected");
         activeRacialTraits.push(ElvenAccuracy);
       }
       if (race.includes("dwarf")) {
-        debug.log("\u26CF\uFE0F Dwarf detected, adding Dwarven Resilience trait");
+        debug.log("Dwarf detected, adding Dwarven Resilience trait");
         activeRacialTraits.push(DwarvenResilience);
       }
       if (race.includes("gnome")) {
-        debug.log("\u{1F3A9} Gnome detected, adding Gnome Cunning trait");
+        debug.log("Gnome detected, adding Gnome Cunning trait");
         activeRacialTraits.push(GnomeCunning);
       }
-      debug.log(`\u{1F9EC} Initialized ${activeRacialTraits.length} racial traits`);
+      debug.log(`Initialized ${activeRacialTraits.length} racial traits`);
     }
     function initFeatTraits2() {
-      debug.log("\u{1F396}\uFE0F Initializing feat traits...");
-      debug.log("\u{1F396}\uFE0F Character features:", characterData?.features);
+      debug.log("Initializing feat traits...");
+      debug.log("Character features:", characterData?.features);
       activeFeatTraits = [];
       if (!characterData || !characterData.features) {
-        debug.log("\u{1F396}\uFE0F No features data available");
+        debug.log("No features data available");
         return;
       }
-      debug.log("\u{1F396}\uFE0F Lucky feat will be available as an action button");
-      debug.log(`\u{1F396}\uFE0F Initialized ${activeFeatTraits.length} feat traits`);
+      debug.log("Lucky feat will be available as an action button");
+      debug.log(`Initialized ${activeFeatTraits.length} feat traits`);
     }
     function initClassFeatures2() {
-      debug.log("\u2694\uFE0F Initializing class features...");
-      debug.log("\u2694\uFE0F Character class:", characterData?.class);
-      debug.log("\u2694\uFE0F Character level:", characterData?.level);
+      debug.log("Initializing class features...");
+      debug.log("Character class:", characterData?.class);
+      debug.log("Character level:", characterData?.level);
       if (!characterData) {
-        debug.log("\u2694\uFE0F No character data available");
+        debug.log("No character data available");
         return;
       }
       const characterClass = (characterData.class || "").toLowerCase();
       const level = characterData.level || 1;
       if (characterClass.includes("rogue") && level >= 11) {
-        debug.log("\u{1F3AF} Rogue 11+ detected, adding Reliable Talent");
+        debug.log("Rogue 11+ detected, adding Reliable Talent");
         activeFeatTraits.push(ReliableTalent);
       }
       if (characterClass.includes("bard") && level >= 1) {
-        debug.log("\u{1F3B5} Bard detected, adding Bardic Inspiration");
+        debug.log("Bard detected, adding Bardic Inspiration");
         activeFeatTraits.push(BardicInspiration);
       }
       if (characterClass.includes("bard") && level >= 2) {
-        debug.log("\u{1F3B5} Bard detected, adding Jack of All Trades");
+        debug.log("Bard detected, adding Jack of All Trades");
         activeFeatTraits.push(JackOfAllTrades);
       }
       if (characterClass.includes("barbarian")) {
-        debug.log("\u{1F621} Barbarian detected, adding Rage Damage Bonus");
+        debug.log("Barbarian detected, adding Rage Damage Bonus");
         activeFeatTraits.push(RageDamageBonus);
       }
       if (characterClass.includes("barbarian") && level >= 9) {
-        debug.log("\u{1F4A5} Barbarian 9+ detected, adding Brutal Critical");
+        debug.log("Barbarian 9+ detected, adding Brutal Critical");
         activeFeatTraits.push(BrutalCritical);
       }
       if (characterClass.includes("wizard") && level >= 2) {
@@ -8106,7 +8106,7 @@
           (f) => f.name && (f.name.toLowerCase().includes("divination") || f.name.toLowerCase().includes("portent"))
         );
         if (isDivination) {
-          debug.log("\u{1F52E} Divination Wizard detected, adding Portent");
+          debug.log("Divination Wizard detected, adding Portent");
           activeFeatTraits.push(PortentDice);
           PortentDice.rollPortentDice();
         }
@@ -8116,37 +8116,37 @@
           (f) => f.name && f.name.toLowerCase().includes("wild magic")
         );
         if (isWildMagic) {
-          debug.log("\u{1F300} Wild Magic Sorcerer detected, adding Wild Magic Surge");
+          debug.log("Wild Magic Sorcerer detected, adding Wild Magic Surge");
           activeFeatTraits.push(WildMagicSurge);
         }
       }
-      debug.log(`\u2694\uFE0F Initialized ${activeFeatTraits.length} class feature traits`);
+      debug.log(`Initialized ${activeFeatTraits.length} class feature traits`);
     }
     function checkRacialTraits(rollResult, rollType, rollName) {
-      debug.log(`\u{1F9EC} Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-      debug.log(`\u{1F9EC} Active racial traits count: ${activeRacialTraits.length}`);
+      debug.log(`Checking racial traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+      debug.log(`Active racial traits count: ${activeRacialTraits.length}`);
       let traitTriggered = false;
       for (const trait of activeRacialTraits) {
         if (trait.onRoll && typeof trait.onRoll === "function") {
           const result = trait.onRoll(rollResult, rollType, rollName);
           if (result) {
             traitTriggered = true;
-            debug.log(`\u{1F9EC} ${trait.name} triggered!`);
+            debug.log(`${trait.name} triggered!`);
           }
         }
       }
       return traitTriggered;
     }
     function checkFeatTraits(rollResult, rollType, rollName) {
-      debug.log(`\u{1F396}\uFE0F Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
-      debug.log(`\u{1F396}\uFE0F Active feat traits count: ${activeFeatTraits.length}`);
+      debug.log(`Checking feat traits for roll: ${rollResult} (${rollType}) - ${rollName}`);
+      debug.log(`Active feat traits count: ${activeFeatTraits.length}`);
       let traitTriggered = false;
       for (const trait of activeFeatTraits) {
         if (trait.onRoll && typeof trait.onRoll === "function") {
           const result = trait.onRoll(rollResult, rollType, rollName);
           if (result) {
             traitTriggered = true;
-            debug.log(`\u{1F396}\uFE0F ${trait.name} triggered!`);
+            debug.log(`${trait.name} triggered!`);
           }
         }
       }
@@ -8154,7 +8154,7 @@
     }
     function getBardicInspirationResource() {
       if (!characterData || !characterData.resources) {
-        debug.log("\u{1F3B5} No characterData or resources for Bardic Inspiration detection");
+        debug.log("No characterData or resources for Bardic Inspiration detection");
         return null;
       }
       const inspirationResource = characterData.resources.find((r) => {
@@ -8162,27 +8162,27 @@
         return lowerName.includes("bardic inspiration") || lowerName === "bardic inspiration" || lowerName === "inspiration" || lowerName.includes("inspiration die") || lowerName.includes("inspiration dice");
       });
       if (inspirationResource) {
-        debug.log(`\u{1F3B5} Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
+        debug.log(`Found Bardic Inspiration resource: ${inspirationResource.name} (${inspirationResource.current}/${inspirationResource.max})`);
       } else {
-        debug.log("\u{1F3B5} No Bardic Inspiration resource found in character data");
+        debug.log("No Bardic Inspiration resource found in character data");
       }
       return inspirationResource;
     }
     function useBardicInspiration2() {
-      debug.log("\u{1F3B5} useBardicInspiration called");
+      debug.log("useBardicInspiration called");
       const inspirationResource = getBardicInspirationResource();
-      debug.log("\u{1F3B5} Bardic Inspiration resource found:", inspirationResource);
+      debug.log("Bardic Inspiration resource found:", inspirationResource);
       if (!inspirationResource) {
-        debug.error("\u274C No Bardic Inspiration resource found");
+        debug.error("No Bardic Inspiration resource found");
         return false;
       }
       if (inspirationResource.current <= 0) {
-        debug.error(`\u274C No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
+        debug.error(`No Bardic Inspiration uses available (current: ${inspirationResource.current})`);
         return false;
       }
       const oldCurrent = inspirationResource.current;
       inspirationResource.current--;
-      debug.log(`\u2705 Used Bardic Inspiration (${oldCurrent} \u2192 ${inspirationResource.current})`);
+      debug.log(`Used Bardic Inspiration (${oldCurrent} \u2192 ${inspirationResource.current})`);
       browserAPI.storage.local.set({ characterData });
       buildResourcesDisplay();
       return true;
@@ -8193,7 +8193,7 @@
         const luckyResource = getLuckyResource();
         if (luckyResource) {
           const pointsText = luckyResource.current > 0 ? ` (${luckyResource.current}/3)` : " (0/3)";
-          luckyButton.textContent = `\u{1F396}\uFE0F Lucky${pointsText}`;
+          luckyButton.textContent = `Lucky${pointsText}`;
         }
       }
     }
@@ -8207,7 +8207,7 @@
     globalThis.updateLuckyButtonText = updateLuckyButtonText;
     globalThis.activeRacialTraits = activeRacialTraits;
     globalThis.activeFeatTraits = activeFeatTraits;
-    debug.log("\u2705 Character Traits module loaded");
+    debug.log("Character Traits module loaded");
   })();
 
   // ../core/src/browser.js
@@ -8222,9 +8222,9 @@
       section.style.display = "block";
       container.innerHTML = "";
       companions.forEach((companion) => {
-        debug.log("\u{1F50D} DEBUG: Companion object in popup:", companion);
-        debug.log("\u{1F50D} DEBUG: Companion abilities:", companion.abilities);
-        debug.log("\u{1F50D} DEBUG: Companion abilities keys:", Object.keys(companion.abilities));
+        debug.log("DEBUG: Companion object in popup:", companion);
+        debug.log("DEBUG: Companion abilities:", companion.abilities);
+        debug.log("DEBUG: Companion abilities keys:", Object.keys(companion.abilities));
         const companionCard = document.createElement("div");
         companionCard.className = "action-card";
         companionCard.style.background = "var(--bg-card)";
@@ -8234,7 +8234,7 @@
         header.style.cursor = "pointer";
         const nameDiv = document.createElement("div");
         nameDiv.innerHTML = `
-        <div class="action-name">\u{1F43E} ${companion.name}</div>
+        <div class="action-name">${companion.name}</div>
         <div style="font-size: 0.85em; color: var(--text-secondary); font-style: italic;">
           ${companion.size} ${companion.type}${companion.alignment ? ", " + companion.alignment : ""}
         </div>
@@ -8295,8 +8295,8 @@
                   <strong>${action.name}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${action.reach}. <em>Hit:</em> ${action.damage}
                 </div>
                 <div style="display: flex; gap: 8px;">
-                  <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">\u2694\uFE0F Attack</button>
-                  <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">\u{1F4A5} Damage</button>
+                  <button class="attack-btn companion-attack-btn" data-name="${companion.name} - ${action.name}" data-bonus="${action.attackBonus}">Attack</button>
+                  <button class="damage-btn companion-damage-btn" data-name="${companion.name} - ${action.name}" data-damage="${action.damage}">Damage</button>
                 </div>
               </div>
             </div>
@@ -8320,7 +8320,7 @@
               try {
                 window.opener.postMessage(messageData, "*");
               } catch (error) {
-                debug.log("\u274C Failed to send companion attack announcement:", error);
+                debug.log("Failed to send companion attack announcement:", error);
               }
             }
             roll(`${name} - Attack`, `1d20+${bonus}`);
@@ -8341,7 +8341,7 @@
               try {
                 window.opener.postMessage(messageData, "*");
               } catch (error) {
-                debug.log("\u274C Failed to send companion damage announcement:", error);
+                debug.log("Failed to send companion damage announcement:", error);
               }
             }
             roll(`${name} - Damage`, damage);
@@ -8353,7 +8353,7 @@
     Object.assign(globalThis, {
       buildCompanionsDisplay
     });
-    console.log("\u2705 Companions Manager module loaded");
+    console.log("Companions Manager module loaded");
   })();
 
   // ../core/src/modules/concentration-tracker.js
@@ -8398,33 +8398,33 @@
           dropConcentration();
         });
       }
-      debug.log("\u2705 Concentration tracker initialized");
+      debug.log("Concentration tracker initialized");
     }
     function setConcentration(spellName) {
-      debug.log(`\u{1F9E0} setConcentration called with: "${spellName}"`);
-      debug.log(`\u{1F9E0} Current concentration: "${concentratingSpell}"`);
+      debug.log(`setConcentration called with: "${spellName}"`);
+      debug.log(`Current concentration: "${concentratingSpell}"`);
       const isReplacement = concentratingSpell && concentratingSpell !== spellName;
       if (isReplacement) {
         const previousSpell = concentratingSpell;
-        showNotification(`\u26A0\uFE0F Dropped concentration on ${previousSpell} to concentrate on ${spellName}`);
-        debug.log(`\u{1F504} Replacing concentration: ${previousSpell} \u2192 ${spellName}`);
+        showNotification(`Dropped concentration on ${previousSpell} to concentrate on ${spellName}`);
+        debug.log(`Replacing concentration: ${previousSpell} \u2192 ${spellName}`);
       }
       concentratingSpell = spellName;
-      debug.log(`\u{1F9E0} Updated concentratingSpell variable to: "${concentratingSpell}"`);
+      debug.log(`Updated concentratingSpell variable to: "${concentratingSpell}"`);
       if (characterData) {
         characterData.concentrationSpell = spellName;
-        debug.log(`\u{1F9E0} Updated characterData.concentrationSpell to: "${spellName}"`);
+        debug.log(`Updated characterData.concentrationSpell to: "${spellName}"`);
         saveCharacterData();
       }
       updateConcentrationDisplay();
-      debug.log(`\u{1F9E0} Called updateConcentrationDisplay()`);
+      debug.log(`Called updateConcentrationDisplay()`);
       if (typeof sendStatusUpdate === "function") {
         sendStatusUpdate();
       }
       if (!isReplacement) {
-        showNotification(`\u{1F9E0} Concentrating on: ${spellName}`);
+        showNotification(`Concentrating on: ${spellName}`);
       }
-      debug.log(`\u{1F9E0} Concentration set complete: ${spellName}`);
+      debug.log(`Concentration set complete: ${spellName}`);
     }
     function dropConcentration() {
       if (!concentratingSpell)
@@ -8439,8 +8439,8 @@
       if (typeof sendStatusUpdate === "function") {
         sendStatusUpdate();
       }
-      showNotification(`\u2705 Dropped concentration on ${spellName}`);
-      debug.log(`\u{1F5D1}\uFE0F Concentration dropped: ${spellName}`);
+      showNotification(`Dropped concentration on ${spellName}`);
+      debug.log(`Concentration dropped: ${spellName}`);
     }
     Object.defineProperty(window, "concentratingSpell", {
       get: () => concentratingSpell,
@@ -8453,7 +8453,7 @@
     window.initConcentrationTracker = initConcentrationTracker;
     window.setConcentration = setConcentration;
     window.dropConcentration = dropConcentration;
-    debug.log("\u2705 Concentration Tracker module loaded");
+    debug.log("Concentration Tracker module loaded");
   })();
 
   // ../core/src/modules/data-manager.js
@@ -8464,11 +8464,11 @@
     const characterCache = /* @__PURE__ */ new Map();
     function saveCharacterData2() {
       if (typeof characterData === "undefined" || !characterData) {
-        debug.warn("\u26A0\uFE0F No character data to save");
+        debug.warn("No character data to save");
         return;
       }
       if (typeof browserAPI !== "undefined") {
-        debug.log("\u{1F4BE} saveCharacterData called with:", {
+        debug.log("saveCharacterData called with:", {
           hasId: !!characterData.id,
           id: characterData.id,
           hasDicecloudCharacterId: !!characterData.dicecloud_character_id,
@@ -8482,9 +8482,9 @@
           slotId: currentSlotId
           // CRITICAL: Pass slotId for proper persistence
         }).then(() => {
-          debug.log(`\u{1F4BE} Saved character data to browser storage (slotId: ${currentSlotId})`);
+          debug.log(`Saved character data to browser storage (slotId: ${currentSlotId})`);
         }).catch((err) => {
-          debug.error("\u274C Failed to save character data:", err);
+          debug.error("Failed to save character data:", err);
         });
       }
       if (syncDebounceTimer) {
@@ -8497,10 +8497,10 @@
     }
     function sendSyncMessage() {
       if (typeof characterData === "undefined" || !characterData) {
-        debug.warn("\u26A0\uFE0F No character data to sync");
+        debug.warn("No character data to sync");
         return;
       }
-      debug.log("\u{1F504} Sending character data update to DiceCloud sync...");
+      debug.log("Sending character data update to DiceCloud sync...");
       let channelDivinityForSync = null;
       const channelDivinityResource = characterData.resources?.find(
         (r) => r.name === "Channel Divinity" || r.variableName === "channelDivinityCleric" || r.variableName === "channelDivinityPaladin" || r.variableName === "channelDivinity" || r.varName === "channelDivinity"
@@ -8552,7 +8552,7 @@
           data: characterData,
           characterId: characterData.id || characterData.dicecloud_character_id || currentSlotId
         }, "*");
-        debug.log("\u{1F4BE} Sent character data update to parent window");
+        debug.log("Sent character data update to parent window");
       }
     }
     function validateCharacterData(data) {
@@ -8572,7 +8572,7 @@
     }
     async function getActiveCharacterId() {
       if (typeof browserAPI === "undefined") {
-        debug.warn("\u26A0\uFE0F browserAPI not available");
+        debug.warn("browserAPI not available");
         return null;
       }
       const result = await browserAPI.storage.local.get(["activeCharacterId"]);
@@ -8580,42 +8580,42 @@
     }
     async function setActiveCharacter(characterId) {
       if (typeof browserAPI === "undefined") {
-        debug.warn("\u26A0\uFE0F browserAPI not available");
+        debug.warn("browserAPI not available");
         return;
       }
       try {
         await browserAPI.storage.local.set({
           activeCharacterId: characterId
         });
-        console.log(`\u2705 Set active character: ${characterId}`);
+        console.log(`Set active character: ${characterId}`);
       } catch (error) {
-        console.error("\u274C Failed to set active character:", error);
+        console.error("Failed to set active character:", error);
       }
     }
     async function loadAndBuildTabs() {
       if (typeof browserAPI === "undefined") {
-        debug.warn("\u26A0\uFE0F browserAPI not available");
+        debug.warn("browserAPI not available");
         return;
       }
       try {
-        debug.log("\u{1F4CB} Loading character profiles for tabs...");
+        debug.log("Loading character profiles for tabs...");
         const profilesResponse = await browserAPI.runtime.sendMessage({ action: "getAllCharacterProfiles" });
         const profiles = profilesResponse.success ? profilesResponse.profiles : {};
-        debug.log("\u{1F4CB} Profiles loaded:", Object.keys(profiles));
+        debug.log("Profiles loaded:", Object.keys(profiles));
         const activeCharacterId = await getActiveCharacterId();
-        debug.log("\u{1F4CB} Active character ID:", activeCharacterId);
+        debug.log("Active character ID:", activeCharacterId);
         buildCharacterTabs(profiles, activeCharacterId);
       } catch (error) {
-        debug.error("\u274C Failed to load and build tabs:", error);
+        debug.error("Failed to load and build tabs:", error);
       }
     }
     async function loadCharacterWithTabs() {
       if (typeof browserAPI === "undefined") {
-        debug.warn("\u26A0\uFE0F browserAPI not available");
+        debug.warn("browserAPI not available");
         return;
       }
       if (typeof domReady !== "undefined" && !domReady) {
-        debug.log("\u23F3 DOM not ready, queuing loadCharacterWithTabs...");
+        debug.log("DOM not ready, queuing loadCharacterWithTabs...");
         if (typeof pendingOperations !== "undefined") {
           pendingOperations.push(loadCharacterWithTabs);
         }
@@ -8624,7 +8624,7 @@
       try {
         await loadAndBuildTabs();
         currentSlotId = await getActiveCharacterId();
-        debug.log("\u{1F4CB} Current slot ID set to:", currentSlotId);
+        debug.log("Current slot ID set to:", currentSlotId);
         let activeCharacter = null;
         if (currentSlotId && currentSlotId.startsWith("db-")) {
           const characterId = currentSlotId.replace("db-", "");
@@ -8635,10 +8635,10 @@
             });
             if (dbResponse.success) {
               activeCharacter = dbResponse.data;
-              debug.log("\u2705 Loaded character from database:", activeCharacter.name);
+              debug.log("Loaded character from database:", activeCharacter.name);
             }
           } catch (dbError) {
-            debug.warn("\u26A0\uFE0F Failed to load database character:", dbError);
+            debug.warn("Failed to load database character:", dbError);
           }
         } else {
           const activeResponse = await browserAPI.runtime.sendMessage({ action: "getCharacterData" });
@@ -8647,14 +8647,14 @@
         if (activeCharacter) {
           const validation = validateCharacterData(activeCharacter);
           if (!validation.valid) {
-            debug.warn("\u26A0\uFE0F Character data is incomplete or outdated");
+            debug.warn("Character data is incomplete or outdated");
             debug.warn(`Missing data: ${validation.missing.join(", ")}`);
             const characterName = activeCharacter.name || activeCharacter.character_name || "this character";
             const errorContainer = document.getElementById("main-content");
             if (errorContainer) {
               errorContainer.innerHTML = `
               <div style="padding: 40px; text-align: center; color: var(--text-primary);">
-                <h2 style="color: #e74c3c; margin-bottom: 20px;">\u26A0\uFE0F Incomplete Character Data</h2>
+                <h2 style="color: #e74c3c; margin-bottom: 20px;">Incomplete Character Data</h2>
                 <p style="margin-bottom: 15px; font-size: 1.1em;">
                   The character data for <strong>${characterName}</strong> is missing ${validation.missing.join(" and ")}.
                 </p>
@@ -8691,20 +8691,20 @@
           if (typeof initClassFeatures !== "undefined")
             initClassFeatures();
         } else {
-          debug.error("\u274C No character data found");
+          debug.error("No character data found");
         }
       } catch (error) {
-        debug.error("\u274C Failed to load characters:", error);
+        debug.error("Failed to load characters:", error);
       }
     }
     function buildCharacterTabs(profiles, activeCharacterId) {
       const tabsContainer = document.getElementById("character-tabs");
       if (!tabsContainer) {
-        debug.warn("\u26A0\uFE0F character-tabs container not found!");
+        debug.warn("character-tabs container not found!");
         return;
       }
-      debug.log(`\u{1F3F7}\uFE0F Building character tabs. Active: ${activeCharacterId}`);
-      debug.log(`\u{1F4CB} Profiles:`, Object.keys(profiles));
+      debug.log(`Building character tabs. Active: ${activeCharacterId}`);
+      debug.log(`Profiles:`, Object.keys(profiles));
       tabsContainer.innerHTML = "";
       const maxSlots = 10;
       const databaseCharacters = Object.entries(profiles).filter(
@@ -8713,7 +8713,7 @@
       databaseCharacters.forEach(([slotId, charInSlot], index) => {
         const isActive = slotId === activeCharacterId;
         const displayName = charInSlot.name || charInSlot.character_name || charInSlot._fullData && (charInSlot._fullData.character_name || charInSlot._fullData.name) || "Unknown";
-        debug.log(`\u{1F310} DB Character: ${displayName} (active: ${isActive})`);
+        debug.log(`DB Character: ${displayName} (active: ${isActive})`);
         const tab = document.createElement("div");
         tab.className = "character-tab database-tab";
         if (isActive) {
@@ -8721,12 +8721,12 @@
         }
         tab.dataset.slotId = slotId;
         tab.innerHTML = `
-        <span class="slot-number">\u{1F310}</span>
+        <span class="slot-number"></span>
         <span class="char-name">${displayName}</span>
         <span class="char-details">${charInSlot.level || 1} ${charInSlot.class || "Unknown"}</span>
       `;
         tab.addEventListener("click", (e) => {
-          debug.log(`\u{1F5B1}\uFE0F Database tab clicked for ${slotId}`, charInSlot.name);
+          debug.log(`Database tab clicked for ${slotId}`, charInSlot.name);
           if (typeof switchToCharacter === "function") {
             switchToCharacter(slotId);
           }
@@ -8743,11 +8743,11 @@
         const slotId = `slot-${slotNum}`;
         const charInSlot = profiles[slotId];
         if (charInSlot && (charInSlot.source === "database" || charInSlot.hasCloudVersion === true)) {
-          debug.log(`  \u23ED\uFE0F Slot ${slotNum}: ${charInSlot.name} (skipped - shown in cloud section)`);
+          debug.log(`  Slot ${slotNum}: ${charInSlot.name} (skipped - shown in cloud section)`);
           continue;
         }
         if (charInSlot) {
-          debug.log(`  \u{1F4CC} Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
+          debug.log(`  Slot ${slotNum}: ${charInSlot.name} (active: ${slotId === activeCharacterId})`);
         }
         const tab = document.createElement("div");
         tab.className = "character-tab";
@@ -8760,10 +8760,10 @@
           tab.innerHTML = `
           <span class="slot-number">${slotNum}</span>
           <span class="char-name">${charInSlot.name || "Unknown"}</span>
-          <span class="close-tab" title="Clear slot">\u2715</span>
+          <span class="close-tab" title="Clear slot"></span>
         `;
           tab.addEventListener("click", (e) => {
-            debug.log(`\u{1F5B1}\uFE0F Tab clicked for ${slotId}`, charInSlot.name);
+            debug.log(`Tab clicked for ${slotId}`, charInSlot.name);
             if (!e.target.classList.contains("close-tab")) {
               if (typeof switchToCharacter === "function") {
                 switchToCharacter(slotId);
@@ -8797,11 +8797,11 @@
     globalThis.validateCharacterData = validateCharacterData;
     Object.defineProperty(globalThis, "currentSlotId", {
       get: () => {
-        debug.log(`\u{1F4CD} currentSlotId getter called, returning: ${currentSlotId}`);
+        debug.log(`currentSlotId getter called, returning: ${currentSlotId}`);
         return currentSlotId;
       },
       set: (value) => {
-        debug.log(`\u{1F4CD} currentSlotId setter called with value: ${value}`);
+        debug.log(`currentSlotId setter called with value: ${value}`);
         currentSlotId = value;
       }
     });
@@ -8949,12 +8949,12 @@
           try {
             const result = safeMathEval(processedFormula);
             if (typeof result === "number" && !isNaN(result)) {
-              debug.log(`\u2705 Evaluated simple math: ${currentFormula} = ${result} (iteration ${iterations})`);
+              debug.log(`Evaluated simple math: ${currentFormula} = ${result} (iteration ${iterations})`);
               currentFormula = String(result);
               continue;
             }
           } catch (e) {
-            debug.log(`\u26A0\uFE0F Could not evaluate math expression: ${currentFormula}`, e);
+            debug.log(`Could not evaluate math expression: ${currentFormula}`, e);
           }
         }
         const dicePattern = /^(.+?)(d\d+.*)$/i;
@@ -8967,18 +8967,18 @@
             try {
               const result = safeMathEval(mathPart);
               if (typeof result === "number" && !isNaN(result)) {
-                debug.log(`\u2705 Evaluated dice formula math: ${mathPart} = ${result} (iteration ${iterations})`);
+                debug.log(`Evaluated dice formula math: ${mathPart} = ${result} (iteration ${iterations})`);
                 currentFormula = String(result) + dicePart;
                 continue;
               }
             } catch (e) {
-              debug.log(`\u26A0\uFE0F Could not evaluate dice formula math: ${mathPart}`, e);
+              debug.log(`Could not evaluate dice formula math: ${mathPart}`, e);
             }
           }
         }
       }
       if (iterations > 1) {
-        debug.log(`\u{1F504} Formula simplified in ${iterations} iterations: "${formula}" -> "${currentFormula}"`);
+        debug.log(`Formula simplified in ${iterations} iterations: "${formula}" -> "${currentFormula}"`);
       }
       return currentFormula;
     }
@@ -8990,7 +8990,7 @@
         ...activeBuffs.map((name) => ({ ...POSITIVE_EFFECTS.find((e) => e.name === name), type: "buff" })),
         ...activeConditions.map((name) => ({ ...NEGATIVE_EFFECTS.find((e) => e.name === name), type: "debuff" }))
       ].filter((e) => e && e.autoApply);
-      debug.log(`\u{1F3B2} Checking effects for roll: ${rollName}`, allEffects);
+      debug.log(`Checking effects for roll: ${rollName}`, allEffects);
       for (const effect of allEffects) {
         if (!effect.modifier)
           continue;
@@ -9046,7 +9046,7 @@
           applied = true;
         }
         if (applied) {
-          debug.log(`\u2705 Applied ${effect.name} (${effect.type}) to ${rollName}`);
+          debug.log(`Applied ${effect.name} (${effect.type}) to ${rollName}`);
         }
       }
       return { modifiedFormula, effectNotes };
@@ -9059,7 +9059,7 @@
       ].filter((e) => e && !e.autoApply && e.modifier);
       if (optionalEffects.length === 0)
         return;
-      debug.log(`\u{1F3B2} Checking optional effects for roll: ${rollName}`, optionalEffects);
+      debug.log(`Checking optional effects for roll: ${rollName}`, optionalEffects);
       const applicableEffects = [];
       for (const effect of optionalEffects) {
         let applicable = false;
@@ -9087,9 +9087,9 @@
       }
     }
     function showOptionalEffectPopup(effects, rollName, formula, onApply) {
-      debug.log("\u{1F3AF} Showing optional effect popup for:", effects);
+      debug.log("Showing optional effect popup for:", effects);
       if (!document.body) {
-        debug.error("\u274C document.body not available for optional effect popup");
+        debug.error("document.body not available for optional effect popup");
         return;
       }
       const colors = getPopupThemeColors();
@@ -9133,7 +9133,7 @@
     </div>
   `).join("");
       popupContent.innerHTML = `
-    <div style="font-size: 24px; margin-bottom: 16px;">\u{1F3AF}</div>
+    <div style="font-size: 24px; margin-bottom: 16px;"></div>
     <h2 style="margin: 0 0 8px 0; color: ${colors.heading};">Optional Effect Available!</h2>
     <p style="margin: 0 0 16px 0; color: ${colors.text};">
       You can apply an optional effect to your <strong>${rollName}</strong> roll:
@@ -9166,10 +9166,10 @@
           document.body.removeChild(popupOverlay);
         }
       });
-      debug.log("\u{1F3AF} Optional effect popup displayed");
+      debug.log("Optional effect popup displayed");
     }
     function roll2(name, formula, prerolledResult = null) {
-      debug.log("\u{1F3B2} Rolling:", name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : "");
+      debug.log("Rolling:", name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : "");
       let resolvedFormula = resolveVariablesInFormula(formula);
       const rollLower = name.toLowerCase();
       const optionalEffects = [
@@ -9181,12 +9181,12 @@
         return isSkillCheck && effect.modifier.skill || rollLower.includes("attack") && effect.modifier.attack;
       });
       if (hasApplicableOptionalEffects) {
-        debug.log("\u{1F3AF} Found applicable optional effects, showing popup...");
+        debug.log("Found applicable optional effects, showing popup...");
         checkOptionalEffects(name, resolvedFormula, (chosenEffect) => {
           const { modifiedFormula: modifiedFormula2, effectNotes: effectNotes2 } = applyEffectModifiers(name, resolvedFormula);
           let finalFormula = modifiedFormula2;
           const isSkillOrAbilityCheck = rollLower.includes("check") || rollLower.includes("acrobatics") || rollLower.includes("animal") || rollLower.includes("arcana") || rollLower.includes("athletics") || rollLower.includes("deception") || rollLower.includes("history") || rollLower.includes("insight") || rollLower.includes("intimidation") || rollLower.includes("investigation") || rollLower.includes("medicine") || rollLower.includes("nature") || rollLower.includes("perception") || rollLower.includes("performance") || rollLower.includes("persuasion") || rollLower.includes("religion") || rollLower.includes("sleight") || rollLower.includes("stealth") || rollLower.includes("survival") || rollLower.includes("strength") || rollLower.includes("dexterity") || rollLower.includes("constitution") || rollLower.includes("intelligence") || rollLower.includes("wisdom") || rollLower.includes("charisma");
-          debug.log(`\u{1F3AF} Applying chosen effect: ${chosenEffect.name}`, {
+          debug.log(`Applying chosen effect: ${chosenEffect.name}`, {
             modifier: chosenEffect.modifier,
             rollLower,
             hasSkillMod: !!chosenEffect.modifier?.skill,
@@ -9196,20 +9196,20 @@
           if (chosenEffect.modifier?.skill && isSkillOrAbilityCheck) {
             finalFormula += ` + ${chosenEffect.modifier.skill}`;
             effectNotes2.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.skill}]`);
-            debug.log(`\u2705 Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
+            debug.log(`Added skill modifier: ${chosenEffect.modifier.skill}, formula now: ${finalFormula}`);
           } else if (chosenEffect.modifier?.attack && rollLower.includes("attack")) {
             finalFormula += ` + ${chosenEffect.modifier.attack}`;
             effectNotes2.push(`[${chosenEffect.icon} ${chosenEffect.name}: ${chosenEffect.modifier.attack}]`);
-            debug.log(`\u2705 Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
+            debug.log(`Added attack modifier: ${chosenEffect.modifier.attack}, formula now: ${finalFormula}`);
           } else {
-            debug.log(`\u26A0\uFE0F No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes("check")}, attack: ${chosenEffect.modifier?.attack}`);
+            debug.log(`No modifier applied - skill: ${chosenEffect.modifier?.skill}, check: ${rollLower.includes("check")}, attack: ${chosenEffect.modifier?.attack}`);
           }
           if (chosenEffect.type === "buff") {
             activeBuffs = activeBuffs.filter((e) => e !== chosenEffect.name);
-            debug.log(`\u{1F5D1}\uFE0F Removed buff: ${chosenEffect.name}`);
+            debug.log(`Removed buff: ${chosenEffect.name}`);
           } else if (chosenEffect.type === "debuff") {
             activeConditions = activeConditions.filter((e) => e !== chosenEffect.name);
-            debug.log(`\u{1F5D1}\uFE0F Removed debuff: ${chosenEffect.name}`);
+            debug.log(`Removed debuff: ${chosenEffect.name}`);
           }
           updateEffectsDisplay();
           const formulaWithAdvantage2 = applyAdvantageToFormula(finalFormula, effectNotes2);
@@ -9232,13 +9232,13 @@
       if (advantageState === "advantage") {
         modifiedFormula = modifiedFormula.replace(/1d20/g, "2d20kh1");
         modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, "2d20kh1");
-        effectNotes.push("[\u26A1 Advantage]");
-        debug.log("\u26A1 Applied advantage to roll");
+        effectNotes.push("[Advantage]");
+        debug.log("Applied advantage to roll");
       } else if (advantageState === "disadvantage") {
         modifiedFormula = modifiedFormula.replace(/1d20/g, "2d20kl1");
         modifiedFormula = modifiedFormula.replace(/(?<!\d)d20/g, "2d20kl1");
-        effectNotes.push("[\u26A0\uFE0F Disadvantage]");
-        debug.log("\u26A0\uFE0F Applied disadvantage to roll");
+        effectNotes.push("[Disadvantage]");
+        debug.log("Applied disadvantage to roll");
       }
       setTimeout(() => setAdvantageState("normal"), 100);
       return modifiedFormula;
@@ -9267,33 +9267,33 @@
       if (prerolledResult !== null) {
         messageData.prerolledResult = prerolledResult;
       }
-      debug.log("\u{1F50D} Checking window.opener:", {
+      debug.log("Checking window.opener:", {
         hasOpener: !!window.opener,
         isClosed: window.opener ? window.opener.closed : "N/A"
       });
       if (window.opener && !window.opener.closed) {
         try {
           window.opener.postMessage(messageData, "*");
-          debug.log("\u{1F3B2} Roll sent to Roll20 via window.opener.postMessage:", messageData);
+          debug.log("Roll sent to Roll20 via window.opener.postMessage:", messageData);
           debug.log("   Target origin: * (all origins)");
         } catch (error) {
-          debug.warn("\u26A0\uFE0F Could not send roll via window.opener:", error.message);
+          debug.warn("Could not send roll via window.opener:", error.message);
           if (typeof browserAPI !== "undefined") {
             browserAPI.runtime.sendMessage({
               action: "rollFromPopout",
               roll: messageData
             }).catch((err) => {
-              debug.error("\u274C Failed to send roll via background:", err);
+              debug.error("Failed to send roll via background:", err);
             });
           }
         }
       } else {
-        debug.warn("\u26A0\uFE0F No window.opener available, cannot send roll to Roll20");
+        debug.warn("No window.opener available, cannot send roll to Roll20");
         debug.log("   window.opener:", window.opener);
         debug.log("   window.opener.closed:", window.opener ? window.opener.closed : "N/A");
       }
-      showNotification(`\u{1F3B2} Rolling ${name}...`);
-      debug.log("\u2705 Roll executed");
+      showNotification(`Rolling ${name}...`);
+      debug.log("Roll executed");
     }
     globalThis.safeMathEval = safeMathEval;
     globalThis.evaluateMathInFormula = evaluateMathInFormula;
@@ -9303,7 +9303,7 @@
     globalThis.roll = roll2;
     globalThis.applyAdvantageToFormula = applyAdvantageToFormula;
     globalThis.executeRoll = executeRoll;
-    debug.log("\u2705 Dice Roller module loaded");
+    debug.log("Dice Roller module loaded");
   })();
 
   // ../core/src/browser.js
@@ -9318,10 +9318,10 @@
   // src/popup/popup.js
   var browserAPI3 = typeof browser !== "undefined" && browser.runtime ? browser : chrome;
   document.addEventListener("DOMContentLoaded", () => {
-    console.log("\u{1F680} Popup DOMContentLoaded fired");
+    console.log("Popup DOMContentLoaded fired");
     if (typeof browserAPI3 === "undefined" && typeof window.browserAPI === "undefined") {
-      console.error("\u274C FATAL: browserAPI is not defined!");
-      debug.error("\u274C FATAL: browserAPI is not defined!");
+      console.error("FATAL: browserAPI is not defined!");
+      debug.error("FATAL: browserAPI is not defined!");
       document.body.innerHTML = `
       <div style="padding: 20px; color: red; font-family: Arial;">
         <h2>Error: Browser API Not Loaded</h2>
@@ -9339,8 +9339,8 @@
     `;
       return;
     }
-    console.log("\u2705 browserAPI is available");
-    debug.log("\u2705 browserAPI is available");
+    console.log("browserAPI is available");
+    debug.log("browserAPI is available");
     const storage = {
       async get(keys) {
         return new Promise((resolve, reject) => {
@@ -9386,13 +9386,13 @@
       }
     };
     try {
-      console.log("\u{1F680} About to call initializePopup()");
+      console.log("About to call initializePopup()");
       initializePopup();
-      console.log("\u2705 initializePopup() completed");
+      console.log("initializePopup() completed");
     } catch (error) {
       const logger = typeof debug !== "undefined" ? debug : console;
-      console.error("\u274C Popup initialization error:", error);
-      logger.error("\u274C Popup initialization error:", error);
+      console.error("Popup initialization error:", error);
+      logger.error("Popup initialization error:", error);
       document.body.innerHTML = `
       <div style="padding: 20px; color: red; font-family: Arial;">
         <h2>Initialization Error</h2>
@@ -9459,11 +9459,11 @@
       });
       async function renderFromCache() {
         try {
-          console.log("\u{1F50D} renderFromCache: Checking storage for auth data...");
+          console.log("renderFromCache: Checking storage for auth data...");
           const result = await storage.get(["diceCloudToken", "username", "characterProfiles", "activeCharacterId", "tokenExpires"]);
-          console.log("\u{1F50D} renderFromCache: Storage result:", result);
+          console.log("renderFromCache: Storage result:", result);
           if (!result.diceCloudToken) {
-            console.log("\u{1F50D} renderFromCache: No token found, showing login section");
+            console.log("renderFromCache: No token found, showing login section");
             showLoginSection();
             return;
           }
@@ -9502,14 +9502,14 @@
           throw error;
         }
       }
-      debug.log("\u{1F50D} Supabase availability check:", typeof window.SupabaseTokenManager !== "undefined" ? "Available" : "Not available");
+      debug.log("Supabase availability check:", typeof window.SupabaseTokenManager !== "undefined" ? "Available" : "Not available");
       if (typeof window.SupabaseTokenManager !== "undefined") {
         const testManager = new window.SupabaseTokenManager();
-        debug.log("\u{1F50D} Generated user ID:", testManager.generateUserId());
+        debug.log("Generated user ID:", testManager.generateUserId());
       }
       browserAPI3.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.action === "dataSynced") {
-          debug.log("\u{1F4E5} Received data sync notification:", message);
+          debug.log("Received data sync notification:", message);
           loadCharacterData();
           showSuccess(`${message.characterName} synced successfully!`);
         }
@@ -9521,7 +9521,7 @@
           const profiles = result.characterProfiles || {};
           const currentCount = Object.keys(profiles).filter((id) => profiles[id].type !== "owlcloudPlayer").length;
           if (currentCount > lastCharacterCount) {
-            debug.log("\u{1F504} Detected new character data via polling");
+            debug.log("Detected new character data via polling");
             loadCharacterData();
             showSuccess("New character data detected!");
           }
@@ -9535,13 +9535,13 @@
             const supabaseManager = new window.SupabaseTokenManager();
             const sessionCheck = await supabaseManager.checkSessionValidity();
             if (!sessionCheck.valid) {
-              debug.log("\u26A0\uFE0F Session conflict detected via polling, logging out:", sessionCheck.reason);
+              debug.log("Session conflict detected via polling, logging out:", sessionCheck.reason);
               await handleSessionConflict(sessionCheck);
               showLoginSection();
             }
           }
         } catch (error) {
-          debug.error("\u274C Error in periodic session check:", error);
+          debug.error("Error in periodic session check:", error);
         }
       }, 1e4);
       autoConnectBtn.addEventListener("click", handleAutoConnect);
@@ -9552,7 +9552,7 @@
       if (showSheetBtn) {
         showSheetBtn.addEventListener("click", handleShowSheet);
       } else {
-        debug.error("\u274C showSheetBtn not found!");
+        debug.error("showSheetBtn not found!");
       }
       if (howToBtn) {
         howToBtn.addEventListener("click", handleHowTo);
@@ -9647,12 +9647,12 @@
       }
       async function checkLoginStatus() {
         try {
-          debug.log("\u{1F50D} Checking login status...");
+          debug.log("Checking login status...");
           if (typeof window.SupabaseTokenManager !== "undefined") {
             const supabaseManager = new window.SupabaseTokenManager();
             const sessionCheck = await supabaseManager.checkSessionValidity();
             if (!sessionCheck.valid) {
-              debug.log("\u26A0\uFE0F Session conflict detected, logging out:", sessionCheck.reason);
+              debug.log("Session conflict detected, logging out:", sessionCheck.reason);
               await handleSessionConflict(sessionCheck);
               showLoginSection();
               return;
@@ -9662,35 +9662,35 @@
             browserAPI3.runtime.sendMessage({ action: "checkLoginStatus" }),
             new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker timeout")), 3e3))
           ]);
-          debug.log("\u{1F4E5} Login status response:", response);
+          debug.log("Login status response:", response);
           if (response.success && response.loggedIn) {
             showMainSection();
           } else {
-            debug.log("\u{1F504} Background script says not logged in, checking storage directly...");
+            debug.log("Background script says not logged in, checking storage directly...");
             try {
               const result = await storage.get(["diceCloudToken", "username", "tokenExpires"]);
-              debug.log("\u{1F4E6} Direct storage check result:", result);
+              debug.log("Direct storage check result:", result);
               if (result.diceCloudToken) {
-                debug.log("\u2705 Found token in storage, showing main section");
+                debug.log("Found token in storage, showing main section");
                 showMainSection();
               } else {
-                debug.log("\u274C No token found in storage, checking Supabase...");
+                debug.log("No token found in storage, checking Supabase...");
                 const { explicitlyLoggedOut } = await storage.get("explicitlyLoggedOut");
                 if (explicitlyLoggedOut) {
-                  debug.log("\u23ED\uFE0F Skipping Supabase restoration: user explicitly logged out");
+                  debug.log("Skipping Supabase restoration: user explicitly logged out");
                   showLoginSection();
                   return;
                 }
                 try {
                   if (typeof window.SupabaseTokenManager !== "undefined") {
-                    debug.log("\u{1F310} Attempting to retrieve token from Supabase...");
+                    debug.log("Attempting to retrieve token from Supabase...");
                     const supabaseManager = new window.SupabaseTokenManager();
                     const userId = supabaseManager.generateUserId();
-                    debug.log("\u{1F50D} Using user ID for Supabase lookup:", userId);
+                    debug.log("Using user ID for Supabase lookup:", userId);
                     const supabaseResult = await supabaseManager.retrieveToken();
-                    debug.log("\u{1F4E5} Supabase retrieval result:", supabaseResult);
+                    debug.log("Supabase retrieval result:", supabaseResult);
                     if (supabaseResult.success) {
-                      debug.log("\u2705 Found token in Supabase, restoring to local storage...");
+                      debug.log("Found token in Supabase, restoring to local storage...");
                       await storage.set({
                         diceCloudToken: supabaseResult.token,
                         username: supabaseResult.username,
@@ -9705,39 +9705,39 @@
                           profiles: localProfiles.profiles
                         });
                       }
-                      debug.log("\u2705 Token and data restored from Supabase to local storage");
+                      debug.log("Token and data restored from Supabase to local storage");
                       showMainSection();
                     } else {
-                      debug.log("\u2139\uFE0F No token found in Supabase");
+                      debug.log("No token found in Supabase");
                       showLoginSection();
                     }
                   } else {
-                    debug.log("\u274C Supabase not available, showing login");
+                    debug.log("Supabase not available, showing login");
                     showLoginSection();
                   }
                 } catch (error) {
-                  debug.error("\u274C Error retrieving from Supabase:", error);
+                  debug.error("Error retrieving from Supabase:", error);
                   showLoginSection();
                 }
               }
             } catch (storageError) {
-              debug.error("\u274C Storage check failed:", storageError);
+              debug.error("Storage check failed:", storageError);
               showLoginSection();
             }
           }
         } catch (error) {
-          debug.error("\u274C Error checking login status:", error);
+          debug.error("Error checking login status:", error);
           try {
             const result = await browserAPI3.storage.local.get(["diceCloudToken", "username", "tokenExpires"]);
-            debug.log("\u{1F4E6} Direct storage check result (error fallback):", result);
+            debug.log("Direct storage check result (error fallback):", result);
             if (result.diceCloudToken) {
-              debug.log("\u2705 Found token in storage, showing main section");
+              debug.log("Found token in storage, showing main section");
               showMainSection();
             } else {
-              debug.log("\u274C No token found in storage, checking Supabase...");
+              debug.log("No token found in storage, checking Supabase...");
               const { explicitlyLoggedOut } = await browserAPI3.storage.local.get("explicitlyLoggedOut");
               if (explicitlyLoggedOut) {
-                debug.log("\u23ED\uFE0F Skipping Supabase restoration (error fallback): user explicitly logged out");
+                debug.log("Skipping Supabase restoration (error fallback): user explicitly logged out");
                 showLoginSection();
                 return;
               }
@@ -9746,7 +9746,7 @@
                   const supabaseManager = new window.SupabaseTokenManager();
                   const supabaseResult = await supabaseManager.retrieveToken();
                   if (supabaseResult.success) {
-                    debug.log("\u2705 Found token in Supabase (error fallback), restoring to local storage...");
+                    debug.log("Found token in Supabase (error fallback), restoring to local storage...");
                     await browserAPI3.storage.local.set({
                       diceCloudToken: supabaseResult.token,
                       username: supabaseResult.username,
@@ -9755,27 +9755,27 @@
                     await browserAPI3.storage.local.remove("explicitlyLoggedOut");
                     showMainSection();
                   } else {
-                    debug.log("\u274C No token found in Supabase, showing login");
+                    debug.log("No token found in Supabase, showing login");
                     showLoginSection();
                   }
                 } else {
-                  debug.log("\u274C Supabase not available, showing login");
+                  debug.log("Supabase not available, showing login");
                   showLoginSection();
                 }
               } catch (supabaseError) {
-                debug.error("\u274C Supabase check failed:", supabaseError);
+                debug.error("Supabase check failed:", supabaseError);
                 showLoginSection();
               }
             }
           } catch (storageError) {
-            debug.error("\u274C Storage check failed:", storageError);
+            debug.error("Storage check failed:", storageError);
             showLoginSection();
           }
         }
       }
       async function handleSessionConflict(sessionCheck) {
         try {
-          debug.log("\u26A0\uFE0F Handling session conflict:", sessionCheck);
+          debug.log("Handling session conflict:", sessionCheck);
           await browserAPI3.storage.local.remove([
             "diceCloudToken",
             "username",
@@ -9803,9 +9803,9 @@
             const supabaseManager = new window.SupabaseTokenManager();
             await supabaseManager.clearConflictInfo();
           }
-          debug.log("\u2705 Session conflict handled, user logged out");
+          debug.log("Session conflict handled, user logged out");
         } catch (error) {
-          debug.error("\u274C Error handling session conflict:", error);
+          debug.error("Error handling session conflict:", error);
           showLoginError("You have been logged out. Please log in again.");
         }
       }
@@ -9822,7 +9822,7 @@
       async function handleAutoConnect() {
         try {
           autoConnectBtn.disabled = true;
-          autoConnectBtn.textContent = "\u23F3 Checking...";
+          autoConnectBtn.textContent = "Checking...";
           hideLoginError();
           if (!browserAPI3 || !browserAPI3.tabs || typeof browserAPI3.tabs.query !== "function") {
             showLoginError("Extension error: tabs API not available. Please reload the extension.");
@@ -9841,20 +9841,20 @@
             }
           }
           if (dicecloudTab) {
-            autoConnectBtn.textContent = "\u23F3 Capturing token...";
+            autoConnectBtn.textContent = "Capturing token...";
             try {
-              console.log("\u{1F4E1} About to send message to tab:", dicecloudTab.id);
-              debug.log("\u{1F4E1} About to send message to tab:", dicecloudTab.id);
+              console.log("About to send message to tab:", dicecloudTab.id);
+              debug.log("About to send message to tab:", dicecloudTab.id);
               const response = await browserAPI3.tabs.sendMessage(dicecloudTab.id, {
                 action: "extractAuthToken"
               });
-              console.log("\u{1F4E1} Received Promise response:", response);
-              debug.log("\u{1F4E1} Received Promise response:", response);
-              debug.log("\u{1F4E5} Token capture response:", response);
-              console.log("\u{1F4E5} Token capture response (console):", response);
+              console.log("Received Promise response:", response);
+              debug.log("Received Promise response:", response);
+              debug.log("Token capture response:", response);
+              console.log("Token capture response (console):", response);
               if (response && response.success && response.token) {
                 try {
-                  debug.log("\u{1F4BE} Storing token directly in storage...");
+                  debug.log("Storing token directly in storage...");
                   const storageData = {
                     diceCloudToken: response.token,
                     diceCloudUserId: response.userId,
@@ -9864,7 +9864,7 @@
                   };
                   await browserAPI3.storage.local.set(storageData);
                   await browserAPI3.storage.local.remove("explicitlyLoggedOut");
-                  debug.log("\u2705 Token stored successfully in direct storage:", storageData);
+                  debug.log("Token stored successfully in direct storage:", storageData);
                   try {
                     if (typeof window.SupabaseTokenManager !== "undefined") {
                       const supabaseManager = new window.SupabaseTokenManager();
@@ -9878,19 +9878,19 @@
                         // Auth ID for database
                       });
                       if (supabaseResult.success) {
-                        debug.log("\u2705 Token also stored in Supabase for cross-session persistence");
+                        debug.log("Token also stored in Supabase for cross-session persistence");
                       } else {
-                        debug.log("\u26A0\uFE0F Supabase storage failed (non-critical):", supabaseResult.error);
+                        debug.log("Supabase storage failed (non-critical):", supabaseResult.error);
                       }
                     }
                   } catch (supabaseError) {
-                    debug.log("\u26A0\uFE0F Supabase not available (non-critical):", supabaseError);
+                    debug.log("Supabase not available (non-critical):", supabaseError);
                   }
                   hideLoginError();
                   showMainSection();
                   loadCharacterData();
                 } catch (storageError) {
-                  debug.error("\u274C Direct storage failed:", storageError);
+                  debug.error("Direct storage failed:", storageError);
                   showLoginError("Failed to save login. Please try again.");
                   return;
                 }
@@ -9901,7 +9901,7 @@
                     await browserAPI3.tabs.update(dicecloudTab.id, { active: true });
                   }
                 } catch (tabError) {
-                  debug.log("\u26A0\uFE0F Could not focus DiceCloud tab:", tabError.message);
+                  debug.log("Could not focus DiceCloud tab:", tabError.message);
                 }
               }
             } catch (error) {
@@ -9909,7 +9909,7 @@
               showLoginError("Error: " + error.message);
             }
           } else {
-            autoConnectBtn.textContent = "\u23F3 Opening DiceCloud...";
+            autoConnectBtn.textContent = "Opening DiceCloud...";
             try {
               if (browserAPI3 && browserAPI3.tabs && typeof browserAPI3.tabs.create === "function") {
                 await browserAPI3.tabs.create({
@@ -9930,7 +9930,7 @@
           showLoginError("Error: " + error.message);
         } finally {
           autoConnectBtn.disabled = false;
-          autoConnectBtn.textContent = "\u{1F510} Connect with DiceCloud";
+          autoConnectBtn.textContent = "Connect with DiceCloud";
         }
       }
       async function handleUsernameLogin(event) {
@@ -9943,7 +9943,7 @@
         }
         try {
           usernameLoginBtn.disabled = true;
-          usernameLoginBtn.textContent = "\u23F3 Logging in...";
+          usernameLoginBtn.textContent = "Logging in...";
           hideLoginError();
           const response = await browserAPI3.runtime.sendMessage({
             action: "loginToDiceCloud",
@@ -9962,7 +9962,7 @@
           showLoginError("Login failed: " + error.message);
         } finally {
           usernameLoginBtn.disabled = false;
-          usernameLoginBtn.textContent = "\u{1F510} Login to DiceCloud";
+          usernameLoginBtn.textContent = "Login to DiceCloud";
         }
       }
       async function handleLogout() {
@@ -9972,7 +9972,7 @@
               await window.SupabaseTokenManager.deleteToken();
             }
           } catch (supabaseError) {
-            debug.log("\u26A0\uFE0F Supabase not available for logout (non-critical):", supabaseError);
+            debug.log("Supabase not available for logout (non-critical):", supabaseError);
           }
           await browserAPI3.runtime.sendMessage({ action: "logout" });
           showLoginSection();
@@ -10063,7 +10063,7 @@
         }
       }
       async function displayCharacterData(data) {
-        statusIcon.textContent = "\u2705";
+        statusIcon.textContent = "";
         statusText.textContent = "Character data synced";
         characterInfo.classList.remove("hidden");
         charName.textContent = data.name || "-";
@@ -10086,7 +10086,7 @@
               userIdDisplay.style.cursor = "pointer";
               userIdDisplay.onclick = () => {
                 navigator.clipboard.writeText(loginStatus.userId);
-                userIdDisplay.textContent = "\u2705 Copied!";
+                userIdDisplay.textContent = "Copied!";
                 setTimeout(() => {
                   userIdDisplay.textContent = loginStatus.userId;
                 }, 2e3);
@@ -10099,7 +10099,7 @@
         }
       }
       function clearCharacterDisplay() {
-        statusIcon.textContent = "\u23F3";
+        statusIcon.textContent = "";
         statusText.textContent = "No character data synced";
         characterInfo.classList.add("hidden");
         charName.textContent = "-";
@@ -10115,8 +10115,8 @@
       async function handleSync() {
         try {
           syncBtn.disabled = true;
-          syncBtn.textContent = "\u23F3 Syncing...";
-          statusIcon.textContent = "\u23F3";
+          syncBtn.textContent = "Syncing...";
+          statusIcon.textContent = "";
           statusText.textContent = "Syncing characters...";
           await refreshFromLocalStorage();
           await refreshFromDatabase();
@@ -10131,7 +10131,7 @@
               if (characterData2.source === "database" && characterData2._fullData) {
                 const fullData = characterData2._fullData.raw_dicecloud_data;
                 if (fullData && typeof fullData === "object") {
-                  debug.log("\u{1F4E6} Using full character data from database raw_dicecloud_data");
+                  debug.log("Using full character data from database raw_dicecloud_data");
                   characterData2 = {
                     ...fullData,
                     source: "database",
@@ -10164,7 +10164,7 @@
           showError("Error: " + error.message);
         } finally {
           syncBtn.disabled = false;
-          syncBtn.textContent = "\u{1F504} Sync Character";
+          syncBtn.textContent = "Sync Character";
         }
       }
       async function refreshFromLocalStorage() {
@@ -10282,8 +10282,8 @@
         try {
           closeSlotModal();
           syncBtn.disabled = true;
-          syncBtn.textContent = "\u23F3 Syncing...";
-          statusIcon.textContent = "\u23F3";
+          syncBtn.textContent = "Syncing...";
+          statusIcon.textContent = "";
           statusText.textContent = "Syncing from Dice Cloud...";
           const response = await browserAPI3.tabs.sendMessage(tab.id, {
             action: "syncCharacter",
@@ -10300,13 +10300,13 @@
           showError("Error: " + error.message);
         } finally {
           syncBtn.disabled = false;
-          syncBtn.textContent = "\u{1F504} Sync from Dice Cloud";
+          syncBtn.textContent = "Sync from Dice Cloud";
         }
       }
       async function handleShowSheet() {
         try {
           showSheetBtn.disabled = true;
-          showSheetBtn.textContent = "\u23F3 Opening...";
+          showSheetBtn.textContent = "Opening...";
           const [tab] = await browserAPI3.tabs.query({ active: true, currentWindow: true });
           const profilesResponse = await browserAPI3.runtime.sendMessage({ action: "getAllCharacterProfiles" });
           const profiles = profilesResponse.success ? profilesResponse.profiles : {};
@@ -10317,7 +10317,7 @@
             const userConfirmed = confirm("No character data found.\n\nWould you like to open GM mode instead?");
             if (!userConfirmed) {
               showSheetBtn.disabled = false;
-              showSheetBtn.textContent = "\u{1F4CB} Show Character Sheet";
+              showSheetBtn.textContent = "Show Character Sheet";
               return;
             }
           }
@@ -10327,7 +10327,7 @@
           showError("Error: " + error.message);
         } finally {
           showSheetBtn.disabled = false;
-          showSheetBtn.textContent = "\u{1F4CB} Show Character Sheet";
+          showSheetBtn.textContent = "Show Character Sheet";
         }
       }
       function toggleSettingsMenu(event) {
@@ -10387,7 +10387,7 @@ Use this if you're experiencing sync issues.`)) {
             showError("Please select a character to delete from cloud");
             return;
           }
-          if (!confirm(`\u26A0\uFE0F DELETE ${characterName} from cloud?
+          if (!confirm(`DELETE ${characterName} from cloud?
 
 This permanently removes the character from cloud storage. This action cannot be undone!
 
@@ -10395,7 +10395,7 @@ Local data will also be removed.`)) {
             return;
           }
           clearCloudBtn.disabled = true;
-          clearCloudBtn.textContent = "\u23F3 Deleting...";
+          clearCloudBtn.textContent = "Deleting...";
           await browserAPI3.runtime.sendMessage({
             action: "deleteCharacterFromCloud",
             characterId: selectedId
@@ -10412,14 +10412,14 @@ Local data will also be removed.`)) {
         } finally {
           if (clearCloudBtn) {
             clearCloudBtn.disabled = false;
-            clearCloudBtn.textContent = "\u2601\uFE0F Clear Cloud Data";
+            clearCloudBtn.textContent = "Clear Cloud Data";
           }
         }
       }
       async function handleExport() {
         try {
           exportBtn.disabled = true;
-          exportBtn.textContent = "\u23F3 Exporting...";
+          exportBtn.textContent = "Exporting...";
           const profilesResponse = await browserAPI3.runtime.sendMessage({ action: "getAllCharacterProfiles" });
           const profiles = profilesResponse.success ? profilesResponse.profiles : {};
           const characterProfiles = {};
@@ -10452,7 +10452,7 @@ Local data will also be removed.`)) {
           showError("Error exporting: " + error.message);
         } finally {
           exportBtn.disabled = false;
-          exportBtn.textContent = "\u{1F4E4} Export Characters";
+          exportBtn.textContent = "Export Characters";
         }
       }
       async function handleImport(event) {
@@ -10461,7 +10461,7 @@ Local data will also be removed.`)) {
           return;
         try {
           importBtn.disabled = true;
-          importBtn.textContent = "\u23F3 Importing...";
+          importBtn.textContent = "Importing...";
           const text = await file.text();
           const importData = JSON.parse(text);
           if (!importData.characters || typeof importData.characters !== "object") {
@@ -10488,14 +10488,14 @@ Local data will also be removed.`)) {
           }
         } finally {
           importBtn.disabled = false;
-          importBtn.textContent = "\u{1F4E5} Import Characters";
+          importBtn.textContent = "Import Characters";
           event.target.value = "";
         }
       }
       async function handleCloudSync() {
         try {
           cloudSyncBtn.disabled = true;
-          cloudSyncBtn.textContent = "\u23F3 Syncing...";
+          cloudSyncBtn.textContent = "Syncing...";
           const result = await browserAPI3.storage.local.get(["diceCloudToken", "username", "tokenExpires", "diceCloudUserId", "authId"]);
           if (!result.diceCloudToken) {
             showError("No token to sync. Please log in first.");
@@ -10506,7 +10506,7 @@ Local data will also be removed.`)) {
             return;
           }
           const supabaseManager = new window.SupabaseTokenManager();
-          debug.log("\u{1F310} Manual cloud sync - Browser ID:", supabaseManager.generateUserId());
+          debug.log("Manual cloud sync - Browser ID:", supabaseManager.generateUserId());
           const supabaseResult = await supabaseManager.storeToken({
             token: result.diceCloudToken,
             userId: result.diceCloudUserId,
@@ -10524,18 +10524,18 @@ Local data will also be removed.`)) {
           showError("Cloud sync error: " + error.message);
         } finally {
           cloudSyncBtn.disabled = false;
-          cloudSyncBtn.textContent = "\u2601\uFE0F Sync to Cloud";
+          cloudSyncBtn.textContent = "Sync to Cloud";
         }
       }
       function showSuccess(message) {
-        statusIcon.textContent = "\u2705";
+        statusIcon.textContent = "";
         statusText.textContent = message;
         setTimeout(() => {
           loadCharacterData();
         }, 2e3);
       }
       function showError(message) {
-        statusIcon.textContent = "\u274C";
+        statusIcon.textContent = "";
         statusText.textContent = message;
         setTimeout(() => {
           loadCharacterData();
@@ -10560,7 +10560,7 @@ Local data will also be removed.`)) {
           debug.log("Auto backwards sync toggled:", isEnabled);
           const previousText = statusText.textContent;
           const previousIcon = statusIcon.textContent;
-          statusIcon.textContent = "\u2705";
+          statusIcon.textContent = "";
           statusText.textContent = `Auto backwards sync ${isEnabled ? "enabled" : "disabled"}`;
           setTimeout(() => {
             statusIcon.textContent = previousIcon;
@@ -10600,16 +10600,16 @@ Local data will also be removed.`)) {
           const setupBtn = document.getElementById("setupDiscordBtn");
           if (setupBtn) {
             if (skipSessionCheck) {
-              setupBtn.textContent = "\u{1F504} Sync Account";
+              setupBtn.textContent = "Sync Account";
               setupBtn.title = "Sync your DiceCloud characters first, then set up Discord";
-              debug.log("\u{1F4CB} Initial load - forcing sync prompt");
+              debug.log("Initial load - forcing sync prompt");
             } else {
               const sessionMatches = await checkIfSessionMatches();
               if (sessionMatches) {
-                setupBtn.textContent = "\u{1F3AE} Setup Discord";
+                setupBtn.textContent = "Setup Discord";
                 setupBtn.title = "Connect OwlCloud to Discord for bot commands";
               } else {
-                setupBtn.textContent = "\u{1F504} Sync Account";
+                setupBtn.textContent = "Sync Account";
                 setupBtn.title = "Your session has changed. Please sync your DiceCloud characters first, then set up Discord";
               }
             }
@@ -10618,7 +10618,7 @@ Local data will also be removed.`)) {
           debug.warn("Could not check session status for Discord button:", error);
           const setupBtn = document.getElementById("setupDiscordBtn");
           if (setupBtn) {
-            setupBtn.textContent = "\u{1F504} Sync Account";
+            setupBtn.textContent = "Sync Account";
           }
         }
       }
@@ -10626,31 +10626,31 @@ Local data will also be removed.`)) {
         try {
           const { currentSessionId } = await browserAPI3.storage.local.get(["currentSessionId"]);
           if (!currentSessionId) {
-            debug.log("\u{1F4CB} No current session ID - user needs to login");
+            debug.log("No current session ID - user needs to login");
             return false;
           }
           const supabaseManager = new window.SupabaseTokenManager();
           const tokenCheck = await supabaseManager.getTokenFromDatabase();
           if (!tokenCheck.success || !tokenCheck.tokenData) {
-            debug.log("\u{1F4CB} No auth token found - user needs to login");
+            debug.log("No auth token found - user needs to login");
             return false;
           }
           const tokenSessionId = tokenCheck.tokenData.session_id;
           if (!tokenSessionId) {
-            debug.log("\u{1F4CB} No session ID in auth token - user needs to resync");
+            debug.log("No session ID in auth token - user needs to resync");
             return false;
           }
           const sessionsMatch = currentSessionId === tokenSessionId;
-          debug.log("\u{1F4CB} Session check:", {
+          debug.log("Session check:", {
             current: currentSessionId,
             token: tokenSessionId,
             match: sessionsMatch
           });
           if (sessionsMatch) {
-            debug.log("\u2705 Sessions match - user is properly synced");
+            debug.log("Sessions match - user is properly synced");
             return true;
           } else {
-            debug.log("\u26A0\uFE0F Sessions don't match - user needs to resync");
+            debug.log("Sessions don't match - user needs to resync");
             return false;
           }
         } catch (error) {
@@ -10682,17 +10682,17 @@ Local data will also be removed.`)) {
         try {
           const setupBtn = document.getElementById("setupDiscordBtn");
           setupBtn.disabled = true;
-          setupBtn.textContent = "\u23F3 Checking...";
+          setupBtn.textContent = "Checking...";
           const sessionMatches = await checkIfSessionMatches();
           if (!sessionMatches) {
-            debug.log("\u{1F4CB} Session mismatch detected, syncing current session to cloud...");
+            debug.log("Session mismatch detected, syncing current session to cloud...");
             showDiscordStatus("Syncing your account...", "info");
             try {
               const result = await browserAPI3.storage.local.get(["diceCloudToken", "username", "tokenExpires", "diceCloudUserId", "authId"]);
               if (!result.diceCloudToken) {
                 showDiscordStatus("No active session found. Please log in first.", "error");
                 setupBtn.disabled = false;
-                setupBtn.textContent = "\u{1F504} Sync Account";
+                setupBtn.textContent = "Sync Account";
                 return;
               }
               const supabaseManager = new window.SupabaseTokenManager();
@@ -10706,31 +10706,31 @@ Local data will also be removed.`)) {
               if (!supabaseResult.success) {
                 showDiscordStatus("Failed to sync account: " + (supabaseResult.error || "Unknown error"), "error");
                 setupBtn.disabled = false;
-                setupBtn.textContent = "\u{1F504} Sync Account";
+                setupBtn.textContent = "Sync Account";
                 return;
               }
-              debug.log("\u2705 Session synced to cloud successfully");
+              debug.log("Session synced to cloud successfully");
               showDiscordStatus("Account synced! Setting up Discord...", "success");
             } catch (syncError) {
-              debug.error("\u274C Failed to sync session:", syncError);
+              debug.error("Failed to sync session:", syncError);
               showDiscordStatus("Sync failed: " + syncError.message, "error");
               setupBtn.disabled = false;
-              setupBtn.textContent = "\u{1F504} Sync Account";
+              setupBtn.textContent = "Sync Account";
               return;
             }
           }
-          setupBtn.textContent = "\u23F3 Setting up...";
+          setupBtn.textContent = "Setting up...";
           let code = null;
           let installerProvided = false;
           try {
-            debug.log("\u{1F50D} Requesting pairing code from installer...");
+            debug.log("Requesting pairing code from installer...");
             await browserAPI3.runtime.sendMessage({ action: "requestPairingCodeFromInstaller" });
             await new Promise((resolve) => setTimeout(resolve, 500));
             const stored = await browserAPI3.storage.local.get(["installerPairingCode"]);
             if (stored.installerPairingCode) {
               code = stored.installerPairingCode;
               installerProvided = true;
-              debug.log("\u{1F4E5} Using installer-provided pairing code:", code);
+              debug.log("Using installer-provided pairing code:", code);
               await browserAPI3.storage.local.remove(["installerPairingCode"]);
             }
           } catch (e) {
@@ -10738,7 +10738,7 @@ Local data will also be removed.`)) {
           }
           if (!code) {
             code = generatePairingCode();
-            debug.log("\u{1F3B2} Generated local pairing code:", code);
+            debug.log("Generated local pairing code:", code);
           }
           let diceCloudUsername = "Unknown";
           let diceCloudUserId = null;
@@ -10773,9 +10773,9 @@ Local data will also be removed.`)) {
             setupBtn.disabled = false;
             const sessionMatches = await checkIfSessionMatches();
             if (sessionMatches) {
-              setupBtn.textContent = "\u{1F3AE} Setup Discord";
+              setupBtn.textContent = "Setup Discord";
             } else {
-              setupBtn.textContent = "\u{1F504} Sync Account";
+              setupBtn.textContent = "Sync Account";
             }
           }
         }
@@ -10801,7 +10801,7 @@ Local data will also be removed.`)) {
               action: "checkDiscordPairing",
               code
             });
-            debug.log("\u{1F4E5} Pairing check result:", {
+            debug.log("Pairing check result:", {
               success: result.success,
               connected: result.connected,
               hasWebhookUrl: !!result.webhookUrl,
@@ -10812,7 +10812,7 @@ Local data will also be removed.`)) {
             if (result.success && result.connected && result.webhookUrl) {
               clearInterval(pairingPollInterval);
               pairingPollInterval = null;
-              debug.log("\u{1F517} Saving Discord webhook from pairing:", {
+              debug.log("Saving Discord webhook from pairing:", {
                 webhookUrl: result.webhookUrl ? `${result.webhookUrl.substring(0, 50)}...` : "(empty)",
                 serverName: result.serverName,
                 pairingId: result.pairingId
@@ -10827,10 +10827,10 @@ Local data will also be removed.`)) {
                 discordUserId: result.discordUserId
                 // Link to auth_tokens
               });
-              debug.log("\u{1F4DD} setDiscordWebhook response:", setResult);
+              debug.log("setDiscordWebhook response:", setResult);
               showDiscordConnected(result.serverName);
               showDiscordStatus("Connected to Discord!", "success");
-              debug.log("\u{1F504} Re-syncing character to cloud with Discord user ID");
+              debug.log("Re-syncing character to cloud with Discord user ID");
               try {
                 await handleSync();
               } catch (e) {
@@ -10868,7 +10868,7 @@ Local data will also be removed.`)) {
         const testBtn = document.getElementById("testDiscordWebhook");
         try {
           testBtn.disabled = true;
-          testBtn.textContent = "\u23F3 Testing...";
+          testBtn.textContent = "Testing...";
           const response = await browserAPI3.runtime.sendMessage({
             action: "testDiscordWebhook"
           });
@@ -10882,7 +10882,7 @@ Local data will also be removed.`)) {
           showDiscordStatus(`Error: ${error.message}`, "error");
         } finally {
           testBtn.disabled = false;
-          testBtn.textContent = "\u{1F9EA} Test";
+          testBtn.textContent = "Test";
         }
       }
       async function handleSaveDiscordWebhook() {
@@ -10894,7 +10894,7 @@ Local data will also be removed.`)) {
         }
         try {
           saveBtn.disabled = true;
-          saveBtn.textContent = "\u23F3 Saving...";
+          saveBtn.textContent = "Saving...";
           await browserAPI3.runtime.sendMessage({
             action: "setDiscordWebhook",
             webhookUrl,
@@ -10907,7 +10907,7 @@ Local data will also be removed.`)) {
           showDiscordStatus(`Error: ${error.message}`, "error");
         } finally {
           saveBtn.disabled = false;
-          saveBtn.textContent = "\u{1F4BE} Save Webhook URL";
+          saveBtn.textContent = "Save Webhook URL";
         }
       }
       async function handleCheckDiscordIntegration() {
@@ -10920,17 +10920,17 @@ Local data will also be removed.`)) {
         const originalText = checkBtn.textContent;
         try {
           checkBtn.disabled = true;
-          checkBtn.textContent = "\u23F3 Checking...";
+          checkBtn.textContent = "Checking...";
           const result = await browserAPI3.storage.local.get(["activeCharacterId", "characterProfiles", "diceCloudUserId"]);
           const activeCharacterId = result.activeCharacterId;
           const characterProfiles = result.characterProfiles || {};
           let currentCharacter = null;
           if (activeCharacterId && characterProfiles[activeCharacterId]) {
             currentCharacter = characterProfiles[activeCharacterId];
-            debug.log("\u{1F50D} Found active character in local storage:", currentCharacter.name);
+            debug.log("Found active character in local storage:", currentCharacter.name);
           }
           if (!currentCharacter) {
-            debug.log("\u{1F4CB} No local active character, checking Supabase...");
+            debug.log("No local active character, checking Supabase...");
             const supabaseManager = new window.SupabaseTokenManager();
             const userId = await supabaseManager.getOrCreatePersistentUserId();
             const tokenResult = await supabaseManager.getTokenFromDatabase();
@@ -10959,7 +10959,7 @@ Local data will also be removed.`)) {
                       class: dbChar.class,
                       race: dbChar.race
                     };
-                    debug.log("\u{1F50D} Found active character in Supabase:", currentCharacter.name);
+                    debug.log("Found active character in Supabase:", currentCharacter.name);
                   }
                 }
               }
@@ -10969,7 +10969,7 @@ Local data will also be removed.`)) {
             showDiscordStatus("No active character found. Set one with /character in Discord or open a character on DiceCloud.", "error");
             return;
           }
-          debug.log("\u{1F50D} Checking Discord integration for character:", currentCharacter.name);
+          debug.log("Checking Discord integration for character:", currentCharacter.name);
           const response = await browserAPI3.runtime.sendMessage({
             action: "checkDiscordCharacterIntegration",
             characterName: currentCharacter.name,
@@ -10977,13 +10977,13 @@ Local data will also be removed.`)) {
           });
           if (response.success) {
             if (response.found) {
-              showDiscordStatus(`\u2705 ${currentCharacter.name} is active in Discord server: ${response.serverName}`, "success");
+              showDiscordStatus(`${currentCharacter.name} is active in Discord server: ${response.serverName}`, "success");
             } else {
-              let message = `\u274C ${currentCharacter.name} is not currently active in any Discord server`;
+              let message = `${currentCharacter.name} is not currently active in any Discord server`;
               if (response.message === "Discord integration not configured") {
-                message = `\u274C Discord integration not configured. Please set up Discord integration first.`;
+                message = `Discord integration not configured. Please set up Discord integration first.`;
               } else if (response.availableCharacter && response.availableCharacter.name !== currentCharacter.name) {
-                message = `\u274C ${currentCharacter.name} is not active. Currently active: ${response.availableCharacter.name} (Level ${response.availableCharacter.level} ${response.availableCharacter.race} ${response.availableCharacter.class})`;
+                message = `${currentCharacter.name} is not active. Currently active: ${response.availableCharacter.name} (Level ${response.availableCharacter.level} ${response.availableCharacter.race} ${response.availableCharacter.class})`;
               }
               showDiscordStatus(message, "warning");
             }
@@ -11018,7 +11018,7 @@ Local data will also be removed.`)) {
               const manifest = browserAPI3.runtime.getManifest();
               return manifest && manifest.name && manifest.name.includes("Experimental");
             } catch (e) {
-              debug.log("\u{1F50D} Could not check manifest name:", e);
+              debug.log("Could not check manifest name:", e);
               return false;
             }
           },
@@ -11031,7 +11031,7 @@ Local data will also be removed.`)) {
               const parts = version.split(".");
               return parts.length === 4 && parts[3] === "1";
             } catch (e) {
-              debug.log("\u{1F50D} Could not check manifest version:", e);
+              debug.log("Could not check manifest version:", e);
               return false;
             }
           }
@@ -11058,13 +11058,13 @@ Local data will also be removed.`)) {
             if (experimentalInstructions) {
               experimentalInstructions.classList.remove("hidden");
             }
-            debug.log("\u{1F9EA} Experimental build detected");
+            debug.log("Experimental build detected");
           } else {
-            debug.log("\u{1F4E6} Standard build detected");
+            debug.log("Standard build detected");
           }
         }).catch((error) => {
-          debug.log("\u{1F50D} Error checking experimental build:", error);
-          debug.log("\u{1F4E6} Assuming standard build");
+          debug.log("Error checking experimental build:", error);
+          debug.log("Assuming standard build");
         });
       }
     }

@@ -64,7 +64,7 @@ export default {
       const targetUser = interaction.options.getUser('user') || interaction.user;
       const isOwnCharacter = targetUser.id === interaction.user.id;
 
-      console.log('🎭 /character command:', {
+      console.log('/character command:', {
         user: interaction.user.id,
         username: interaction.user.username,
         characterName,
@@ -80,7 +80,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
               .setColor(0xE74C3C)
-              .setTitle('❌ Character Not Found')
+              .setTitle('Character Not Found')
               .setDescription(
                 `No character matching "${characterName}" found.\n\n` +
                 'Use `/characters` to see your synced characters.' +
@@ -94,7 +94,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0x4ECDC4)
-            .setTitle('✅ Active Character Set')
+            .setTitle('Active Character Set')
             .setDescription(`**${result.character.character_name}** is now your active character.`)
             .addFields(
               { name: 'Class', value: `${result.character.class || 'Unknown'} Lv ${result.character.level}`, inline: true },
@@ -113,7 +113,7 @@ export default {
         await interaction.editReply({
           embeds: [new EmbedBuilder()
             .setColor(0xF39C12)
-            .setTitle('❌ No Active Character')
+            .setTitle('No Active Character')
             .setDescription(
               isOwnCharacter
                 ? 'You don\'t have an active character set.\n\n' +
@@ -140,7 +140,7 @@ export default {
           await interaction.editReply({
             embeds: [new EmbedBuilder()
               .setColor(0xE74C3C)
-              .setTitle('❌ Error')
+              .setTitle('Error')
               .setDescription(`Failed to fetch character: ${error.message}`)
             ]
           });
@@ -148,7 +148,7 @@ export default {
           await interaction.reply({
             embeds: [new EmbedBuilder()
               .setColor(0xE74C3C)
-              .setTitle('❌ Error')
+              .setTitle('Error')
               .setDescription(`Failed to fetch character: ${error.message}`)
             ],
             flags: 64
@@ -167,15 +167,15 @@ function buildCharacterEmbed(character, user) {
 
   const embed = new EmbedBuilder()
     .setColor(0x4ECDC4)
-    .setTitle(`🎭 ${character.character_name}`)
+    .setTitle(`${character.character_name}`)
     .setDescription(
       `**${character.race || 'Unknown'}** ${character.class || 'Unknown'} (Level ${character.level || 1})\n` +
       (character.alignment ? `*${character.alignment}*` : '')
     )
     .addFields(
-      { name: '❤️ HP', value: `${hp.current}/${hp.max}`, inline: true },
-      { name: '🛡️ AC', value: `${character.armor_class || 10}`, inline: true },
-      { name: '⚡ Speed', value: `${character.speed || 30} ft`, inline: true }
+      { name: 'HP', value: `${hp.current}/${hp.max}`, inline: true },
+      { name: 'AC', value: `${character.armor_class || 10}`, inline: true },
+      { name: 'Speed', value: `${character.speed || 30} ft`, inline: true }
     );
 
   // Ability scores
@@ -192,19 +192,19 @@ function buildCharacterEmbed(character, user) {
       `**CHA** ${attrs.charisma || 10} (${formatMod(mods.charisma || 0)})`
     ].join(' | ');
 
-    embed.addFields({ name: '📊 Abilities', value: abilityText, inline: false });
+    embed.addFields({ name: 'Abilities', value: abilityText, inline: false });
   }
 
   // Saving throws
   if (character.saves && Object.keys(character.saves).length > 0) {
     const saveText = Object.entries(character.saves)
       .map(([save, proficiency]) => {
-        const profIcon = proficiency ? '✓' : ' ';
+        const profIcon = proficiency ? '' : ' ';
         return `${profIcon} **${save}**`;
       })
       .join(' • ');
 
-    embed.addFields({ name: '💾 Saving Throws', value: saveText, inline: false });
+    embed.addFields({ name: 'Saving Throws', value: saveText, inline: false });
   }
 
   // Skills
@@ -212,12 +212,12 @@ function buildCharacterEmbed(character, user) {
     const skills = character.skills;
     const skillText = Object.entries(skills)
       .map(([skill, bonus]) => {
-        const profIcon = bonus >= 0 ? '✓' : ' ';
+        const profIcon = bonus >= 0 ? '' : ' ';
         return `${profIcon} **${skill}**: ${bonus >= 0 ? '+' : ''}${bonus}`;
       })
       .join(' • ');
 
-    embed.addFields({ name: '🎯 Skills', value: skillText, inline: false });
+    embed.addFields({ name: 'Skills', value: skillText, inline: false });
   }
 
   // Equipment
@@ -229,12 +229,12 @@ function buildCharacterEmbed(character, user) {
 
     if (character.equipment.length > 10) {
       embed.addFields({ 
-        name: '🎒 Equipment', 
+        name: 'Equipment', 
         value: `${equipmentText}\n*...and ${character.equipment.length - 10} more items*`, 
         inline: false 
       });
     } else {
-      embed.addFields({ name: '🎒 Equipment', value: equipmentText, inline: false });
+      embed.addFields({ name: 'Equipment', value: equipmentText, inline: false });
     }
   }
 
@@ -256,7 +256,7 @@ function buildCharacterEmbed(character, user) {
       })
       .join('\n');
 
-    embed.addFields({ name: '🔮 Spells', value: spellText, inline: false });
+    embed.addFields({ name: 'Spells', value: spellText, inline: false });
   }
 
   // Features
@@ -268,12 +268,12 @@ function buildCharacterEmbed(character, user) {
 
     if (character.features.length > 5) {
       embed.addFields({ 
-        name: '⭐ Features', 
+        name: 'Features', 
         value: `${featureText}\n*...and ${character.features.length - 5} more features*`, 
         inline: false 
       });
     } else {
-      embed.addFields({ name: '⭐ Features', value: featureText, inline: false });
+      embed.addFields({ name: 'Features', value: featureText, inline: false });
     }
   }
 

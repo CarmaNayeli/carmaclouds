@@ -63,7 +63,7 @@ export default {
 
       if (!character) {
         return await interaction.editReply({
-          content: '❌ You don\'t have an active character set. Use `/character` to set one.',
+          content: 'You don\'t have an active character set. Use `/character` to set one.',
           flags: 64
         });
       }
@@ -72,7 +72,7 @@ export default {
 
       if (!actions || actions.length === 0) {
         return await interaction.editReply({
-          content: `❌ **${character.character_name}** doesn't have any actions.`,
+          content: `**${character.character_name}** doesn't have any actions.`,
           flags: 64
         });
       }
@@ -83,7 +83,7 @@ export default {
 
       if (!action) {
         return await interaction.editReply({
-          content: `❌ Action "**${actionName}**" not found. Use \`/actions\` to see your available actions.`,
+          content: `Action "**${actionName}**" not found. Use \`/actions\` to see your available actions.`,
           flags: 64
         });
       }
@@ -102,7 +102,7 @@ export default {
 
       if (!pairingResponse.ok) {
         return await interaction.editReply({
-          content: '❌ Failed to check extension connection.',
+          content: 'Failed to check extension connection.',
           flags: 64
         });
       }
@@ -111,7 +111,7 @@ export default {
 
       if (pairings.length === 0) {
         return await interaction.editReply({
-          content: '❌ No extension connection found. Use `/rollcloud <code>` to connect your extension.',
+          content: 'No extension connection found. Use `/rollcloud <code>` to connect your extension.',
           flags: 64
         });
       }
@@ -152,13 +152,13 @@ export default {
         const errorBody = await commandResponse.text().catch(() => 'no body');
         console.error('Failed to create use command:', commandResponse.status, errorBody);
         return await interaction.editReply({
-          content: `❌ Failed to send action to extension. (${commandResponse.status})`,
+          content: `Failed to send action to extension. (${commandResponse.status})`,
           flags: 64
         });
       }
 
       const embed = new EmbedBuilder()
-        .setTitle(`⚔️ ${character.character_name} uses ${action.name}`)
+        .setTitle(`${character.character_name} uses ${action.name}`)
         .setColor(getActionColor(action.actionType))
         .setDescription(formatActionDescription(action))
         .addFields(
@@ -172,7 +172,7 @@ export default {
     } catch (error) {
       console.error('Use command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while using the action. Please try again.',
+        content: 'An error occurred while using the action. Please try again.',
         flags: 64
       });
     }
@@ -280,7 +280,7 @@ function buildActionButtons(action, characterName, pairingId, discordUserId) {
         .setCustomId(`rollcloud:roll:${action.name} - Attack:${attackFormula}`)
         .setLabel('Attack')
         .setStyle(ButtonStyle.Primary)
-        .setEmoji('⚔️')
+        .setEmoji('')
     );
   }
 
@@ -292,7 +292,7 @@ function buildActionButtons(action, characterName, pairingId, discordUserId) {
         .setCustomId(`rollcloud:roll:${action.name} - ${damageType}:${damageRoll}`)
         .setLabel(`Damage${action.damageType ? ` (${action.damageType})` : ''}`)
         .setStyle(ButtonStyle.Danger)
-        .setEmoji('💥')
+        .setEmoji('')
     );
   }
 
@@ -307,7 +307,7 @@ function buildActionButtons(action, characterName, pairingId, discordUserId) {
             .setCustomId(`rollcloud:roll:${action.name} - ${damageType}:${roll.damage}`)
             .setLabel(label)
             .setStyle(ButtonStyle.Danger)
-            .setEmoji('💥')
+            .setEmoji('')
         );
       }
     }

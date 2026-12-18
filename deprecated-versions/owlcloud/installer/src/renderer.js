@@ -70,7 +70,7 @@ function setupBrowserSelection() {
       if (isInstalled === 'policy_only') {
         // Policy is set but extension not yet installed
         statusText.innerHTML = `
-          <div style="color: #ff9500;">🔄 Extension policy found!</div>
+          <div style="color: #ff9500;">Extension policy found!</div>
           <div style="font-size: 0.9em; margin-top: 5px;">Policy installed, but extension not yet active.</div>
           <div style="margin-top: 10px;">
             <button id="btnContinueFromPolicy" class="btn btn-primary">
@@ -89,7 +89,7 @@ function setupBrowserSelection() {
       } else if (isInstalled) {
         // Extension is installed, show options
         statusText.innerHTML = `
-          <div style="color: #28a745;">✅ Extension found!</div>
+          <div style="color: #28a745;">Extension found!</div>
           <div style="font-size: 0.9em; margin-top: 5px;">Extension is installed and ready.</div>
           <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
             <button id="btnContinueFromInstalled" class="btn btn-primary">
@@ -102,7 +102,7 @@ function setupBrowserSelection() {
               Reinstall
             </button>
             <button id="btnUninstallFromMain" class="btn btn-danger">
-              🗑️ Uninstall
+              Uninstall
             </button>
           </div>
           <div style="margin-top: 10px; font-size: 0.8em; color: #666;">
@@ -116,7 +116,7 @@ function setupBrowserSelection() {
       } else {
         statusText.textContent = `Selected ${getBrowserName(selectedBrowser)}. Ready to install.`;
         statusText.innerHTML = `
-          <div style="color: #22c55e;">✅ Ready to install!</div>
+          <div style="color: #22c55e;">Ready to install!</div>
           <div style="font-size: 0.9em; margin-top: 5px;">Click Continue Installation to begin installation.</div>
           <div style="margin-top: 10px;">
             <button id="btnContinueToInstall" class="btn btn-primary">
@@ -221,7 +221,7 @@ async function checkForUpdatesAndProceed() {
     if (updateCheck.success && updateCheck.updateAvailable) {
       // Update available
       statusText.innerHTML = `
-        <div style="color: #ff9500;">🔄 Update available!</div>
+        <div style="color: #ff9500;">Update available!</div>
         <div style="font-size: 0.9em; margin-top: 5px;">
           Current: v${updateCheck.currentVersion} → Latest: v${updateCheck.latestVersion}
         </div>
@@ -242,7 +242,7 @@ async function checkForUpdatesAndProceed() {
           const updateResult = await window.api.updateExtension(selectedBrowser);
           if (updateResult.success) {
             statusText.innerHTML = `
-              <div style="color: #28a745;">✅ Update initiated!</div>
+              <div style="color: #28a745;">Update initiated!</div>
               <div style="font-size: 0.9em; margin-top: 5px;">${updateResult.message}</div>
               <div style="margin-top: 10px;">
                 <button id="btnContinueAfterUpdate" class="btn btn-primary">
@@ -253,7 +253,7 @@ async function checkForUpdatesAndProceed() {
             document.getElementById('btnContinueAfterUpdate').addEventListener('click', () => goToStep(3));
           } else {
             statusText.innerHTML = `
-              <div style="color: #dc3545;">❌ Update failed</div>
+              <div style="color: #dc3545;">Update failed</div>
               <div style="font-size: 0.9em; margin-top: 5px;">${updateResult.error}</div>
               <div style="margin-top: 10px;">
                 <button id="btnRetryUpdate" class="btn btn-primary">Retry</button>
@@ -265,7 +265,7 @@ async function checkForUpdatesAndProceed() {
           }
         } catch (error) {
           statusText.innerHTML = `
-            <div style="color: #dc3545;">❌ Update failed</div>
+            <div style="color: #dc3545;">Update failed</div>
             <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
             <div style="margin-top: 10px;">
               <button id="btnRetryUpdateError" class="btn btn-primary">Retry</button>
@@ -282,17 +282,17 @@ async function checkForUpdatesAndProceed() {
     } else if (updateCheck.success && !updateCheck.updateAvailable) {
       // Up to date
       statusText.innerHTML = `
-        <div style="color: #28a745;">✅ Extension is up to date!</div>
+        <div style="color: #28a745;">Extension is up to date!</div>
         <div style="font-size: 0.9em; margin-top: 5px;">Version ${updateCheck.currentVersion}</div>
         <div style="margin-top: 10px;">
           <button id="btnContinueUpToDate" class="btn btn-primary">
             Continue Installation
           </button>
           <button id="btnReinstallAnyway" class="btn btn-secondary" style="margin-left: 10px;">
-            🔄 Reinstall Anyway
+            Reinstall Anyway
           </button>
           <button id="btnUninstallExtension" class="btn btn-danger" style="margin-left: 10px;">
-            🗑️ Uninstall Extension
+            Uninstall Extension
           </button>
         </div>
         <div style="margin-top: 10px; font-size: 0.8em; color: #666;">
@@ -306,7 +306,7 @@ async function checkForUpdatesAndProceed() {
           const result = await window.api.forceReinstallExtension(selectedBrowser);
           if (result.success) {
             statusText.innerHTML = `
-              <div style="color: #28a745;">✅ Extension force reinstalled!</div>
+              <div style="color: #28a745;">Extension force reinstalled!</div>
               <div style="font-size: 0.9em; margin-top: 5px;">${result.message}</div>
               <div style="margin-top: 10px;">
                 <button id="btnContinueAfterReinstall" class="btn btn-primary">
@@ -317,7 +317,7 @@ async function checkForUpdatesAndProceed() {
             document.getElementById('btnContinueAfterReinstall').addEventListener('click', () => goToStep(3));
           } else {
             statusText.innerHTML = `
-              <div style="color: #dc3545;">❌ Force reinstall failed</div>
+              <div style="color: #dc3545;">Force reinstall failed</div>
               <div style="font-size: 0.9em; margin-top: 5px;">${result.error}</div>
               <div style="margin-top: 10px;">
                 <button id="btnRetryForceReinstall" class="btn btn-primary">Retry</button>
@@ -332,7 +332,7 @@ async function checkForUpdatesAndProceed() {
           }
         } catch (error) {
           statusText.innerHTML = `
-            <div style="color: #dc3545;">❌ Force reinstall error</div>
+            <div style="color: #dc3545;">Force reinstall error</div>
             <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
             <div style="margin-top: 10px;">
               <button id="btnRetryForceReinstallError" class="btn btn-primary">Retry</button>
@@ -354,7 +354,7 @@ async function checkForUpdatesAndProceed() {
             const result = await window.api.uninstallExtension(selectedBrowser);
             if (result.success) {
               statusText.innerHTML = `
-                <div style="color: #28a745;">✅ Extension uninstalled!</div>
+                <div style="color: #28a745;">Extension uninstalled!</div>
                 <div style="font-size: 0.9em; margin-top: 5px;">${result.message}</div>
                 <div style="font-size: 0.85em; margin-top: 5px; color: #666;">Restart your browser to complete the removal.</div>
                 <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
@@ -377,7 +377,7 @@ async function checkForUpdatesAndProceed() {
               document.getElementById('btnQuitAfterUninstall').addEventListener('click', () => window.api.quitApp());
             } else {
               statusText.innerHTML = `
-                <div style="color: #dc3545;">❌ Uninstall failed</div>
+                <div style="color: #dc3545;">Uninstall failed</div>
                 <div style="font-size: 0.9em; margin-top: 5px;">${result.error}</div>
                 ${result.manual ? '<div style="margin-top: 5px; font-size: 0.8em; color: #666;">Please remove manually via browser Add-ons Manager.</div>' : ''}
                 <div style="margin-top: 10px;">
@@ -393,7 +393,7 @@ async function checkForUpdatesAndProceed() {
             }
           } catch (error) {
             statusText.innerHTML = `
-              <div style="color: #dc3545;">❌ Uninstall error</div>
+              <div style="color: #dc3545;">Uninstall error</div>
               <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
               <div style="margin-top: 10px;">
                 <button id="btnRetryUninstall" class="btn btn-primary">Retry</button>
@@ -412,7 +412,7 @@ async function checkForUpdatesAndProceed() {
     } else {
       // Error checking for updates
       statusText.innerHTML = `
-        <div style="color: #ffc107;">⚠️ Could not check for updates</div>
+        <div style="color: #ffc107;">Could not check for updates</div>
         <div style="font-size: 0.9em; margin-top: 5px;">${updateCheck.error}</div>
         <div style="margin-top: 10px;">
           <button id="btnContinueAnyway" class="btn btn-primary">
@@ -425,7 +425,7 @@ async function checkForUpdatesAndProceed() {
   } catch (error) {
     console.error('Update check failed:', error);
     statusText.innerHTML = `
-      <div style="color: #dc3545;">❌ Error checking updates</div>
+      <div style="color: #dc3545;">Error checking updates</div>
       <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
       <div style="margin-top: 10px;">
         <button id="btnContinueAfterError" class="btn btn-primary">
@@ -442,7 +442,7 @@ async function clearPolicyAndReinstall() {
 
   try {
     statusText.innerHTML = `
-      <div style="color: #ff9500;">🔄 Clearing existing installation...</div>
+      <div style="color: #ff9500;">Clearing existing installation...</div>
       <div style="font-size: 0.9em; margin-top: 5px;">Removing policy and preparing for reinstall...</div>
     `;
 
@@ -451,7 +451,7 @@ async function clearPolicyAndReinstall() {
 
     if (uninstallResult.success) {
       statusText.innerHTML = `
-        <div style="color: #28a745;">✅ Policy cleared!</div>
+        <div style="color: #28a745;">Policy cleared!</div>
         <div style="font-size: 0.9em; margin-top: 5px;">Ready to reinstall. Click Continue to proceed.</div>
         <div style="margin-top: 10px;">
           <button id="btnProceedToInstall" class="btn btn-primary">
@@ -462,7 +462,7 @@ async function clearPolicyAndReinstall() {
       document.getElementById('btnProceedToInstall').addEventListener('click', () => goToStep(2));
     } else {
       statusText.innerHTML = `
-        <div style="color: #dc3545;">❌ Failed to clear policy</div>
+        <div style="color: #dc3545;">Failed to clear policy</div>
         <div style="font-size: 0.9em; margin-top: 5px;">${uninstallResult.error || 'Unknown error'}</div>
         <div style="margin-top: 10px;">
           <button id="btnRetryUninstall" class="btn btn-primary">Retry</button>
@@ -475,7 +475,7 @@ async function clearPolicyAndReinstall() {
   } catch (error) {
     console.error('Clear policy failed:', error);
     statusText.innerHTML = `
-      <div style="color: #dc3545;">❌ Error clearing policy</div>
+      <div style="color: #dc3545;">Error clearing policy</div>
       <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
       <div style="margin-top: 10px;">
         <button id="btnRetryClear" class="btn btn-primary">Retry</button>
@@ -496,7 +496,7 @@ async function handleUninstallExtension() {
   }
 
   statusText.innerHTML = `
-    <div style="color: #ff9500;">🔄 Uninstalling extension...</div>
+    <div style="color: #ff9500;">Uninstalling extension...</div>
     <div style="font-size: 0.9em; margin-top: 5px;">Please wait...</div>
   `;
 
@@ -505,7 +505,7 @@ async function handleUninstallExtension() {
 
     if (result.success) {
       statusText.innerHTML = `
-        <div style="color: #28a745;">✅ Extension uninstalled!</div>
+        <div style="color: #28a745;">Extension uninstalled!</div>
         <div style="font-size: 0.9em; margin-top: 5px;">${result.message}</div>
         <div style="font-size: 0.85em; margin-top: 5px; color: #666;">Restart your browser to complete the removal.</div>
         <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
@@ -525,7 +525,7 @@ async function handleUninstallExtension() {
       document.getElementById('btnQuitAfterUninstall').addEventListener('click', () => window.api.quitApp());
     } else {
       statusText.innerHTML = `
-        <div style="color: #dc3545;">❌ Uninstall failed</div>
+        <div style="color: #dc3545;">Uninstall failed</div>
         <div style="font-size: 0.9em; margin-top: 5px;">${result.error}</div>
         ${result.manual ? '<div style="margin-top: 5px; font-size: 0.8em; color: #666;">Please remove manually via browser Add-ons Manager.</div>' : ''}
         <div style="margin-top: 10px; display: flex; gap: 10px;">
@@ -541,7 +541,7 @@ async function handleUninstallExtension() {
     }
   } catch (error) {
     statusText.innerHTML = `
-      <div style="color: #dc3545;">❌ Uninstall error</div>
+      <div style="color: #dc3545;">Uninstall error</div>
       <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
       <div style="margin-top: 10px; display: flex; gap: 10px;">
         <button id="btnRetryUninstallError" class="btn btn-primary">Retry</button>
@@ -616,8 +616,8 @@ async function installExtension() {
   statusText.textContent = 'Installing extension...';
 
   try {
-    console.log('🔧 Installing extension for:', selectedBrowser);
-    console.log('🔧 CONFIG:', {
+    console.log('Installing extension for:', selectedBrowser);
+    console.log('CONFIG:', {
       extensionId: 'mkckngoemfjdkhcpaomdndlecolckgdj',
       chromeUpdateUrl: 'https://raw.githubusercontent.com/CarmaNayeli/owlCloud/main/updates/update_manifest.xml',
       firefoxUpdateUrl: 'https://github.com/CarmaNayeli/rollCloud/releases/latest/download/rollcloud-firefox-signed.xpi'
@@ -625,7 +625,7 @@ async function installExtension() {
     
     const result = await window.api.installExtension(selectedBrowser);
 
-    console.log('🔧 Install result:', result);
+    console.log('Install result:', result);
 
     // Check for success or manual action required
     const isSuccess = (result.message && result.message.includes('Extension policy installed')) ||
@@ -669,11 +669,11 @@ async function installExtension() {
           document.getElementById('btnRetryInstall')?.addEventListener('click', () => window.location.reload());
         } else if (result.manualInstructions.type === 'firefox_installation') {
           noteElement.innerHTML = `
-            <strong>🔧 Installing Firefox Developer Edition</strong><br>
+            <strong>Installing Firefox Developer Edition</strong><br>
             The bundled installer is now running.<br><br>
             ${result.manualInstructions.steps.map(step => `<div style="margin: 5px 0;">${step}</div>`).join('')}
             <div style="margin-top: 15px; padding: 10px; background: #f0f0f0; color: #333; border-radius: 4px;">
-              <strong>⏳ Please complete the Firefox Developer Edition installation wizard</strong><br>
+              <strong>Please complete the Firefox Developer Edition installation wizard</strong><br>
               The installer should have opened automatically.<br>
               <div id="installProgress" style="margin-top: 10px; font-size: 0.9em;">
                 Waiting for installation to complete...
@@ -715,11 +715,11 @@ async function installExtension() {
         }
       }
     } else {
-      console.error('🔧 Install failed:', result);
+      console.error('Install failed:', result);
       throw new Error(result.message || 'Installation failed');
     }
   } catch (err) {
-    console.error('🔧 Install error:', err);
+    console.error('Install error:', err);
     progress.classList.add('hidden');
     error.classList.remove('hidden');
     document.getElementById('installErrorText').textContent = err.message;
@@ -804,7 +804,7 @@ async function installUpdaterUtility() {
   const statusText = document.getElementById('browserStatus');
   
   statusText.innerHTML = `
-    <div style="color: #ff9500;">🔄 Installing OwlCloud Updater...</div>
+    <div style="color: #ff9500;">Installing OwlCloud Updater...</div>
     <div style="font-size: 0.9em; margin-top: 5px;">This will install a permanent updater utility on your system.</div>
     <div style="font-size: 0.85em; margin-top: 5px; color: #666;">The updater allows you to manage extensions without reinstalling.</div>
   `;
@@ -814,15 +814,15 @@ async function installUpdaterUtility() {
     
     if (result.success) {
       statusText.innerHTML = `
-        <div style="color: #28a745;">✅ Updater installed successfully!</div>
+        <div style="color: #28a745;">Updater installed successfully!</div>
         <div style="font-size: 0.9em; margin-top: 5px;">${result.message}</div>
         <div style="font-size: 0.85em; margin-top: 5px; color: #666;">You can now run OwlCloud Updater anytime from your Start Menu.</div>
         <div style="margin-top: 15px;">
           <button id="btnLaunchUpdater" class="btn btn-primary" style="background: #60a5fa; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
-            🚀 Launch Updater
+            Launch Updater
           </button>
           <button id="btnFinishAfterUpdater" class="btn btn-secondary" style="background: #4ade80; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
-            ✅ Finish Installation
+            Finish Installation
           </button>
         </div>
       `;
@@ -836,7 +836,7 @@ async function installUpdaterUtility() {
       });
     } else {
       statusText.innerHTML = `
-        <div style="color: #dc3545;">❌ Updater installation failed</div>
+        <div style="color: #dc3545;">Updater installation failed</div>
         <div style="font-size: 0.9em; margin-top: 5px;">${result.error}</div>
         <div style="margin-top: 10px;">
           <button id="btnRetryUpdater" class="btn btn-primary">Retry</button>
@@ -854,7 +854,7 @@ async function installUpdaterUtility() {
     }
   } catch (error) {
     statusText.innerHTML = `
-      <div style="color: #dc3545;">❌ Error installing updater</div>
+      <div style="color: #dc3545;">Error installing updater</div>
       <div style="font-size: 0.9em; margin-top: 5px;">${error.message}</div>
       <div style="margin-top: 10px;">
         <button id="btnRetryUpdaterError" class="btn btn-primary">Retry</button>
@@ -906,12 +906,12 @@ function showCompletionMessage() {
   const statusText = document.getElementById('browserStatus');
 
   statusText.innerHTML = `
-    <div style="color: #4ade80;">✅ Installation Complete!</div>
+    <div style="color: #4ade80;">Installation Complete!</div>
     <div style="font-size: 0.9em; margin-top: 5px;">OwlCloud extension is ready to use.</div>
     <div style="font-size: 0.85em; margin-top: 5px; color: #666;">You can install the updater later if needed.</div>
     <div style="margin-top: 15px;">
       <button id="btnFinishInstallation" class="btn btn-primary" style="background: #4ade80; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
-        ✅ Finish Installation
+        Finish Installation
       </button>
     </div>
   `;
@@ -1061,7 +1061,7 @@ async function installFirefoxDevEdition() {
 
     if (result.success || result.installing) {
       noteElement.innerHTML = `
-        <strong style="color: #ff9500;">📥 Firefox Installer Launched</strong><br>
+        <strong style="color: #ff9500;">Firefox Installer Launched</strong><br>
         The Firefox Developer Edition installer is running.<br><br>
         <strong>Please:</strong>
         <div style="margin: 10px 0;">1. Complete the Firefox installation wizard</div>
@@ -1075,7 +1075,7 @@ async function installFirefoxDevEdition() {
       document.getElementById('btnRetryAfterInstall')?.addEventListener('click', () => window.location.reload());
     } else if (result.openedDownloadPage) {
       noteElement.innerHTML = `
-        <strong style="color: #ff9500;">📥 Download page opened</strong><br>
+        <strong style="color: #ff9500;">Download page opened</strong><br>
         Please download and install Firefox Developer Edition from the page that just opened.<br><br>
         <div style="margin-top: 15px;">
           <button id="btnRetryAfterDownload" style="background: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
@@ -1107,7 +1107,7 @@ async function installFirefoxDevEdition() {
 // Helper to show Firefox install error with buttons
 function showFirefoxInstallError(errorMsg, noteElement) {
   noteElement.innerHTML = `
-    <strong style="color: #dc3545;">❌ Firefox Developer Edition installation failed</strong><br>
+    <strong style="color: #dc3545;">Firefox Developer Edition installation failed</strong><br>
     Error: ${errorMsg}<br><br>
     <div style="margin-top: 15px;">
       <button id="btnDownloadFirefox" style="background: #ff9500; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">

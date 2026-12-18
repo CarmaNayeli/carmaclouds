@@ -58,7 +58,7 @@
       <div style="display: flex; gap: 8px;">
         ${castButtonHTML}
         ${overrideButtonHTML}
-        <button class="toggle-btn">▼ Details</button>
+        <button class="toggle-btn">${ccIcon('chevron-down')} Details</button>
       </div>
     `;
 
@@ -109,7 +109,7 @@
           !e.target.classList.contains('cast-spell-modal-btn') &&
           !e.target.classList.contains('ritual-cast-btn')) {
         desc.classList.toggle('expanded');
-        toggleBtn.textContent = desc.classList.contains('expanded') ? '▲ Hide' : '▼ Details';
+        toggleBtn.innerHTML = desc.classList.contains('expanded') ? `${ccIcon('chevron-up')} Hide` : `${ccIcon('chevron-down')} Details`;
       }
     });
 

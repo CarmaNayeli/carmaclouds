@@ -31,7 +31,7 @@ export default {
 
       if (!character) {
         return await interaction.editReply({
-          content: '❌ You don\'t have an active character set. Use `/character` to set one.',
+          content: 'You don\'t have an active character set. Use `/character` to set one.',
           flags: 64
         });
       }
@@ -50,7 +50,7 @@ export default {
 
       if (!pairingResponse.ok) {
         return await interaction.editReply({
-          content: '❌ Failed to check extension connection.',
+          content: 'Failed to check extension connection.',
           flags: 64
         });
       }
@@ -59,7 +59,7 @@ export default {
 
       if (pairings.length === 0) {
         return await interaction.editReply({
-          content: '❌ No extension connection found. Use `/rollcloud <code>` to connect your extension.',
+          content: 'No extension connection found. Use `/rollcloud <code>` to connect your extension.',
           flags: 64
         });
       }
@@ -95,13 +95,13 @@ export default {
         const errorBody = await commandResponse.text().catch(() => 'no body');
         console.error('Failed to create rest command:', commandResponse.status, errorBody);
         return await interaction.editReply({
-          content: `❌ Failed to send rest to extension. (${commandResponse.status})`,
+          content: `Failed to send rest to extension. (${commandResponse.status})`,
           flags: 64
         });
       }
 
       const embed = new EmbedBuilder()
-        .setTitle(`${restType === 'short' ? '☕' : '🛏️'} ${character.character_name} takes a ${restType} rest`)
+        .setTitle(`${restType === 'short' ? '' : ''} ${character.character_name} takes a ${restType} rest`)
         .setColor(restType === 'short' ? 0x3498db : 0x9b59b6)
         .setDescription(
           restType === 'short'
@@ -116,7 +116,7 @@ export default {
     } catch (error) {
       console.error('Rest command error:', error);
       await interaction.editReply({
-        content: '❌ An error occurred while taking a rest. Please try again.',
+        content: 'An error occurred while taking a rest. Please try again.',
         flags: 64
       });
     }

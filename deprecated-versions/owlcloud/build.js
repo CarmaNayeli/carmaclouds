@@ -12,7 +12,7 @@ const watch = process.argv.includes('--watch');
 const minify = process.argv.includes('--minify');
 
 // Build Firefox version (Manifest V2)
-console.log('📦 Building Firefox version (Manifest V2)...');
+console.log('Building Firefox version (Manifest V2)...');
 await buildExtension({
   packageDir: '.',
   outDir: 'dist',
@@ -45,7 +45,7 @@ await buildExtension({
 });
 
 // Build Chrome version (Manifest V3)
-console.log('📦 Building Chrome version (Manifest V3)...');
+console.log('Building Chrome version (Manifest V3)...');
 await buildExtension({
   packageDir: '.',
   outDir: 'dist-chrome',
@@ -84,15 +84,15 @@ if (fs.existsSync(path.join(chromeDist, 'manifest-chrome.json'))) {
     path.join(chromeDist, 'manifest-chrome.json'),
     path.join(chromeDist, 'manifest.json')
   );
-  console.log('✅ Renamed manifest-chrome.json to manifest.json in dist-chrome');
+  console.log('Renamed manifest-chrome.json to manifest.json in dist-chrome');
 }
 
-console.log('✅ Both builds complete!');
+console.log('Both builds complete!');
 console.log('   - Firefox (MV2): dist/');
 console.log('   - Chrome (MV3):  dist-chrome/');
 
 // Copy Owlbear extension to website for Vercel deployment
-console.log('\n📋 Syncing Owlbear extension to website...');
+console.log('\nSyncing Owlbear extension to website...');
 const websiteExtensionDir = path.join('..', '..', 'website', 'public', 'extension', 'owlbear-extension');
 const chromeOwlbearDir = path.join('.', 'dist-chrome', 'owlbear-extension');
 
@@ -104,7 +104,7 @@ if (fs.existsSync(chromeOwlbearDir)) {
 
   // Copy all files from dist-chrome/owlbear-extension to website
   fs.cpSync(chromeOwlbearDir, websiteExtensionDir, { recursive: true });
-  console.log('✅ Synced Owlbear extension to website/public/extension/owlbear-extension/');
+  console.log('Synced Owlbear extension to website/public/extension/owlbear-extension/');
 } else {
-  console.warn('⚠️  Chrome Owlbear extension directory not found, skipping website sync');
+  console.warn(' Chrome Owlbear extension directory not found, skipping website sync');
 }

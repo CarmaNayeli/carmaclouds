@@ -23,7 +23,7 @@ export function startTurnPoller(discordClient) {
     return;
   }
 
-  console.log('🎲 Starting RollCloud turn poller...');
+  console.log('Starting RollCloud turn poller...');
   pollInterval = setInterval(pollForTurns, POLL_INTERVAL_MS);
 
   // Poll immediately
@@ -37,7 +37,7 @@ export function stopTurnPoller() {
   if (pollInterval) {
     clearInterval(pollInterval);
     pollInterval = null;
-    console.log('🎲 Stopped RollCloud turn poller');
+    console.log('Stopped RollCloud turn poller');
   }
 }
 
@@ -110,7 +110,7 @@ async function postTurnToDiscord(turn) {
     // Mark turn as posted
     await markTurnPosted(turn.id, message.id);
 
-    console.log(`✅ Posted turn for ${turn.character_name} to #${channel.name}`);
+    console.log(`Posted turn for ${turn.character_name} to #${channel.name}`);
   } catch (error) {
     console.error('Error posting turn:', error);
     await markTurnPosted(turn.id, null, error.message);
@@ -134,11 +134,11 @@ function buildTurnMessage(turn) {
   } = turn;
 
   // Action economy icons
-  const getIcon = (available) => available ? '✅' : '❌';
+  const getIcon = (available) => available ? '' : '';
 
   if (event_type === 'turn_start') {
     const embed = new EmbedBuilder()
-      .setTitle(`🎲 ${character_name}'s Turn!`)
+      .setTitle(`${character_name}'s Turn!`)
       .setColor(0x4ECDC4)
       .setDescription(
         `**Action Economy:**\n` +
@@ -164,7 +164,7 @@ function buildTurnMessage(turn) {
 
   if (event_type === 'turn_end') {
     const embed = new EmbedBuilder()
-      .setTitle(`⏸️ ${character_name}'s Turn Ended`)
+      .setTitle(`${character_name}'s Turn Ended`)
       .setColor(0x95A5A6)
       .setTimestamp();
 
@@ -173,7 +173,7 @@ function buildTurnMessage(turn) {
 
   if (event_type === 'round_change') {
     const embed = new EmbedBuilder()
-      .setTitle(`🔄 Round ${round_number}`)
+      .setTitle(`Round ${round_number}`)
       .setColor(0x9B59B6)
       .setDescription(character_name ? `Current turn: **${character_name}**` : 'New round begins!')
       .setTimestamp();
@@ -183,7 +183,7 @@ function buildTurnMessage(turn) {
 
   if (event_type === 'combat_start') {
     const embed = new EmbedBuilder()
-      .setTitle('⚔️ Combat Started!')
+      .setTitle('Combat Started!')
       .setColor(0xE74C3C)
       .setDescription(character_name ? `First up: **${character_name}**` : 'Roll for initiative!')
       .setTimestamp();
@@ -193,7 +193,7 @@ function buildTurnMessage(turn) {
 
   // Default
   const embed = new EmbedBuilder()
-    .setTitle(`🎲 ${character_name || 'Combat Update'}`)
+    .setTitle(`${character_name || 'Combat Update'}`)
     .setColor(0x4ECDC4)
     .setDescription(event_type)
     .setTimestamp();
@@ -213,7 +213,7 @@ function buildActionButtons(availableActions, characterName) {
           .setCustomId(`rollcloud:end_turn:${characterName}`)
           .setLabel('End Turn')
           .setStyle(ButtonStyle.Secondary)
-          .setEmoji('⏭️')
+          .setEmoji('')
       )
     ];
   }
@@ -231,7 +231,7 @@ function buildActionButtons(availableActions, characterName) {
         .setCustomId(`rollcloud:roll:${attack.name}:${rollString}`)
         .setLabel(attack.name)
         .setStyle(ButtonStyle.Primary)
-        .setEmoji('⚔️')
+        .setEmoji('')
     );
     buttonCount++;
 
@@ -250,7 +250,7 @@ function buildActionButtons(availableActions, characterName) {
         .setCustomId(`rollcloud:use_ability:${spell.name}:spell:${spell.level}`)
         .setLabel(spell.name)
         .setStyle(ButtonStyle.Success)
-        .setEmoji('🔮')
+        .setEmoji('')
     );
     buttonCount++;
 
@@ -273,7 +273,7 @@ function buildActionButtons(availableActions, characterName) {
         .setCustomId(`rollcloud:end_turn:${characterName}`)
         .setLabel('End Turn')
         .setStyle(ButtonStyle.Secondary)
-        .setEmoji('⏭️')
+        .setEmoji('')
     )
   );
 

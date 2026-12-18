@@ -1057,7 +1057,7 @@
         <div style="margin-bottom: 20px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 2px solid #9b59b6;">
           <div id="metamagic-toggle" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 8px;">
             <label style="font-weight: bold; color: #9b59b6; cursor: pointer;">Metamagic (Sorcery Points: ${sorceryPoints.current}/${sorceryPoints.max})</label>
-            <span class="toggle-arrow" style="color: #9b59b6; font-size: 0.8em;">▼</span>
+            <span class="toggle-arrow" style="color: #9b59b6;">${ccIcon('chevron-down')}</span>
           </div>
           <div id="metamagic-container" style="display: flex; flex-direction: column; gap: 6px;">
       `;
@@ -1111,7 +1111,7 @@
       toggle.addEventListener('click', () => {
         const open = container.style.display === 'none';
         container.style.display = open ? 'flex' : 'none';
-        toggle.querySelector('.toggle-arrow').textContent = open ? '▼' : '▸';
+        toggle.querySelector('.toggle-arrow').innerHTML = ccIcon(open ? 'chevron-down' : 'chevron-right');
       });
 
       const metamagicCheckboxes = document.querySelectorAll('.metamagic-option');

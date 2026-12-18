@@ -52,11 +52,11 @@ export default {
       // Remove the role
       await member.roles.remove(role);
 
-      console.log(`✅ Removed role ${role.name} from ${user.tag} via reaction role`);
+      console.log(`Removed role ${role.name} from ${user.tag} via reaction role`);
 
       // Try to DM the user (optional)
       try {
-        await user.send(`📤 The **${role.name}** role has been removed from you in **${reaction.message.guild.name}**.`);
+        await user.send(`The **${role.name}** role has been removed from you in **${reaction.message.guild.name}**.`);
       } catch (error) {
         // Silently fail if user has DMs disabled
       }

@@ -12,7 +12,7 @@ const watch = process.argv.includes('--watch');
 const minify = process.argv.includes('--minify');
 
 // Build Firefox version (Manifest V2)
-console.log('📦 Building Firefox version (Manifest V2)...');
+console.log('Building Firefox version (Manifest V2)...');
 await buildExtension({
   packageDir: '.',
   outDir: 'dist',
@@ -44,11 +44,11 @@ if (fs.existsSync(path.join(firefoxDist, 'manifest_firefox.json'))) {
     path.join(firefoxDist, 'manifest_firefox.json'),
     path.join(firefoxDist, 'manifest.json')
   );
-  console.log('✅ Renamed manifest_firefox.json to manifest.json in dist');
+  console.log('Renamed manifest_firefox.json to manifest.json in dist');
 }
 
 // Build Chrome version (Manifest V3)
-console.log('📦 Building Chrome version (Manifest V3)...');
+console.log('Building Chrome version (Manifest V3)...');
 await buildExtension({
   packageDir: '.',
   outDir: 'dist-chrome',
@@ -73,12 +73,12 @@ await buildExtension({
   minify
 });
 
-console.log('✅ Both builds complete!');
+console.log('Both builds complete!');
 console.log('   - Firefox (MV2): dist/');
 console.log('   - Chrome (MV3):  dist-chrome/');
 
 // Copy Foundry module to website for Vercel deployment
-console.log('\n📋 Syncing Foundry module to website...');
+console.log('\nSyncing Foundry module to website...');
 const websiteFoundryDir = path.join('..', '..', 'website', 'public', 'foundry-module');
 const foundryModuleDir = path.join('.', 'foundry-module');
 
@@ -90,7 +90,7 @@ if (fs.existsSync(foundryModuleDir)) {
 
   // Copy all files from foundry-module to website
   fs.cpSync(foundryModuleDir, websiteFoundryDir, { recursive: true });
-  console.log('✅ Synced Foundry module to website/public/foundry-module/');
+  console.log('Synced Foundry module to website/public/foundry-module/');
 } else {
-  console.warn('⚠️  Foundry module directory not found, skipping website sync');
+  console.warn(' Foundry module directory not found, skipping website sync');
 }

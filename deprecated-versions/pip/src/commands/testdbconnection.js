@@ -14,18 +14,18 @@ export default {
       const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
       const embed = new EmbedBuilder()
-        .setTitle('🔍 Database Connection Test')
+        .setTitle('Database Connection Test')
         .setColor(0x4ECDC4);
 
       if (!SUPABASE_URL) {
         embed.addFields({
-          name: '❌ SUPABASE_URL Missing',
+          name: 'SUPABASE_URL Missing',
           value: 'The SUPABASE_URL environment variable is not set',
           inline: false
         });
       } else {
         embed.addFields({
-          name: '✅ SUPABASE_URL Found',
+          name: 'SUPABASE_URL Found',
           value: SUPABASE_URL.substring(0, 30) + '...',
           inline: false
         });
@@ -33,13 +33,13 @@ export default {
 
       if (!SUPABASE_SERVICE_KEY) {
         embed.addFields({
-          name: '❌ SUPABASE_SERVICE_KEY Missing',
+          name: 'SUPABASE_SERVICE_KEY Missing',
           value: 'The SUPABASE_SERVICE_KEY environment variable is not set',
           inline: false
         });
       } else {
         embed.addFields({
-          name: '✅ SUPABASE_SERVICE_KEY Found',
+          name: 'SUPABASE_SERVICE_KEY Found',
           value: 'Service key is configured (' + SUPABASE_SERVICE_KEY.substring(0, 20) + '...)',
           inline: false
         });
@@ -48,7 +48,7 @@ export default {
       if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
         embed.setColor(0xE74C3C);
         embed.addFields({
-          name: '🚨 Action Required',
+          name: 'Action Required',
           value: 'Discord linking will NOT work without these credentials. Please add them to your bot environment.',
           inline: false
         });
@@ -58,7 +58,7 @@ export default {
 
       // Test database connection
       embed.addFields({
-        name: '🔄 Testing Database Connection...',
+        name: 'Testing Database Connection...',
         value: 'Attempting to connect to Supabase...',
         inline: false
       });
@@ -82,7 +82,7 @@ export default {
 
           embed.setColor(0x2ECC71);
           embed.spliceFields(3, 1, { // Replace the "Testing..." field
-            name: '✅ Database Connection Successful',
+            name: 'Database Connection Successful',
             value: `Connected! Found ${count} auth_tokens records`,
             inline: false
           });
@@ -103,20 +103,20 @@ export default {
             if (userData.length > 0) {
               const user = userData[0];
               embed.addFields({
-                name: '👤 Your Discord Link Status',
-                value: `User ID: ${user.discord_user_id || '❌ Not linked'}\nUsername: ${user.discord_username || '❌ Not linked'}\nDisplay Name: ${user.discord_global_name || '❌ Not linked'}`,
+                name: 'Your Discord Link Status',
+                value: `User ID: ${user.discord_user_id || 'Not linked'}\nUsername: ${user.discord_username || 'Not linked'}\nDisplay Name: ${user.discord_global_name || 'Not linked'}`,
                 inline: false
               });
 
               if (user.discord_user_id) {
                 embed.addFields({
-                  name: '✅ Discord Linking Working!',
+                  name: 'Discord Linking Working!',
                   value: 'Your Discord account is already linked. New Discord linkings will also work properly.',
                   inline: false
                 });
               } else {
                 embed.addFields({
-                  name: '⚠️ Discord Not Linked Yet',
+                  name: 'Discord Not Linked Yet',
                   value: 'Use `/rollcloud <code>` to link your Discord account. The database connection is ready!',
                   inline: false
                 });
@@ -127,7 +127,7 @@ export default {
         } else {
           embed.setColor(0xE74C3C);
           embed.spliceFields(3, 1, {
-            name: '❌ Database Connection Failed',
+            name: 'Database Connection Failed',
             value: `Error ${testResponse.status}: ${testResponse.statusText}`,
             inline: false
           });
@@ -135,7 +135,7 @@ export default {
       } catch (dbError) {
         embed.setColor(0xE74C3C);
         embed.spliceFields(3, 1, {
-          name: '❌ Database Test Error',
+          name: 'Database Test Error',
           value: dbError.message,
           inline: false
         });
@@ -148,7 +148,7 @@ export default {
       await interaction.editReply({
         embeds: [new EmbedBuilder()
           .setColor(0xE74C3C)
-          .setTitle('❌ Test Failed')
+          .setTitle('Test Failed')
           .setDescription(`Error: ${error.message}`)
         ]
       });

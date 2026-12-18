@@ -354,7 +354,7 @@
       this.updateInlineStyles(theme);
       this.updateTextColors(theme);
       localStorage.setItem("owlcloud-theme", this.currentTheme);
-      console.log(`\u{1F3A8} Applied theme: ${theme.name}`);
+      console.log(`Applied theme: ${theme.name}`);
     },
     /**
      * Update text colors for light themes to ensure readability
@@ -490,12 +490,12 @@
   function initializeThemeSelector() {
     const themeSelector = document.getElementById("theme-selector");
     if (!themeSelector) {
-      console.error("\u274C Theme selector element not found");
+      console.error("Theme selector element not found");
       return;
     }
     const themes = ThemeManager.getAvailableThemes();
     const currentTheme = ThemeManager.getCurrentTheme();
-    console.log("\u{1F3A8} Initializing theme selector with", themes.length, "themes");
+    console.log("Initializing theme selector with", themes.length, "themes");
     themes.forEach((theme) => {
       const themeOption = document.createElement("div");
       themeOption.className = `theme-option ${theme.key === ThemeManager.currentTheme ? "active" : ""}`;
@@ -505,11 +505,11 @@
       <div class="theme-name">${theme.name}</div>
     `;
       themeOption.addEventListener("click", () => {
-        console.log("\u{1F3A8} Theme option clicked:", theme.key, theme.name);
+        console.log("Theme option clicked:", theme.key, theme.name);
         document.querySelectorAll(".theme-option").forEach((opt) => opt.classList.remove("active"));
         themeOption.classList.add("active");
         const success = ThemeManager.switchTheme(theme.key);
-        console.log("\u{1F3A8} Theme switch", success ? "successful" : "failed");
+        console.log("Theme switch", success ? "successful" : "failed");
       });
       themeSelector.appendChild(themeOption);
     });
@@ -595,14 +595,14 @@
           brandingHeader.style.display = "none";
           characterHeader.style.display = "block";
         }
-        console.log(`\u{1F4D1} Switched to tab: ${tabName}`);
+        console.log(`Switched to tab: ${tabName}`);
       });
     });
   }
   initializeTabs();
   OBR.onReady(async () => {
     isOwlbearReady = true;
-    console.log("\u{1F989} Owlbear SDK ready");
+    console.log("Owlbear SDK ready");
     if (statusText)
       statusText.textContent = "Connected to Owlbear Rodeo";
     const sheetHeight = 460;
@@ -622,37 +622,37 @@
     await new Promise((resolve) => setTimeout(resolve, 500));
     try {
       const requestId = `ready_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      console.log("\u{1F50D} Checking for Dice+ extension...");
+      console.log("Checking for Dice+ extension...");
       let responseReceived = false;
       let unsubscribed = false;
       const debugUnsubscribe = OBR.broadcast.onMessage("*", (event) => {
         if (event.id.includes("dice-plus") || event.id.includes("dice+")) {
-          console.log("\u{1F41B} DEBUG - Received broadcast on channel:", event.id, "data:", event.data);
+          console.log("DEBUG - Received broadcast on channel:", event.id, "data:", event.data);
         }
       });
       const unsubscribe = OBR.broadcast.onMessage("dice-plus/isReady", (event) => {
-        console.log("\u{1F4E8} Received dice-plus/isReady message:", event.data);
+        console.log("Received dice-plus/isReady message:", event.data);
         if (event.data.requestId === requestId) {
-          console.log("\u2705 RequestId matches:", requestId);
+          console.log("RequestId matches:", requestId);
           if (event.data.ready || event.data.timestamp) {
             responseReceived = true;
             dicePlusReady = true;
-            console.log("\u2705 Dice+ broadcast received - 3D dice enabled!");
+            console.log("Dice+ broadcast received - 3D dice enabled!");
           }
           if (!unsubscribed) {
             unsubscribed = true;
             unsubscribe();
           }
         } else {
-          console.log("\u26A0\uFE0F RequestId mismatch. Expected:", requestId, "Got:", event.data.requestId);
+          console.log("RequestId mismatch. Expected:", requestId, "Got:", event.data.requestId);
         }
       });
-      console.log("\u{1F4E1} Sending dice-plus/isReady broadcast with requestId:", requestId);
+      console.log("Sending dice-plus/isReady broadcast with requestId:", requestId);
       await OBR.broadcast.sendMessage("dice-plus/isReady", {
         requestId,
         timestamp: Date.now()
       }, { destination: "ALL" });
-      console.log("\u2705 Broadcast sent, waiting 3 seconds for response...");
+      console.log("Broadcast sent, waiting 3 seconds for response...");
       await new Promise((resolve) => setTimeout(resolve, 3e3));
       if (!unsubscribed) {
         unsubscribed = true;
@@ -660,7 +660,7 @@
       }
       debugUnsubscribe();
       if (!responseReceived) {
-        console.warn("\u26A0\uFE0F Dice+ not detected - 3D dice disabled, using built-in roller");
+        console.warn("Dice+ not detected - 3D dice disabled, using built-in roller");
         dicePlusReady = false;
       }
     } catch (error) {
@@ -674,7 +674,7 @@
     OBR.broadcast.onMessage(`${OWLCLOUD_EXTENSION_ID}/roll-result`, (event) => {
       const { rollId, totalValue, rollSummary, groups } = event.data;
       if (!rollId || totalValue === void 0) {
-        console.warn("\u{1F6AB} Invalid roll result structure, ignoring:", event.data);
+        console.warn("Invalid roll result structure, ignoring:", event.data);
         return;
       }
       const pendingRoll = pendingRolls.get(rollId);
@@ -696,10 +696,10 @@
       }
     });
     OBR.broadcast.onMessage("dice-plus/roll-result", (event) => {
-      console.log("\u{1F4E8} Dice+ roll-result received:", event.data);
+      console.log("Dice+ roll-result received:", event.data);
       const { result } = event.data;
       if (!result || !result.rollId || result.totalValue === void 0) {
-        console.warn("\u{1F6AB} Invalid Dice+ result structure, ignoring:", result);
+        console.warn("Invalid Dice+ result structure, ignoring:", result);
         return;
       }
       const { rollId, totalValue, rollSummary, groups } = result;
@@ -731,7 +731,7 @@
           const count = Math.floor(eval(safeExpression));
           if (count > 0 && count < 100) {
             simplified = `${count}d${sides}${modifier}`;
-            console.log(`\u{1F4D0} Simplified formula: ${formula} \u2192 ${simplified}`);
+            console.log(`Simplified formula: ${formula} \u2192 ${simplified}`);
           }
         }
       } catch (error) {
@@ -742,14 +742,14 @@
   }
   async function sendToDicePlus(diceNotation, rollContext) {
     const simplifiedNotation = simplifyDiceFormula(diceNotation);
-    console.log("\u{1F3B2} sendToDicePlus called:", {
+    console.log("sendToDicePlus called:", {
       original: diceNotation,
       simplified: simplifiedNotation,
       isOwlbearReady,
       dicePlusReady
     });
     if (!isOwlbearReady || !dicePlusReady) {
-      console.log("\u26A0\uFE0F Falling back to local roll - OBR ready:", isOwlbearReady, "Dice+ ready:", dicePlusReady);
+      console.log("Falling back to local roll - OBR ready:", isOwlbearReady, "Dice+ ready:", dicePlusReady);
       return null;
     }
     try {
@@ -757,7 +757,7 @@
       const playerId = await OBR.player.getId();
       const playerName = await OBR.player.getName();
       pendingRolls.set(rollId, rollContext);
-      console.log("\u{1F4E1} Sending roll request to Dice+:", { rollId, diceNotation: simplifiedNotation });
+      console.log("Sending roll request to Dice+:", { rollId, diceNotation: simplifiedNotation });
       await OBR.broadcast.sendMessage("dice-plus/roll-request", {
         rollId,
         playerId,
@@ -778,7 +778,7 @@
   }
   async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups) {
     const { name, modifier: modifier2, type, isDeathSave, isDamageRoll, actionName, damageFormula } = rollContext;
-    console.log("\u{1F3B2} Dice+ result received:", {
+    console.log("Dice+ result received:", {
       totalValue,
       totalValueType: typeof totalValue,
       rollSummary,
@@ -786,29 +786,29 @@
       rollContext
     });
     const numericTotal = typeof totalValue === "number" ? totalValue : parseInt(totalValue) || 0;
-    console.log("\u{1F3B2} After parsing:", { numericTotal, modifier: modifier2, willSubtract: modifier2 || 0 });
+    console.log("After parsing:", { numericTotal, modifier: modifier2, willSubtract: modifier2 || 0 });
     if (isDeathSave && currentCharacter) {
       const roll = numericTotal;
       let message = "";
       let messageType = "combat";
       if (roll === 20) {
-        message = `\u{1F480} Death Save: <strong>20 (Natural 20!)</strong> - Regain 1 HP!`;
+        message = `Death Save: <strong>20 (Natural 20!)</strong> - Regain 1 HP!`;
         if (!currentCharacter.hitPoints) {
           currentCharacter.hitPoints = { current: 0, max: 0 };
         }
         currentCharacter.hitPoints.current = 1;
         populateStatsTab(currentCharacter);
       } else if (roll === 1) {
-        message = `\u{1F480} Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
+        message = `Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
       } else if (roll >= 10) {
-        message = `\u{1F480} Death Save: <strong>${roll}</strong> - Success`;
+        message = `Death Save: <strong>${roll}</strong> - Success`;
       } else {
-        message = `\u{1F480} Death Save: <strong>${roll}</strong> - Failure`;
+        message = `Death Save: <strong>${roll}</strong> - Failure`;
       }
       if (isOwlbearReady) {
         OBR.notification.show(`${currentCharacter.name}: Death Save = ${roll}`, roll >= 10 ? "SUCCESS" : "ERROR");
       }
-      console.log("\u{1F480}", message);
+      console.log("", message);
       await addChatMessage(message, messageType, currentCharacter.name);
       return;
     }
@@ -828,7 +828,7 @@
       if (isOwlbearReady) {
         OBR.notification.show(`${currentCharacter?.name || "Character"}: ${actionName} Damage = ${numericTotal}`, "INFO");
       }
-      console.log("\u2694\uFE0F", message);
+      console.log("", message);
       await addChatMessage(message, "combat", currentCharacter?.name, detailsHtml);
       return;
     }
@@ -841,7 +841,7 @@
       }
     }
     finalTotal = numericTotal;
-    console.log("\u{1F50D} Dice+ calculation debug:", {
+    console.log("Dice+ calculation debug:", {
       numericTotal,
       modifier: modifier2,
       rollContext,
@@ -874,9 +874,9 @@
     await showRollResult(name, result);
   }
   async function initializeSupabaseAuth() {
-    console.log("\u{1F680} [Owlbear] Initializing Supabase auth...");
+    console.log("[Owlbear] Initializing Supabase auth...");
     try {
-      console.log("\u{1F527} [Owlbear] Creating Supabase client with URL:", SUPABASE_URL);
+      console.log("[Owlbear] Creating Supabase client with URL:", SUPABASE_URL);
       supabase = window.createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: {
           persistSession: true,
@@ -887,15 +887,15 @@
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
         currentUser = session.user;
-        console.log("\u2705 User already signed in:", currentUser.email);
+        console.log("User already signed in:", currentUser.email);
         updateAuthUI();
         await linkExistingCharacterToUser();
       } else {
-        console.log("\u2139\uFE0F No active session");
+        console.log("No active session");
         updateAuthUI();
       }
       supabase.auth.onAuthStateChange(async (event, session2) => {
-        console.log("\u{1F510} Auth state changed:", event);
+        console.log("Auth state changed:", event);
         currentUser = session2?.user || null;
         updateAuthUI();
         if (event === "SIGNED_IN") {
@@ -920,7 +920,7 @@
       });
       if (error)
         throw error;
-      console.log("\u2705 Signed in successfully");
+      console.log("Signed in successfully");
       return { success: true };
     } catch (error) {
       console.error("Sign in error:", error);
@@ -935,7 +935,7 @@
       });
       if (error)
         throw error;
-      console.log("\u2705 Signed up successfully");
+      console.log("Signed up successfully");
       return { success: true };
     } catch (error) {
       console.error("Sign up error:", error);
@@ -947,7 +947,7 @@
       const { error } = await supabase.auth.signOut();
       if (error)
         throw error;
-      console.log("\u2705 Signed out successfully");
+      console.log("Signed out successfully");
       currentUser = null;
       updateAuthUI();
       checkForActiveCharacter();
@@ -963,7 +963,7 @@
       return;
     try {
       const playerId = await OBR.player.getId();
-      console.log("\u{1F517} Checking for existing character to link...");
+      console.log("Checking for existing character to link...");
       console.log("  - Current user ID:", currentUser.id);
       console.log("  - Owlbear player ID:", playerId);
       const authHeaders = { ...SUPABASE_HEADERS };
@@ -973,35 +973,35 @@
           authHeaders["Authorization"] = `Bearer ${session.access_token}`;
         }
       }
-      console.log("\u{1F4E1} Checking if user already has a character...");
+      console.log("Checking if user already has a character...");
       const userCharResponse = await fetch(
         `${SUPABASE_URL}/functions/v1/characters?supabase_user_id=${encodeURIComponent(currentUser.id)}&fields=essential`,
         { headers: authHeaders }
       );
-      console.log("\u{1F4E1} User character check response:", userCharResponse.status);
+      console.log("User character check response:", userCharResponse.status);
       if (userCharResponse.ok) {
         const userData = await userCharResponse.json();
-        console.log("\u{1F4E6} User character data:", userData);
+        console.log("User character data:", userData);
         if (userData.success && (userData.character || userData.characters && userData.characters.length > 0)) {
-          console.log("\u2705 User already has a linked character");
+          console.log("User already has a linked character");
           return;
         }
       }
-      console.log("\u{1F50D} Checking for character by owlbear_player_id...");
+      console.log("Checking for character by owlbear_player_id...");
       const playerCharResponse = await fetch(
         `${SUPABASE_URL}/functions/v1/characters?owlbear_player_id=${encodeURIComponent(playerId)}&fields=full`,
         { headers: SUPABASE_HEADERS }
       );
-      console.log("\u{1F4E1} Player character check response:", playerCharResponse.status);
+      console.log("Player character check response:", playerCharResponse.status);
       if (!playerCharResponse.ok) {
-        console.log("\u2139\uFE0F No existing character found to link");
+        console.log("No existing character found to link");
         return;
       }
       const playerData = await playerCharResponse.json();
-      console.log("\u{1F4E6} Player character data:", playerData);
+      console.log("Player character data:", playerData);
       const charactersToLink = playerData.success && playerData.characters && playerData.characters.length > 0 ? playerData.characters : playerData.success && playerData.character ? [playerData.character] : [];
       if (charactersToLink.length > 0) {
-        console.log(`\u{1F517} Linking ${charactersToLink.length} existing character(s) to user account...`);
+        console.log(`Linking ${charactersToLink.length} existing character(s) to user account...`);
         for (const char of charactersToLink) {
           const character = char.raw_dicecloud_data ? {
             ...char.raw_dicecloud_data,
@@ -1030,10 +1030,10 @@
           );
           if (linkResponse.ok) {
             const linkData = await linkResponse.json();
-            console.log(`\u2705 Character "${char.character_name}" successfully linked!`);
+            console.log(`Character "${char.character_name}" successfully linked!`);
           } else {
             const errorText = await linkResponse.text();
-            console.error(`\u274C Failed to link character "${char.character_name}":`, errorText);
+            console.error(`Failed to link character "${char.character_name}":`, errorText);
           }
         }
         if (isOwlbearReady) {
@@ -1050,24 +1050,24 @@
     }
   }
   function updateAuthUI() {
-    console.log("\u{1F504} [Owlbear] Updating auth UI, currentUser:", currentUser);
+    console.log("[Owlbear] Updating auth UI, currentUser:", currentUser);
     const authSection = document.getElementById("auth-section");
     const authHeader = document.getElementById("auth-section-header");
     const authContent = document.getElementById("auth-section-content");
     const authHeaderText = authHeader?.querySelector("div");
-    console.log("\u{1F50D} [Owlbear] auth-section element:", authSection);
+    console.log("[Owlbear] auth-section element:", authSection);
     if (!authSection) {
-      console.error("\u274C [Owlbear] auth-section element not found!");
+      console.error("[Owlbear] auth-section element not found!");
       return;
     }
     if (currentUser) {
-      console.log("\u2705 [Owlbear] User signed in, showing logged in view");
+      console.log("[Owlbear] User signed in, showing logged in view");
       const fetchStandaloneBtn = document.getElementById("fetch-character-standalone-btn");
       if (fetchStandaloneBtn) {
         fetchStandaloneBtn.style.display = "block";
       }
       if (authHeaderText) {
-        authHeaderText.textContent = "\u{1F513} Sign Out";
+        authHeaderText.textContent = "Sign Out";
       }
       if (authContent && authHeader) {
         authContent.classList.add("collapsed");
@@ -1092,13 +1092,13 @@
       </div>
     `;
     } else {
-      console.log("\u274C [Owlbear] User not signed in, showing login form");
+      console.log("[Owlbear] User not signed in, showing login form");
       const fetchStandaloneBtn = document.getElementById("fetch-character-standalone-btn");
       if (fetchStandaloneBtn) {
         fetchStandaloneBtn.style.display = "none";
       }
       if (authHeaderText) {
-        authHeaderText.textContent = "\u{1F510} Sign In / Sign Up";
+        authHeaderText.textContent = "Sign In / Sign Up";
       }
       if (authContent && authHeader) {
         authContent.classList.remove("collapsed");
@@ -1111,7 +1111,7 @@
       authSection.innerHTML = `
       <div style="padding: 16px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.3);">
         <div style="font-weight: 600; color: var(--theme-primary-light); font-size: 14px; margin-bottom: 8px;">
-          \u{1F510} Cross-Device Character Sync
+          Cross-Device Character Sync
         </div>
         <div style="margin-bottom: 12px; color: #c0c0c0; font-size: 12px; line-height: 1.4;">
           Create a free account to access your characters from any device. This is separate from your DiceCloud login.
@@ -1253,7 +1253,7 @@
       errorDiv.style.display = "block";
     } else {
       errorDiv.style.display = "none";
-      showAuthSuccess("\u2705 Signed in successfully!");
+      showAuthSuccess("Signed in successfully!");
     }
   };
   window.handleSignUp = async function() {
@@ -1292,7 +1292,7 @@
       errorDiv.style.display = "block";
     } else {
       errorDiv.style.display = "none";
-      showAuthSuccess("\u2705 Account created successfully!");
+      showAuthSuccess("Account created successfully!");
     }
   };
   window.handleFetchCharacter = async function() {
@@ -1302,24 +1302,24 @@
       return;
     localStorage.removeItem("owlcloud_manual_unsync");
     fetchBtn.disabled = true;
-    fetchBtn.textContent = "\u23F3 Fetching...";
+    fetchBtn.textContent = "Fetching...";
     statusDiv.style.display = "block";
     statusDiv.style.color = "var(--theme-primary-light)";
     statusDiv.textContent = "Loading character...";
     try {
       await checkForActiveCharacter();
       statusDiv.style.color = "#10B981";
-      statusDiv.textContent = "\u2713 Character loaded successfully!";
+      statusDiv.textContent = "Character loaded successfully!";
       setTimeout(() => {
         statusDiv.style.display = "none";
       }, 3e3);
     } catch (error) {
       console.error("Fetch character error:", error);
       statusDiv.style.color = "#EF4444";
-      statusDiv.textContent = `\u2717 Error: ${error.message || "Failed to fetch character"}`;
+      statusDiv.textContent = `Error: ${error.message || "Failed to fetch character"}`;
     } finally {
       fetchBtn.disabled = false;
-      fetchBtn.textContent = "\u{1F504} Fetch Character";
+      fetchBtn.textContent = "Fetch Character";
     }
   };
   window.handleUnsyncCharacter = async function() {
@@ -1353,7 +1353,7 @@ This will disconnect the character from this room. You can sync a different char
       return;
     }
     unsyncBtn.disabled = true;
-    unsyncBtn.textContent = "\u23F3 Unsyncing...";
+    unsyncBtn.textContent = "Unsyncing...";
     statusDiv.style.display = "block";
     statusDiv.style.color = "#FB923C";
     statusDiv.textContent = "Unsyncing character...";
@@ -1375,15 +1375,15 @@ This will disconnect the character from this room. You can sync a different char
           if (response.ok) {
             const result = await response.json();
             cloudUnsyncSuccess = result.success;
-            console.log("\u2705 Character unsynced from cloud");
+            console.log("Character unsynced from cloud");
           } else {
-            console.warn("\u26A0\uFE0F Failed to unsync from cloud, continuing with local unsync");
+            console.warn("Failed to unsync from cloud, continuing with local unsync");
           }
         } catch (cloudError) {
-          console.warn("\u26A0\uFE0F Cloud unsync failed, continuing with local unsync:", cloudError);
+          console.warn("Cloud unsync failed, continuing with local unsync:", cloudError);
         }
       } else {
-        console.log("\u2139\uFE0F Not authenticated, skipping cloud unsync");
+        console.log("Not authenticated, skipping cloud unsync");
       }
       const versionKey = `${cacheKey}_version`;
       localStorage.removeItem(cacheKey);
@@ -1393,11 +1393,11 @@ This will disconnect the character from this room. You can sync a different char
       allCharacters = [];
       statusDiv.style.color = "#10B981";
       if (cloudUnsyncSuccess) {
-        statusDiv.textContent = "\u2713 Character unsynced! You can now sync a different character.";
+        statusDiv.textContent = "Character unsynced! You can now sync a different character.";
       } else if (currentUser) {
-        statusDiv.textContent = "\u2713 Character disconnected locally (cloud unsync unavailable)";
+        statusDiv.textContent = "Character disconnected locally (cloud unsync unavailable)";
       } else {
-        statusDiv.textContent = "\u2713 Character disconnected locally";
+        statusDiv.textContent = "Character disconnected locally";
       }
       if (isOwlbearReady) {
         OBR.notification.show(cloudUnsyncSuccess ? "Character unsynced from Owlbear session" : "Character disconnected locally", "SUCCESS");
@@ -1409,12 +1409,12 @@ This will disconnect the character from this room. You can sync a different char
     } catch (error) {
       console.error("Unsync error:", error);
       statusDiv.style.color = "#EF4444";
-      statusDiv.textContent = `\u2717 Error: ${error.message || "Failed to unsync character"}`;
+      statusDiv.textContent = `Error: ${error.message || "Failed to unsync character"}`;
       if (isOwlbearReady) {
         OBR.notification.show(`Error unsyncing character: ${error.message}`, "ERROR");
       }
       unsyncBtn.disabled = false;
-      unsyncBtn.textContent = "\u{1F513} Unsync from Owlbear";
+      unsyncBtn.textContent = "Unsync from Owlbear";
     }
   };
   async function checkForActiveCharacter() {
@@ -1425,11 +1425,11 @@ This will disconnect the character from this room. You can sync a different char
       if (currentUser) {
         queryParam = `supabase_user_id=${encodeURIComponent(currentUser.id)}`;
         cacheKey = `owlcloud_char_${currentUser.id}`;
-        console.log("\u{1F3AD} Checking for character with user ID:", currentUser.id);
+        console.log("Checking for character with user ID:", currentUser.id);
       } else {
         queryParam = `owlbear_player_id=${encodeURIComponent(playerId)}`;
         cacheKey = `owlcloud_char_${playerId}`;
-        console.log("\u{1F3AD} Checking for character with player ID:", playerId);
+        console.log("Checking for character with player ID:", playerId);
       }
       const versionKey = `${cacheKey}_version`;
       const cachedChar = localStorage.getItem(cacheKey);
@@ -1446,13 +1446,13 @@ This will disconnect the character from this room. You can sync a different char
         headers["If-None-Match"] = cachedVersion;
       }
       const fetchUrl = `${SUPABASE_URL}/functions/v1/characters?${queryParam}&fields=full`;
-      console.log("\u{1F310} Fetching character from:", fetchUrl);
-      console.log("\u{1F511} Headers:", headers);
-      console.log("\u{1F464} Current user:", currentUser?.id || "not authenticated");
+      console.log("Fetching character from:", fetchUrl);
+      console.log("Headers:", headers);
+      console.log("Current user:", currentUser?.id || "not authenticated");
       const response = await fetch(fetchUrl, { headers });
-      console.log("\u{1F4E1} Response received:", response.status, response.statusText);
+      console.log("Response received:", response.status, response.statusText);
       if (response.status === 304) {
-        console.log("\u2705 Character unchanged, using cache");
+        console.log("Character unchanged, using cache");
         if (cachedChar) {
           await fetchAllCharacters();
         }
@@ -1467,14 +1467,14 @@ This will disconnect the character from this room. You can sync a different char
       }
       const data = await response.json();
       const etag = response.headers.get("etag");
-      console.log("\u{1F4E6} Response data:", data);
+      console.log("Response data:", data);
       let character = null;
       if (data.success && data.characters && data.characters.length > 0) {
         character = data.characters[0];
-        console.log("\u{1F4E6} Character data received from array (taking first):", character);
+        console.log("Character data received from array (taking first):", character);
       } else if (data.success && data.character) {
         character = data.character;
-        console.log("\u{1F4E6} Character data received:", character);
+        console.log("Character data received:", character);
       }
       if (character) {
         console.log("  - Has raw_dicecloud_data:", !!character.raw_dicecloud_data);
@@ -1483,15 +1483,15 @@ This will disconnect the character from this room. You can sync a different char
         if (character.raw_dicecloud_data) {
           let rawData = character.raw_dicecloud_data;
           if (typeof rawData === "string") {
-            console.log("\u{1F504} raw_dicecloud_data is a string, parsing JSON...");
+            console.log("raw_dicecloud_data is a string, parsing JSON...");
             try {
               rawData = JSON.parse(rawData);
-              console.log("\u2705 Successfully parsed JSON string");
+              console.log("Successfully parsed JSON string");
             } catch (e) {
-              console.error("\u274C Failed to parse raw_dicecloud_data JSON:", e);
+              console.error("Failed to parse raw_dicecloud_data JSON:", e);
             }
           }
-          console.log("\u{1F50D} Raw data structure check:", {
+          console.log("Raw data structure check:", {
             hasCreatures: !!rawData.creatures,
             hasCreatureVariables: !!rawData.creatureVariables,
             hasCreatureProperties: !!rawData.creatureProperties,
@@ -1502,24 +1502,24 @@ This will disconnect the character from this room. You can sync a different char
             rawDataType: typeof rawData,
             isArray: Array.isArray(rawData)
           });
-          console.log("\u{1F50D} Full topLevelKeys array:", Object.keys(rawData));
+          console.log("Full topLevelKeys array:", Object.keys(rawData));
           if (typeof rawData === "object" && Object.keys(rawData).length > 0) {
             const firstKey = Object.keys(rawData)[0];
-            console.log(`\u{1F50D} Sample field "${firstKey}":`, rawData[firstKey]);
+            console.log(`Sample field "${firstKey}":`, rawData[firstKey]);
           }
           if (rawData.creatures && rawData.creatureVariables && rawData.creatureProperties) {
-            console.log("\u{1F504} Parsing raw API response...");
+            console.log("Parsing raw API response...");
             try {
               characterData = parseCharacterData(rawData, character.dicecloud_character_id);
-              console.log("\u2705 Parsed character data:", characterData);
+              console.log("Parsed character data:", characterData);
             } catch (parseError) {
-              console.error("\u274C Failed to parse character data:", parseError);
+              console.error("Failed to parse character data:", parseError);
               characterData = rawData;
             }
           } else if (rawData.creature && rawData.variables && rawData.properties) {
-            console.log("\u2705 Using pre-extracted character data");
-            console.log("\u{1F50D} Creature object keys:", Object.keys(rawData.creature));
-            console.log("\u{1F50D} Creature picture fields:", {
+            console.log("Using pre-extracted character data");
+            console.log("Creature object keys:", Object.keys(rawData.creature));
+            console.log("Creature picture fields:", {
               picture: rawData.creature.picture,
               avatarPicture: rawData.creature.avatarPicture,
               avatar: rawData.creature.avatar,
@@ -1528,16 +1528,16 @@ This will disconnect the character from this room. You can sync a different char
             });
             const portraitUrl = rawData.creature.picture || rawData.creature.avatarPicture || rawData.creature.avatar || rawData.creature.image;
             const propertyTypes = new Set(rawData.properties.map((p) => p.type));
-            console.log("\u{1F50D} Property types in character data:", Array.from(propertyTypes).sort());
+            console.log("Property types in character data:", Array.from(propertyTypes).sort());
             try {
               characterData = window.parseForRollCloud ? window.parseForRollCloud(rawData) : parseForRollCloud(rawData);
               if (portraitUrl) {
                 characterData.picture = portraitUrl;
               }
-              console.log("\u2705 Parsed extracted data:", characterData);
-              console.log("\u{1F50D} Features count:", characterData.features?.length || 0);
+              console.log("Parsed extracted data:", characterData);
+              console.log("Features count:", characterData.features?.length || 0);
             } catch (parseError) {
-              console.error("\u274C Failed to parse extracted data:", parseError);
+              console.error("Failed to parse extracted data:", parseError);
               const vars = rawData.variables;
               characterData = {
                 ...rawData,
@@ -1549,13 +1549,13 @@ This will disconnect the character from this room. You can sync a different char
               };
             }
           } else {
-            console.warn("\u26A0\uFE0F Unknown data format, using as-is");
+            console.warn("Unknown data format, using as-is");
             characterData = rawData;
           }
         } else {
           characterData = character;
         }
-        console.log("\u2705 Final character data for display:", characterData);
+        console.log("Final character data for display:", characterData);
         localStorage.setItem(cacheKey, JSON.stringify(characterData));
         if (etag) {
           localStorage.setItem(versionKey, etag);
@@ -1570,7 +1570,7 @@ This will disconnect the character from this room. You can sync a different char
         await fetchAllCharacters();
       }
     } catch (error) {
-      console.error("\u274C Error checking for active character:", error);
+      console.error("Error checking for active character:", error);
       console.error("Error details:", {
         message: error.message,
         stack: error.stack,
@@ -1588,7 +1588,7 @@ This will disconnect the character from this room. You can sync a different char
       } else {
         queryParams += `&owlbear_player_id=${encodeURIComponent(playerId)}`;
       }
-      console.log("\u{1F50D} Fetching all characters with query:", queryParams);
+      console.log("Fetching all characters with query:", queryParams);
       const response = await fetch(
         `${SUPABASE_URL}/functions/v1/characters?${queryParams}`,
         { headers: SUPABASE_HEADERS }
@@ -1598,17 +1598,17 @@ This will disconnect the character from this room. You can sync a different char
         return;
       }
       const data = await response.json();
-      console.log("\u{1F4CB} Received characters response:", data);
-      console.log("\u{1F4CB} Number of characters:", data.characters?.length || 0);
+      console.log("Received characters response:", data);
+      console.log("Number of characters:", data.characters?.length || 0);
       if (data.characters && data.characters.length > 0) {
-        console.log("\u{1F4CB} Character names:", data.characters.map((c) => c.name || c.character_name).join(", "));
+        console.log("Character names:", data.characters.map((c) => c.name || c.character_name).join(", "));
       }
       if (data.success && data.characters && data.characters.length > 0) {
         allCharacters = data.characters;
-        console.log("\u{1F4CB} Set allCharacters array with", allCharacters.length, "characters");
+        console.log("Set allCharacters array with", allCharacters.length, "characters");
         displayCharacterList();
       } else {
-        console.log("\u2139\uFE0F No characters found, hiding character list");
+        console.log("No characters found, hiding character list");
         allCharacters = [];
         const characterListSection = document.getElementById("character-list-section");
         if (characterListSection) {
@@ -1648,7 +1648,7 @@ This will disconnect the character from this room. You can sync a different char
       </div>
     `;
       card.addEventListener("click", () => {
-        console.log("\u{1F5B1}\uFE0F Character card clicked:", characterName);
+        console.log("Character card clicked:", characterName);
         window.switchToCharacter(characterName);
       });
       characterList.appendChild(card);
@@ -1656,18 +1656,18 @@ This will disconnect the character from this room. You can sync a different char
   }
   window.switchToCharacter = async function(characterName) {
     try {
-      console.log("\u{1F504} Attempting to switch to character:", characterName);
+      console.log("Attempting to switch to character:", characterName);
       const character = allCharacters.find(
         (c) => (c.name || c.character_name) === characterName
       );
       if (!character) {
-        console.error("\u274C Character not found:", characterName);
+        console.error("Character not found:", characterName);
         console.log("Available characters:", allCharacters.map((c) => ({
           name: c.name || c.character_name
         })));
         return;
       }
-      console.log("\u2705 Found character:", characterName);
+      console.log("Found character:", characterName);
       const requestBody = {
         characterName
       };
@@ -1684,7 +1684,7 @@ This will disconnect the character from this room. You can sync a different char
       );
       const result = await response.json();
       if (response.ok && result.success) {
-        console.log("\u2705 Successfully switched to:", characterName);
+        console.log("Successfully switched to:", characterName);
         await checkForActiveCharacter();
         await fetchAllCharacters();
         displayCharacterList();
@@ -1715,7 +1715,7 @@ This will disconnect the character from this room. You can sync a different char
     if (unsyncBtn) {
       unsyncBtn.style.display = "block";
     }
-    console.log("\u{1F5BC}\uFE0F Checking for portrait in character data:");
+    console.log("Checking for portrait in character data:");
     console.log("  character.picture:", character.picture);
     console.log("  character.avatarPicture:", character.avatarPicture);
     console.log("  character.creature?.picture:", character.creature?.picture);
@@ -1746,11 +1746,11 @@ This will disconnect the character from this room. You can sync a different char
       if (portraitUrl) {
         characterPortrait.src = portraitUrl;
         characterPortrait.style.display = "block";
-        console.log("\u2705 Portrait loaded from:", portraitUrl);
+        console.log("Portrait loaded from:", portraitUrl);
         setupPortraitDrag(characterPortrait, character, portraitUrl);
       } else {
         characterPortrait.style.display = "none";
-        console.log("\u274C No portrait found");
+        console.log("No portrait found");
       }
     }
     populateStatsTab(character);
@@ -1759,7 +1759,7 @@ This will disconnect the character from this room. You can sync a different char
     populateActionsTab(character);
     populateSpellsTab(character);
     populateInventoryTab(character);
-    console.log("\u{1F3AD} Displaying character:", character.name);
+    console.log("Displaying character:", character.name);
   }
   async function uploadCircularTokenToSupabase(dataUrl, characterId) {
     try {
@@ -1842,7 +1842,7 @@ This will disconnect the character from this room. You can sync a different char
       const img = new Image();
       img.src = portraitUrl;
       e.dataTransfer.setDragImage(portraitElement, 50, 50);
-      console.log("\u{1F3A8} Dragging portrait for", character.name, "- URL:", portraitUrl);
+      console.log("Dragging portrait for", character.name, "- URL:", portraitUrl);
     });
     portraitElement.addEventListener("dragend", () => {
       portraitElement.style.cursor = "grab";
@@ -1851,11 +1851,11 @@ This will disconnect the character from this room. You can sync a different char
       if (e.detail === 0)
         return;
       try {
-        console.log("\u{1F3A8} Creating token for", character.name);
+        console.log("Creating token for", character.name);
         const dpi = await OBR.scene.grid.getDpi();
-        console.log("\u{1F3A8} Creating circular token image...");
+        console.log("Creating circular token image...");
         const circularDataUrl = await createCircularImage(portraitUrl, dpi * 2);
-        console.log("\u{1F4E4} Uploading to Supabase...");
+        console.log("Uploading to Supabase...");
         const circularImageUrl = await uploadCircularTokenToSupabase(circularDataUrl, character.id);
         const playerId = await OBR.player.getId();
         const token = buildImage(
@@ -1877,12 +1877,12 @@ This will disconnect the character from this room. You can sync a different char
             playerId
           }
         }).build();
-        console.log("\u{1F3A8} Token built:", token);
+        console.log("Token built:", token);
         await OBR.scene.items.addItems([token]);
         OBR.notification.show(`Added ${character.name} to map`, "SUCCESS");
-        console.log("\u2705 Token created successfully with metadata:", token.metadata);
+        console.log("Token created successfully with metadata:", token.metadata);
       } catch (error) {
-        console.error("\u274C Error creating token:", error);
+        console.error("Error creating token:", error);
         OBR.notification.show(`Failed to create token: ${error.message}`, "ERROR");
       }
     };
@@ -1958,7 +1958,7 @@ This will disconnect the character from this room. You can sync a different char
           <div class="stat-value" style="color: #EF4444;">${character.deathSaves.failures || 0}</div>
         </div>
       </div>
-      <button class="rest-btn" onclick="rollDeathSave()" style="margin-top: 8px;">\u{1F480} Roll Death Save</button>
+      <button class="rest-btn" onclick="rollDeathSave()" style="margin-top: 8px;">Roll Death Save</button>
     `;
     }
     const hasSpellSlots = character.spellSlots && Object.keys(character.spellSlots).some(
@@ -2023,10 +2023,10 @@ This will disconnect the character from this room. You can sync a different char
     html += `
     <div class="rest-buttons">
       <button class="rest-btn" onclick="takeShortRest()">
-        \u23F8\uFE0F Short Rest
+        Short Rest
       </button>
       <button class="rest-btn" onclick="takeLongRest()">
-        \u{1F6CC} Long Rest
+        Long Rest
       </button>
     </div>
   `;
@@ -2163,9 +2163,9 @@ This will disconnect the character from this room. You can sync a different char
           }
           let useButtonHtml = "";
           if (uses && uses.value !== void 0) {
-            useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeatureWithUses('${(feature.name || "Feature").replace(/'/g, "\\'")}')">\u2728 Use (${uses.value}/${uses.max || uses.value})</button>`;
+            useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeatureWithUses('${(feature.name || "Feature").replace(/'/g, "\\'")}')">Use (${uses.value}/${uses.max || uses.value})</button>`;
           } else if (resourceName) {
-            useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeature('${(feature.name || "Feature").replace(/'/g, "\\'")}', '${resourceName}')">\u2728 Use</button>`;
+            useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeature('${(feature.name || "Feature").replace(/'/g, "\\'")}', '${resourceName}')">Use</button>`;
           }
           let featureText = "";
           if (feature.summary) {
@@ -2224,14 +2224,14 @@ This will disconnect the character from this room. You can sync a different char
         if (hasAttack || hasDamage) {
           rollButtonHtml = '<div style="display: flex; gap: 8px; margin-top: 8px;">';
           if (hasAttack) {
-            rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollAttackOnly('${(action.name || "Action").replace(/'/g, "\\'")}', ${attackBonus})">\u{1F3AF} Attack</button>`;
+            rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollAttackOnly('${(action.name || "Action").replace(/'/g, "\\'")}', ${attackBonus})">Attack</button>`;
           }
           if (hasDamage) {
-            rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollDamageOnly('${(action.name || "Action").replace(/'/g, "\\'")}', '${damageFormula}')">\u{1F4A5} Damage</button>`;
+            rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollDamageOnly('${(action.name || "Action").replace(/'/g, "\\'")}', '${damageFormula}')">Damage</button>`;
           }
           rollButtonHtml += "</div>";
         }
-        const useButtonHtml = uses && uses.value !== void 0 ? `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useAction('${(action.name || "Action").replace(/'/g, "\\'")}')">\u2728 Use</button>` : "";
+        const useButtonHtml = uses && uses.value !== void 0 ? `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useAction('${(action.name || "Action").replace(/'/g, "\\'")}')">Use</button>` : "";
         const hasRollAction = hasAttack || hasDamage;
         const attackTypePrefix = hasRollAction ? "attack" : "utility";
         const fullActionType = `${attackTypePrefix} | ${actionType.toLowerCase()}`;
@@ -2377,28 +2377,28 @@ This will disconnect the character from this room. You can sync a different char
         }
         let spellButtonsHtml = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">';
         if (spellLevel > 0) {
-          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); promptCastSpell('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', ${spellLevel})">\u2728 Cast</button>`;
+          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); promptCastSpell('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', ${spellLevel})">Cast</button>`;
         } else {
-          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); castSpell('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', 0)">\u2728 Cast</button>`;
+          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); castSpell('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', 0)">Cast</button>`;
         }
         if (isRitual) {
-          spellButtonsHtml += `<button class="rest-btn" style="padding: 8px 12px; font-size: 12px;" onclick="event.stopPropagation(); castSpellAsRitual('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}')">\u{1F4FF} Ritual</button>`;
+          spellButtonsHtml += `<button class="rest-btn" style="padding: 8px 12px; font-size: 12px;" onclick="event.stopPropagation(); castSpellAsRitual('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}')">Ritual</button>`;
         }
         if (attackRoll && attackRoll.trim()) {
-          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollAttackOnly('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', ${attackBonus})">\u{1F3AF} Attack</button>`;
+          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollAttackOnly('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', ${attackBonus})">Attack</button>`;
         }
         const spellNameLower = (spell.name || "").toLowerCase();
         const spellTextLower = ((spell.summary || "") + " " + (spell.description || "")).toLowerCase();
         const isHealingSpell = spellNameLower.includes("cure") || spellNameLower.includes("heal") || spellNameLower.includes("restoration") || spellNameLower.includes("revivify") || spellNameLower.includes("regenerate") || spellTextLower.includes("regain") || spellTextLower.includes("regains") || spellTextLower.includes("restores") || spellTextLower.includes("hit points") && !spellTextLower.includes("damage");
         if (damage && damage.trim()) {
           if (isHealingSpell) {
-            spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollHealing('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', '${damage}')">\u{1F49A} Healing</button>`;
+            spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollHealing('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', '${damage}')">Healing</button>`;
           } else {
-            spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollDamageOnly('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', '${damage}')">\u{1F4A5} Damage</button>`;
+            spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollDamageOnly('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', '${damage}')">Damage</button>`;
           }
         }
         if (healing && healing.trim()) {
-          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollHealing('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', '${healing}')">\u{1F49A} Healing</button>`;
+          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollHealing('${(spell.name || "Unknown Spell").replace(/'/g, "\\'")}', '${healing}')">Healing</button>`;
         }
         spellButtonsHtml += "</div>";
         let spellText = "";
@@ -2569,7 +2569,7 @@ This will disconnect the character from this room. You can sync a different char
       if (isChatOpen) {
         await OBR.popover.close("com.owlcloud.chat");
         isChatOpen = false;
-        openChatWindowBtn.textContent = "\u{1F4AC} Open Chat Window";
+        openChatWindowBtn.textContent = "Open Chat Window";
       } else {
         const chatHeight = 300;
         await OBR.popover.open({
@@ -2582,7 +2582,7 @@ This will disconnect the character from this room. You can sync a different char
           disableClickAway: true
         });
         isChatOpen = true;
-        openChatWindowBtn.textContent = "\u{1F4AC} Close Chat Window";
+        openChatWindowBtn.textContent = "Close Chat Window";
       }
     });
   }
@@ -2594,7 +2594,7 @@ This will disconnect the character from this room. You can sync a different char
     switch (type) {
       case "OWLCLOUD_ACTIVE_CHARACTER_RESPONSE":
         if (localStorage.getItem("owlcloud_manual_unsync") === "true") {
-          console.log("\u2139\uFE0F Character auto-sync prevented - user manually unsynced. Use Sync button to re-sync.");
+          console.log("Character auto-sync prevented - user manually unsynced. Use Sync button to re-sync.");
           showNoCharacter();
           break;
         }
@@ -2606,7 +2606,7 @@ This will disconnect the character from this room. You can sync a different char
         break;
       case "OWLCLOUD_CHARACTER_UPDATED":
         if (localStorage.getItem("owlcloud_manual_unsync") === "true") {
-          console.log("\u2139\uFE0F Character auto-update prevented - user manually unsynced. Use Sync button to re-sync.");
+          console.log("Character auto-update prevented - user manually unsynced. Use Sync button to re-sync.");
           break;
         }
         if (data && data.character) {
@@ -2645,7 +2645,7 @@ This will disconnect the character from this room. You can sync a different char
       `${characterName} rolled ${rollName}: ${rollResult}`,
       "INFO"
     );
-    console.log("\u{1F3B2} Roll posted to Owlbear:", rollData);
+    console.log("Roll posted to Owlbear:", rollData);
   }
   window.addEventListener("message", (event) => {
     if (event.origin !== "https://www.owlbear.rodeo") {
@@ -2702,7 +2702,7 @@ This will disconnect the character from this room. You can sync a different char
       await OBR.room.setMetadata({
         "com.owlcloud.chat/messages": updatedMessages
       });
-      console.log("\u{1F4E8} Chat message added:", text);
+      console.log("Chat message added:", text);
     } catch (error) {
       console.error("Error adding chat message:", error);
     }
@@ -2801,7 +2801,7 @@ This will disconnect the character from this room. You can sync a different char
   async function showRollResult(name, result) {
     let detailsHtml = "";
     const finalTotal = result._overrideFinal !== void 0 ? result._overrideFinal : result.modifier !== void 0 ? result.total + result.modifier : result.total;
-    console.log("\u{1F50D} showRollResult debug:", {
+    console.log("showRollResult debug:", {
       name,
       resultTotal: result.total,
       resultModifier: result.modifier,
@@ -2850,11 +2850,11 @@ This will disconnect the character from this room. You can sync a different char
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || "Character"}: ${name} = ${finalTotal}`, "INFO");
     }
-    console.log("\u{1F3B2}", message);
+    console.log("", message);
     await addChatMessage(message, "roll", currentCharacter?.name, detailsHtml);
   }
   window.rollAbilityCheck = async function(abilityName, modifier2) {
-    console.log("\u{1F3B2} rollAbilityCheck called:", abilityName, modifier2);
+    console.log("rollAbilityCheck called:", abilityName, modifier2);
     const name = `${abilityName} Check (${modifier2 >= 0 ? "+" : ""}${modifier2})`;
     const result = await rollD20(name, modifier2);
     if (result.pending)
@@ -2863,7 +2863,7 @@ This will disconnect the character from this room. You can sync a different char
     await showRollResult(name, { ...result, total, modifier: modifier2 });
   };
   window.rollSavingThrow = async function(abilityName, modifier2) {
-    console.log("\u{1F3B2} rollSavingThrow called:", abilityName, modifier2);
+    console.log("rollSavingThrow called:", abilityName, modifier2);
     const name = `${abilityName} Save (${modifier2 >= 0 ? "+" : ""}${modifier2})`;
     const result = await rollD20(name, modifier2);
     if (result.pending)
@@ -2902,23 +2902,23 @@ This will disconnect the character from this room. You can sync a different char
     let message = "";
     let messageType = "combat";
     if (roll === 20) {
-      message = `\u{1F480} Death Save: <strong>20 (Natural 20!)</strong> - Regain 1 HP!`;
+      message = `Death Save: <strong>20 (Natural 20!)</strong> - Regain 1 HP!`;
       if (!currentCharacter.hitPoints) {
         currentCharacter.hitPoints = { current: 0, max: 0 };
       }
       currentCharacter.hitPoints.current = 1;
       populateStatsTab(currentCharacter);
     } else if (roll === 1) {
-      message = `\u{1F480} Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
+      message = `Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
     } else if (roll >= 10) {
-      message = `\u{1F480} Death Save: <strong>${roll}</strong> - Success`;
+      message = `Death Save: <strong>${roll}</strong> - Success`;
     } else {
-      message = `\u{1F480} Death Save: <strong>${roll}</strong> - Failure`;
+      message = `Death Save: <strong>${roll}</strong> - Failure`;
     }
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter.name}: Death Save = ${roll}`, roll >= 10 ? "SUCCESS" : "ERROR");
     }
-    console.log("\u{1F480}", message);
+    console.log("", message);
     await addChatMessage(message, messageType, currentCharacter.name);
   };
   window.rollAttackOnly = async function(actionName, attackBonus) {
@@ -2954,7 +2954,7 @@ This will disconnect the character from this room. You can sync a different char
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || "Character"}: ${actionName} Attack = ${attackTotal}`, "INFO");
     }
-    console.log("\u2694\uFE0F", message);
+    console.log("", message);
     await addChatMessage(message, "action", currentCharacter?.name, detailsHtml);
   };
   window.rollDamageOnly = async function(actionName, damageFormula) {
@@ -2985,7 +2985,7 @@ This will disconnect the character from this room. You can sync a different char
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || "Character"}: ${actionName} Damage = ${damageRoll.total}`, "INFO");
     }
-    console.log("\u2694\uFE0F", message);
+    console.log("", message);
     await addChatMessage(message, "damage", currentCharacter?.name, detailsHtml);
   };
   window.rollHealing = async function(spellName, healingFormula) {
@@ -3006,7 +3006,7 @@ This will disconnect the character from this room. You can sync a different char
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || "Character"}: ${spellName} Healing = ${healingRoll.total}`, "INFO");
     }
-    console.log("\u{1F49A}", message);
+    console.log("", message);
     await addChatMessage(message, "healing", currentCharacter?.name, detailsHtml);
   };
   window.rollAttack = async function(actionName, attackBonus, damageFormula) {
@@ -3090,7 +3090,7 @@ This will disconnect the character from this room. You can sync a different char
       populateStatsTab(currentCharacter);
     }
     const levelText = level === 0 ? "Cantrip" : `Level ${level} Spell`;
-    const message = `\u2728 Casts <strong>${spellName}</strong> (${levelText})`;
+    const message = `Casts <strong>${spellName}</strong> (${levelText})`;
     let details = `<strong>${spellName}</strong><br><strong>Level:</strong> ${levelText}`;
     if (isUpcast && spellBaseLevel > 0) {
       details += ` (Upcast from Level ${spellBaseLevel})`;
@@ -3141,14 +3141,14 @@ This will disconnect the character from this room. You can sync a different char
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || "Character"} casts ${spellName}`, "INFO");
     }
-    console.log("\u2728", message);
+    console.log("", message);
     await addChatMessage(message, "spell", currentCharacter?.name, details);
   };
   window.castSpellAsRitual = async function(spellName) {
     if (!currentCharacter)
       return;
     const spell = currentCharacter.spells?.find((s) => s.name === spellName);
-    const message = `\u{1F4FF} Casts <strong>${spellName}</strong> as a ritual`;
+    const message = `Casts <strong>${spellName}</strong> as a ritual`;
     let details = `<strong>${spellName}</strong><br><strong>Cast as Ritual</strong> (no spell slot consumed)`;
     if (spell) {
       const spellLevel = parseInt(spell.level) || 0;
@@ -3194,7 +3194,7 @@ This will disconnect the character from this room. You can sync a different char
     if (isOwlbearReady) {
       OBR.notification.show(`${currentCharacter?.name || "Character"} casts ${spellName} as a ritual`, "INFO");
     }
-    console.log("\u{1F4FF}", message);
+    console.log("", message);
     await addChatMessage(message, "spell", currentCharacter?.name, details);
   };
   window.toggleConcentration = function(spellName) {
@@ -3254,7 +3254,7 @@ This will disconnect the character from this room. You can sync a different char
       }
       return;
     }
-    console.log(`\u{1FA7A} applyHP called: type=${type}, amount=${amount}`);
+    console.log(`applyHP called: type=${type}, amount=${amount}`);
     console.log("  Current HP object:", currentCharacter.hitPoints);
     const currentHP = currentCharacter.hitPoints?.current || 0;
     const maxHP = currentCharacter.hitPoints?.max || 0;
@@ -3396,7 +3396,7 @@ Enter adjustment (negative to use, positive to restore):`);
       }
     }
     const feature = currentCharacter.features?.find((f) => f.name === featureName);
-    const message = `\u2728 Uses <strong>${featureName}</strong>${resourceName ? ` (${resourceName})` : ""}`;
+    const message = `Uses <strong>${featureName}</strong>${resourceName ? ` (${resourceName})` : ""}`;
     let details = `<strong>${featureName}</strong>`;
     if (feature) {
       if (resourceName) {
@@ -3437,7 +3437,7 @@ Enter adjustment (negative to use, positive to restore):`);
     }
     feature.uses.value -= 1;
     populateFeaturesTab(currentCharacter);
-    const message = `\u2728 Uses <strong>${featureName}</strong> (${feature.uses.value}/${feature.uses.max || feature.uses.value + 1} remaining)`;
+    const message = `Uses <strong>${featureName}</strong> (${feature.uses.value}/${feature.uses.max || feature.uses.value + 1} remaining)`;
     let details = `<strong>${featureName}</strong>`;
     if (feature.uses) {
       details += `<br><strong>Uses Remaining:</strong> ${feature.uses.value}/${feature.uses.max || feature.uses.value + 1}`;
@@ -3473,7 +3473,7 @@ Enter adjustment (negative to use, positive to restore):`);
     }
     action.uses.value -= 1;
     populateActionsTab(currentCharacter);
-    const message = `\u2728 Uses <strong>${actionName}</strong> (${action.uses.value}/${action.uses.max || action.uses.value + 1} remaining)`;
+    const message = `Uses <strong>${actionName}</strong> (${action.uses.value}/${action.uses.max || action.uses.value + 1} remaining)`;
     let details = `<strong>${actionName}</strong><br><strong>Type:</strong> ${action.actionType || "Action"}`;
     if (action.uses) {
       details += `<br><strong>Uses Remaining:</strong> ${action.uses.value}/${action.uses.max || action.uses.value + 1}`;
@@ -3591,26 +3591,26 @@ How many do you want to spend?`);
       parentCard.classList.toggle("expanded");
     }
   };
-  console.log("\u{1F3B2} OwlCloud Owlbear extension popover loaded");
-  console.log("\u{1F4C4} Document ready state:", document.readyState);
+  console.log("OwlCloud Owlbear extension popover loaded");
+  console.log("Document ready state:", document.readyState);
   if (statusText) {
     statusText.textContent = "Initializing...";
   }
-  console.log("\u{1F527} Starting theme initialization check...");
+  console.log("Starting theme initialization check...");
   if (document.readyState === "loading") {
-    console.log("\u23F3 DOM still loading, waiting for DOMContentLoaded...");
+    console.log("DOM still loading, waiting for DOMContentLoaded...");
     document.addEventListener("DOMContentLoaded", () => {
-      console.log("\u2705 DOMContentLoaded fired");
-      console.log("\u{1F3A8} Calling ThemeManager.init()...");
+      console.log("DOMContentLoaded fired");
+      console.log("Calling ThemeManager.init()...");
       ThemeManager.init();
-      console.log("\u{1F3A8} Calling initializeThemeSelector()...");
+      console.log("Calling initializeThemeSelector()...");
       initializeThemeSelector();
     });
   } else {
-    console.log("\u2705 DOM already ready, initializing themes now...");
-    console.log("\u{1F3A8} Calling ThemeManager.init()...");
+    console.log("DOM already ready, initializing themes now...");
+    console.log("Calling ThemeManager.init()...");
     ThemeManager.init();
-    console.log("\u{1F3A8} Calling initializeThemeSelector()...");
+    console.log("Calling initializeThemeSelector()...");
     initializeThemeSelector();
   }
   setTimeout(() => {
@@ -3632,9 +3632,9 @@ How many do you want to spend?`);
         extensionNotice.style.display = "none";
       }
       localStorage.setItem("owlcloud-notice-dismissed", "true");
-      console.log("\u{1F4E6} Extension notice dismissed permanently");
+      console.log("Extension notice dismissed permanently");
     });
   }
-  console.log("\u{1F3B2} OwlCloud popover initialized");
+  console.log("OwlCloud popover initialized");
 })();
 //# sourceMappingURL=popover.js.map

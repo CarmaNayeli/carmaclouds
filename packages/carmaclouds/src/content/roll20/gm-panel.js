@@ -1,4 +1,5 @@
 /** The GM panel: its window, tabs and controls. */
+import '../../../../core/src/common/icons.js'; // sets globalThis.ccIcon
 import { characterPopups, state } from './state.js';
 import { debug } from './env.js';
 import { postChatMessage } from './chat.js';
@@ -73,8 +74,8 @@ function createGMPanel() {
   `;
   controls.innerHTML = `
     <button id="start-combat-btn" style="padding: 12px; background: #c2185b; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; grid-column: span 2; box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);">Start Combat</button>
-    <button id="prev-turn-btn" style="padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">← Prev</button>
-    <button id="next-turn-btn" style="padding: 8px 12px; background: #FC57F9; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">Next →</button>
+    <button id="prev-turn-btn" style="padding: 8px 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">${ccIcon('arrow-left')} Prev</button>
+    <button id="next-turn-btn" style="padding: 8px 12px; background: #FC57F9; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; display: none;">Next ${ccIcon('arrow-right')}</button>
     <button id="clear-all-btn" style="padding: 8px 12px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; grid-column: span 2;">Clear All</button>
   `;
 
@@ -122,7 +123,7 @@ function createGMPanel() {
   `;
   addFormHeader.innerHTML = `
     <span>Add Combatant</span>
-    <span id="add-form-toggle" style="transition: transform 0.3s; transform: rotate(-90deg);">▼</span>
+    <span id="add-form-toggle" style="display: inline-flex; transition: transform 0.3s; transform: rotate(-90deg);">${ccIcon('chevron-down')}</span>
   `;
 
   const addForm = document.createElement('div');

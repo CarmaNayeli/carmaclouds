@@ -1,16 +1,16 @@
-# Pip Bot 🎲
+# Pip Bot 
 
 Discord bot for the Dice Cat community server - a lightweight utility bot focused on changelogs and fun commands.
 
-**🌐 Web Dashboard**: [https://pip-bot.vercel.app/](https://pip-bot.vercel.app/)
+**Web Dashboard**: [https://pip-bot.vercel.app/](https://pip-bot.vercel.app/)
 
 ## Features
 
-### 📋 Changelog Management
+### Changelog Management
 - `/changelog view` - View the latest Dice Cat app changelog
 - `/changelog post` - Post changelog to announcements (Admin only)
 
-### 🎭 Reaction Roles
+### Reaction Roles
 - `/reactionrole create` - Create a new reaction role message
 - `/reactionrole add` - Add a role assignment to a message
 - `/reactionrole remove` - Remove a role from a message
@@ -18,18 +18,18 @@ Discord bot for the Dice Cat community server - a lightweight utility bot focuse
 - `/reactionrole delete` - Delete all reaction roles from a message
 - Users can self-assign roles by reacting to configured messages
 
-### 🎲 Fun Utilities
+### Fun Utilities
 - `/roll [dice]` - Roll dice using standard notation (2d6, 1d20+5, etc.)
 - `/coin [count]` - Flip one or more coins
 - `/ping` - Check bot responsiveness
 - `/help` - Show help information
 
-### 🎮 RollCloud Integration
+### RollCloud Integration
 - `/rollcloud [code]` - Connect RollCloud extension to Discord
 - Receive real-time turn and action economy updates from Roll20 combat
 - One-click setup: extension generates code, type it in Discord, done!
 
-### 🛡️ Moderation & Welcome
+### Moderation & Welcome
 - Automatic welcome messages for new members
 - Ready for custom moderation commands
 
@@ -160,14 +160,14 @@ Key settings:
 /reactionrole create title:"Choose Your Games" description:"React to get game notifications!"
 
 # Add roles to the message
-/reactionrole add message_id:123456789 emoji:🎲 role:@Dice Match Players
-/reactionrole add message_id:123456789 emoji:🎮 role:@General Gaming
+/reactionrole add message_id:123456789 emoji:role:@Dice Match Players
+/reactionrole add message_id:123456789 emoji:role:@General Gaming
 
 # List all reaction roles on a message
 /reactionrole list message_id:123456789
 
 # Remove a specific reaction role
-/reactionrole remove message_id:123456789 emoji:🎲
+/reactionrole remove message_id:123456789 emoji:
 
 # Delete all reaction roles from a message
 /reactionrole delete message_id:123456789

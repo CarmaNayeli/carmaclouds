@@ -228,7 +228,7 @@ class DiceCloudSync {
       for (const variant of variants) {
         this.propertyCache.set(variant, propertyId);
       }
-      console.log(`[DiceCloud Sync] 🗺️  Mapped ${canonicalName} (found as "${foundVariableName}") to ${propertyId}`);
+      console.log(`[DiceCloud Sync]  Mapped ${canonicalName} (found as "${foundVariableName}") to ${propertyId}`);
       console.log(`[DiceCloud Sync]     All variants cached: ${variants.join(', ')}`);
     } else {
       // No variants defined, just cache the canonical name
@@ -273,7 +273,7 @@ class DiceCloudSync {
       });
 
       if (property) {
-        console.log(`[DiceCloud Sync] 🔍 Found ${canonicalName} using variant "${variant}" (variableName: ${property.variableName})`);
+        console.log(`[DiceCloud Sync] Found ${canonicalName} using variant "${variant}" (variableName: ${property.variableName})`);
         return property;
       }
     }
@@ -445,7 +445,7 @@ class DiceCloudSync {
                     // Current HP = total - damage
                     const currentHP = (selectedProperty.total || 0) - (selectedProperty.damage || 0);
                     currentValuesFromAPI['Hit Points'] = currentHP;
-                    console.log(`[DiceCloud Sync] 📊 Extracted current HP value: ${currentHP} (total: ${selectedProperty.total}, damage: ${selectedProperty.damage})`);
+                    console.log(`[DiceCloud Sync] Extracted current HP value: ${currentHP} (total: ${selectedProperty.total}, damage: ${selectedProperty.damage})`);
                   } else {
                     console.log(`[DiceCloud Sync] No suitable Hit Points property found`);
                   }
@@ -489,7 +489,7 @@ class DiceCloudSync {
                     // Extract current spell slot value for initialization
                     const currentSlots = selectedProperty.value || 0;
                     currentValuesFromAPI[`spellSlot${slotLevel}`] = currentSlots;
-                    console.log(`[DiceCloud Sync] 📊 Extracted current spell slot value for level ${slotLevel}: ${currentSlots}`);
+                    console.log(`[DiceCloud Sync] Extracted current spell slot value for level ${slotLevel}: ${currentSlots}`);
                   }
                   continue;
                 }
@@ -509,7 +509,7 @@ class DiceCloudSync {
 
                     const currentCD = selectedProperty.value || 0;
                     currentValuesFromAPI['Channel Divinity'] = currentCD;
-                    console.log(`[DiceCloud Sync] 📊 Extracted current Channel Divinity value: ${currentCD}`);
+                    console.log(`[DiceCloud Sync] Extracted current Channel Divinity value: ${currentCD}`);
                   }
                   continue;
                 }
@@ -572,7 +572,7 @@ class DiceCloudSync {
 
                 const currentTempHP = tempHP.value || 0;
                 currentValuesFromAPI['Temporary Hit Points'] = currentTempHP;
-                console.log(`[DiceCloud Sync] 📊 Extracted current Temp HP value: ${currentTempHP}`);
+                console.log(`[DiceCloud Sync] Extracted current Temp HP value: ${currentTempHP}`);
               }
             }
 
@@ -645,7 +645,7 @@ class DiceCloudSync {
 
                   const currentValue = resource.value || 0;
                   currentValuesFromAPI[resourceName] = currentValue;
-                  console.log(`[DiceCloud Sync] 📊 Extracted current value for ${resourceName}: ${currentValue}`);
+                  console.log(`[DiceCloud Sync] Extracted current value for ${resourceName}: ${currentValue}`);
                   classResourceCount++;
                 }
               }
@@ -716,7 +716,7 @@ class DiceCloudSync {
                 // Extract current value for initialization
                 const currentValue = attr.value !== undefined ? attr.value : (attr.baseValue || 0);
                 currentValuesFromAPI[attr.name] = currentValue;
-                console.log(`[DiceCloud Sync] 📊 Extracted current value for ${attr.name}: ${currentValue}`);
+                console.log(`[DiceCloud Sync] Extracted current value for ${attr.name}: ${currentValue}`);
                 customAttrCount++;
               }
             }
@@ -755,7 +755,7 @@ class DiceCloudSync {
             // COMPREHENSIVE VARIANT MAPPING
             // Search for all properties that match any variant name in our mapping
             // This ensures we catch properties regardless of naming convention
-            console.log('[DiceCloud Sync] 🗺️  Starting comprehensive variant mapping...');
+            console.log('[DiceCloud Sync]  Starting comprehensive variant mapping...');
 
             for (const [canonicalName, variants] of Object.entries(this.propertyVariants)) {
               // Search for a property matching any variant
@@ -807,12 +807,12 @@ class DiceCloudSync {
                 // Extract current value for initialization
                 if (foundProperty.value !== undefined) {
                   currentValuesFromAPI[canonicalName] = foundProperty.value;
-                  console.log(`[DiceCloud Sync] 📊 Extracted current value for ${canonicalName}: ${foundProperty.value}`);
+                  console.log(`[DiceCloud Sync] Extracted current value for ${canonicalName}: ${foundProperty.value}`);
                 }
               }
             }
 
-            console.log('[DiceCloud Sync] ✅ Comprehensive variant mapping complete');
+            console.log('[DiceCloud Sync] Comprehensive variant mapping complete');
             } // Closes if (apiData.creatureProperties && Array.isArray(apiData.creatureProperties)) from line 330
           } else {
             console.warn('[DiceCloud Sync] Failed to fetch API data for property cache:', response.error);
@@ -866,14 +866,14 @@ class DiceCloudSync {
     // HP values - prefer API values if available, otherwise use stored character data
     if (apiValues['Hit Points'] !== undefined) {
       this.previousValues.set('Hit Points', apiValues['Hit Points']);
-      console.log(`[DiceCloud Sync] 📊 Initialized Hit Points from API: ${apiValues['Hit Points']}`);
+      console.log(`[DiceCloud Sync] Initialized Hit Points from API: ${apiValues['Hit Points']}`);
     } else if (characterData.hp !== undefined) {
       this.previousValues.set('Hit Points', characterData.hp);
     }
 
     if (apiValues['Temporary Hit Points'] !== undefined) {
       this.previousValues.set('Temporary Hit Points', apiValues['Temporary Hit Points']);
-      console.log(`[DiceCloud Sync] 📊 Initialized Temp HP from API: ${apiValues['Temporary Hit Points']}`);
+      console.log(`[DiceCloud Sync] Initialized Temp HP from API: ${apiValues['Temporary Hit Points']}`);
     } else if (characterData.tempHp !== undefined) {
       this.previousValues.set('Temporary Hit Points', characterData.tempHp);
     }
@@ -894,20 +894,20 @@ class DiceCloudSync {
         if (characterData.spellSlots[currentKey] !== undefined && characterData.spellSlots[maxKey] !== undefined) {
           if (characterData.spellSlots[maxKey] > 0) {
             this.previousValues.set(cacheKey, characterData.spellSlots[currentKey]);
-            console.log(`[DiceCloud Sync] 📊 Initialized spell slot level ${level} from extension: ${characterData.spellSlots[currentKey]}`);
+            console.log(`[DiceCloud Sync] Initialized spell slot level ${level} from extension: ${characterData.spellSlots[currentKey]}`);
           }
         }
       } else if (apiValues[cacheKey] !== undefined) {
         // Fallback to API values only if character data doesn't have spell slots
         this.previousValues.set(cacheKey, apiValues[cacheKey]);
-        console.log(`[DiceCloud Sync] 📊 Initialized spell slot level ${level} from API (fallback): ${apiValues[cacheKey]}`);
+        console.log(`[DiceCloud Sync] Initialized spell slot level ${level} from API (fallback): ${apiValues[cacheKey]}`);
       }
     }
 
     // Channel Divinity - prefer API values if available
     if (apiValues['Channel Divinity'] !== undefined) {
       this.previousValues.set('Channel Divinity', apiValues['Channel Divinity']);
-      console.log(`[DiceCloud Sync] 📊 Initialized Channel Divinity from API: ${apiValues['Channel Divinity']}`);
+      console.log(`[DiceCloud Sync] Initialized Channel Divinity from API: ${apiValues['Channel Divinity']}`);
     } else if (characterData.channelDivinity && characterData.channelDivinity.current !== undefined) {
       this.previousValues.set('Channel Divinity', characterData.channelDivinity.current);
     }
@@ -953,7 +953,7 @@ class DiceCloudSync {
         // Only set if not already set above
         if (!this.previousValues.has(key)) {
           this.previousValues.set(key, value);
-          console.log(`[DiceCloud Sync] 📊 Initialized ${key} from API: ${value}`);
+          console.log(`[DiceCloud Sync] Initialized ${key} from API: ${value}`);
         }
       }
     }
@@ -989,7 +989,7 @@ class DiceCloudSync {
           value: amount
         });
 
-        console.log('[DiceCloud Sync] ⏳ Increment request sent:', result);
+        console.log('[DiceCloud Sync] Increment request sent:', result);
         return result;
       },
       `Increment ${actionName} uses`
@@ -1024,7 +1024,7 @@ class DiceCloudSync {
           value: value
         });
 
-        console.log('[DiceCloud Sync] ⏳ Set uses request sent:', result);
+        console.log('[DiceCloud Sync] Set uses request sent:', result);
         return result;
       },
       `Set ${actionName} uses to ${value}`
@@ -1146,7 +1146,7 @@ class DiceCloudSync {
       async () => {
         const result = await this.ddp.call(methodName, updatePayload);
 
-        console.log(`[DiceCloud Sync] ⏳ Update request sent using ${methodName}:`, result);
+        console.log(`[DiceCloud Sync] Update request sent using ${methodName}:`, result);
         console.log('[DiceCloud Sync] Checking if update was applied...');
 
         // Verify the update by checking the property again
@@ -1196,9 +1196,9 @@ class DiceCloudSync {
 
                   // Check if the value actually changed
                   if (property.value === value) {
-                    console.log('[DiceCloud Sync] ✅ SUCCESS: Value updated correctly!');
+                    console.log('[DiceCloud Sync] SUCCESS: Value updated correctly!');
                   } else {
-                    console.warn('[DiceCloud Sync] ❌ ISSUE: Value did not change. Expected:', value, 'Actual:', property.value);
+                    console.warn('[DiceCloud Sync] ISSUE: Value did not change. Expected:', value, 'Actual:', property.value);
                     if (property.total && property.damage !== undefined) {
                       const calculatedValue = property.total - property.damage;
                       console.log(`[DiceCloud Sync] Calculated value: ${property.total} - ${property.damage} = ${calculatedValue}`);
@@ -1250,7 +1250,7 @@ class DiceCloudSync {
       }
 
       if (!propertyId) {
-        console.warn(`[DiceCloud Sync] ❌ Spell slot level ${level} not found in property cache`);
+        console.warn(`[DiceCloud Sync] Spell slot level ${level} not found in property cache`);
         console.warn(`[DiceCloud Sync] Tried keys: "${slotKey}", "${slotName}"`);
 
         // Show spell slots that ARE cached
@@ -1276,7 +1276,7 @@ class DiceCloudSync {
           const spellSlotProp = debugResponse.data.creatureProperties.find(p => p._id === propertyId);
           if (spellSlotProp) {
             // Log as JSON for easy reading (all fields auto-expanded)
-            console.log(`[DiceCloud Sync] 🔍 Spell slot property structure:\n` +
+            console.log(`[DiceCloud Sync] Spell slot property structure:\n` +
               JSON.stringify(spellSlotProp, null, 2));
           }
         }
@@ -1291,10 +1291,10 @@ class DiceCloudSync {
         `Update spell slot level ${level} to ${slotsRemaining}`
       );
 
-      console.log(`[DiceCloud Sync] ⏳ Spell slot level ${level} update request sent:`, result);
+      console.log(`[DiceCloud Sync] Spell slot level ${level} update request sent:`, result);
       return result;
     } catch (error) {
-      console.error(`[DiceCloud Sync] ❌ Failed to update spell slot level ${level}:`, error);
+      console.error(`[DiceCloud Sync] Failed to update spell slot level ${level}:`, error);
       throw error;
     }
   }
@@ -1373,7 +1373,7 @@ class DiceCloudSync {
         `Update Channel Divinity to ${usesRemaining}`
       );
 
-      console.log('[DiceCloud Sync] ⏳ Channel Divinity update request sent:', result);
+      console.log('[DiceCloud Sync] Channel Divinity update request sent:', result);
 
       // Verify the update was applied
       if (this.characterId) {
@@ -1391,9 +1391,9 @@ class DiceCloudSync {
                 calculatedUsesRemaining: actualUsesRemaining
               });
               if (actualUsesRemaining === usesRemaining || verifiedProperty.value === usesRemaining) {
-                console.log('[DiceCloud Sync] ✅ SUCCESS: Channel Divinity updated correctly!');
+                console.log('[DiceCloud Sync] SUCCESS: Channel Divinity updated correctly!');
               } else {
-                console.warn(`[DiceCloud Sync] ⚠️ WARNING: Channel Divinity value mismatch! Expected ${usesRemaining}, got ${actualUsesRemaining}`);
+                console.warn(`[DiceCloud Sync] WARNING: Channel Divinity value mismatch! Expected ${usesRemaining}, got ${actualUsesRemaining}`);
               }
             }
           }
@@ -1423,7 +1423,7 @@ class DiceCloudSync {
     try {
       const propertyId = this.findPropertyId(resourceName);
       if (!propertyId) {
-        console.warn(`[DiceCloud Sync] ❌ Resource "${resourceName}" not found in property cache`);
+        console.warn(`[DiceCloud Sync] Resource "${resourceName}" not found in property cache`);
         console.warn(`[DiceCloud Sync] Available cached properties:`, Array.from(this.propertyCache.keys()).sort());
 
         // Suggest similar property names (fuzzy matching)
@@ -1433,7 +1433,7 @@ class DiceCloudSync {
           .slice(0, 5);
 
         if (similarNames.length > 0) {
-          console.warn(`[DiceCloud Sync] 💡 Did you mean one of these? ${similarNames.join(', ')}`);
+          console.warn(`[DiceCloud Sync] Did you mean one of these? ${similarNames.join(', ')}`);
         }
 
         return;
@@ -1450,10 +1450,10 @@ class DiceCloudSync {
         `Update ${resourceName} to ${value}`
       );
 
-      console.log(`[DiceCloud Sync] ⏳ ${resourceName} update request sent:`, result);
+      console.log(`[DiceCloud Sync] ${resourceName} update request sent:`, result);
       return result;
     } catch (error) {
-      console.error(`[DiceCloud Sync] ❌ Failed to update ${resourceName}:`, error);
+      console.error(`[DiceCloud Sync] Failed to update ${resourceName}:`, error);
       throw error;
     }
   }
@@ -1533,7 +1533,7 @@ class DiceCloudSync {
         `Update toggle ${toggleName} to ${enabled ? 'enabled' : 'disabled'}`
       );
 
-      console.log(`[DiceCloud Sync] ⏳ Toggle ${toggleName} update request sent:`, result);
+      console.log(`[DiceCloud Sync] Toggle ${toggleName} update request sent:`, result);
       return result;
     } catch (error) {
       console.error(`[DiceCloud Sync] Failed to update toggle ${toggleName}:`, error);
@@ -1557,7 +1557,7 @@ class DiceCloudSync {
     // Direct cache lookup (handles all mapped variants)
     const propertyId = this.propertyCache.get(attributeName);
     if (propertyId) {
-      console.log(`[DiceCloud Sync] ✅ Found property ID for "${attributeName}": ${propertyId}`);
+      console.log(`[DiceCloud Sync] Found property ID for "${attributeName}": ${propertyId}`);
       return propertyId;
     }
 
@@ -1568,7 +1568,7 @@ class DiceCloudSync {
         // Try to find the property by canonical name
         const canonicalId = this.propertyCache.get(canonicalName);
         if (canonicalId) {
-          console.log(`[DiceCloud Sync] 🔍 Found "${attributeName}" via canonical name "${canonicalName}": ${canonicalId}`);
+          console.log(`[DiceCloud Sync] Found "${attributeName}" via canonical name "${canonicalName}": ${canonicalId}`);
           // Cache this variant for future lookups
           this.propertyCache.set(attributeName, canonicalId);
           return canonicalId;
@@ -1578,7 +1578,7 @@ class DiceCloudSync {
         for (const variant of variants) {
           const variantId = this.propertyCache.get(variant);
           if (variantId) {
-            console.log(`[DiceCloud Sync] 🔍 Found "${attributeName}" via variant "${variant}": ${variantId}`);
+            console.log(`[DiceCloud Sync] Found "${attributeName}" via variant "${variant}": ${variantId}`);
             // Cache this variant for future lookups
             this.propertyCache.set(attributeName, variantId);
             return variantId;
@@ -1636,7 +1636,7 @@ class DiceCloudSync {
       }
     }
 
-    console.warn(`[DiceCloud Sync] ❌ Property ID not found for: "${attributeName}"`);
+    console.warn(`[DiceCloud Sync] Property ID not found for: "${attributeName}"`);
     console.warn(`[DiceCloud Sync] Available properties (showing first 20):`, Array.from(this.propertyCache.keys()).slice(0, 20));
 
     // Show potential matches
@@ -1645,7 +1645,7 @@ class DiceCloudSync {
       attributeName.toLowerCase().includes(name.toLowerCase())
     );
     if (potentialMatches.length > 0) {
-      console.warn(`[DiceCloud Sync] 💡 Potential matches:`, potentialMatches);
+      console.warn(`[DiceCloud Sync] Potential matches:`, potentialMatches);
     }
 
     return null;
@@ -1708,7 +1708,7 @@ class DiceCloudSync {
     // If previousValues is completely empty, this is the very first update
     // Initialize all values from this update without syncing
     if (this.previousValues.size === 0) {
-      console.log('[DiceCloud Sync] 🔧 previousValues is empty, initializing from first update (no sync)');
+      console.log('[DiceCloud Sync] previousValues is empty, initializing from first update (no sync)');
       await this.initializePreviousValues(characterData);
       return; // Don't sync anything on first initialization
     }
@@ -1719,14 +1719,14 @@ class DiceCloudSync {
 
       // If this is the first time we're seeing this value, initialize it without syncing
       if (oldValue === undefined) {
-        console.log(`[DiceCloud Sync] 📥 Initializing ${key}: ${newValue} (no sync)`);
+        console.log(`[DiceCloud Sync] Initializing ${key}: ${newValue} (no sync)`);
         this.previousValues.set(key, newValue);
         return false; // Don't sync on first initialization
       }
 
       const changed = oldValue !== newValue;
       if (changed) {
-        console.log(`[DiceCloud Sync] ✏️ Value changed for ${key}: ${oldValue} -> ${newValue} (will sync)`);
+        console.log(`[DiceCloud Sync] Value changed for ${key}: ${oldValue} -> ${newValue} (will sync)`);
         this.previousValues.set(key, newValue);
       }
       // Skip logging for unchanged values to reduce console spam
@@ -1763,10 +1763,10 @@ class DiceCloudSync {
 
             console.log(`[SYNC DEBUG] Spell Slot Level ${level} - previous: ${previousValue}, current: ${currentValue}`);
             if (hasChanged(cacheKey, currentValue)) {
-              console.log(`[DiceCloud Sync] ✅ Syncing spell slot level ${level}: ${currentValue}/${characterData.spellSlots[maxKey]}`);
+              console.log(`[DiceCloud Sync] Syncing spell slot level ${level}: ${currentValue}/${characterData.spellSlots[maxKey]}`);
               await this.updateSpellSlot(level, currentValue);
             } else {
-              console.log(`[SYNC DEBUG] ⏭️ Spell slot level ${level} unchanged (${currentValue}), skipping sync`);
+              console.log(`[SYNC DEBUG] Spell slot level ${level} unchanged (${currentValue}), skipping sync`);
             }
           }
         }
@@ -1781,10 +1781,10 @@ class DiceCloudSync {
       const previousValue = this.previousValues.get('Channel Divinity');
       console.log(`[SYNC DEBUG] Channel Divinity - previous: ${previousValue}, current: ${currentValue}`);
       if (hasChanged('Channel Divinity', currentValue)) {
-        console.log(`[DiceCloud Sync] ✅ Syncing Channel Divinity: ${currentValue}/${characterData.channelDivinity.max}`);
+        console.log(`[DiceCloud Sync] Syncing Channel Divinity: ${currentValue}/${characterData.channelDivinity.max}`);
         await this.updateChannelDivinity(currentValue);
       } else {
-        console.log(`[SYNC DEBUG] ⏭️ Channel Divinity unchanged (${currentValue}), skipping sync`);
+        console.log(`[SYNC DEBUG] Channel Divinity unchanged (${currentValue}), skipping sync`);
       }
     } else {
       console.log('[SYNC DEBUG] Channel Divinity check failed - object is null or current is undefined');
@@ -1800,13 +1800,13 @@ class DiceCloudSync {
           const propertyId = this.findPropertyId(resource.name);
           console.log(`[SYNC DEBUG] Property ID for ${resource.name}: ${propertyId || 'NOT FOUND'}`);
           if (hasChanged(resource.name, resource.current)) {
-            console.log(`[DiceCloud Sync] ✅ Syncing resource ${resource.name}: ${resource.current}/${resource.max}`);
+            console.log(`[DiceCloud Sync] Syncing resource ${resource.name}: ${resource.current}/${resource.max}`);
             await this.updateResource(resource.name, resource.current);
           } else {
-            console.log(`[SYNC DEBUG] ⏭️ Resource ${resource.name} unchanged, skipping sync`);
+            console.log(`[SYNC DEBUG] Resource ${resource.name} unchanged, skipping sync`);
           }
         } else {
-          console.log(`[SYNC DEBUG] ❌ Resource ${resource.name} missing name or current value`);
+          console.log(`[SYNC DEBUG] Resource ${resource.name} missing name or current value`);
         }
       }
     } else {
@@ -1821,20 +1821,20 @@ class DiceCloudSync {
         const propertyId = this.findPropertyId('Succeeded Saves');
         console.log(`[SYNC DEBUG] Property ID for Succeeded Saves: ${propertyId || 'NOT FOUND'}`);
         if (hasChanged('Succeeded Saves', characterData.deathSaves.successes)) {
-          console.log(`[DiceCloud Sync] ✅ Syncing Succeeded Saves: ${characterData.deathSaves.successes}`);
+          console.log(`[DiceCloud Sync] Syncing Succeeded Saves: ${characterData.deathSaves.successes}`);
           await this.updateDeathSaves(characterData.deathSaves.successes, undefined);
         } else {
-          console.log(`[SYNC DEBUG] ⏭️ Succeeded Saves unchanged, skipping sync`);
+          console.log(`[SYNC DEBUG] Succeeded Saves unchanged, skipping sync`);
         }
       }
       if (characterData.deathSaves.failures !== undefined) {
         const propertyId = this.findPropertyId('Failed Saves');
         console.log(`[SYNC DEBUG] Property ID for Failed Saves: ${propertyId || 'NOT FOUND'}`);
         if (hasChanged('Failed Saves', characterData.deathSaves.failures)) {
-          console.log(`[DiceCloud Sync] ✅ Syncing Failed Saves: ${characterData.deathSaves.failures}`);
+          console.log(`[DiceCloud Sync] Syncing Failed Saves: ${characterData.deathSaves.failures}`);
           await this.updateDeathSaves(undefined, characterData.deathSaves.failures);
         } else {
-          console.log(`[SYNC DEBUG] ⏭️ Failed Saves unchanged, skipping sync`);
+          console.log(`[SYNC DEBUG] Failed Saves unchanged, skipping sync`);
         }
       }
     } else {
@@ -1847,10 +1847,10 @@ class DiceCloudSync {
       const propertyId = this.findPropertyId('Inspiration');
       console.log(`[SYNC DEBUG] Inspiration value: ${characterData.inspiration}, Property ID: ${propertyId || 'NOT FOUND'}`);
       if (hasChanged('Inspiration', characterData.inspiration)) {
-        console.log(`[DiceCloud Sync] ✅ Syncing Inspiration: ${characterData.inspiration}`);
+        console.log(`[DiceCloud Sync] Syncing Inspiration: ${characterData.inspiration}`);
         await this.updateInspiration(characterData.inspiration);
       } else {
-        console.log(`[SYNC DEBUG] ⏭️ Inspiration unchanged, skipping sync`);
+        console.log(`[SYNC DEBUG] Inspiration unchanged, skipping sync`);
       }
     } else {
       console.log('[SYNC DEBUG] No inspiration value in characterData');
@@ -1865,13 +1865,13 @@ class DiceCloudSync {
         if (action.name && action.uses && action.usesUsed !== undefined && action._id) {
           const cacheKey = `action_${action.name}`;
           if (hasChanged(cacheKey, action.usesUsed)) {
-            console.log(`[DiceCloud Sync] ✅ Syncing action ${action.name}: ${action.usesUsed} uses used`);
+            console.log(`[DiceCloud Sync] Syncing action ${action.name}: ${action.usesUsed} uses used`);
             await this.setActionUses(action._id, action.usesUsed);
           } else {
-            console.log(`[SYNC DEBUG] ⏭️ Action ${action.name} unchanged, skipping sync`);
+            console.log(`[SYNC DEBUG] Action ${action.name} unchanged, skipping sync`);
           }
         } else {
-          console.log(`[SYNC DEBUG] ❌ Action ${action.name} missing required fields (uses: ${action.uses}, usesUsed: ${action.usesUsed}, _id: ${action._id})`);
+          console.log(`[SYNC DEBUG] Action ${action.name} missing required fields (uses: ${action.uses}, usesUsed: ${action.usesUsed}, _id: ${action._id})`);
         }
       }
     } else {

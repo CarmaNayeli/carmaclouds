@@ -23,7 +23,7 @@ const debug = window.debug || {
 (function() {
   'use strict';
 
-  debug.log('🎲 FoundCloud: Custom sheet overlay loaded');
+  debug.log('FoundCloud: Custom sheet overlay loaded');
 
   let characterData = null;
   let overlayVisible = false;
@@ -109,49 +109,49 @@ const debug = window.debug || {
             </div>
           </div>
           <div class="sheet-controls">
-            <button class="control-btn" id="popout-btn">🔗 Pop Out</button>
-            <button class="control-btn" id="sync-btn">🔄 Sync Data</button>
-            <button class="control-btn" id="close-btn">✕ Close</button>
+            <button class="control-btn" id="popout-btn">Pop Out</button>
+            <button class="control-btn" id="sync-btn">Sync Data</button>
+            <button class="control-btn" id="close-btn">Close</button>
           </div>
         </div>
 
         <div class="rollcloud-content">
           <!-- Abilities -->
           <div class="section">
-            <h3>⚡ Abilities</h3>
+            <h3>Abilities</h3>
             <div class="abilities-grid">
               <div class="ability-card" data-roll="1d20+0" data-name="Strength Check">
-                <div class="roll-indicator">🎲</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">STR</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Dexterity Check">
-                <div class="roll-indicator">🎲</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">DEX</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Constitution Check">
-                <div class="roll-indicator">🎲</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">CON</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Intelligence Check">
-                <div class="roll-indicator">🎲</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">INT</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Wisdom Check">
-                <div class="roll-indicator">🎲</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">WIS</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
               </div>
               <div class="ability-card" data-roll="1d20+0" data-name="Charisma Check">
-                <div class="roll-indicator">🎲</div>
+                <div class="roll-indicator"></div>
                 <div class="ability-name">CHA</div>
                 <div class="ability-score">10</div>
                 <div class="ability-mod">+0</div>
@@ -161,7 +161,7 @@ const debug = window.debug || {
 
           <!-- Combat Stats -->
           <div class="section">
-            <h3>⚔️ Combat</h3>
+            <h3>Combat</h3>
             <div class="combat-stats">
               <div class="combat-stat">
                 <label>Armor Class</label>
@@ -192,7 +192,7 @@ const debug = window.debug || {
 
           <!-- Saving Throws -->
           <div class="section">
-            <h3>🛡️ Saving Throws</h3>
+            <h3>Saving Throws</h3>
             <div class="saves-grid">
               <div class="save-card">
                 <span class="save-name">STR</span>
@@ -302,7 +302,7 @@ const debug = window.debug || {
 
           <!-- Resources (Vexus Fields) -->
           <div class="section">
-            <h3>🔮 Resources</h3>
+            <h3>Resources</h3>
             <div class="resources-grid">
               <div class="resource-card">
                 <label>Level 1 Slots</label>
@@ -333,7 +333,7 @@ const debug = window.debug || {
 
           <!-- Additional Variables -->
           <div class="section" id="additional-variables">
-            <h3>📊 Additional Variables</h3>
+            <h3>Additional Variables</h3>
             <div id="variables-grid">
               <!-- Dynamic content will be added here -->
             </div>
@@ -341,7 +341,7 @@ const debug = window.debug || {
 
           <!-- Spells -->
           <div class="section spells-section">
-            <h3>🔮 Spells</h3>
+            <h3>Spells</h3>
             <div class="spells-grid" id="spells-grid">
               <div class="empty-state">No spells available</div>
             </div>
@@ -349,7 +349,7 @@ const debug = window.debug || {
 
           <!-- Spell Slots -->
           <div class="section spell-slots-section">
-            <h3>✨ Spell Slots</h3>
+            <h3>Spell Slots</h3>
             <div class="spell-slots-grid" id="spell-slots-grid">
               <div class="empty-state">No spell slots available</div>
             </div>
@@ -360,7 +360,7 @@ const debug = window.debug || {
             <!-- Roll History Panel -->
             <div class="panel-section" id="roll-history-panel">
               <div class="panel-header">
-                <span class="panel-title">🎲 Roll History</span>
+                <span class="panel-title">Roll History</span>
                 <button class="panel-toggle" id="history-toggle">−</button>
               </div>
               <div class="panel-content">
@@ -373,7 +373,7 @@ const debug = window.debug || {
             <!-- Statistics Panel -->
             <div class="panel-section" id="stats-panel">
               <div class="panel-header">
-                <span class="panel-title">📊 Statistics</span>
+                <span class="panel-title">Statistics</span>
                 <button class="panel-toggle" id="stats-toggle">−</button>
               </div>
               <div class="panel-content">
@@ -395,11 +395,11 @@ const debug = window.debug || {
                     <span class="stat-value" id="stat-lowest">∞</span>
                   </div>
                   <div class="stat-item">
-                    <span class="stat-label">⭐ Critical Hits</span>
+                    <span class="stat-label">Critical Hits</span>
                     <span class="stat-value" id="stat-crits">0</span>
                   </div>
                   <div class="stat-item">
-                    <span class="stat-label">💀 Critical Fails</span>
+                    <span class="stat-label">Critical Fails</span>
                     <span class="stat-value" id="stat-fails">0</span>
                   </div>
                 </div>
@@ -409,7 +409,7 @@ const debug = window.debug || {
             <!-- Settings Panel -->
             <div class="panel-section" id="settings-panel">
               <div class="panel-header">
-                <span class="panel-title">⚙️ Roll Settings</span>
+                <span class="panel-title">Roll Settings</span>
                 <button class="panel-toggle" id="settings-toggle">−</button>
               </div>
               <div class="panel-content">
@@ -1052,30 +1052,30 @@ const debug = window.debug || {
     if (closeBtn) {
       closeBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        debug.log('🔴 Close button clicked');
+        debug.log('Close button clicked');
         hideOverlay();
       });
     } else {
-      debug.error('❌ Close button not found');
+      debug.error('Close button not found');
     }
     
     if (popoutBtn) {
       popoutBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        debug.log('🔗 Pop out button clicked');
+        debug.log('Pop out button clicked');
         popOutCharacterSheet();
       });
     } else {
-      debug.error('❌ Pop out button not found');
+      debug.error('Pop out button not found');
     }
     
     if (syncBtn) {
       syncBtn.addEventListener('click', () => {
-        debug.log('🔄 Manual sync triggered from character sheet');
+        debug.log('Manual sync triggered from character sheet');
         
         // Show loading state
         const originalText = syncBtn.innerHTML;
-        syncBtn.innerHTML = '🔄 Syncing...';
+        syncBtn.innerHTML = 'Syncing...';
         syncBtn.disabled = true;
         
         // Reload character data from extension storage
@@ -1088,7 +1088,7 @@ const debug = window.debug || {
         }, 2000);
       });
     } else {
-      debug.error('❌ Sync button not found');
+      debug.error('Sync button not found');
     }
 
     // Add panel event listeners
@@ -1103,7 +1103,7 @@ const debug = window.debug || {
    * Opens the character sheet in a popup window
    */
   function popOutCharacterSheet() {
-    debug.log('🔗 Opening character sheet in popup...');
+    debug.log('Opening character sheet in popup...');
     showOverlay();
   }
 
@@ -1111,21 +1111,21 @@ const debug = window.debug || {
    * Loads character data from extension storage
    */
   function loadCharacterData() {
-    debug.log('🔄 Loading character data from storage...');
+    debug.log('Loading character data from storage...');
     browserAPI.runtime.sendMessage({ action: 'getCharacterData' }, (response) => {
       if (browserAPI.runtime.lastError) {
-        debug.error('❌ Extension context error:', browserAPI.runtime.lastError);
+        debug.error('Extension context error:', browserAPI.runtime.lastError);
         showNotification('Failed to load character data', 'error');
         return;
       }
 
       if (response && response.data) {
-        debug.log('✅ Character data loaded:', response.data.name);
+        debug.log('Character data loaded:', response.data.name);
         characterData = response.data;
 
-        showNotification('Character data synced! 🎲', 'success');
+        showNotification('Character data synced! ', 'success');
       } else {
-        debug.log('📋 No character data found');
+        debug.log('No character data found');
         showNotification('No character data found. Please sync from Dice Cloud first.', 'error');
       }
     });
@@ -1135,13 +1135,13 @@ const debug = window.debug || {
    * Posts spell description to Roll20 chat
    */
   function postSpellDescriptionToChat(spellName, spellLevel, spellDescription) {
-    debug.log('🔮 Posting spell description to chat:', spellName);
+    debug.log('Posting spell description to chat:', spellName);
 
     const message = `/em casts **${spellName}** (Level ${spellLevel})\n${spellDescription || 'No description available'}`;
 
     const success = postChatMessage(message);
     if (success) {
-      showNotification(`${spellName} description posted to chat! ✨`, 'success');
+      showNotification(`${spellName} description posted to chat! `, 'success');
     } else {
       showNotification('Failed to post to chat. Make sure you are on Roll20.', 'error');
     }
@@ -1157,7 +1157,7 @@ const debug = window.debug || {
         e.stopPropagation();
         const roll = card.getAttribute('data-roll');
         const name = card.getAttribute('data-name');
-        debug.log(`🎲 Clicked ability card: ${name} (${roll})`);
+        debug.log(`Clicked ability card: ${name} (${roll})`);
         rollSimultaneously(name, roll);
       });
     });
@@ -1166,25 +1166,25 @@ const debug = window.debug || {
     document.querySelectorAll('.spell-card').forEach(card => {
       card.addEventListener('click', (e) => {
         e.stopPropagation();
-        debug.log('🔮 Spell card clicked, checking data attributes...');
+        debug.log('Spell card clicked, checking data attributes...');
         
         const spellName = card.getAttribute('data-spell');
         const spellLevel = card.getAttribute('data-spell-level');
         const spellDescription = card.getAttribute('data-spell-description');
         const clickAction = card.getAttribute('data-click-action');
         
-        debug.log(`🔮 Clicked spell: ${spellName} (Level ${spellLevel}) - Action: ${clickAction}`);
-        debug.log('🔮 Spell description:', spellDescription);
+        debug.log(`Clicked spell: ${spellName} (Level ${spellLevel}) - Action: ${clickAction}`);
+        debug.log('Spell description:', spellDescription);
         
         // Always show the description first
-        debug.log('🔮 Posting spell description to chat');
+        debug.log('Posting spell description to chat');
         postSpellDescriptionToChat(spellName, spellLevel, spellDescription);
         
         // Then roll if it's an attack spell
         if (clickAction === 'rollAttack') {
           // Create a spell attack roll (d20 + spell level + proficiency)
           const spellAttackRoll = `1d20+${parseInt(spellLevel) || 0}+${characterData.proficiencyBonus || 2}`;
-          debug.log('🔮 Rolling spell attack:', spellAttackRoll);
+          debug.log('Rolling spell attack:', spellAttackRoll);
           rollSimultaneously(`${spellName} Spell Attack`, spellAttackRoll);
         }
       });
@@ -1196,7 +1196,7 @@ const debug = window.debug || {
         e.stopPropagation();
         const skillName = card.querySelector('.skill-name').textContent;
         const skillBonus = card.querySelector('.skill-bonus').textContent;
-        debug.log(`🎲 Clicked skill card: ${skillName} (${skillBonus})`);
+        debug.log(`Clicked skill card: ${skillName} (${skillBonus})`);
         rollSimultaneously(skillName, `1d20${skillBonus}`);
       });
     });
@@ -1226,7 +1226,7 @@ const debug = window.debug || {
       initiativeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const initiative = characterData.initiative || 0;
-        debug.log(`🎲 Initiative check: 1d20+${initiative}`);
+        debug.log(`Initiative check: 1d20+${initiative}`);
         rollSimultaneously('Initiative Check', `1d20+${initiative}`);
       });
     }
@@ -1265,7 +1265,7 @@ const debug = window.debug || {
       }
     });
     
-    debug.log(`🎲 Roll mode set to: ${mode}`);
+    debug.log(`Roll mode set to: ${mode}`);
   }
 
   /**
@@ -1389,7 +1389,7 @@ const debug = window.debug || {
    * Rolls in Dice Cloud and then forwards to Roll20
    */
   function rollSimultaneously(name, formula) {
-    debug.log(`🎲 Rolling ${name} with formula ${formula}...`);
+    debug.log(`Rolling ${name} with formula ${formula}...`);
 
     // Check advantage mode and modify formula for Roll20 syntax
     const advantageMode = rollStats.settings.advantageMode;
@@ -1398,16 +1398,16 @@ const debug = window.debug || {
     if (advantageMode === 'advantage') {
       // Roll20 syntax for advantage: 2d20kh1 (keep highest)
       modifiedFormula = formula.replace(/^1d20/, '2d20kh1');
-      debug.log(`🎲 Advantage mode: ${formula} → ${modifiedFormula}`);
+      debug.log(`Advantage mode: ${formula} → ${modifiedFormula}`);
     } else if (advantageMode === 'disadvantage') {
       // Roll20 syntax for disadvantage: 2d20kl1 (keep lowest)
       modifiedFormula = formula.replace(/^1d20/, '2d20kl1');
-      debug.log(`🎲 Disadvantage mode: ${formula} → ${modifiedFormula}`);
+      debug.log(`Disadvantage mode: ${formula} → ${modifiedFormula}`);
     }
 
     // Post roll directly to Roll20 - no DiceCloud needed!
-    debug.log('🎯 Posting roll directly to Roll20 (no DiceCloud!)');
-    showNotification(`Rolling ${name}... 🎲`, 'info');
+    debug.log('Posting roll directly to Roll20 (no DiceCloud!)');
+    showNotification(`Rolling ${name}... `, 'info');
 
     // Format roll for Roll20
     const rollMessage = `&{template:default} {{name=${name}}} {{Roll=[[${modifiedFormula}]]}}`;
@@ -1416,8 +1416,8 @@ const debug = window.debug || {
     const success = postChatMessage(rollMessage);
 
     if (success) {
-      debug.log('✅ Roll posted directly to Roll20!');
-      showNotification(`${name} rolled! 🎲`, 'success');
+      debug.log('Roll posted directly to Roll20!');
+      showNotification(`${name} rolled! `, 'success');
 
       // Track the roll in overlay history
       addToRollHistory({
@@ -1432,7 +1432,7 @@ const debug = window.debug || {
         updateStatsDisplay();
       }
     } else {
-      debug.error('❌ Failed to post roll to Roll20');
+      debug.error('Failed to post roll to Roll20');
       showNotification('Failed to roll. Make sure you\'re on Roll20!', 'error');
     }
   }
@@ -1457,7 +1457,7 @@ const debug = window.debug || {
         const buttonText = button.textContent || button.innerText || '';
         if (buttonText.toLowerCase().includes(name.toLowerCase()) || 
             buttonText.toLowerCase().includes('roll')) {
-          debug.log('🎯 Found potential roll button:', buttonText);
+          debug.log('Found potential roll button:', buttonText);
           found = true;
           button.click();
           resolve();
@@ -1471,7 +1471,7 @@ const debug = window.debug || {
           const text = element.textContent || element.innerText || '';
           if (text.toLowerCase().includes(name.toLowerCase()) && 
               (element.tagName === 'BUTTON' || element.onclick)) {
-            debug.log('🎯 Found roll element by text:', text);
+            debug.log('Found roll element by text:', text);
             element.click();
             resolve();
             return;
@@ -1500,10 +1500,10 @@ const debug = window.debug || {
       roll: rollData
     }, (response) => {
       if (browserAPI.runtime.lastError) {
-        debug.error('❌ Error sending roll to Roll20:', browserAPI.runtime.lastError);
+        debug.error('Error sending roll to Roll20:', browserAPI.runtime.lastError);
       } else {
-        debug.log('✅ Roll sent to Roll20 directly');
-        showNotification(`${name} roll sent to Roll20! 🎲`, 'success');
+        debug.log('Roll sent to Roll20 directly');
+        showNotification(`${name} roll sent to Roll20! `, 'success');
       }
     });
   }
@@ -1523,18 +1523,18 @@ const debug = window.debug || {
         const sendButton = document.querySelector('#textchat-input .btn');
         if (sendButton) {
           sendButton.click();
-          debug.log('✅ Message posted to Roll20 chat:', message);
+          debug.log('Message posted to Roll20 chat:', message);
           return true;
         } else {
-          debug.error('❌ Could not find Roll20 chat send button');
+          debug.error('Could not find Roll20 chat send button');
           return false;
         }
       } else {
-        debug.error('❌ Could not find Roll20 chat input');
+        debug.error('Could not find Roll20 chat input');
         return false;
       }
     } catch (error) {
-      debug.error('❌ Error posting to Roll20 chat:', error);
+      debug.error('Error posting to Roll20 chat:', error);
       return false;
     }
   }
@@ -1621,13 +1621,13 @@ const debug = window.debug || {
     // Load character data first
     browserAPI.runtime.sendMessage({ action: 'getCharacterData' }, (response) => {
       if (browserAPI.runtime.lastError) {
-        debug.error('❌ Extension context error:', browserAPI.runtime.lastError);
+        debug.error('Extension context error:', browserAPI.runtime.lastError);
         showNotification('Extension context error. Please refresh the page.', 'error');
         return;
       }
 
       if (response && response.data) {
-        debug.log('✅ Character data loaded for popup:', response.data.name);
+        debug.log('Character data loaded for popup:', response.data.name);
 
         // Get the popup HTML file URL
         const popupURL = browserAPI.runtime.getURL('src/popup-sheet.html');
@@ -1638,16 +1638,16 @@ const debug = window.debug || {
         // Set up message listener BEFORE opening the window to avoid race condition
         const messageHandler = (event) => {
           if (event.data && event.data.action === 'popupReady' && popupWindow && !messageSent) {
-            debug.log('✅ Popup is ready, sending character data...');
+            debug.log('Popup is ready, sending character data...');
             messageSent = true;
             try {
               popupWindow.postMessage({
                 action: 'initCharacterSheet',
                 data: response.data
               }, '*');
-              debug.log('✅ Character data sent to popup via postMessage');
+              debug.log('Character data sent to popup via postMessage');
             } catch (error) {
-              debug.warn('⚠️ Could not send message to popup (Firefox security):', error.message);
+              debug.warn('Could not send message to popup (Firefox security):', error.message);
               // The popup will use storage fallback if postMessage fails
             }
             // Clean up listener after a delay
@@ -1660,7 +1660,7 @@ const debug = window.debug || {
 
         // Close any existing popup window before opening a new one
         if (activePopupWindow && !activePopupWindow.closed) {
-          debug.log('📋 Closing existing popup window...');
+          debug.log('Closing existing popup window...');
           try {
             activePopupWindow.close();
           } catch (error) {
@@ -1699,34 +1699,34 @@ const debug = window.debug || {
             try {
               // Firefox can throw "dead object" error even when accessing .closed property
               if (!popupWindow.closed) {
-                debug.log('⏱️ Fallback: Sending character data after timeout...');
+                debug.log('Fallback: Sending character data after timeout...');
                 messageSent = true;
                 popupWindow.postMessage({
                   action: 'initCharacterSheet',
                   data: response.data
                 }, '*');
-                debug.log('✅ Character data sent via fallback');
+                debug.log('Character data sent via fallback');
               }
             } catch (error) {
-              debug.warn('⚠️ Could not send fallback message to popup (Firefox security):', error.message);
+              debug.warn('Could not send fallback message to popup (Firefox security):', error.message);
               // The popup will load data from storage if postMessage fails
             }
           }
         }, 500);
 
         overlayVisible = true;
-        showNotification('Character sheet opened! 🎲', 'success');
-        debug.log('✅ Popup window opened successfully');
+        showNotification('Character sheet opened! ', 'success');
+        debug.log('Popup window opened successfully');
 
       } else {
-        debug.log('📋 No character data found - asking user about GM mode');
+        debug.log('No character data found - asking user about GM mode');
 
         // Ask user if they want to open GM mode instead
         const userConfirmed = confirm('No character data found.\n\nWould you like to open GM mode instead?');
 
         if (userConfirmed) {
           // User clicked "Yes" - trigger GM mode via roll20.js
-          debug.log('✅ User confirmed - requesting GM mode via showCharacterSheet');
+          debug.log('User confirmed - requesting GM mode via showCharacterSheet');
           // Send message to roll20.js to open GM mode
           // This will trigger the same flow as the popup button
           const event = new CustomEvent('openGMMode');
@@ -1734,7 +1734,7 @@ const debug = window.debug || {
           showNotification('Opening GM mode...', 'success');
         } else {
           // User clicked "Cancel" - just show error
-          debug.log('ℹ️ User cancelled GM mode opening');
+          debug.log('ℹ User cancelled GM mode opening');
           showNotification('No character data found. Please sync from Dice Cloud first.', 'error');
         }
       }
@@ -1757,7 +1757,7 @@ const debug = window.debug || {
   window.addEventListener('message', (event) => {
     // NOTE: rollFromPopout is handled by roll20.js - do NOT handle it here to avoid duplicate rolls
     if (event.data.action === 'updateCharacterData') {
-      debug.log('💾 Received character data update from popup:', event.data.data);
+      debug.log('Received character data update from popup:', event.data.data);
 
       // Save updated character data to storage
       browserAPI.runtime.sendMessage({
@@ -1765,9 +1765,9 @@ const debug = window.debug || {
         data: event.data.data
       }, (response) => {
         if (response && response.success) {
-          debug.log('✅ Character data updated successfully');
+          debug.log('Character data updated successfully');
         } else {
-          debug.error('❌ Failed to update character data');
+          debug.error('Failed to update character data');
         }
       });
     }
@@ -1810,7 +1810,7 @@ const debug = window.debug || {
         button.style.transform = 'none'; // Remove centering transform when positioned
       } else {
         // Invalid position detected - clear it and log
-        debug.log(`🔧 Clearing invalid button position: left=${left}, top=${top}`);
+        debug.log(`Clearing invalid button position: left=${left}, top=${top}`);
         localStorage.removeItem(`${storageKey}_position`);
         // Keep default centered position
       }
@@ -1873,7 +1873,7 @@ const debug = window.debug || {
           }));
         } else {
           // Position is off-screen, don't save it
-          debug.log('⚠️ Button position is off-screen, not saving');
+          debug.log('Button position is off-screen, not saving');
         }
       }
     });
@@ -1905,7 +1905,7 @@ const debug = window.debug || {
       `;
 
       const hideOption = document.createElement('div');
-      hideOption.textContent = '🙈 Hide Button';
+      hideOption.textContent = 'Hide Button';
       hideOption.style.cssText = `
         padding: 8px 16px;
         cursor: pointer;
@@ -1925,7 +1925,7 @@ const debug = window.debug || {
       });
 
       const resetOption = document.createElement('div');
-      resetOption.textContent = '🔄 Reset Position';
+      resetOption.textContent = 'Reset Position';
       resetOption.style.cssText = `
         padding: 8px 16px;
         cursor: pointer;
@@ -1972,13 +1972,13 @@ const debug = window.debug || {
   function createToggleButton() {
     // Check if button already exists
     if (document.getElementById('rollcloud-sheet-toggle')) {
-      debug.log('⚠️ Character sheet button already exists');
+      debug.log('Character sheet button already exists');
       return;
     }
 
     const button = document.createElement('button');
     button.id = 'rollcloud-sheet-toggle';
-    button.innerHTML = '📋 Character Sheet';
+    button.innerHTML = 'Character Sheet';
     button.style.cssText = `
       position: fixed;
       top: 20px;
@@ -2023,7 +2023,7 @@ const debug = window.debug || {
     // Make it draggable and add hide/show functionality
     makeButtonDraggable(button, 'rollcloud-sheet-toggle');
 
-    debug.log('✅ Character sheet button created');
+    debug.log('Character sheet button created');
   }
 
   // Listen for messages from background script
@@ -2031,7 +2031,7 @@ const debug = window.debug || {
     if (request.action === 'postRollToChat') {
       // Handle roll from DiceCloud
       if (request.roll) {
-        debug.log('🎲 Received roll in overlay:', request.roll);
+        debug.log('Received roll in overlay:', request.roll);
 
         // Only add to history if it's an actual roll (has a formula)
         // Announcements like spells/actions don't have formulas
@@ -2068,7 +2068,7 @@ const debug = window.debug || {
       // Clear any accidentally hidden state to ensure button is visible
       const wasHidden = localStorage.getItem('rollcloud-sheet-toggle_hidden');
       if (wasHidden === 'true') {
-        debug.log('🔧 Clearing accidentally hidden button state');
+        debug.log('Clearing accidentally hidden button state');
         localStorage.removeItem('rollcloud-sheet-toggle_hidden');
       }
 
@@ -2081,15 +2081,15 @@ const debug = window.debug || {
 
         // Check if position is off-screen (especially negative Y or far outside viewport)
         if (topPx < -20 || topPx > window.innerHeight - 20 || leftPx < -100 || leftPx > window.innerWidth - 20) {
-          debug.log(`🔧 Clearing off-screen button position: left=${left}, top=${top}`);
+          debug.log(`Clearing off-screen button position: left=${left}, top=${top}`);
           localStorage.removeItem('rollcloud-sheet-toggle_position');
         }
       }
 
       createToggleButton();
-      debug.log('✅ FoundCloud character sheet toggle button added');
+      debug.log('FoundCloud character sheet toggle button added');
     } else {
-      debug.log('⏳ Waiting for document.body...');
+      debug.log('Waiting for document.body...');
       setTimeout(initializeButton, 100);
     }
   }
@@ -2102,7 +2102,7 @@ const debug = window.debug || {
     setTimeout(initializeButton, 1000);
   }
 
-  debug.log('✅ FoundCloud character sheet overlay script loaded');
+  debug.log('FoundCloud character sheet overlay script loaded');
 
 })();
    

@@ -46,12 +46,12 @@ async function checkVersionMismatch() {
           const latestVersion = release.tag_name?.replace(/^v/, '') || null;
 
           if (latestVersion && latestVersion !== INSTALLER_VERSION) {
-            console.log(`⚠️ Version mismatch: Installer v${INSTALLER_VERSION}, GitHub v${latestVersion}`);
+            console.log(`Version mismatch: Installer v${INSTALLER_VERSION}, GitHub v${latestVersion}`);
 
             dialog.showMessageBox({
               type: 'warning',
               title: 'Installer Version Mismatch',
-              message: `This installer (v${INSTALLER_VERSION}) doesn't match the latest release (v${latestVersion}).\n\nPlease open a GitHub issue or contact Carmabella on Discord - they probably forgot to update the installer! 😅`,
+              message: `This installer (v${INSTALLER_VERSION}) doesn't match the latest release (v${latestVersion}).\n\nPlease open a GitHub issue or contact Carmabella on Discord - they probably forgot to update the installer! `,
               buttons: ['Continue Anyway', 'Close'],
               defaultId: 0,
               cancelId: 1
@@ -64,16 +64,16 @@ async function checkVersionMismatch() {
               }
             });
           } else {
-            console.log(`✅ Installer version matches: v${INSTALLER_VERSION}`);
+            console.log(`Installer version matches: v${INSTALLER_VERSION}`);
             resolve(true);
           }
         } catch (e) {
-          console.log('⚠️ Could not check version (offline or API error)');
+          console.log('Could not check version (offline or API error)');
           resolve(true); // Continue anyway if we can't check
         }
       });
     }).on('error', () => {
-      console.log('⚠️ Could not check version (network error)');
+      console.log('Could not check version (network error)');
       resolve(true); // Continue anyway if network fails
     });
   });
@@ -361,13 +361,13 @@ async function installUpdaterUtility(options = {}) {
     // Copy updater executable
     if (fs.existsSync(updaterSource)) {
       fs.copyFileSync(updaterSource, updaterDest);
-      console.log('✅ Copied updater to:', targetDir);
+      console.log('Copied updater to:', targetDir);
     } else {
       // If not found in resources, try to build path relative to installer directory
       const altSource = path.join(__dirname, '..', 'updater', 'dist', 'OwlCloud-Updater.exe');
       if (fs.existsSync(altSource)) {
         fs.copyFileSync(altSource, updaterDest);
-        console.log('✅ Copied updater from alt path to:', targetDir);
+        console.log('Copied updater from alt path to:', targetDir);
       } else {
         throw new Error('Updater executable not found in package resources');
       }
@@ -382,7 +382,7 @@ async function installUpdaterUtility(options = {}) {
       checkInterval: 3600000 // 1 hour
     };
     fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
-    console.log('✅ Created updater settings');
+    console.log('Created updater settings');
 
     // Create Start Menu shortcut using PowerShell
     const startMenuDir = path.join(os.homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs');
@@ -399,9 +399,9 @@ async function installUpdaterUtility(options = {}) {
         $Shortcut.Save()
       `;
       execSync(`powershell -Command "${psScript.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`, { stdio: 'pipe' });
-      console.log('✅ Created Start Menu shortcut');
+      console.log('Created Start Menu shortcut');
     } catch (shortcutError) {
-      console.warn('⚠️ Could not create Start Menu shortcut:', shortcutError.message);
+      console.warn('Could not create Start Menu shortcut:', shortcutError.message);
     }
 
     // Add to Windows startup if requested
@@ -420,9 +420,9 @@ async function installUpdaterUtility(options = {}) {
           $Shortcut.Save()
         `;
         execSync(`powershell -Command "${psStartupScript.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`, { stdio: 'pipe' });
-        console.log('✅ Added to Windows startup');
+        console.log('Added to Windows startup');
       } catch (startupError) {
-        console.warn('⚠️ Could not add to startup:', startupError.message);
+        console.warn('Could not add to startup:', startupError.message);
       }
     }
 
@@ -515,7 +515,7 @@ ipcMain.handle('restart-browser', async (event, browser) => {
 //         for (const cmd of commands) {
 //           try {
 //             exec(cmd, { stdio: 'pipe' });
-//             console.log(`✅ Firefox closed with: ${cmd}`);
+//             console.log(`Firefox closed with: ${cmd}`);
 //             browserClosed = true;
 //             break;
 //           } catch (error) {
@@ -544,7 +544,7 @@ ipcMain.handle('restart-browser', async (event, browser) => {
 //         for (const cmd of commands) {
 //           try {
 //             exec(cmd, { stdio: 'pipe' });
-//             console.log(`✅ Firefox closed with: ${cmd}`);
+//             console.log(`Firefox closed with: ${cmd}`);
 //             browserClosed = true;
 //             break;
 //           } catch (error) {
@@ -575,7 +575,7 @@ ipcMain.handle('restart-browser', async (event, browser) => {
 //         for (const cmd of commands) {
 //           try {
 //             exec(cmd, { stdio: 'pipe' });
-//             console.log(`✅ Chrome closed with: ${cmd}`);
+//             console.log(`Chrome closed with: ${cmd}`);
 //             browserClosed = true;
 //             break;
 //           } catch (error) {
@@ -602,7 +602,7 @@ ipcMain.handle('restart-browser', async (event, browser) => {
 //         for (const cmd of commands) {
 //           try {
 //             exec(cmd, { stdio: 'pipe' });
-//             console.log(`✅ Chrome closed with: ${cmd}`);
+//             console.log(`Chrome closed with: ${cmd}`);
 //             browserClosed = true;
 //             break;
 //           } catch (error) {
