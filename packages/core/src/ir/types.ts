@@ -117,6 +117,10 @@ export interface IRSpellMeta {
   components?: Record<string, boolean>;
   concentration?: boolean;
   ritual?: boolean;
+  /** The material component, e.g. "a pinch of sand". */
+  materials?: string;
+  /** Innate or item spells that don't use a spell slot. */
+  castWithoutSpellSlots?: boolean;
 }
 
 /** Anything that "does something": an action, a spell, or an activatable feature. */
@@ -153,6 +157,21 @@ export interface IRCondition {
   description?: string;
 }
 
+/** A feature: something the character has or can do, described in text. */
+export interface IRFeature {
+  id: string;
+  name: string;
+  active: boolean;
+  description?: string;
+}
+
+/** Damage types the character resists, ignores or is vulnerable to. */
+export interface IRDefenses {
+  resistances: string[];
+  immunities: string[];
+  vulnerabilities: string[];
+}
+
 /** A class + its level (DiceCloud `class` property). Empty for non-class systems. */
 export interface IRClassLevel {
   name: string;
@@ -174,6 +193,9 @@ export interface IRCharacter {
   conditions: IRCondition[];
   /** Class/level lines; empty for classless systems. */
   classes: IRClassLevel[];
+  /** Features (optional: IRs stored before they were added have none). */
+  features?: IRFeature[];
+  defenses?: IRDefenses;
   /** variableName -> attribute, for fast lookup by adapters and the D&D view. */
   byVar: Record<string, IRAttribute>;
 }

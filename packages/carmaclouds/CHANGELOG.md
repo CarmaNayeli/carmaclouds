@@ -4,6 +4,22 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.10] - 2026-12-18
+
+### Changed
+- **The Roll20 sheet shows your character as DiceCloud lays it out.** Abilities, skills, resources, actions, spells, features, proficiencies and inventory, with search and filters. Cast and Use work as before: slots and uses are spent, and metamagic, smites and damage bonuses are offered. The HP, rest, advantage and action bar stays at the top. The old layout is under Settings > Theme > "Use the legacy sheet".
+- Resources and spell slots on the sheet have − and + buttons.
+
+### Added
+- The sheet now reads more of DiceCloud: spell components and materials, concentration, rituals, cantrips that need no slot, DiceCloud's own action types (bonus action, reaction), limited uses, hit dice from every class, death saves, saving throws, passive Perception, spell save DC and attack bonus, flying, swimming and climbing speeds, resistances, immunities, vulnerabilities, languages and tool, armour and weapon proficiencies.
+- **"Show to GM" works.** The GM panel in Roll20 shows the character's HP, temporary HP, AC, initiative, passive Perception, spell save DC, conditions, active effects, concentration and death saves.
+
+### Fixed
+- Temporary HP, character level, spell slot levels and Pact Magic slots are read from the fields DiceCloud actually uses. Wild Shape hit dice no longer count as yours.
+- Attack bonuses written as a plain number roll as 1d20 plus that number.
+- Clicking a character in the GM panel opens its details. The panel's Import button, which did nothing, is gone.
+
+
 ## [2.8.9] - 2026-12-17
 
 ### Added

@@ -316,6 +316,17 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true; // async
   }
 
+  // The DiceCloud copy of one character, for the sheet's standard (IR) view.
+  if (message.action === 'getRawCharacterData') {
+    browserAPI.storage.local.get('carmaclouds_characters')
+      .then(({ carmaclouds_characters: characters = [] }) => {
+        const entry = findCharacter(characters, message.characterId);
+        sendResponse(entry?.raw ? { success: true, raw: entry.raw } : { success: false, error: 'No DiceCloud data for this character' });
+      })
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   // Handle action-based messages (from Roll20 content scripts)
   if (message.action === 'getCharacterData') {
     debugLog('📋 Getting character data for Roll20...');

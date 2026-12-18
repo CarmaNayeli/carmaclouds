@@ -18,6 +18,15 @@ export interface RenderOpts {
   onRollFormula?: (label: string, formula: string) => void;
   /** "Use"/"Cast" without rolling. */
   onUse?: (action: IRAction) => void;
+  /**
+   * Hand the whole action to the host instead: one Cast/Use/Roll button that
+   * calls this (the host then spends slots and uses, and rolls).
+   */
+  onAct?: (action: IRAction) => void;
+  /** Spend (-1) or get back (+1) one of a resource; the host saves it. */
+  onAdjust?: (attribute: IRAttribute, delta: number) => void;
+  /** Sections to leave out when the host shows them itself. */
+  sections?: { header?: boolean; combat?: boolean; conditions?: boolean };
 }
 
 /** One thing the user can DO with an action: cast/use, an attack, or a damage roll. */
@@ -184,7 +193,7 @@ function abilityGrid(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
 }
 
 /** Resources: anything with a max + (usually) a reset - charges, slots, hit dice. */
-function resourcesSection(ir: IRCharacter): HTMLElement | null {
+function resourcesSection(ir: IRCharacter, opts: RenderOpts = {}): HTMLElement | null {
   const isResourceLike = (a: IRAttribute) =>
     (a.type === 'resource' || a.type === 'spellSlot' || a.type === 'hitDice') && a.total > 0;
   const resources = ir.attributes.filter(isResourceLike);
@@ -201,10 +210,15 @@ function resourcesSection(ir: IRCharacter): HTMLElement | null {
   for (const r of resources) {
     const current = r.total - r.damage;
     const sizeNote = r.hitDiceSize ? ` ${r.hitDiceSize}` : '';
+    const adjust = (delta: number, label: string) => opts.onAdjust
+      ? h('button', { class: 'cc-btn cc-btn-adjust', text: label, title: delta < 0 ? 'Use one' : 'Get one back', onClick: () => opts.onAdjust!(r, delta) })
+      : null;
     list.appendChild(
-      h('div', { class: 'cc-resource' + (r.active ? '' : ' cc-inactive') },
+      h('div', { class: 'cc-resource' + (r.active ? '' : ' cc-inactive'), dataset: { attrId: r.id } },
         h('span', { class: 'cc-resource-name', text: r.name + sizeNote }),
+        adjust(-1, '−'),
         poolPill(current, r.total),
+        adjust(1, '+'),
         resetBadge(r.reset)),
     );
   }
@@ -239,9 +253,9 @@ function attributesSection(ir: IRCharacter): HTMLElement | null {
 }
 
 /** V/S/M from a spell components map. */
-function componentsStr(c?: Record<string, boolean>): string {
+function componentsStr(c?: Record<string, boolean>, materials?: string): string {
   if (!c) return '';
-  return [c.verbal && 'V', c.somatic && 'S', c.material && 'M'].filter(Boolean).join(', ');
+  return [c.verbal && 'V', c.somatic && 'S', c.material && (materials ? `M (${materials})` : 'M')].filter(Boolean).join(', ');
 }
 
 /** Labelled detail rows for a spell (whatever the sheet provides). */
@@ -251,7 +265,10 @@ function spellDetailRows(s: IRSpellMeta): [string, string][] {
   if (s.range) rows.push(['Range', s.range]);
   if (s.duration) rows.push(['Duration', s.duration]);
   if (s.school) rows.push(['School', s.school]);
-  const comp = componentsStr(s.components);
+  const comp = componentsStr(s.components, s.materials);
+  if (s.concentration) rows.push(['Concentration', 'Yes']);
+  if (s.ritual) rows.push(['Ritual', 'Yes']);
+  if (s.castWithoutSpellSlots) rows.push(['Spell slot', 'Not needed']);
   if (comp) rows.push(['Components', comp]);
   return rows;
 }
@@ -323,7 +340,10 @@ function actionEl(action: IRAction, opts: RenderOpts): HTMLElement {
   // "Do the thing": one button if there's a single choice, else a modal opener.
   const choices = actionChoices(action, opts);
   let doBtn: HTMLElement | null = null;
-  if (choices.length === 1) {
+  if (opts.onAct) {
+    const label = action.kind === 'spell' ? 'Cast' : (action.attack || action.damage.length ? 'Roll' : 'Use');
+    doBtn = h('button', { class: `cc-btn cc-btn-do`, text: label, onClick: () => opts.onAct!(action) });
+  } else if (choices.length === 1) {
     const c = choices[0];
     doBtn = h('button', { class: `cc-btn cc-btn-${c.kind}`, text: c.label, onClick: c.run });
   } else if (choices.length > 1) {
@@ -339,7 +359,7 @@ function actionEl(action: IRAction, opts: RenderOpts): HTMLElement {
 
   return h('div', {
       class: `cc-action cc-action-${action.kind}` + (action.active ? '' : ' cc-inactive'),
-      dataset: { name: action.name.toLowerCase(), timing: action.actionType || '' },
+      dataset: { name: action.name.toLowerCase(), timing: action.actionType || '', id: action.id },
     },
     row,
     descPanel);
@@ -463,6 +483,65 @@ function conditionsSection(ir: IRCharacter): HTMLElement | null {
   return h('div', {}, sectionHeader('Active Effects'), list);
 }
 
+/** Features, each opening to its description. */
+function featuresSection(ir: IRCharacter): HTMLElement | null {
+  const features = (ir.features || []).filter((f) => f.active);
+  if (features.length === 0) return null;
+  const list = h('div', { class: 'cc-action-list' }, ...features.map((f) => {
+    const desc = h('div', { class: 'cc-action-desc', style: 'display:none;', text: (f.description || '').trim() || 'No description.' });
+    return h('div', { class: 'cc-action cc-action-feature', dataset: { name: f.name.toLowerCase() } },
+      h('div', { class: 'cc-action-row', style: 'cursor: pointer;', onClick: () => { desc.style.display = desc.style.display === 'none' ? 'block' : 'none'; } },
+        h('span', { class: 'cc-action-name', text: f.name })),
+      desc);
+  }));
+  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...'), list);
+}
+
+/** Languages, tool, armour and weapon proficiencies, and damage resistances. */
+function proficienciesSection(ir: IRCharacter): HTMLElement | null {
+  const named = (type: string) => [...new Set(ir.skills
+    .filter((s) => s.skillType === type && s.active && s.proficiency > 0 && s.name)
+    .map((s) => s.name))];
+  const d = ir.defenses;
+  const rows: [string, string[]][] = [
+    ['Languages', named('language')],
+    ['Tools', named('tool')],
+    ['Armor', named('armor')],
+    ['Weapons', named('weapon')],
+    ['Resistant to', d?.resistances || []],
+    ['Immune to', d?.immunities || []],
+    ['Vulnerable to', d?.vulnerabilities || []],
+  ];
+  const shown = rows.filter(([, items]) => items.length > 0);
+  if (shown.length === 0) return null;
+  return h('div', {}, sectionHeader('Proficiencies & Defenses'),
+    h('div', { class: 'cc-detail-grid' }, ...shown.map(([k, items]) => h('div', { class: 'cc-detail-row' },
+      h('span', { class: 'cc-detail-key', text: k }),
+      h('span', { class: 'cc-detail-val', text: items.join(', ') })))));
+}
+
+/**
+ * Put new current values into a rendered sheet without rebuilding it, so
+ * searches, filters and open details stay as they are.
+ */
+export function updateLiveValues(root: Element, ir: IRCharacter): void {
+  const attrs = new Map(ir.attributes.map((a) => [a.id, a]));
+  for (const row of Array.from(root.querySelectorAll<HTMLElement>('.cc-resource[data-attr-id]'))) {
+    const a = attrs.get(row.dataset.attrId || '');
+    if (!a) continue;
+    const current = row.querySelector('.cc-pool-current');
+    const max = row.querySelector('.cc-pool-max');
+    if (current) current.textContent = String(a.total - a.damage);
+    if (max) max.textContent = String(a.total);
+  }
+  const actions = new Map(ir.actions.map((a) => [a.id, a]));
+  for (const row of Array.from(root.querySelectorAll<HTMLElement>('.cc-action[data-id]'))) {
+    const uses = actions.get(row.dataset.id || '')?.uses;
+    const current = row.querySelector('.cc-action-uses .cc-pool-current');
+    if (uses && current) current.textContent = String(uses.current);
+  }
+}
+
 /** Inventory list with quantity + equipped marker. */
 function inventorySection(ir: IRCharacter): HTMLElement | null {
   if (ir.inventory.length === 0) return null;
@@ -500,15 +579,18 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
 
   // Order for play: identity, combat stats, the rollable ability/skill blocks,
   // then current effects + resources, then the action lists, then inventory.
+  const show = { header: true, combat: true, conditions: true, ...opts.sections };
   return h('div', { class: 'cc-sheet', dataset: { system: ir.systemHint } },
-    header,
-    combatStats(ir),
+    show.header ? header : null,
+    show.combat ? combatStats(ir) : null,
     abilityGrid(ir, opts),
     skillsSection(ir, opts),
-    conditionsSection(ir),
-    resourcesSection(ir),
+    show.conditions ? conditionsSection(ir) : null,
+    resourcesSection(ir, opts),
     attributesSection(ir),
     actionsSection(ir, opts),
     spellsSection(ir, opts),
+    featuresSection(ir),
+    proficienciesSection(ir),
     inventorySection(ir));
 }

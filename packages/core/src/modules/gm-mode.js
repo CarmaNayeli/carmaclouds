@@ -84,9 +84,36 @@
   }
 
   /**
-   * Initialize Show to GM button
-   * Broadcasts complete character data to GM via Roll20 chat
-   * The data is base64-encoded and wrapped in special markers for GM panel to detect
+   * What the GM panel shows for a player: health, defences and what's going on.
+   */
+  function gmSummary(sheet) {
+    const wisdomMod = Math.floor(((sheet.attributes?.wisdom ?? 10) - 10) / 2);
+    const perception = typeof sheet.skills?.perception === 'number' ? sheet.skills.perception : wisdomMod;
+    const names = (list) => (list || []).map((e) => (typeof e === 'string' ? e : e?.name)).filter(Boolean);
+    return {
+      name: sheet.name,
+      race: sheet.race || '',
+      class: sheet.class || '',
+      level: sheet.level || 0,
+      hp: sheet.hitPoints?.current ?? 0,
+      maxHp: sheet.hitPoints?.max ?? 0,
+      tempHP: sheet.temporaryHP || 0,
+      ac: sheet.armorClass ?? 10,
+      initiative: sheet.initiative ?? 0,
+      passivePerception: sheet.passivePerception ?? 10 + perception,
+      speed: sheet.speed ?? 30,
+      spellSaveDC: sheet.spellSaveDC || null,
+      conditions: [...names(sheet.activeEffects?.debuffs), ...names(sheet.conditions)],
+      buffs: names(sheet.activeEffects?.buffs),
+      concentrationSpell: sheet.concentrationSpell || null,
+      deathSaves: sheet.deathSaves || { successes: 0, failures: 0 },
+      inspiration: !!sheet.inspiration,
+    };
+  }
+
+  /**
+   * Initialize Show to GM button: sends a summary of the character to the GM
+   * panel through Roll20 chat, base64-encoded between 👑 markers.
    */
   function initShowToGM() {
     const showToGMBtn = document.getElementById('show-to-gm-btn');
@@ -97,72 +124,15 @@
           showNotification('⚠️ No character data to share', 'warning');
           return;
         }
-
         try {
-          debug.log('👑 Preparing character data for GM share...', {
-            hasCharacterData: !!characterData,
-            characterName: characterData?.name,
-            characterKeys: characterData ? Object.keys(characterData) : []
-          });
-          
-          // Create character broadcast message with ENTIRE sheet data
-          const broadcastData = {
-            type: 'OWLCLOUD_CHARACTER_BROADCAST',
-            character: characterData,
-            // Include ALL character data for complete sheet
-            fullSheet: {
-              ...characterData,
-              // Ensure all sections are included
-              attributes: characterData.attributes || {},
-              skills: characterData.skills || [],
-              savingThrows: characterData.savingThrows || {},
-              actions: characterData.actions || [],
-              spells: characterData.spells || [],
-              features: characterData.features || [],
-              equipment: characterData.equipment || [],
-              inventory: characterData.inventory || {},
-              resources: characterData.resources || {},
-              spellSlots: characterData.spellSlots || {},
-              companions: characterData.companions || [],
-              conditions: characterData.conditions || [],
-              notes: characterData.notes || '',
-              background: characterData.background || '',
-              personality: characterData.personality || {},
-              proficiencies: characterData.proficiencies || [],
-              languages: characterData.languages || [],
-              // Add simplified properties for popout compatibility
-              hp: characterData.hitPoints?.current || characterData.hp || 0,
-              maxHp: characterData.hitPoints?.max || characterData.maxHp || 0,
-              ac: characterData.armorClass || characterData.ac || 10,
-              initiative: characterData.initiative || 0,
-              passivePerception: characterData.passivePerception || 10,
-              proficiency: characterData.proficiencyBonus || characterData.proficiency || 0,
-              speed: characterData.speed || '30 ft'
-            },
-            timestamp: new Date().toISOString()
-          };
-
-          // Encode the data for safe transmission (handle UTF-8 properly)
-          const jsonString = JSON.stringify(broadcastData);
-          const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
-          const broadcastMessage = `👑[OWLCLOUD:CHARACTER:${encodedData}]👑`;
-
-          // Send to Roll20 chat
-          sendToRoll20({
-            action: 'postChatMessageFromPopup',
-            message: broadcastMessage
-          });
-
+          // A short summary: it goes through Roll20 chat, where everyone sees it.
+          const json = JSON.stringify({ type: 'ROLLCLOUD_CHARACTER_BROADCAST', character: gmSummary(characterData) });
+          const encoded = btoa(unescape(encodeURIComponent(json))); // UTF-8, so any name or text works
+          sendToRoll20({ action: 'shareCharacterWithGM', message: `👑[ROLLCLOUD:CHARACTER:${encoded}]👑` });
           showNotification(`👑 ${characterData.name} shared with GM!`, 'success');
-          debug.log('👑 Character broadcast sent to GM:', characterData.name);
         } catch (error) {
-          debug.error('❌ Error creating character broadcast:', error);
-          debug.error('❌ Error details:', {
-            message: error.message,
-            stack: error.stack,
-            characterDataKeys: characterData ? Object.keys(characterData) : 'no data'
-          });
-          showNotification(`❌ Failed to prepare character data: ${error.message}`, 'error');
+          debug.error('❌ Could not share the character with the GM:', error);
+          showNotification(`❌ Could not share the character: ${error.message}`, 'error');
         }
       });
 

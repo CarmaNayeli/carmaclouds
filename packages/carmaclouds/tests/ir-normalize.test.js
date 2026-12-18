@@ -1,0 +1,68 @@
+/**
+ * The IR (the standard sheet's data) from DiceCloud's own fields: spell
+ * components, concentration and rituals, features, damage defences, and
+ * arithmetic in formulas worked out without running code.
+ *
+ * Bundles core's TypeScript with esbuild, so it needs no build first.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildSync } from 'esbuild';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dir = mkdtempSync(path.join(tmpdir(), 'cc-ir-'));
+const outfile = path.join(dir, 'ir.mjs');
+buildSync({
+  entryPoints: [path.join(here, '../../core/src/ir/index.ts')],
+  bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'silent',
+});
+const { normalize, resolveDamageFormula } = await import(pathToFileURL(outfile).href);
+test.after(() => rmSync(dir, { recursive: true, force: true }));
+
+const v = (value) => ({ value, total: value });
+const character = () => normalize({
+  creature: { _id: 'c1', name: 'Test' },
+  variables: { strength: v(10), dexterity: v(14), proficiencyBonus: v(2), level: v(3) },
+  properties: [
+    { _id: 's1', type: 'spell', name: 'Shield of Faith', level: 1, verbal: true, somatic: true, material: 'a small parchment', concentration: true, castingTime: 'bonus' },
+    { _id: 's2', type: 'spell', name: 'Detect Magic', level: 1, verbal: true, somatic: true, ritual: true },
+    { _id: 's3', type: 'spell', name: 'Fire Bolt', level: 0, verbal: true, somatic: true, castWithoutSpellSlots: true },
+    { _id: 'f1', type: 'feature', name: 'Darkvision', description: { text: 'See in the dark.' } },
+    { _id: 'f2', type: 'feature', name: 'Old Feature', inactive: true },
+    { _id: 'd1', type: 'damageMultiplier', damageTypes: ['fire', 'cold'], value: 0.5 },
+    { _id: 'd2', type: 'damageMultiplier', damageTypes: ['poison'], value: 0 },
+    { _id: 'd3', type: 'damageMultiplier', damageTypes: ['thunder'], value: 2 },
+  ],
+});
+
+test('spells carry their real components, materials, concentration and rituals', () => {
+  const spells = Object.fromEntries(character().actions.filter((a) => a.kind === 'spell').map((s) => [s.name, s.spell]));
+  assert.deepEqual(spells['Shield of Faith'].components, { verbal: true, somatic: true, material: true });
+  assert.equal(spells['Shield of Faith'].materials, 'a small parchment');
+  assert.equal(spells['Shield of Faith'].concentration, true);
+  assert.equal(spells['Detect Magic'].ritual, true);
+  assert.equal(spells['Detect Magic'].components.material, false);
+  assert.equal(spells['Fire Bolt'].castWithoutSpellSlots, true);
+});
+
+test('features and damage defences come through', () => {
+  const ir = character();
+  const features = Object.fromEntries((ir.features || []).map((f) => [f.name, f]));
+  assert.equal(features.Darkvision.active, true);
+  assert.match(features.Darkvision.description, /dark/);
+  assert.equal(features['Old Feature']?.active ?? false, false);
+  assert.deepEqual(ir.defenses, { resistances: ['fire', 'cold'], immunities: ['poison'], vulnerabilities: ['thunder'] });
+});
+
+test('formula arithmetic is worked out without running code', () => {
+  assert.equal(resolveDamageFormula('(1+1)d6 + 7 % 4', 1), '2d6 + 3');
+  assert.equal(resolveDamageFormula('(slotLevel + 1)d8', 2), '3d8');
+  // Anything that isn't arithmetic stays as written, and is never run.
+  globalThis.ran = false;
+  assert.match(resolveDamageFormula('1d6 + (globalThis.ran = true)', 1), /globalThis/);
+  assert.equal(globalThis.ran, false);
+});

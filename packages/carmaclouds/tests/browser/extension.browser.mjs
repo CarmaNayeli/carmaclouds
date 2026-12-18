@@ -30,6 +30,12 @@ const rawCharacter = (id, name, cls, hp) => ({
     { _id: `${id}r`, type: 'folder', name: 'Race', tags: ['race'] },
     { _id: `${id}h`, type: 'attribute', attributeType: 'healthBar', variableName: 'hitPoints', name: 'Hit Points', value: hp, total: hp },
     { _id: `${id}s`, type: 'attribute', attributeType: 'spellSlot', name: '1st', variableName: 'slotLevel1', spellSlotLevel: { value: 1 }, value: 4, total: 4 },
+    { _id: `${id}sl`, type: 'spellList', name: 'Spells', ability: 'charisma', dc: { value: 14 }, attackRollBonus: { value: 6 } },
+    {
+      _id: `${id}m`, type: 'spell', name: 'Magic Missile', level: 1, school: 'evocation', castingTime: 'action', range: '120 feet',
+      duration: 'Instantaneous', verbal: true, somatic: true, material: '', parent: { id: `${id}sl` }, ancestors: [{ id: `${id}sl` }],
+      description: { text: 'Three darts.' },
+    },
   ],
 });
 
@@ -193,6 +199,38 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await sheetName();
   const carried = (await stored()).characters.find((c) => c.id === after);
   assert.equal(carried?.hp, 12, 'HP carries over to another device');
+
+  // The sheet opens on the standard view: the DiceCloud layout, with this device's numbers.
+  const sheet = await open('src/popup-sheet.html');
+  const slotText = () => sheet.evaluate(() => {
+    const row = [...document.querySelectorAll('#ir-sheet-host .cc-resource')].find((r) => /1st/.test(r.textContent));
+    return row?.querySelector('.cc-pool-current')?.textContent;
+  });
+  assert.equal(await waitFor(slotText, { what: 'IR spell slots' }), '1', 'the spent slot shows');
+  const look = () => sheet.evaluate(() => ({
+    ir: !!document.getElementById('ir-sheet-host')?.offsetParent,
+    legacySlots: document.getElementById('spell-slots-container').offsetParent !== null,
+  }));
+  assert.deepEqual(await look(), { ir: true, legacySlots: false });
+  // + gives a slot back, and the sheet saves it.
+  await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-resource')]
+    .find((r) => /1st/.test(r.textContent)).querySelector('.cc-btn-adjust[title="Get one back"]').click());
+  await waitFor(async () => (await slotText()) === '2', { what: 'slot back' });
+  assert.equal(await sheet.evaluate(() => characterData.spellSlots.level1SpellSlots), 2);
+  // Cast hands the spell to the legacy sheet, which asks how to cast it.
+  const bodyCount = () => sheet.evaluate(() => document.body.children.length);
+  const beforeCast = await bodyCount();
+  await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action')]
+    .find((a) => /Magic Missile/.test(a.textContent)).querySelector('.cc-btn-do').click());
+  await waitFor(async () => (await bodyCount()) > beforeCast, { what: 'cast dialog' });
+  // Settings switches to the legacy sheet, and it stays switched.
+  await sheet.evaluate(() => window.setSheetView('legacy'));
+  assert.deepEqual(await look(), { ir: false, legacySlots: true });
+  await sheet.reload();
+  await waitFor(() => sheet.evaluate(() => document.body.classList.contains('ir-mode') === false && typeof characterData !== 'undefined' && !!characterData), { what: 'legacy after reload' });
+  assert.deepEqual(await look(), { ir: false, legacySlots: true });
+  await sheet.evaluate(() => window.setSheetView('ir'));
+  await sheet.close();
 
   // Remove one character.
   await popup.evaluate(() => document.querySelector('#pushedCharactersList .delete-char-btn').click());

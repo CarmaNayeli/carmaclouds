@@ -19,6 +19,130 @@ const STANDARD_VARS = {
   combat: ['armorClass', 'hitPoints', 'speed', 'initiative', 'proficiencyBonus']
 };
 
+/** A number from a DiceCloud value, which may be a number or { value, total }. */
+function numberOf(field) {
+  if (typeof field === 'number') return Number.isFinite(field) ? field : undefined;
+  if (field && typeof field === 'object') return numberOf(field.value ?? field.total);
+  const n = Number(field);
+  return field !== '' && field != null && Number.isFinite(n) ? n : undefined;
+}
+
+/** An attack roll as Roll20 rolls it: a bare bonus such as 7 becomes 1d20+7. */
+function attackFormula(roll) {
+  const text = String(roll ?? '').trim();
+  if (!text || /d20/i.test(text) || !/^[+-]?\s*\d+$/.test(text)) return text;
+  const bonus = parseInt(text.replace(/\s/g, ''), 10);
+  return bonus >= 0 ? `1d20+${bonus}` : `1d20${bonus}`;
+}
+
+/** "V, S, M (a pinch of sand)" from a DiceCloud spell's verbal, somatic and material fields. */
+function spellComponents(spell) {
+  if (typeof spell.components === 'string' && spell.components) return spell.components;
+  const parts = [];
+  if (spell.verbal) parts.push('V');
+  if (spell.somatic) parts.push('S');
+  if (spell.material) parts.push(typeof spell.material === 'string' ? `M (${spell.material})` : 'M');
+  return parts.join(', ');
+}
+
+/** DiceCloud's own timing for an action, in the sheet's terms. */
+const ACTION_TYPES = { action: 'action', bonus: 'bonus', reaction: 'reaction', free: 'free', long: 'action', event: 'free' };
+
+/**
+ * Hit dice: DiceCloud has one hitDice attribute per class (D8HitDice, D10HitDice).
+ * Wild Shape forms have their own; those aren't the character's.
+ */
+function extractHitDice(properties, variables, className, level) {
+  const normDie = (s) => {
+    const m = String(s ?? '').match(/d?\s*(\d+)/i);
+    return m ? `d${m[1]}` : null;
+  };
+  const pools = (properties || []).filter((p) => p && p.type === 'attribute' && p.attributeType === 'hitDice'
+    && !/wildshape/i.test(p.variableName || '') && isValidProperty(p));
+  if (pools.length > 0) {
+    let current = 0;
+    let max = 0;
+    for (const p of pools) {
+      current += numberOf(p.value) ?? 0;
+      max += numberOf(p.total) ?? numberOf(p.value) ?? 0;
+    }
+    const biggest = pools.slice().sort((a, b) => (numberOf(normDie(b.hitDiceSize)?.slice(1)) || 0) - (numberOf(normDie(a.hitDiceSize)?.slice(1)) || 0))[0];
+    return {
+      current, max,
+      type: normDie(biggest.hitDiceSize) || normDie(biggest.name) || 'd8',
+      pools: pools.map((p) => ({ type: normDie(p.hitDiceSize) || 'd8', current: numberOf(p.value) ?? 0, max: numberOf(p.total) ?? 0 })),
+    };
+  }
+  const classLower = (className || '').toLowerCase();
+  const hitDieMap = {
+    barbarian: 12, fighter: 10, paladin: 10, ranger: 10,
+    bard: 8, cleric: 8, druid: 8, monk: 8, rogue: 8, warlock: 8, artificer: 8,
+    sorcerer: 6, wizard: 6,
+  };
+  let hitDieType = 8;
+  for (const [cls, die] of Object.entries(hitDieMap)) {
+    if (classLower.includes(cls)) { hitDieType = die; break; }
+  }
+  const used = numberOf(variables?.hitDiceUsed) ?? 0;
+  return { current: Math.max(0, (level || 1) - used), max: level || 1, type: `d${hitDieType}` };
+}
+
+/**
+ * Every DiceCloud variable as a plain value, for formulas and class features
+ * that look one up by name (ki, sorceryPoints, channelDivinity, ...). Pools
+ * that get spent also get a <name>Max with their total.
+ */
+function extractOtherVariables(variables) {
+  const out = {};
+  for (const [name, variable] of Object.entries(variables || {})) {
+    if (name.startsWith('_')) continue;
+    const value = variable && typeof variable === 'object' ? variable.value : variable;
+    if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') out[name] = value;
+  }
+  for (const [name, variable] of Object.entries(variables || {})) {
+    const spendable = ['resource', 'healthBar', 'hitDice', 'spellSlot'].includes(variable?.attributeType);
+    const total = numberOf(variable?.total);
+    if (spendable && total !== undefined && out[`${name}Max`] === undefined) out[`${name}Max`] = total;
+  }
+  return out;
+}
+
+/** Resistances, immunities and vulnerabilities from damageMultiplier properties. */
+function extractDamageMultipliers(properties) {
+  const result = { resistances: [], immunities: [], vulnerabilities: [] };
+  for (const p of properties || []) {
+    if (!p || p.type !== 'damageMultiplier' || !isValidProperty(p) || !Array.isArray(p.damageTypes)) continue;
+    const list = p.value === 0 ? result.immunities : p.value === 0.5 ? result.resistances : p.value === 2 ? result.vulnerabilities : null;
+    if (!list) continue;
+    for (const type of p.damageTypes) if (type && !list.includes(type)) list.push(type);
+  }
+  return result;
+}
+
+/** Languages and armour, weapon and tool proficiencies. */
+function extractProficiencies(properties) {
+  const kinds = { language: 'languages', armor: 'armor', weapon: 'weapons', tool: 'tools' };
+  const result = { languages: [], armor: [], weapons: [], tools: [] };
+  for (const p of properties || []) {
+    const key = p && p.type === 'skill' && kinds[p.skillType];
+    if (!key || !p.name || !isValidProperty(p)) continue;
+    if ((numberOf(p.proficiency) ?? 1) <= 0) continue;
+    if (!result[key].includes(p.name)) result[key].push(p.name);
+  }
+  return result;
+}
+
+/** The spell list, item or other parent a property sits under, by name. */
+function parentNamed(property, byId, types) {
+  const ancestors = Array.isArray(property.ancestors) ? property.ancestors : [];
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const id = typeof ancestors[i] === 'object' ? ancestors[i].id : ancestors[i];
+    const parent = byId.get(id);
+    if (parent && types.includes(parent.type)) return parent;
+  }
+  return null;
+}
+
 /**
  * Validates if a property should be included (compensates for DiceCloud API cache issues)
  * Returns false for inactive, disabled, or likely-deleted items
@@ -890,6 +1014,10 @@ export function parseForRollCloud(rawData) {
     }
   }
 
+  // DiceCloud's own total level, when it has one.
+  const levelVariable = numberOf(variables.level);
+  if (levelVariable > 0) level = levelVariable;
+
   // Fallback: Check for race in variables if not found in properties
   if (!raceFound && (!race || race === 'Unknown')) {
     const raceVars = Object.keys(variables).filter(key =>
@@ -1099,6 +1227,8 @@ export function parseForRollCloud(rawData) {
     return evaluateConditionals(text, variables).replace(/\*\*/g, '');
   };
 
+  const byId = new Map(properties.filter(Boolean).map((p) => [p._id, p]));
+
   // Parse spells from properties with child attack/damage extraction (exclude inactive/disabled)
   const spells = properties
     .filter(p => p.type === 'spell' && isValidProperty(p))
@@ -1115,10 +1245,10 @@ export function parseForRollCloud(rawData) {
         return false;
       });
 
-      // Extract attack roll from children
-      let attackRoll = '';
+      // The spell's own attack roll, else one in its children
+      let attackRoll = spell.attackRoll ? bestFormula(spell.attackRoll) : '';
       const attackChild = spellChildren.find(c => c.type === 'attack' || (c.type === 'roll' && c.name && c.name.toLowerCase().includes('attack')));
-      if (attackChild && attackChild.roll) {
+      if (!attackRoll && attackChild && attackChild.roll) {
         attackRoll = bestFormula(attackChild.roll) || 'use_spell_attack_bonus';
       }
 
@@ -1140,7 +1270,7 @@ export function parseForRollCloud(rawData) {
 
       // Evaluate variables in attack roll formula
       if (attackRoll && attackRoll !== 'use_spell_attack_bonus') {
-        attackRoll = evaluateDamageFormula(resolveDiceCloudScaling(attackRoll, rollVarMap, spell.level || 1), variables);
+        attackRoll = attackFormula(evaluateDamageFormula(resolveDiceCloudScaling(attackRoll, rollVarMap, spell.level || 1), variables));
       }
 
       // Extract damage rolls from children
@@ -1241,7 +1371,17 @@ export function parseForRollCloud(rawData) {
         spellType: spellType,
         castingTime: spell.castingTime || '',
         range: spell.range || '',
-        components: spell.components || '',
+        components: spellComponents(spell),
+        verbal: !!spell.verbal,
+        somatic: !!spell.somatic,
+        material: typeof spell.material === 'string' ? spell.material : '',
+        actionType: ACTION_TYPES[spell.actionType] || 'action',
+        castWithoutSpellSlots: spell.castWithoutSpellSlots === true,
+        uses: numberOf(spell.uses) || 0,
+        usesUsed: spell.usesUsed || 0,
+        reset: spell.reset || '',
+        resources: spell.resources || {},
+        source: parentNamed(spell, byId, ['spellList', 'item', 'class', 'feature'])?.name || '',
         duration: spell.duration || '',
         description: extractText(spell.description),
         summary: extractText(spell.summary),
@@ -1292,7 +1432,7 @@ export function parseForRollCloud(rawData) {
 
       // Evaluate variables in attack roll formula
       if (attackRoll) {
-        attackRoll = evaluateDamageFormula(resolveDiceCloudScaling(attackRoll, rollVarMap, 1), variables);
+        attackRoll = attackFormula(evaluateDamageFormula(resolveDiceCloudScaling(attackRoll, rollVarMap, 1), variables));
       }
 
       // Extract damage from action or children
@@ -1341,39 +1481,6 @@ export function parseForRollCloud(rawData) {
         damage = evaluateDamageFormula(resolveDiceCloudScaling(damage, rollVarMap, 1), variables);
       }
 
-      // Check if this is a finesse weapon and add appropriate ability modifier to damage
-      if (damage && attackRoll) {
-        const tags = action.tags || [];
-        const description = extractText(action.description).toLowerCase();
-        const summary = extractText(action.summary).toLowerCase();
-
-        // Check if finesse weapon
-        const isFinesse = tags.some(t => typeof t === 'string' && t.toLowerCase().includes('finesse')) ||
-                          description.includes('finesse') ||
-                          summary.includes('finesse');
-
-        if (isFinesse) {
-          // Check if damage already includes an ability modifier
-          // Look for patterns like "+X" where X is a single/double digit number
-          const hasAbilityMod = /\+\s*\d{1,2}(?!\d)/.test(damage) || /dexterityMod|strengthMod|dexMod|strMod/i.test(damage);
-
-          if (!hasAbilityMod) {
-            // Get STR and DEX mods
-            const strMod = parseFloat(variables.strengthMod || variables.strengthmod || 0);
-            const dexMod = parseFloat(variables.dexterityMod || variables.dexteritymod || 0);
-
-            // Use higher of STR or DEX for finesse
-            const abilityMod = Math.max(strMod, dexMod);
-
-            if (abilityMod > 0) {
-              damage = `${damage} + ${abilityMod}`;
-            } else if (abilityMod < 0) {
-              damage = `${damage} - ${Math.abs(abilityMod)}`;
-            }
-          }
-        }
-      }
-
       // Fallback to action's damageType if not found in child
       if (!damageType && action.damageType) {
         damageType = action.damageType;
@@ -1385,9 +1492,11 @@ export function parseForRollCloud(rawData) {
       const tags = action.tags || [];
       const nameLower = (action.name || '').toLowerCase();
       const summaryLower = extractText(action.summary).toLowerCase();
-      
-      // Check tags first (most reliable)
-      if (tags.some(t => typeof t === 'string' && t.toLowerCase().includes('bonus'))) {
+
+      // DiceCloud's own timing first, then tags and names for sheets that don't set it
+      if (ACTION_TYPES[action.actionType] && action.actionType !== 'action') {
+        actionType = ACTION_TYPES[action.actionType];
+      } else if (tags.some(t => typeof t === 'string' && t.toLowerCase().includes('bonus'))) {
         actionType = 'bonus';
       } else if (tags.some(t => typeof t === 'string' && t.toLowerCase().includes('reaction'))) {
         actionType = 'reaction';
@@ -1419,11 +1528,12 @@ export function parseForRollCloud(rawData) {
         attackRoll: attackRoll,
         damage: damage,
         damageType: damageType,
-        uses: action.uses || 0,
+        uses: numberOf(action.uses) || 0,
         usesUsed: action.usesUsed || 0,
         reset: action.reset || '',
         resources: action.resources || {},
-        tags: action.tags || []
+        tags: action.tags || [],
+        source: parentNamed(action, byId, ['item', 'class', 'feature'])?.name || ''
       };
     });
 
@@ -1436,7 +1546,8 @@ export function parseForRollCloud(rawData) {
   const spellSlotProps = properties.filter(p => p.type === 'attribute' && p.attributeType === 'spellSlot');
   debugLog('🔮 spellSlot properties:', spellSlotProps);
   for (const prop of spellSlotProps) {
-    const level = prop.level || parseInt((prop.variableName || '').replace(/\D/g, ''), 10);
+    const level = numberOf(prop.spellSlotLevel) || prop.level || parseInt((prop.variableName || '').replace(/\D/g, ''), 10);
+    if (prop.variableName === 'pactSlot' || (Array.isArray(prop.tags) && prop.tags.includes('pactSpellSlot'))) continue;
     if (level >= 1 && level <= 9) {
       spellSlots[`level${level}`] = {
         current: prop.value ?? prop.total ?? 0,
@@ -1485,7 +1596,7 @@ export function parseForRollCloud(rawData) {
 
   // Parse resources from properties (only resource-type attributes)
   const resources = properties
-    .filter(p => p.type === 'resource' || (p.type === 'attribute' && p.attributeType === 'resource'))
+    .filter(p => (p.type === 'resource' || (p.type === 'attribute' && p.attributeType === 'resource')) && isValidProperty(p))
     .map(resource => ({
       id: resource._id,
       name: resource.name || 'Unnamed Resource',
@@ -1552,11 +1663,42 @@ export function parseForRollCloud(rawData) {
   // Extract companions from features
   const companions = extractCompanions(properties);
 
+  const spellList = properties.find((p) => p && p.type === 'spellList' && isValidProperty(p) && numberOf(p.dc));
+  const perception = variables.perception;
+  const passiveFromSkill = perception && typeof perception === 'object'
+    ? 10 + (numberOf(perception.value) ?? 0) + (numberOf(perception.passiveBonus) ?? 0) : undefined;
+  const deathSave = creature.deathSave || {};
+  const multipliers = extractDamageMultipliers(properties);
+  const proficiencyLists = extractProficiencies(properties);
+
   return {
     name: characterName,
     race,
     class: characterClass || 'Unknown',
     level,
+    picture: creature.picture || creature.avatarPicture || null,
+    xp: numberOf(creature.denormalizedStats?.xp) ?? 0,
+    hitDice: extractHitDice(properties, variables, characterClass, level),
+    deathSaves: {
+      successes: numberOf(deathSave.pass) ?? 0,
+      failures: numberOf(deathSave.fail) ?? 0,
+      stable: !!deathSave.stable,
+    },
+    savingThrows: saves,
+    passivePerception: numberOf(variables.passivePerception) ?? passiveFromSkill ?? 10 + Math.floor(((attributes.wisdom ?? 10) - 10) / 2),
+    spellSaveDC: numberOf(spellList?.dc) ?? numberOf(variables.spellSaveDC) ?? null,
+    spellAttackBonus: numberOf(spellList?.attackRollBonus) ?? numberOf(variables.spellAttackBonus) ?? null,
+    spellcastingAbility: spellList?.ability || '',
+    speeds: {
+      walk: numberOf(variables.speed) ?? 30,
+      fly: numberOf(variables.flySpeed) ?? 0,
+      swim: numberOf(variables.swimSpeed) ?? 0,
+      climb: numberOf(variables.climbSpeed) ?? 0,
+    },
+    ...multipliers,
+    ...proficiencyLists,
+    otherVariables: extractOtherVariables(variables),
+    conditions: [],
     background: extractBackground(properties),
     alignment: creature.alignment || '',
     attributes,
@@ -1567,7 +1709,8 @@ export function parseForRollCloud(rawData) {
       current: variables.hitPoints?.currentValue ?? variables.hitPoints?.value ?? 0,
       max: variables.hitPoints?.total ?? variables.hitPoints?.max ?? 0
     },
-    temporaryHP: variables.temporaryHitPoints?.value ?? variables.temporaryHitPoints?.currentValue ?? 0,
+    // DiceCloud calls it tempHP; some sheets temporaryHitPoints.
+    temporaryHP: numberOf(variables.tempHP) ?? numberOf(variables.temporaryHitPoints) ?? 0,
     armorClass: calculateAC(),
     speed: variables.speed?.total || variables.speed?.value || 30,
     initiative: variables.initiative?.total || variables.initiative?.value || 0,
@@ -1795,52 +1938,8 @@ export function parseForOwlCloud(rawData, characterId = null) {
         : undefined,
     }));
 
-  // Hit dice — prefer an explicit DiceCloud "hitDice" attribute. This works for
-  // any d20 system (the size + value/total come straight from the sheet), not just
-  // D&D classes. Fall back to deriving the die from the class name only when no
-  // hit-dice attribute exists.
-  // Normalize a die size to a single "d<N>" form (avoids "dd8" when the source
-  // already includes the leading "d", e.g. hitDiceSize === "d6").
-  const normDie = (s) => {
-    const m = String(s ?? '').match(/d?\s*(\d+)/i);
-    return m ? `d${m[1]}` : null;
-  };
-  const hitDiceProps = (properties || []).filter(
-    p => p && p.type === 'attribute' && p.attributeType === 'hitDice'
-  );
-
-  let hitDice;
-  if (hitDiceProps.length > 0) {
-    // Sum across pools (handles multiclass: one hitDice attribute per class).
-    let current = 0, max = 0;
-    for (const p of hitDiceProps) {
-      current += Number(p.value ?? p.currentValue ?? 0) || 0;
-      max += Number(p.total ?? p.value ?? 0) || 0;
-    }
-    // Use the size from the first pool, then fall back to the property name
-    // (e.g. "d6 Hit Dice") if the size field is absent.
-    const size = normDie(hitDiceProps[0].hitDiceSize)
-      || normDie(hitDiceProps[0].name)
-      || 'd8';
-    hitDice = { current, max, type: size };
-  } else {
-    const classLower = (base.class || '').toLowerCase();
-    const hitDieMap = {
-      'barbarian': 12, 'fighter': 10, 'paladin': 10, 'ranger': 10,
-      'bard': 8, 'cleric': 8, 'druid': 8, 'monk': 8, 'rogue': 8, 'warlock': 8,
-      'sorcerer': 6, 'wizard': 6
-    };
-    let hitDieType = 8;
-    for (const [cls, die] of Object.entries(hitDieMap)) {
-      if (classLower.includes(cls)) { hitDieType = die; break; }
-    }
-    const hitDiceUsed = variables?.hitDiceUsed?.value ?? variables?.hitDiceUsed?.total ?? 0;
-    hitDice = {
-      current: Math.max(0, (base.level || 1) - hitDiceUsed),
-      max: base.level || 1,
-      type: `d${hitDieType}`,
-    };
-  }
+  // Hit dice, worked out by the Roll20 parser.
+  const hitDice = base.hitDice;
 
   // Portrait from creature
   const picture = creature?.picture || creature?.avatarPicture || null;

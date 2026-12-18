@@ -1273,12 +1273,6 @@ document.addEventListener('DOMContentLoaded', () => {
     disadvantageBtn.addEventListener('click', () => setAdvantageState('disadvantage'));
   }
 
-  // Share character with GM button
-  const showToGMBtn = document.getElementById('show-to-gm-btn');
-  if (showToGMBtn) {
-    showToGMBtn.addEventListener('click', shareCharacterWithGM);
-  }
-
   // Action economy buttons - manual toggle
   const actionIndicator = document.getElementById('action-indicator');
   const bonusActionIndicator = document.getElementById('bonus-action-indicator');
@@ -1309,52 +1303,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
-
-/**
- * Share character data with GM via Roll20 chat
- */
-function shareCharacterWithGM() {
-  if (!characterData) {
-    showNotification('⚠️ No character data available to share', 'error');
-    return;
-  }
-
-  try {
-    // Prepare character data for broadcast
-    const broadcastData = {
-      character: {
-        name: characterData.name,
-        race: characterData.race,
-        class: characterData.class,
-        level: characterData.level,
-        hitPoints: characterData.hitPoints,
-        temporaryHP: characterData.temporaryHP,
-        armorClass: characterData.armorClass,
-        speed: characterData.speed,
-        initiative: characterData.initiative,
-        proficiencyBonus: characterData.proficiencyBonus
-      },
-      fullSheet: characterData // Include complete character sheet
-    };
-
-    // Encode the data
-    const encodedData = btoa(JSON.stringify(broadcastData));
-    
-    // Create the broadcast message
-    const broadcastMessage = `👑[ROLLCLOUD:CHARACTER:${encodedData}]👑`;
-    
-    // Send message to Roll20 content script
-    sendToRoll20({
-      action: 'shareCharacterWithGM',
-      message: broadcastMessage
-    });
-    debug.log('✅ Character data sent to Roll20 for GM sharing');
-    showNotification(`✅ Sharing ${characterData.name} with GM...`, 'success');
-  } catch (error) {
-    debug.error('❌ Error preparing character data for GM sharing:', error);
-    showNotification('❌ Failed to prepare character data for sharing', 'error');
-  }
-}
 
 // Make a character the active one, for this sheet and for Roll20
 async function setActiveCharacter(characterId) {
@@ -1833,60 +1781,3 @@ if (domReady) {
   pendingOperations.push(initShowToGM);
 }
 
-// Rebuild (beta): additive system-agnostic IR view, lazy-loaded on toggle click.
-// Reads the active `characterData` global; does not disturb the existing sheet.
-(function setupIRView() {
-  const IR_SUPABASE_URL = 'https://luiesmfjdcmpywavvfqm.supabase.co';
-  const IR_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1aWVzbWZqZGNtcHl3YXZ2ZnFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODYxNDksImV4cCI6MjA4NTQ2MjE0OX0.oqjHFf2HhCLcanh0HVryoQH7iSV7E9dHHZJdYehxZ0U';
-
-  function inject() {
-    const core = window.CarmaCloudsCore;
-    const container = document.querySelector('.container');
-    if (!core || !core.mountIRToggle || !container || document.getElementById('ir-sheet-host')) return;
-
-    const host = document.createElement('div');
-    host.id = 'ir-sheet-host';
-    host.style.cssText = 'margin: 0 0 12px;';
-    container.insertBefore(host, container.firstChild);
-
-    core.mountIRToggle(
-      host,
-      () => (typeof characterData !== 'undefined' && characterData)
-        ? (characterData.id || characterData.dicecloud_character_id)
-        : null,
-      { url: IR_SUPABASE_URL, anonKey: IR_SUPABASE_ANON_KEY },
-      {
-        // Wire the IR view's rolls into the existing Roll20 pipeline (dice-roller.js
-        // `roll()` handles variable resolution, optional effects, advantage/disadvantage,
-        // and sending to the Roll20 tab). onUse just announces (no dice).
-        onRoll: (label, mod) => {
-          try {
-            if (typeof window.roll === 'function') window.roll(label, `1d20${mod >= 0 ? '+' : ''}${mod}`);
-          } catch (e) { console.warn('IR onRoll failed:', e); }
-        },
-        onRollFormula: (label, formula) => {
-          try { if (typeof window.roll === 'function') window.roll(label, formula); }
-          catch (e) { console.warn('IR onRollFormula failed:', e); }
-        },
-        onUse: (action) => {
-          try {
-            if (typeof window.sendToRoll20 === 'function' && characterData) {
-              const banner = (typeof getColoredBanner === 'function') ? getColoredBanner(characterData) : '';
-              const verb = action.kind === 'spell' ? 'Casts' : 'Uses';
-              const msg = `&{template:default} {{name=${banner}${characterData.name}}} {{${verb}=${action.name}}}`;
-              window.sendToRoll20({ action: 'announceSpell', message: msg, color: characterData.notificationColor });
-            }
-          } catch (e) { console.warn('IR onUse failed:', e); }
-        },
-      },
-      // Owner read: the IR is owned by our shared Supabase session (post owner-only RLS).
-      async () => ({
-        accessToken: (typeof window.getSupabaseAccessToken === 'function')
-          ? await window.getSupabaseAccessToken() : null,
-      }),
-    );
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject);
-  else inject();
-})();

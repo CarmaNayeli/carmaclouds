@@ -346,6 +346,16 @@ function showSettingsModal() {
           <p style="color: var(--text-secondary); font-size: 0.9em; margin: 0;">
             System theme automatically matches your operating system's appearance settings.
           </p>
+          ${typeof window.setSheetView === 'function' ? `
+          <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-top: 20px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="legacy-sheet-setting" style="width: 18px; height: 18px;" ${window.getSheetView?.() === 'legacy' ? 'checked' : ''}>
+              <span style="color: var(--text-primary); font-weight: bold;">Use the legacy sheet</span>
+            </label>
+            <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
+              The older card layout. Off shows the standard sheet, laid out from your DiceCloud character.
+            </p>
+          </div>` : ''}
         </div>
         
         <!-- Macros Tab -->
@@ -535,6 +545,13 @@ function showSettingsModal() {
       debug.log(`⚙️ Custom macro buttons ${showCustomMacroButtons ? 'enabled' : 'disabled'}`);
       // Rebuild spells to show/hide gear buttons
       rebuildSpells();
+    });
+  }
+
+  const legacySheetCheckbox = modal.querySelector('#legacy-sheet-setting');
+  if (legacySheetCheckbox) {
+    legacySheetCheckbox.addEventListener('change', (e) => {
+      window.setSheetView(e.target.checked ? 'legacy' : 'ir');
     });
   }
 

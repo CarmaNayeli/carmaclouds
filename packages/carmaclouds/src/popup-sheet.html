@@ -74,7 +74,19 @@
       --shadow-hover: rgba(0,0,0,0.4);
     }
 
-    /* IR view (beta): adopt this sheet's own palette so it matches the RollCloud
+    /* Standard (IR) view: the legacy sections stay built but hidden; their
+       buttons do the work. The damage toggles above the action cards stay. */
+    body.ir-mode .content-area > .section:not(#companions-section):not(#actions-section),
+    body.ir-mode #actions-section > h3,
+    body.ir-mode #actions-filters,
+    body.ir-mode #actions-container > .action-card { display: none !important; }
+    body.ir-mode #actions-section { background: none; border: none; box-shadow: none; padding: 0; margin: 0; }
+    body.ir-mode #actions-section .section-content { padding: 0; }
+    body:not(.ir-mode) #ir-sheet-host { display: none; }
+    #ir-sheet-host { margin: 0 0 12px; }
+    #ir-sheet-host .cc-btn-adjust { min-width: 24px; padding: 0 6px; }
+
+    /* IR view: adopt this sheet's own palette so it matches the RollCloud
        look (and follows light/dark). The shared cc-sheet.css reads these
        --theme-* variables; here we point them at RollCloud's --bg-/--accent- set. */
     #ir-sheet-host {
@@ -1319,7 +1331,7 @@
     </div>
 
     <!-- Actions & Spells -->
-    <div class="section">
+    <div class="section" id="actions-section">
       <h3>⚔️ Actions & Attacks</h3>
       <div class="section-content">
         <div id="actions-filters" style="margin-bottom: 15px;">
@@ -1465,6 +1477,8 @@
   <!-- Rebuild: IR + render layer (window.CarmaCloudsCore) -->
   <link rel="stylesheet" href="../cc-sheet.css">
   <script src="../cc-core.js"></script>
+  <!-- Standard view (the IR); Settings can switch back to the legacy sheet -->
+  <script src="rollcloud-ir-view.js"></script>
 
   <script src="popup-sheet.js"></script>
 </body>

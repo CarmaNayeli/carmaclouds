@@ -70,10 +70,10 @@ ${d}`;
     function term() {
       let v = factor();
       skip();
-      while (s[i] === "*" || s[i] === "/") {
+      while (s[i] === "*" || s[i] === "/" || s[i] === "%") {
         const o = s[i++];
         const r = factor();
-        v = o === "*" ? v * r : v / r;
+        v = o === "*" ? v * r : o === "/" ? v / r : v % r;
         skip();
       }
       return v;
@@ -239,17 +239,9 @@ ${d}`;
     }));
   }
   function safeArith(expr) {
-    const e = expr.replace(/\bfloor\b/g, "Math.floor").replace(/\bceil\b/g, "Math.ceil").replace(/\bround\b/g, "Math.round");
-    if (!e.trim())
+    if (!expr.trim() || /[a-zA-Z_]/.test(expr.replace(/\b(floor|ceil|round|min|max|abs)\b/g, "")))
       return null;
-    if (!/^[\d+\-*/%(). ,]*$/.test(e.replace(/Math\.(floor|ceil|round)/g, "")))
-      return null;
-    try {
-      const v = Function(`"use strict"; return (${e});`)();
-      return typeof v === "number" && Number.isFinite(v) ? v : null;
-    } catch {
-      return null;
-    }
+    return evalArith(expr);
   }
   function splitTerms(s) {
     const out = [];
@@ -370,9 +362,11 @@ ${d}`;
         castingTime: metaStr(p.castingTime, vars),
         range: metaStr(p.range, vars),
         duration: metaStr(p.duration, vars),
-        components: p.components || void 0,
-        concentration: p.components?.concentration ?? void 0,
-        ritual: p.components?.ritual ?? void 0
+        components: p.verbal || p.somatic || p.material ? { verbal: !!p.verbal, somatic: !!p.somatic, material: !!p.material } : void 0,
+        materials: typeof p.material === "string" && p.material ? p.material : void 0,
+        concentration: !!p.concentration,
+        ritual: !!p.ritual,
+        castWithoutSpellSlots: p.castWithoutSpellSlots === true || void 0
       };
     }
     return action;
@@ -436,6 +430,16 @@ ${d}`;
       active: activeOf(p),
       description: descOf(p)
     })).filter((c) => c.name);
+    const features = props.filter((p) => p.type === "feature" && p.name).map((p) => ({ id: p._id, name: p.name, active: activeOf(p), description: descOf(p) }));
+    const defenses = { resistances: [], immunities: [], vulnerabilities: [] };
+    for (const p of props) {
+      if (p.type !== "damageMultiplier" || !activeOf(p) || !Array.isArray(p.damageTypes))
+        continue;
+      const list = p.value === 0 ? defenses.immunities : p.value === 0.5 ? defenses.resistances : p.value === 2 ? defenses.vulnerabilities : null;
+      for (const t of list ? p.damageTypes : [])
+        if (t && !list.includes(t))
+          list.push(t);
+    }
     const classes = props.filter((p) => p.type === "class").map((p) => ({ name: p.name ?? "", level: numOf(p.level) })).filter((c) => c.name);
     const byVar = {};
     for (const a of attributes) {
@@ -453,6 +457,8 @@ ${d}`;
       inventory,
       conditions,
       classes,
+      features,
+      defenses,
       byVar
     };
   }
@@ -676,7 +682,7 @@ ${d}`;
     }
     return h("div", {}, sectionHeader("Abilities"), grid);
   }
-  function resourcesSection(ir) {
+  function resourcesSection(ir, opts = {}) {
     const isResourceLike = (a) => (a.type === "resource" || a.type === "spellSlot" || a.type === "hitDice") && a.total > 0;
     const resources = ir.attributes.filter(isResourceLike);
     if (resources.length === 0)
@@ -687,7 +693,8 @@ ${d}`;
     for (const r of resources) {
       const current = r.total - r.damage;
       const sizeNote = r.hitDiceSize ? ` ${r.hitDiceSize}` : "";
-      list.appendChild(h("div", { class: "cc-resource" + (r.active ? "" : " cc-inactive") }, h("span", { class: "cc-resource-name", text: r.name + sizeNote }), poolPill(current, r.total), resetBadge(r.reset)));
+      const adjust = (delta, label) => opts.onAdjust ? h("button", { class: "cc-btn cc-btn-adjust", text: label, title: delta < 0 ? "Use one" : "Get one back", onClick: () => opts.onAdjust(r, delta) }) : null;
+      list.appendChild(h("div", { class: "cc-resource" + (r.active ? "" : " cc-inactive"), dataset: { attrId: r.id } }, h("span", { class: "cc-resource-name", text: r.name + sizeNote }), adjust(-1, "\u2212"), poolPill(current, r.total), adjust(1, "+"), resetBadge(r.reset)));
     }
     return h("div", {}, sectionHeader("Resources"), list);
   }
@@ -710,10 +717,10 @@ ${d}`;
     }
     return h("div", {}, sectionHeader("Attributes"), list);
   }
-  function componentsStr(c) {
+  function componentsStr(c, materials) {
     if (!c)
       return "";
-    return [c.verbal && "V", c.somatic && "S", c.material && "M"].filter(Boolean).join(", ");
+    return [c.verbal && "V", c.somatic && "S", c.material && (materials ? `M (${materials})` : "M")].filter(Boolean).join(", ");
   }
   function spellDetailRows(s) {
     const rows = [];
@@ -725,7 +732,13 @@ ${d}`;
       rows.push(["Duration", s.duration]);
     if (s.school)
       rows.push(["School", s.school]);
-    const comp = componentsStr(s.components);
+    const comp = componentsStr(s.components, s.materials);
+    if (s.concentration)
+      rows.push(["Concentration", "Yes"]);
+    if (s.ritual)
+      rows.push(["Ritual", "Yes"]);
+    if (s.castWithoutSpellSlots)
+      rows.push(["Spell slot", "Not needed"]);
     if (comp)
       rows.push(["Components", comp]);
     return rows;
@@ -786,7 +799,10 @@ ${d}`;
     });
     const choices = actionChoices(action, opts);
     let doBtn = null;
-    if (choices.length === 1) {
+    if (opts.onAct) {
+      const label = action.kind === "spell" ? "Cast" : action.attack || action.damage.length ? "Roll" : "Use";
+      doBtn = h("button", { class: `cc-btn cc-btn-do`, text: label, onClick: () => opts.onAct(action) });
+    } else if (choices.length === 1) {
       const c = choices[0];
       doBtn = h("button", { class: `cc-btn cc-btn-${c.kind}`, text: c.label, onClick: c.run });
     } else if (choices.length > 1) {
@@ -796,7 +812,7 @@ ${d}`;
     const row = h("div", { class: "cc-action-row" }, h("span", { class: "cc-action-name", text: action.name }), ...meta, usesEl, h("div", { class: "cc-action-controls" }, doBtn, detailsBtn));
     return h("div", {
       class: `cc-action cc-action-${action.kind}` + (action.active ? "" : " cc-inactive"),
-      dataset: { name: action.name.toLowerCase(), timing: action.actionType || "" }
+      dataset: { name: action.name.toLowerCase(), timing: action.actionType || "", id: action.id }
     }, row, descPanel);
   }
   function filterControls(body, placeholder, groups = []) {
@@ -882,6 +898,56 @@ ${d}`;
     }
     return h("div", {}, sectionHeader("Active Effects"), list);
   }
+  function featuresSection(ir) {
+    const features = (ir.features || []).filter((f) => f.active);
+    if (features.length === 0)
+      return null;
+    const list = h("div", { class: "cc-action-list" }, ...features.map((f) => {
+      const desc = h("div", { class: "cc-action-desc", style: "display:none;", text: (f.description || "").trim() || "No description." });
+      return h("div", { class: "cc-action cc-action-feature", dataset: { name: f.name.toLowerCase() } }, h("div", { class: "cc-action-row", style: "cursor: pointer;", onClick: () => {
+        desc.style.display = desc.style.display === "none" ? "block" : "none";
+      } }, h("span", { class: "cc-action-name", text: f.name })), desc);
+    }));
+    return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features..."), list);
+  }
+  function proficienciesSection(ir) {
+    const named = (type) => [...new Set(ir.skills.filter((s) => s.skillType === type && s.active && s.proficiency > 0 && s.name).map((s) => s.name))];
+    const d = ir.defenses;
+    const rows = [
+      ["Languages", named("language")],
+      ["Tools", named("tool")],
+      ["Armor", named("armor")],
+      ["Weapons", named("weapon")],
+      ["Resistant to", d?.resistances || []],
+      ["Immune to", d?.immunities || []],
+      ["Vulnerable to", d?.vulnerabilities || []]
+    ];
+    const shown = rows.filter(([, items]) => items.length > 0);
+    if (shown.length === 0)
+      return null;
+    return h("div", {}, sectionHeader("Proficiencies & Defenses"), h("div", { class: "cc-detail-grid" }, ...shown.map(([k, items]) => h("div", { class: "cc-detail-row" }, h("span", { class: "cc-detail-key", text: k }), h("span", { class: "cc-detail-val", text: items.join(", ") })))));
+  }
+  function updateLiveValues(root, ir) {
+    const attrs = new Map(ir.attributes.map((a) => [a.id, a]));
+    for (const row of Array.from(root.querySelectorAll(".cc-resource[data-attr-id]"))) {
+      const a = attrs.get(row.dataset.attrId || "");
+      if (!a)
+        continue;
+      const current = row.querySelector(".cc-pool-current");
+      const max = row.querySelector(".cc-pool-max");
+      if (current)
+        current.textContent = String(a.total - a.damage);
+      if (max)
+        max.textContent = String(a.total);
+    }
+    const actions = new Map(ir.actions.map((a) => [a.id, a]));
+    for (const row of Array.from(root.querySelectorAll(".cc-action[data-id]"))) {
+      const uses = actions.get(row.dataset.id || "")?.uses;
+      const current = row.querySelector(".cc-action-uses .cc-pool-current");
+      if (uses && current)
+        current.textContent = String(uses.current);
+    }
+  }
   function inventorySection(ir) {
     if (ir.inventory.length === 0)
       return null;
@@ -900,7 +966,8 @@ ${d}`;
   function renderCharacterSheet(ir, opts = {}) {
     const classLine = (ir.classes || []).map((c) => c.level ? `${c.name} ${c.level}` : c.name).join(" / ");
     const header = h("div", { class: "cc-header" }, ir.portrait ? h("img", { class: "cc-portrait", src: ir.portrait, alt: ir.name }) : null, h("div", { class: "cc-title" }, h("div", { class: "cc-name", text: ir.name || "Unnamed" }), classLine ? h("div", { class: "cc-classes", text: classLine }) : null, h("span", { class: "cc-system", text: ir.systemHint })));
-    return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, header, combatStats(ir), abilityGrid(ir, opts), skillsSection(ir, opts), conditionsSection(ir), resourcesSection(ir), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), inventorySection(ir));
+    const show = { header: true, combat: true, conditions: true, ...opts.sections };
+    return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir), proficienciesSection(ir), inventorySection(ir));
   }
 
   // ../core/dist/render/mount.js
@@ -983,6 +1050,7 @@ ${d}`;
     normalize,
     deriveDnd,
     renderCharacterSheet,
+    updateLiveValues,
     h,
     setChildren,
     mountCharacterIR,

@@ -128,6 +128,20 @@ test('Roll20: rolls, critical hits and hidden rolls', { skip: skipReason() ?? fa
     toggle.checked = true;
     toggle.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  // A player shares their character: the card shows it, whatever letters the name has.
+  await game.evaluate(() => {
+    const summary = { name: 'Zoë “Ash”', class: 'Bard', level: 3, hp: 7, maxHp: 20, ac: 15, initiative: 2, conditions: ['Poisoned'] };
+    const json = JSON.stringify({ type: 'ROLLCLOUD_CHARACTER_BROADCAST', character: summary });
+    window.addMessage(`👑[ROLLCLOUD:CHARACTER:${btoa(unescape(encodeURIComponent(json)))}]👑`, []);
+  });
+  await waitFor(() => game.evaluate(() => document.getElementById('player-overview-list')?.textContent.includes('Zoë “Ash”')), { what: 'the shared character' });
+  const card = await game.evaluate(() => document.getElementById('player-overview-list').textContent.replace(/\s+/g, ' '));
+  assert.match(card, /HP: 7\/20/);
+  assert.match(card, /AC: 15/);
+  assert.match(card, /Init: \+2/);
+  await game.evaluate(() => document.querySelector('.player-header-btn').click());
+  assert.equal(await game.evaluate(() => document.getElementById('player-0-details').style.maxHeight), '1000px');
+
   const before = (await sent()).length;
   const hidden = await roll('Secret <b id="injected">Check</b>', '1d20+1');
   assert.equal(hidden.hidden, true);

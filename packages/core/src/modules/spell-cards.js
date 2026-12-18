@@ -26,6 +26,8 @@
   function createSpellCard(spell, index) {
     const card = document.createElement('div');
     card.className = 'spell-card';
+    if (spell.id) card.dataset.id = spell.id;
+    card.dataset.name = spell.name || '';
 
     const header = document.createElement('div');
     header.className = 'spell-header';

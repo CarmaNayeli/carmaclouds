@@ -13,6 +13,7 @@ import type {
   IRCondition,
   IRConsumes,
   IRDamage,
+  IRFeature,
   IRItem,
   IRSkill,
   RawDiceCloud,
@@ -96,7 +97,11 @@ function evalArith(s: string): number | null {
   }
   function term(): number {
     let v = factor(); skip();
-    while (s[i] === '*' || s[i] === '/') { const o = s[i++]; const r = factor(); v = o === '*' ? v * r : v / r; skip(); }
+    while (s[i] === '*' || s[i] === '/' || s[i] === '%') {
+      const o = s[i++]; const r = factor();
+      v = o === '*' ? v * r : o === '/' ? v / r : v % r;
+      skip();
+    }
     return v;
   }
   function factor(): number {
@@ -252,24 +257,13 @@ function consumesOf(p: any): IRConsumes[] {
   }));
 }
 
-// Safely evaluate a pure-arithmetic expression (numbers, + - * / %, parens, and
-// floor/ceil/round). Returns null if anything unresolved remains (a target ref, a
-// named variable DiceCloud couldn't resolve), so the caller keeps it symbolic.
+// Evaluate pure arithmetic (numbers, + - * / %, parens, floor/ceil/round/min/max/abs).
+// Returns null if anything unresolved remains (a target ref, a named variable
+// DiceCloud couldn't resolve), so the caller keeps it symbolic. No eval: the
+// extension's content security policy blocks it.
 function safeArith(expr: string): number | null {
-  const e = expr
-    .replace(/\bfloor\b/g, 'Math.floor')
-    .replace(/\bceil\b/g, 'Math.ceil')
-    .replace(/\bround\b/g, 'Math.round');
-  if (!e.trim()) return null;
-  // Whitelist: only math after the allowed function names are removed.
-  if (!/^[\d+\-*/%(). ,]*$/.test(e.replace(/Math\.(floor|ceil|round)/g, ''))) return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func
-    const v = (Function(`"use strict"; return (${e});`) as () => unknown)();
-    return typeof v === 'number' && Number.isFinite(v) ? v : null;
-  } catch {
-    return null;
-  }
+  if (!expr.trim() || /[a-zA-Z_]/.test(expr.replace(/\b(floor|ceil|round|min|max|abs)\b/g, ''))) return null;
+  return evalArith(expr);
 }
 
 // Split an additive expression into signed terms at the top level (parens aware),
@@ -405,9 +399,13 @@ function normalizeAction(
       castingTime: metaStr(p.castingTime, vars),
       range: metaStr(p.range, vars),
       duration: metaStr(p.duration, vars),
-      components: p.components || undefined,
-      concentration: p.components?.concentration ?? undefined,
-      ritual: p.components?.ritual ?? undefined,
+      components: (p.verbal || p.somatic || p.material)
+        ? { verbal: !!p.verbal, somatic: !!p.somatic, material: !!p.material }
+        : undefined,
+      materials: typeof p.material === 'string' && p.material ? p.material : undefined,
+      concentration: !!p.concentration,
+      ritual: !!p.ritual,
+      castWithoutSpellSlots: p.castWithoutSpellSlots === true || undefined,
     };
   }
 
@@ -501,6 +499,20 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     }))
     .filter((c) => c.name);
 
+  // Features: what the character can do or has, as text (Darkvision, Sneak Attack...).
+  const features: IRFeature[] = props
+    .filter((p) => p.type === 'feature' && p.name)
+    .map((p): IRFeature => ({ id: p._id, name: p.name, active: activeOf(p), description: descOf(p) }));
+
+  // Resistances, immunities and vulnerabilities.
+  const defenses = { resistances: [] as string[], immunities: [] as string[], vulnerabilities: [] as string[] };
+  for (const p of props) {
+    if (p.type !== 'damageMultiplier' || !activeOf(p) || !Array.isArray(p.damageTypes)) continue;
+    const list = p.value === 0 ? defenses.immunities : p.value === 0.5 ? defenses.resistances
+      : p.value === 2 ? defenses.vulnerabilities : null;
+    for (const t of list ? p.damageTypes : []) if (t && !list!.includes(t)) list!.push(t);
+  }
+
   // Class/level lines (DiceCloud `class` properties).
   const classes: IRClassLevel[] = props
     .filter((p) => p.type === 'class')
@@ -523,6 +535,8 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     inventory,
     conditions,
     classes,
+    features,
+    defenses,
     byVar,
   };
 }

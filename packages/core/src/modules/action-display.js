@@ -364,6 +364,8 @@ function buildActionsDisplay(container, actions) {
 
     const actionCard = document.createElement('div');
     actionCard.className = 'action-card';
+    if (action.id) actionCard.dataset.id = action.id;
+    actionCard.dataset.name = action.name || '';
 
     const actionHeader = document.createElement('div');
     actionHeader.className = 'action-header';
