@@ -35,6 +35,12 @@ const counters = (sheet) => Object.entries(sheet.otherVariables || {})
   .filter(([key, value]) => isNumber(value) && isNumber(sheet.otherVariables[`${key}Max`]))
   .sort(([a], [b]) => (a < b ? -1 : 1));
 
+/** Spells with uses of their own, by id: the same spell can be there twice. Left out when there are none. */
+function spellUses(sheet) {
+  const used = (sheet.spells || []).filter((s) => s.id && s.uses && s.usesUsed !== undefined).map((s) => [s.id, s.usesUsed || 0]);
+  return used.length ? { spellUses: used } : {};
+}
+
 export function capturePlay(sheet) {
   const slots = sheet.spellSlots;
   const saves = sheet.deathSaves;
@@ -47,6 +53,7 @@ export function capturePlay(sheet) {
     resources: byName(sheet.resources, (item) => item.current),
     uses: byName(sheet.actions, (item) => (item.uses
       ? { used: item.usesUsed || 0, left: item.usesLeft ?? null } : undefined)),
+    ...spellUses(sheet),
     counters: counters(sheet),
     deathSaves: [saves?.successes || 0, saves?.failures || 0],
     inspiration: !!sheet.inspiration,
@@ -104,6 +111,17 @@ export function applyPlay(sheet, state) {
     if (isNumber(value.used)) item.usesUsed = Math.max(0, value.used);
     if (isNumber(value.left) && item.usesLeft !== undefined) item.usesLeft = Math.max(0, value.left);
   });
+  for (const [id, used] of state.spellUses || []) {
+    const spell = (next.spells || []).find((s) => s.id === id);
+    if (spell?.uses && isNumber(used)) spell.usesUsed = limit(used, Number(spell.uses) || undefined);
+  }
+  // Lay on Hands was kept with the pools before it became a resource.
+  for (const item of next.resources || []) {
+    const pool = next.sheetPools?.[item.id];
+    if (!pool) continue;
+    if (!(state.resources || []).some(([name]) => name === item.name) && isNumber(pool.left)) item.current = limit(pool.left, item.max);
+    delete next.sheetPools[item.id];
+  }
   for (const [key, value] of state.counters || []) {
     const max = next.otherVariables?.[`${key}Max`];
     if (isNumber(value) && isNumber(max) && isNumber(next.otherVariables[key])) next.otherVariables[key] = limit(value, max);

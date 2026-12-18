@@ -1,5 +1,5 @@
 // ../core/dist/ir/normalize.js
-var NORMALIZE_VERSION = 2;
+var NORMALIZE_VERSION = 3;
 var DND_ABILITIES = [
   "strength",
   "dexterity",
@@ -312,7 +312,7 @@ function unwrap(t) {
 function resolveDamageFormula(value, slotLevel) {
   if (!value)
     return "";
-  const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0)).replace(/~criticalHit\b/gi, "0").replace(/\[([^[\]]+)\]\s*\[([^[\]]+)\]/g, (all, list, index) => {
+  const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0)).replace(/~criticalHit\b/gi, "0").replace(/\bexplode\(\s*([^(),]+?)\s*,[^()]*\)/gi, "$1").replace(/\[([^[\]]+)\]\s*\[([^[\]]+)\]/g, (all, list, index) => {
     const at = safeArith(index);
     return at != null && list.split(",")[at - 1]?.trim() || all;
   });
@@ -351,29 +351,48 @@ function resolveDamageFormula(value, slotLevel) {
     out += `${out ? " " : ""}${sym}`;
   return out.replace(/^\+\s*/, "").trim() || s;
 }
-function withRolls(formula, owner, rolls, depth = 0) {
+function withRolls(formula, owners, rolls, depth = 0) {
   if (depth > 5)
     return formula;
   return formula.replace(/(?:~target\.)?\b[a-zA-Z_]\w*\b(?![\w.(])/g, (name, at) => {
     if (at > 0 && /[.#~]/.test(formula[at - 1]))
       return name;
-    const named = rolls.get(name.replace("~target.", ""));
-    if (!named)
+    const named = nearestRolls(name.replace("~target.", ""), owners, rolls);
+    if (!named.length)
       return name;
-    const roll = withRolls((named.find((r) => r.owners.has(owner)) ?? named[0]).formula, owner, rolls, depth + 1);
+    const roll = withRolls(named[0], owners, rolls, depth + 1);
     return roll === "" ? name : name === formula.trim() ? roll : `(${roll})`;
   });
 }
+function nearestRolls(name, owners, rolls) {
+  const named = (rolls.get(name) ?? []).map((r) => ({ ...r, shared: r.owners.filter((id) => owners.has(id)).length }));
+  const most = Math.max(...named.map((r) => r.shared));
+  return [...new Set(named.filter((r) => r.shared === most).map((r) => r.formula))];
+}
+function damageOf(props, spellLevel, vars, rolls) {
+  const out = props.flatMap((d) => {
+    const owners = new Set((d.ancestors ?? []).map((a) => a.id));
+    const amount = String(d.amount?.value ?? d.amount?.calculation ?? "");
+    const bare = /^(?:~target\.)?([a-zA-Z_]\w*)$/.exec(amount.trim());
+    const versions = bare ? nearestRolls(bare[1], owners, rolls) : [];
+    return (versions.length ? versions : [amount]).map((version) => {
+      let raw = withRolls(version, owners, rolls);
+      if (vars.level)
+        raw = raw.replace(/~target\.level\b/g, String(vars.level));
+      raw = raw.replace(/\bd\(([a-zA-Z_]\w*)\)/g, (all, name) => vars[name] > 0 ? `d${vars[name]}` : all);
+      const damage = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || void 0 };
+      if (spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw))
+        damage.scaling = raw;
+      return damage;
+    });
+  });
+  return out.filter((d) => d.formula);
+}
+var sameDamage = (a) => JSON.stringify([a.formula, a.type, a.scaling]);
 function normalizeAction(p, damageByOwner, attackByParent, vars, rolls) {
   const kind = p.type === "spell" ? "spell" : p.type === "feature" ? "feature" : "action";
   const spellLevel = p.type === "spell" ? numOf(p.level) : 0;
-  const damage = (damageByOwner[p._id] ?? []).map((d) => {
-    const raw = withRolls(String(d.amount?.value ?? d.amount?.calculation ?? ""), p._id, rolls);
-    const out = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || void 0 };
-    if (p.type === "spell" && spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw))
-      out.scaling = raw;
-    return out;
-  }).filter((d) => d.formula);
+  const damage = damageOf(damageByOwner[p._id] ?? [], spellLevel, vars, rolls);
   const action = {
     id: p._id,
     name: p.name ?? "",
@@ -424,6 +443,7 @@ function isActionLike(p) {
   return false;
 }
 function normalize(raw) {
+  var _a;
   const creature = raw?.creatures?.[0] ?? raw?.creature ?? {};
   const allProps = raw?.creatureProperties ?? raw?.properties ?? [];
   const props = allProps.filter((p) => !isRemoved(p));
@@ -440,6 +460,7 @@ function normalize(raw) {
     propById[p._id] = p;
   const isDamageOwner = (p) => !!p && (p.actionType === "attack" || p.type === "action" || p.type === "spell" || p.type === "feature" || p.type === "item");
   const damageByOwner = {};
+  const damageInside = {};
   for (const p of props) {
     if (p.type !== "damage")
       continue;
@@ -461,16 +482,22 @@ function normalize(raw) {
       ownerId = p.parent.id;
     if (ownerId && !excluded)
       (damageByOwner[ownerId] ?? (damageByOwner[ownerId] = [])).push(p);
+    if (anc.some((a) => DAMAGE_EXCLUDING_BRANCHES.has(propById[a.id]?.branchType)))
+      continue;
+    for (const a of anc)
+      if (a.id !== ownerId && isActionLike(propById[a.id] ?? {}))
+        (damageInside[_a = a.id] ?? (damageInside[_a] = [])).push(p);
   }
   const rolls = /* @__PURE__ */ new Map();
   for (const p of props) {
     const formula = p.type === "roll" && p.variableName ? String(p.roll?.value ?? p.roll?.calculation ?? "") : "";
     if (!formula)
       continue;
-    const owners = new Set((p.ancestors ?? []).map((a) => a.id));
+    const owners = (p.ancestors ?? []).map((a) => a.id);
     rolls.set(p.variableName, [...rolls.get(p.variableName) ?? [], { owners, formula }]);
   }
   const vars = buildVars(raw);
+  const isCreature = (inside) => new Set((inside ?? []).map((d) => `${d.amount?.value ?? d.amount?.calculation}|${d.damageType}`)).size > 6;
   const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars, rolls));
   const haveAction = new Set(actions.filter((a) => a.active).map((a) => a.name.toLowerCase()));
   const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars, rolls));
@@ -479,11 +506,33 @@ function normalize(raw) {
   for (const p of props) {
     if (p.type !== "savingThrow" || !(numOf(p.dc) > 0))
       continue;
-    const owner = [...p.ancestors ?? []].reverse().map((a) => actionById.get(a.id)).find(Boolean);
-    if (!owner || owner.save)
-      continue;
     const ability = /^(strength|dexterity|constitution|intelligence|wisdom|charisma)/i.exec(p.stat ?? "")?.[1].toLowerCase();
-    owner.save = { dc: numOf(p.dc), ...ability ? { ability } : {} };
+    for (const a of p.ancestors ?? []) {
+      const owner = actionById.get(a.id);
+      if (owner && !owner.save)
+        owner.save = { dc: numOf(p.dc), ...ability ? { ability } : {} };
+    }
+  }
+  for (const inner of actions) {
+    if (!inner.attack)
+      continue;
+    for (const a of propById[inner.id]?.ancestors ?? []) {
+      const outer = actionById.get(a.id);
+      if (outer && !outer.attack && !outer.damage.length && !isCreature(damageInside[a.id]))
+        outer.attack = { ...inner.attack };
+    }
+  }
+  for (const action of actions) {
+    const inside = damageInside[action.id];
+    if (action.damage.length || !inside || isCreature(inside))
+      continue;
+    const found = damageOf(inside, action.spell?.level ?? 0, vars, rolls);
+    action.damage = found.filter((d, i) => found.findIndex((x) => sameDamage(x) === sameDamage(d)) === i);
+  }
+  for (const action of actions) {
+    if (action.spell?.level && (propById[action.id]?.ancestors ?? []).some((a) => propById[a.id]?.type === "item")) {
+      action.spell.castWithoutSpellSlots = true;
+    }
   }
   const spellLists = props.filter((p) => p.type === "spellList" && activeOf(p) && (has(p.dc) || has(p.attackRollBonus))).map((p) => ({
     name: p.name ?? "",
@@ -532,6 +581,21 @@ function normalize(raw) {
     spellLists,
     byVar
   };
+}
+
+// ../core/dist/ir/pools.js
+var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
+var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
+function isPool(a) {
+  if (!(a.total > 0))
+    return false;
+  if (a.type === "resource")
+    return !/^spell level$/i.test(a.name.trim());
+  if (a.type === "hitDice")
+    return true;
+  if (a.type === "spellSlot")
+    return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
+  return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
 }
 
 // ../core/dist/ir/views/dnd5e.js
@@ -631,21 +695,6 @@ function setChildren(el, ...children) {
   el.replaceChildren();
   append(el, children);
   return el;
-}
-
-// ../core/dist/render/live.js
-var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
-var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
-function isPool(a) {
-  if (!(a.total > 0))
-    return false;
-  if (a.type === "resource")
-    return !/^spell level$/i.test(a.name.trim());
-  if (a.type === "hitDice")
-    return true;
-  if (a.type === "spellSlot")
-    return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
-  return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
 }
 
 // ../core/dist/render/character.js

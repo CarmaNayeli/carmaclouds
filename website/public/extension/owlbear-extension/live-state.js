@@ -180,7 +180,14 @@
   // For sheets that don't say when a resource comes back (2014 rules).
   const SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
 
-  const refillsOnShortRest = (item) => (item.reset ? SHORT.test(item.reset) : SHORT_BY_NAME.test(item.name || ''));
+  const LONG_BY_NAME = /sorcery|\brages?\b|bardic inspiration|lay on hands|\bluck(y)?\b|arcane recovery|hit dice/i;
+
+  /** The same rule as comesBack in @carmaclouds/core. `reset` is missing in older syncs: then a long rest refills. */
+  function comesBack(kind, item) {
+    const name = item.name || '';
+    if (item.reset) return SHORT.test(item.reset) || (kind === 'long' && LONG.test(item.reset));
+    return SHORT_BY_NAME.test(name) || (kind === 'long' && (item.reset === undefined || LONG_BY_NAME.test(name)));
+  }
 
   /**
    * Damage (negative) or healing (positive). Temporary HP takes damage first, and
@@ -243,15 +250,14 @@
       }
     }
     for (const resource of character.resources || []) {
-      if ((long || refillsOnShortRest(resource)) && (resource.current || 0) < resource.max) {
+      if (comesBack(kind, resource) && (resource.current || 0) < resource.max) {
         resource.current = resource.max;
         refilled.push(resource.name);
       }
     }
     for (const item of [...(character.actions || []), ...(character.features || [])]) {
       if (!item.uses || !(item.uses.value < item.uses.max)) continue;
-      const refills = long ? SHORT.test(item.reset || '') || LONG.test(item.reset || '') || !item.reset : refillsOnShortRest(item);
-      if (refills) {
+      if (comesBack(kind, item)) {
         item.uses.value = item.uses.max;
         refilled.push(item.name);
       }

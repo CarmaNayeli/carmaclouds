@@ -58,6 +58,18 @@
     if (data && shown?.id === sheetId(data)) window.CarmaCloudsCore.restPools(data, shown.ir, kind, usesOf);
   };
 
+  /** Hit dice by size for the sheet's short rest: [{ die, left, spend }]. */
+  window.sheetHitDice = () => {
+    const data = sheet();
+    if (!data || shown?.id !== sheetId(data)) return null;
+    const core = window.CarmaCloudsCore;
+    return core.hitDicePools(shown.ir).map((pool) => ({
+      die: pool.hitDiceSize || 'd8',
+      left: core.currentOf(data, shown.ir, pool),
+      spend: () => core.adjustPool(data, shown.ir, pool.id, -1),
+    }));
+  };
+
   // ---- doing things: the legacy sheet's own buttons ----
 
   function legacyCard(action) {
@@ -65,7 +77,12 @@
     if (!container) return null;
     const cards = Array.from(container.querySelectorAll(action.kind === 'spell' ? '.spell-card' : '.action-card'));
     return cards.find((c) => c.dataset.id === action.id)
-      || cards.find((c) => (c.dataset.name || '').toLowerCase() === action.name.toLowerCase())
+      || cards.find((c) => {
+        if ((c.dataset.name || '').toLowerCase() !== action.name.toLowerCase()) return false;
+        // The same name with other damage is something else.
+        const entry = [...(sheet().spells || []), ...(sheet().actions || [])].find((x) => x.id === c.dataset.id);
+        return !entry || (entry.damage || '') === (action.damage[0]?.formula || '');
+      })
       || null;
   }
 

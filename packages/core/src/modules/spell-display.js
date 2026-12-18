@@ -150,7 +150,8 @@
 
       debug.log(`Deduplicating ${sortedSpells.length} spells in ${levelKey}`, sortedSpells.map(s => s.name));
       sortedSpells.forEach(spell => {
-        const spellName = spell.name || 'Unnamed Spell';
+        // The same spell without a slot, or with uses of its own, is kept apart.
+        const spellName = [spell.name || 'Unnamed Spell', !!spell.castWithoutSpellSlots, spell.uses || 0, spell.damage || ''].join('|');
 
         if (!spellsByName[spellName]) {
           // First occurrence of this spell

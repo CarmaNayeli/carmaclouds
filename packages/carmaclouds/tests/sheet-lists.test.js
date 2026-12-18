@@ -5,12 +5,14 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storeCharacter } from '../src/common/character-store.js';
-import { mergePlay, stampPlay } from '../src/common/play-state.js';
-import { buildSheet, needsBuild, patchedRaw } from '../src/common/sheet-build.js';
-import { editsOf } from '../src/common/sheet-lists.js';
-import { applyOp } from '../src/common/sheet-ops.js';
-import { parseForRollCloud } from '../src/content/dicecloud-extraction.js';
+import { load } from './load.js';
+
+const {
+  applyOp, buildSheet, editsOf, mergePlay, needsBuild, parseForRollCloud, patchedRaw, stampPlay, storeCharacter,
+} = await load(
+  'src/common/character-store.js', 'src/common/play-state.js', 'src/common/sheet-build.js', 'src/common/sheet-lists.js',
+  'src/common/sheet-ops.js', 'src/content/dicecloud-extraction.js',
+);
 
 const under = (...ids) => ids.map((id) => ({ id, collection: 'creatureProperties' }));
 const off = { inactive: true, deactivatedByAncestor: true };

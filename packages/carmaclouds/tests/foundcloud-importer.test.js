@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseForFoundCloud } from '../src/content/dicecloud-extraction.js';
+import { load } from './load.js';
+
+const { parseForFoundCloud } = await load('src/content/dicecloud-extraction.js');
 
 // The module ships as plain .js for Foundry, so load its source as a module here.
 const source = await readFile(new URL('../foundry-module/scripts/dicecloud-importer.js', import.meta.url), 'utf8');
@@ -83,7 +85,7 @@ test('FoundCloud: spells and attacks keep their damage, components and uses', ()
   const importer = new DiceCloudImporter();
   const { spells, actions } = row().foundcloud_parsed_data;
   const spell = importer.mapToFoundryItem(spells[0], 'spell').system;
-  assert.deepEqual(spell.damage.parts, [['2d10+4', 'fire']]);
+  assert.deepEqual(spell.damage.parts.map(([f, t]) => [f.replace(/\s/g, ''), t]), [['2d10+4', 'fire']]);
   assert.deepEqual([spell.components.vocal, spell.components.somatic, spell.components.material], [true, true, true]);
   assert.equal(spell.materials.value, 'a bit of ash');
   assert.deepEqual([spell.range.value, spell.range.units, spell.school], [120, 'ft', 'evo']);
@@ -112,7 +114,7 @@ test('FoundCloud: importing twice updates the same character without duplicates'
   assert.equal(actors.length, 1);
   assert.equal(actor.updates.length, 1);
   assert.deepEqual(names(), first);
-  assert.deepEqual(bolt.updates[0]['system.damage.parts'], [['2d10+4', 'fire']]);
+  assert.deepEqual(bolt.updates[0]['system.damage.parts'].map(([f, t]) => [f.replace(/\s/g, ''), t]), [['2d10+4', 'fire']]);
   const rapier = actor.items.find((item) => item.name === 'Rapier');
   assert.equal('system.damage.parts' in rapier.updates[0], false);
 });

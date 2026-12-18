@@ -124,12 +124,7 @@
       return;
     }
 
-    resource.current = parsed;
-
-    // Also update otherVariables to keep data in sync
-    if (characterData.otherVariables && resource.varName) {
-      characterData.otherVariables[resource.varName] = resource.current;
-    }
+    setResource(resource, parsed);
 
     if (typeof saveCharacterData !== 'undefined') {
       saveCharacterData();
@@ -269,67 +264,25 @@
    * Decrement action resources (Wild Shape uses, Breath Weapon uses, etc.)
    */
   function decrementActionResources(action) {
-    // Decrement all resource costs for an action
-    const costs = getResourceCostsFromAction(action);
+    const costs = getResourceCostsFromAction(action)
+      .filter((cost) => cost.quantity > 0)
+      .map((cost) => ({ ...cost, resource: resourceForCost(cost) }))
+      .filter((cost) => cost.resource);
+    if (costs.length === 0) return true;
 
-    if (!costs || costs.length === 0) {
-      return true; // No resources to decrement
-    }
-
-    // Check all resources have sufficient quantities before decrementing any
-    for (const cost of costs) {
-      // Skip Ki and Sorcery Points as they're handled separately
-      if (cost.variableName === 'kiPoints' || cost.variableName === 'sorceryPoints') {
-        continue;
-      }
-
-      if (!cost.variableName) {
-        debug.log(`Resource cost missing variableName for ${action.name}:`, cost);
-        continue;
-      }
-
-      // Find the resource in character data (with flexible Channel Divinity matching)
-      const resource = findResourceByVariableName(cost.variableName);
-
-      if (!resource) {
-        debug.log(`Resource not found: ${cost.variableName} for ${action.name}`);
-        continue;
-      }
-
-      if (resource.current < cost.quantity) {
+    // All of it has to be there before any is spent
+    for (const { resource, quantity } of costs) {
+      if (resource.current < quantity) {
         if (typeof showNotification !== 'undefined') {
-          showNotification(`Not enough ${cost.name || cost.variableName}! Need ${cost.quantity}, have ${resource.current}`, 'error');
+          showNotification(`Not enough ${resource.name}! Need ${quantity}, have ${resource.current}`, 'error');
         }
         return false;
       }
     }
-
-    // All checks passed, now decrement the resources
-    for (const cost of costs) {
-      // Skip Ki and Sorcery Points as they're handled separately
-      if (cost.variableName === 'kiPoints' || cost.variableName === 'sorceryPoints') {
-        continue;
-      }
-
-      if (!cost.variableName) {
-        continue;
-      }
-
-      // Find the resource (with flexible Channel Divinity matching)
-      const resource = findResourceByVariableName(cost.variableName);
-
-      if (resource) {
-        resource.current -= cost.quantity;
-
-        // Also update otherVariables to keep data in sync
-        if (characterData.otherVariables && resource.varName) {
-          characterData.otherVariables[resource.varName] = resource.current;
-        }
-
-        debug.log(`Used ${cost.quantity} ${cost.name || cost.variableName} for ${action.name}. Remaining: ${resource.current}/${resource.max}`);
-        if (typeof showNotification !== 'undefined') {
-          showNotification(`Used ${action.name}! (${resource.current}/${resource.max} ${cost.name || cost.variableName} left)`);
-        }
+    for (const { resource, quantity } of costs) {
+      spendResource(resource, quantity);
+      if (typeof showNotification !== 'undefined') {
+        showNotification(`Used ${action.name}! (${resource.current}/${resource.max} ${resource.name} left)`);
       }
     }
 
@@ -341,6 +294,29 @@
     }
     return true;
   }
+
+  /** The resource a cost names, whatever the sheet calls ki and sorcery points. */
+  function resourceForCost(cost) {
+    const found = cost.variableName && findResourceByVariableName(cost.variableName);
+    if (found) return found;
+    if (cost.variableName === 'kiPoints' || /ki point/i.test(cost.name)) return getKiPointsResource();
+    if (cost.variableName === 'sorceryPoints' || /sorcery point/i.test(cost.name)) return getSorceryPointsResource();
+    debug.log(`Resource not found: ${cost.variableName || cost.name}`);
+    return null;
+  }
+
+  /** Set what is left of a resource, also where formulas read it. */
+  function setResource(resource, value) {
+    resource.current = Math.max(0, value);
+    const name = resource.variableName || resource.varName;
+    if (name && characterData.otherVariables && name in characterData.otherVariables) {
+      characterData.otherVariables[name] = resource.current;
+    }
+  }
+
+  const spendResource = (resource, amount) => { if (resource) setResource(resource, resource.current - amount); };
+  globalThis.setResource = setResource;
+  globalThis.spendResource = spendResource;
 
   // ===== SORCERY POINT CONVERSION MODALS =====
 

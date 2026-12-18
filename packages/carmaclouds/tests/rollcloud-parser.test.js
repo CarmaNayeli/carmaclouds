@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseForRollCloud } from '../src/content/dicecloud-extraction.js';
+import { load } from './load.js';
+
+const { parseForRollCloud } = await load('src/content/dicecloud-extraction.js');
 
 // Shaped like DiceCloud's own data: variables are computed attributes and skills,
 // properties carry their type, and children point at their parents through ancestors.

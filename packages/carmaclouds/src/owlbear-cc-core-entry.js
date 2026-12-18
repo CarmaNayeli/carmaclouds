@@ -6,9 +6,9 @@
  * render layer on window for popover.js to use.
  */
 import { NORMALIZE_VERSION, normalize, resolveDamageFormula, deriveDnd } from '@carmaclouds/core/ir';
-import { renderCharacterSheet, saveText, updateLiveValues, h, setChildren, mountCharacterIR, fetchCharacterIR, adjustPool, currentOf, hitDicePools, keepUses, mainSlot, restPools, usesNow, withLiveValues } from '@carmaclouds/core/render';
+import { renderCharacterSheet, saveText, updateLiveValues, h, setChildren, mountCharacterIR, fetchCharacterIR, adjustPool, comesBack, currentOf, hitDicePools, keepUses, mainSlot, restPools, usesNow, withLiveValues } from '@carmaclouds/core/render';
 
 window.CarmaCloudsCore = {
   NORMALIZE_VERSION, normalize, resolveDamageFormula, deriveDnd, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
-  mountCharacterIR, fetchCharacterIR, adjustPool, currentOf, hitDicePools, keepUses, mainSlot, restPools, usesNow, withLiveValues,
+  mountCharacterIR, fetchCharacterIR, adjustPool, comesBack, currentOf, hitDicePools, keepUses, mainSlot, restPools, usesNow, withLiveValues,
 };

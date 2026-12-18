@@ -4,7 +4,10 @@
  * sheets: they keep most values in their own fields, and what has no field there
  * (Lay on Hands, a feat's extra spell slot, a spell's uses) in `sheetPools`.
  */
-import type { IRAction, IRAttribute, IRCharacter, ResetPeriod } from '../ir/types';
+import type { IRAction, IRAttribute, IRCharacter } from '../ir/types';
+import { comesBack, isPactSlot, isPool } from '../ir/pools';
+
+export { comesBack, isPactSlot, isPool };
 
 /** What is left of a pool with no field of its own. Counts while DiceCloud still says `from`. */
 export interface SheetPool {
@@ -24,22 +27,6 @@ export interface LiveSheet {
 /** How the host keeps an action's uses, or null when it doesn't have them. */
 export type UsesOf = (action: IRAction) => { current: number; max: number } | null | undefined;
 
-export const isPactSlot = (a: IRAttribute): boolean =>
-  a.variableName === 'pactSlot' || (a.tags || []).includes('pactSpellSlot');
-
-/** Hit points have their own place on a sheet; other health bars are pools. */
-const HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
-
-/** Anything with a current and a highest value that is spent and comes back. */
-export function isPool(a: IRAttribute): boolean {
-  if (!(a.total > 0)) return false;
-  if (a.type === 'resource') return !/^spell level$/i.test(a.name.trim());
-  if (a.type === 'hitDice') return true;
-  // Without a level it isn't a slot for spells: DiceCloud keeps death saves this way.
-  if (a.type === 'spellSlot') return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
-  // Lay on Hands, a summon's HP. Not the choices some libraries keep in a health bar.
-  return a.type === 'healthBar' && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
-}
 
 /** The character's own slots of each level; a feat's extra slot is a pool by itself. */
 export function mainSlot(ir: IRCharacter, level: number | undefined): IRAttribute | undefined {
@@ -57,7 +44,8 @@ export function hitDicePools(ir: IRCharacter): IRAttribute[] {
 }
 
 const resourceFor = (data: LiveSheet, a: IRAttribute) => (data.resources || [])
-  .find((r) => a.variableName && r.variableName === a.variableName) || (data.resources || []).find((r) => r.name === a.name);
+  .find((r) => a.variableName && r.variableName === a.variableName)
+  || (a.type === 'resource' ? (data.resources || []).find((r) => r.name === a.name) : undefined);
 
 /** The sheet's own field for a pool: what it says now, and how to change it. Null: none. */
 function field(data: LiveSheet, ir: IRCharacter, a: IRAttribute): { current: number; set: (next: number) => void } | null {
@@ -78,28 +66,27 @@ function field(data: LiveSheet, ir: IRCharacter, a: IRAttribute): { current: num
     });
   }
   if (a.type === 'hitDice' && data.hitDice) {
-    // Sheets keep one total. What's left of each size is kept beside it, and counts
-    // while it adds up to the total; else the biggest dice were spent first.
+    // Sheets keep one total, with what's left of each size beside it. When the total
+    // has changed since (a rest), the biggest dice are spent or come back first.
     const dice = data.hitDice;
     const max = dice.max ?? 0;
     const pools = hitDicePools(ir);
-    let left = pools.map((pool) => data.sheetPools?.[pool.id]?.left ?? NaN);
-    if (left.reduce((sum, n) => sum + n, 0) !== (dice.current ?? 0)) {
-      let used = Math.max(0, max - (dice.current ?? 0));
-      left = pools.map((pool) => {
-        const spent = Math.min(used, pool.total);
-        used -= spent;
-        return pool.total - spent;
-      });
-    }
+    const left = pools.map((pool) => kept(data, pool.id, pool.total - pool.damage));
+    let change = (dice.current ?? 0) - left.reduce((sum, n) => sum + n, 0);
+    pools.forEach((pool, i) => {
+      const step = Math.max(-left[i], Math.min(pool.total - left[i], change));
+      left[i] += step;
+      change -= step;
+    });
     const at = pools.findIndex((pool) => pool.id === a.id);
     return made(left[at], (next) => {
       dice.current = Math.max(0, Math.min(max, (dice.current ?? 0) + next - left[at]));
       if (pools.length > 1) pools.forEach((pool, i) => keep(data, pool.id, pool.total - pool.damage, i === at ? next : left[i]));
     });
   }
-  if (a.type === 'resource') {
+  if (a.type === 'resource' || a.type === 'healthBar') {
     const r = resourceFor(data, a);
+    if (!r && a.type === 'healthBar') return null;
     const others = data.otherVariables;
     const inOthers = !!others && a.variableName in others;
     return made(r ? r.current : others?.[a.variableName], (next) => {
@@ -162,23 +149,19 @@ export function withLiveValues(ir: IRCharacter, data: LiveSheet, usesOf: UsesOf)
   };
 }
 
-const SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
-const LONG = /^long[ _]?rest$/i;
-
 /**
  * Fill up what a rest brings back of the pools and uses the sheet has no field
  * for (its own rest does the others). Returns their names.
  */
 export function restPools(data: LiveSheet, ir: IRCharacter, kind: 'short' | 'long', usesOf: UsesOf): string[] {
-  const comesBack = (reset: ResetPeriod) => SHORT.test(reset || '') || (kind === 'long' && LONG.test(reset || ''));
   const filled: string[] = [];
   for (const a of ir.attributes) {
-    if (!isPool(a) || !comesBack(a.reset) || field(data, ir, a) || currentOf(data, ir, a) >= a.total) continue;
+    if (!isPool(a) || !comesBack(kind, a.reset, a.name) || field(data, ir, a) || currentOf(data, ir, a) >= a.total) continue;
     keep(data, a.id, a.total - a.damage, a.total);
     if (a.active) filled.push(a.name);
   }
   for (const action of ir.actions) {
-    if (!action.uses || !comesBack(action.uses.reset) || usesOf(action)) continue;
+    if (!action.uses || !comesBack(kind, action.uses.reset, action.name) || usesOf(action)) continue;
     if (kept(data, action.id, action.uses.current) >= action.uses.max) continue;
     keep(data, action.id, action.uses.current, action.uses.max);
     if (action.active) filled.push(action.name);

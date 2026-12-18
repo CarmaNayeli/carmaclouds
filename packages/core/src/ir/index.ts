@@ -4,6 +4,7 @@
  */
 export * from './types';
 export { NORMALIZE_VERSION, normalize, resolveDamageFormula } from './normalize';
+export { comesBack, isPactSlot, isPool } from './pools';
 export { normalizeDndBeyond } from './dndbeyond';
 export { deriveDnd, DND_ABILITIES } from './views/dnd5e';
 export type { Dnd5eView, AbilityView, PoolView, HitDicePool } from './views/dnd5e';

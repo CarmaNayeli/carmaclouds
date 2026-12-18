@@ -77,7 +77,8 @@ function buildActionsDisplay(container, actions) {
 
   sortedActions.forEach(action => {
     const actionName = (action.name || '').trim();
-    const normalizedName = normalizeActionName(actionName);
+    // The same name with another attack or damage is another action.
+    const normalizedName = normalizeActionName(actionName) && [normalizeActionName(actionName), action.attackRoll || '', action.damage || ''].join('|');
 
     if (!normalizedName) {
       debug.log('Skipping action with no name');
@@ -451,15 +452,7 @@ function buildActionsDisplay(container, actions) {
           return;
         }
         
-        // Check and decrement uses BEFORE announcing (so announcement shows correct count)
-        if (action.uses && !decrementActionUses(action)) {
-          return; // No uses remaining
-        }
-
-        // Check and decrement other resources
-        if (!decrementActionResources(action)) {
-          return; // Not enough resources
-        }
+        if (!payForAction(action)) return; // No uses or resources left
 
         // Announce the action with description AFTER decrements
         announceAction(action);
@@ -474,7 +467,7 @@ function buildActionsDisplay(container, actions) {
 
         // Add edge case note if present
         const edgeCaseNote = option.edgeCaseNote ? `<div style="font-size: 0.7em; color: #666; margin-top: 1px;">${option.edgeCaseNote}</div>` : '';
-        actionBtn.innerHTML = `${option.label}${edgeCaseNote}`;
+        actionBtn.innerHTML = `${escapeHTML(option.label)}${edgeCaseNote}`;
 
         actionBtn.style.cssText = `
           background: ${option.color};
@@ -529,8 +522,13 @@ function buildActionsDisplay(container, actions) {
             return;
           }
           
+          // A use and what it costs, once for an attack and its damage
+          const paid = option.type !== 'attack' && paidAttack === (action.id || action.name);
+          if (!paid && !payForAction(action)) return; // No uses or resources left
+          paidAttack = option.type === 'attack' ? action.id || action.name : null;
+
           // Announce the action on the FIRST button click only
-          if (!actionAnnounced) {
+          if (!actionAnnounced && !paid) {
             announceAction(action);
             actionAnnounced = true;
           }
@@ -548,7 +546,8 @@ function buildActionsDisplay(container, actions) {
             debug.log(`ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
 
             try {
-              const onHit = action.damage ? `${action.damage}${action.damageType ? ` ${action.damageType}` : ''}` : '';
+              const onHit = [{ damage: action.damage, damageType: action.damageType }, ...(action.moreDamage || [])]
+                .filter((d) => d.damage).map((d) => `${d.damage}${d.damageType ? ` ${d.damageType}` : ''}`).join(' + ');
               roll(`${action.name} Attack`, option.formula, null, action.attackMode || null, { onHit });
               debug.log(`Attack roll called successfully for "${action.name}"`);
             } catch (error) {
@@ -557,54 +556,6 @@ function buildActionsDisplay(container, actions) {
               showNotification(`Error rolling attack: ${error.message}`, 'error');
             }
           } else if (option.type === 'healing' || option.type === 'temphp' || option.type === 'damage') {
-            // Check and decrement uses before rolling
-            if (action.uses && !decrementActionUses(action)) {
-              return; // No uses remaining
-            }
-
-            // Check and decrement Ki points if action costs Ki
-            const kiCost = getKiCostFromAction(action);
-            if (kiCost > 0) {
-              const kiResource = getKiPointsResource();
-              if (!kiResource) {
-                showNotification(`No Ki Points resource found`, 'error');
-                return;
-              }
-              if (kiResource.current < kiCost) {
-                showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
-                return;
-              }
-              kiResource.current -= kiCost;
-              saveCharacterData();
-              debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-              showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
-              buildSheet(characterData); // Refresh display
-            }
-
-            // Check and decrement Sorcery Points if action costs them
-            const sorceryCost = getSorceryPointCostFromAction(action);
-            if (sorceryCost > 0) {
-              const sorceryResource = getSorceryPointsResource();
-              if (!sorceryResource) {
-                showNotification(`No Sorcery Points resource found`, 'error');
-                return;
-              }
-              if (sorceryResource.current < sorceryCost) {
-                showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
-                return;
-              }
-              sorceryResource.current -= sorceryCost;
-              saveCharacterData();
-              debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-              showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
-              buildSheet(characterData); // Refresh display
-            }
-
-            // Check and decrement other resources (Wild Shape, Breath Weapon, etc.)
-            if (!decrementActionResources(action)) {
-              return; // Not enough resources
-            }
-
             // Roll the damage/healing
             const rollType = option.type === 'healing' ? 'Healing' : (option.type === 'temphp' ? 'Temp HP' : 'Damage');
             let damageFormula = option.formula;
@@ -626,6 +577,10 @@ function buildActionsDisplay(container, actions) {
             }
 
             roll(`${action.name} ${rollType}`, damageFormula, null, null, { damageType: option.type === 'damage' ? action.damageType || '' : '' });
+            (action.moreDamage || []).forEach((extra) => {
+              const kind = /heal/i.test(extra.damageType) ? 'Healing' : /temp/i.test(extra.damageType) ? 'Temp HP' : 'Damage';
+              roll(`${action.name} ${kind}`, extra.damage, null, null, { damageType: kind === 'Damage' ? extra.damageType : '' });
+            });
           }
         });
 
@@ -1389,53 +1344,7 @@ function buildActionsDisplay(container, actions) {
 
         // Default handling for other actions
 
-        // Check and decrement uses BEFORE announcing (so announcement shows correct count)
-        if (action.uses && !decrementActionUses(action)) {
-          return; // No uses remaining
-        }
-
-        // Check and decrement Ki points if action costs Ki
-        const kiCost = getKiCostFromAction(action);
-        if (kiCost > 0) {
-          const kiResource = getKiPointsResource();
-          if (!kiResource) {
-            showNotification(`No Ki Points resource found`, 'error');
-            return;
-          }
-          if (kiResource.current < kiCost) {
-            showNotification(`Not enough Ki Points! Need ${kiCost}, have ${kiResource.current}`, 'error');
-            return;
-          }
-          kiResource.current -= kiCost;
-          saveCharacterData();
-          debug.log(`Used ${kiCost} Ki points for ${action.name}. Remaining: ${kiResource.current}/${kiResource.max}`);
-          showNotification(`${action.name}! (${kiResource.current}/${kiResource.max} Ki left)`);
-          buildSheet(characterData); // Refresh display
-        }
-
-        // Check and decrement Sorcery Points if action costs them
-        const sorceryCost = getSorceryPointCostFromAction(action);
-        if (sorceryCost > 0) {
-          const sorceryResource = getSorceryPointsResource();
-          if (!sorceryResource) {
-            showNotification(`No Sorcery Points resource found`, 'error');
-            return;
-          }
-          if (sorceryResource.current < sorceryCost) {
-            showNotification(`Not enough Sorcery Points! Need ${sorceryCost}, have ${sorceryResource.current}`, 'error');
-            return;
-          }
-          sorceryResource.current -= sorceryCost;
-          saveCharacterData();
-          debug.log(`Used ${sorceryCost} Sorcery Points for ${action.name}. Remaining: ${sorceryResource.current}/${sorceryResource.max}`);
-          showNotification(`${action.name}! (${sorceryResource.current}/${sorceryResource.max} SP left)`);
-          buildSheet(characterData); // Refresh display
-        }
-
-        // Check and decrement other resources (Wild Shape, Breath Weapon, etc.)
-        if (!decrementActionResources(action)) {
-          return; // Not enough resources
-        }
+        if (!payForAction(action)) return; // No uses or resources left
 
         // Announce the action AFTER all decrements (so announcement shows correct counts)
         announceAction(action);
@@ -1533,6 +1442,18 @@ function buildActionsDisplay(container, actions) {
 // are now provided by inventory-manager.js
 
 // buildCompanionsDisplay is now in modules/companions-manager.js
+
+// An attack pays for the damage roll that follows it.
+let paidAttack = null;
+
+/** Take a use of the action and what it costs, or say what has run out and return false. */
+function payForAction(action) {
+  if (action.uses) {
+    const total = action.uses.total || action.uses.value || action.uses;
+    if ((action.usesLeft ?? total - (action.usesUsed || 0)) <= 0) return decrementActionUses(action); // says so
+  }
+  return decrementActionResources(action) && decrementActionUses(action);
+}
 
 function decrementActionUses(action) {
   if (!action.uses) {

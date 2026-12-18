@@ -40,52 +40,23 @@
       return;
     }
 
-    // Check if spell is from a magic item (doesn't consume spell slots)
-    const isMagicItemSpell = spell.source && (
-      spell.source.toLowerCase().includes('amulet') ||
-      spell.source.toLowerCase().includes('ring') ||
-      spell.source.toLowerCase().includes('wand') ||
-      spell.source.toLowerCase().includes('staff') ||
-      spell.source.toLowerCase().includes('rod') ||
-      spell.source.toLowerCase().includes('cloak') ||
-      spell.source.toLowerCase().includes('boots') ||
-      spell.source.toLowerCase().includes('bracers') ||
-      spell.source.toLowerCase().includes('gauntlets') ||
-      spell.source.toLowerCase().includes('helm') ||
-      spell.source.toLowerCase().includes('armor') ||
-      spell.source.toLowerCase().includes('weapon') ||
-      spell.source.toLowerCase().includes('talisman') ||
-      spell.source.toLowerCase().includes('orb') ||
-      spell.source.toLowerCase().includes('scroll') ||
-      spell.source.toLowerCase().includes('potion')
-    );
+    // Cast without a slot: DiceCloud says so, or an item gives the spell.
+    const isFreeSpell = spell.castWithoutSpellSlots === true;
 
-    // Check if spell doesn't require spell slots (DiceCloud toggle or resource consumption)
-    const isFreeSpell = (spell.castWithoutSpellSlots === true) || (
-      spell.resources &&
-      spell.resources.itemsConsumed &&
-      spell.resources.itemsConsumed.length > 0
-    );
-
-    // Cantrips (level 0), magic item spells, free spells, or concentration recast don't need slots
-    if (!spell.level || spell.level === 0 || spell.level === '0' || isMagicItemSpell || isFreeSpell || skipSlotConsumption) {
-      const reason = skipSlotConsumption ? 'concentration recast' : (isMagicItemSpell ? 'magic item' : (isFreeSpell ? 'free spell' : 'cantrip'));
+    // Cantrips (level 0), free spells, or concentration recast don't need slots
+    if (!spell.level || spell.level === 0 || spell.level === '0' || isFreeSpell || skipSlotConsumption) {
+      const reason = skipSlotConsumption ? 'concentration recast' : (isFreeSpell ? 'free spell' : 'cantrip');
+      const metamagic = skipSlotConsumption ? [] : selectedMetamagic;
+      if (!canPayMetamagic(metamagic)) return false;
+      if (!skipSlotConsumption && !payForSpell(spell)) return false;
+      payMetamagic(metamagic);
       debug.log(`Casting ${reason} (no spell slot needed)`);
 
       // Mark action economy as used based on casting time
-      if (!skipSlotConsumption && typeof window.markActionEconomyUsed === 'function') {
-        const castingTime = (spell.castingTime || '').toLowerCase();
-        if (castingTime.includes('bonus')) {
-          window.markActionEconomyUsed('bonus');
-        } else if (castingTime.includes('reaction')) {
-          window.markActionEconomyUsed('reaction');
-        } else {
-          window.markActionEconomyUsed('action');
-        }
-      }
+      if (!skipSlotConsumption) markCastingTime(spell);
 
       if (!skipAnnouncement && typeof announceSpellCast === 'function') {
-        announceSpellCast(spell, skipSlotConsumption ? 'concentration recast (no slot)' : ((isMagicItemSpell || isFreeSpell) ? `${spell.source} (no slot)` : null));
+        announceSpellCast(spell, skipSlotConsumption ? 'concentration recast (no slot)' : (isFreeSpell ? `${spell.source ? `${spell.source} ` : ''}(no slot)` : null));
       }
 
       if (typeof showNotification === 'function') {
@@ -113,11 +84,11 @@
       if (afterCast && typeof afterCast === 'function') {
         setTimeout(() => {
           const fakeSlotLevel = skipSlotConsumption && selectedSlotLevel ? selectedSlotLevel : spell.level;
-          const fakeSlot = ((isMagicItemSpell || isFreeSpell || skipSlotConsumption) && fakeSlotLevel) ? { level: parseInt(fakeSlotLevel) } : null;
+          const fakeSlot = ((isFreeSpell || skipSlotConsumption) && fakeSlotLevel) ? { level: parseInt(fakeSlotLevel) } : null;
           afterCast(spell, fakeSlot);
         }, 300);
       }
-      return;
+      return true;
     }
 
     const spellLevel = parseInt(spell.level);
@@ -149,8 +120,10 @@
 
       if (currentSlots <= 0 && typeof showNotification === 'function') {
         showNotification(`No ${slotLabel} remaining!`, 'error');
-        return;
+        return false;
       }
+      if (!canPayMetamagic(selectedMetamagic)) return false;
+      if (!payForSpell(spell)) return false;
 
       // Consume the slot
       if (currentSlots > 0) {
@@ -174,11 +147,8 @@
         }
       }
 
-      // Apply metamagic costs
-      if (selectedMetamagic && selectedMetamagic.length > 0) {
-        debug.log('Metamagic selected:', selectedMetamagic);
-        // Metamagic point deduction is handled elsewhere
-      }
+      payMetamagic(selectedMetamagic);
+      markCastingTime(spell);
 
       // Update selectedSlotLevel to actual level for formula resolution
       selectedSlotLevel = actualLevel;
@@ -214,19 +184,68 @@
           afterCast(spell, { level: selectedSlotLevel });
         }, 300);
       }
-      return;
+      return true;
     }
 
     // No slot level selected - check for Divine Smite or show upcast choice
     if (spell.name.toLowerCase().includes('divine smite') && typeof showDivineSmiteModal === 'function') {
       debug.log(`Divine Smite spell detected, showing custom modal`);
       showDivineSmiteModal(spell);
-      return;
+      return true;
     }
 
     if (typeof showUpcastChoice === 'function') {
       showUpcastChoice(spell, spellLevel, afterCast);
     }
+    return true;
+  }
+
+  /** Take one of a spell's own uses and the resources it costs. False, with a message, when it can't. */
+  function payForSpell(spell) {
+    const entry = (characterData.spells || []).find((s) => s.id && s.id === spell.id) || spell;
+    const max = Number(entry.uses) || 0;
+    if (max > 0 && (entry.usesUsed || 0) >= max) {
+      if (typeof showNotification === 'function') showNotification(`No uses of ${entry.name} left`, 'error');
+      return false;
+    }
+    if (typeof decrementActionResources === 'function' && !decrementActionResources(entry)) return false;
+    if (max > 0) {
+      entry.usesUsed = (entry.usesUsed || 0) + 1;
+      if (spell !== entry) spell.usesUsed = entry.usesUsed;
+      if (typeof saveCharacterData === 'function') saveCharacterData();
+    }
+    return true;
+  }
+
+  const metamagicCost = (options) => (options || []).reduce((sum, meta) => sum + (Number(meta.cost) || 0), 0);
+
+  function canPayMetamagic(options) {
+    const cost = metamagicCost(options);
+    const points = cost && getSorceryPointsResource();
+    if (!cost || (points && points.current >= cost)) return true;
+    if (typeof showNotification === 'function') showNotification(`Not enough Sorcery Points! Need ${cost}, have ${points ? points.current : 0}`, 'error');
+    return false;
+  }
+
+  function payMetamagic(options) {
+    const cost = metamagicCost(options);
+    if (!cost) return;
+    const points = getSorceryPointsResource();
+    spendResource(points, cost);
+    const names = options.map((meta) => meta.name).join(', ');
+    if (typeof saveCharacterData === 'function') saveCharacterData();
+    if (typeof buildSheet === 'function') buildSheet(characterData);
+    sendToRoll20({
+      action: 'announceSpell',
+      message: `&{template:default} {{name=${characterData.name} uses Metamagic}} {{Metamagic=${names}}} {{Sorcery Points=${points.current}/${points.max} left}}`,
+      color: characterData.notificationColor,
+    });
+  }
+
+  function markCastingTime(spell) {
+    if (typeof window.markActionEconomyUsed !== 'function') return;
+    const time = `${spell.castingTime || ''} ${spell.actionType || ''}`.toLowerCase();
+    window.markActionEconomyUsed(time.includes('bonus') ? 'bonus' : time.includes('reaction') ? 'reaction' : 'action');
   }
 
   /**
@@ -239,6 +258,7 @@
   function castWithSlot(spell, slot, metamagicOptions = [], afterCast = null) {
     const debug = window.debug || console;
 
+    if (!payForSpell(spell)) return;
     debug.log(`castWithSlot called for "${spell.name}"`, {
       slotLevel: slot.level,
       slotVar: slot.slotVar,
@@ -278,7 +298,7 @@
         });
 
         // Deduct sorcery points
-        sorceryPoints.current = Math.max(0, sorceryPoints.current - totalMetamagicCost);
+        spendResource(sorceryPoints, totalMetamagicCost);
         debug.log(`Used ${totalMetamagicCost} sorcery points for metamagic. Remaining: ${sorceryPoints.current}/${sorceryPoints.max}`);
       }
     }
@@ -378,7 +398,13 @@
       return false;
     }
 
+    // `resource` is a copy made from otherVariables: change the sheet's own one, too.
+    const own = (characterData.resources || []).find((r) => r.variableName === resource.varName);
+    if (own) spendResource(own, 1);
     characterData.otherVariables[resource.varName] = resource.current - 1;
+    if (resource.varName === 'pactMagicSlots' && characterData.spellSlots?.pactMagicSlots !== undefined) {
+      characterData.spellSlots.pactMagicSlots = resource.current - 1;
+    }
 
     if (typeof saveCharacterData === 'function') {
       saveCharacterData();
@@ -515,7 +541,7 @@
    * @returns {number} Spellcasting ability modifier
    */
   function getSpellcastingAbilityMod() {
-    if (!characterData || !characterData.abilityMods) {
+    if (!characterData || !characterData.attributeMods) {
       return 0;
     }
 
@@ -525,23 +551,23 @@
     // Wisdom-based: Cleric, Druid, Ranger, Monk
     if (charClass.includes('cleric') || charClass.includes('druid') ||
         charClass.includes('ranger') || charClass.includes('monk')) {
-      return characterData.abilityMods.wisdomMod || 0;
+      return characterData.attributeMods.wisdom || 0;
     }
     // Intelligence-based: Wizard, Artificer, Eldritch Knight, Arcane Trickster
     else if (charClass.includes('wizard') || charClass.includes('artificer') ||
              charClass.includes('eldritch knight') || charClass.includes('arcane trickster')) {
-      return characterData.abilityMods.intelligenceMod || 0;
+      return characterData.attributeMods.intelligence || 0;
     }
     // Charisma-based: Sorcerer, Bard, Warlock, Paladin
     else if (charClass.includes('sorcerer') || charClass.includes('bard') ||
              charClass.includes('warlock') || charClass.includes('paladin')) {
-      return characterData.abilityMods.charismaMod || 0;
+      return characterData.attributeMods.charisma || 0;
     }
 
     // Default to highest mental stat
-    const intMod = characterData.abilityMods.intelligenceMod || 0;
-    const wisMod = characterData.abilityMods.wisdomMod || 0;
-    const chaMod = characterData.abilityMods.charismaMod || 0;
+    const intMod = characterData.attributeMods.intelligence || 0;
+    const wisMod = characterData.attributeMods.wisdom || 0;
+    const chaMod = characterData.attributeMods.charisma || 0;
     return Math.max(intMod, wisMod, chaMod);
   }
 
@@ -550,6 +576,7 @@
    * @returns {number} Spell attack bonus
    */
   function getSpellAttackBonus() {
+    if (typeof characterData.spellAttackBonus === 'number') return characterData.spellAttackBonus;
     const spellMod = getSpellcastingAbilityMod();
     const profBonus = characterData.proficiencyBonus || 0;
     return spellMod + profBonus;
@@ -593,8 +620,8 @@
    */
   function getAvailableMetamagic() {
     // Call the global getAvailableMetamagic from action-executor.js
-    if (typeof window.getAvailableMetamagic === 'function') {
-      return window.getAvailableMetamagic(characterData);
+    if (typeof executorGetAvailableMetamagic === 'function') {
+      return executorGetAvailableMetamagic(characterData);
     }
     return [];
   }
@@ -617,9 +644,9 @@
       const slotKey = `level${level}SpellSlots`;
       const maxKey = `level${level}SpellSlotsMax`;
 
-      if (characterData[slotKey] !== undefined && characterData[maxKey] !== undefined) {
-        const current = characterData[slotKey];
-        const max = characterData[maxKey];
+      if (characterData.spellSlots?.[slotKey] !== undefined && characterData.spellSlots[maxKey] !== undefined) {
+        const current = characterData.spellSlots[slotKey];
+        const max = characterData.spellSlots[maxKey];
 
         if (current < max) {
           eligibleSlots.push({ level, current, max, slotKey, maxKey });
@@ -668,7 +695,7 @@
    */
   function recoverSpellSlot(slot, action, maxLevel) {
     // Increment the spell slot
-    characterData[slot.slotKey] = Math.min(characterData[slot.slotKey] + 1, characterData[slot.maxKey]);
+    characterData.spellSlots[slot.slotKey] = Math.min(characterData.spellSlots[slot.slotKey] + 1, characterData.spellSlots[slot.maxKey]);
 
     if (typeof saveCharacterData === 'function') {
       saveCharacterData();
@@ -687,7 +714,7 @@
     }
 
     if (typeof showNotification === 'function') {
-      showNotification(`Recovered Level ${slot.level} Spell Slot (${characterData[slot.slotKey]}/${characterData[slot.maxKey]})`, 'success');
+      showNotification(`Recovered Level ${slot.level} Spell Slot (${characterData.spellSlots[slot.slotKey]}/${characterData.spellSlots[slot.maxKey]})`, 'success');
     }
 
     // Refresh display

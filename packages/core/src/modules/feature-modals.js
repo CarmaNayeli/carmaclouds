@@ -681,7 +681,7 @@
       }
 
       // Deduct points
-      layOnHandsPool.current -= amount;
+      spendResource(layOnHandsPool, amount);
       if (typeof saveCharacterData !== 'undefined') saveCharacterData();
 
       // Announce the healing
@@ -809,10 +809,7 @@
             if (typeof showNotification !== 'undefined') showNotification('No Wild Shape uses remaining!', 'error');
             return;
           }
-          wsRes.current -= 1;
-          if (characterData.otherVariables && wsRes.varName) {
-            characterData.otherVariables[wsRes.varName] = wsRes.current;
-          }
+          spendResource(wsRes, 1);
         }
         if (typeof saveCharacterData !== 'undefined') saveCharacterData();
 
@@ -883,10 +880,7 @@
           if (typeof showNotification !== 'undefined') showNotification('No Wild Shape uses remaining!', 'error');
           return;
         }
-        wsRes.current -= 1;
-        if (characterData.otherVariables && wsRes.varName) {
-          characterData.otherVariables[wsRes.varName] = wsRes.current;
-        }
+        spendResource(wsRes, 1);
       }
       if (typeof saveCharacterData !== 'undefined') saveCharacterData();
 

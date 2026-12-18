@@ -212,65 +212,11 @@
         const spellOptionsResult = getSpellOptions(spell);
         const options = spellOptionsResult.options;
 
-        // Check if this is a "too complicated" spell that should only announce
-        if (spellOptionsResult.skipNormalButtons) {
-          if (typeof announceSpellDescription === 'function') {
-            announceSpellDescription(spell);
-          }
-          if (typeof castSpell === 'function') {
-            castSpell(spell, index, null, null, [], false, true); // skipAnnouncement = true
-          }
-          return;
-        }
-
-        if (options.length === 0) {
-          // No rolls - announce description and cast immediately with base spell level
-          if (typeof announceSpellDescription === 'function') {
-            announceSpellDescription(spell);
-          }
-          if (typeof castSpell === 'function') {
-            // Auto-select base spell level for direct casting (so slots decrement)
-            const baseLevel = spell.level && spell.level > 0 ? parseInt(spell.level) : null;
-            castSpell(spell, index, null, baseLevel, [], false, true); // skipAnnouncement = true
-          }
+        if (spellOptionsResult.skipNormalButtons || options.length === 0) {
+          castWithoutRolls(spell, index);
         } else {
-          // Has rolls - show modal with options
-          debug.log(`Spell "${spell.name}" has ${options.length} options, showing modal`);
-          
-          // Check if concentration recast option will exist in modal
-          const hasConcentrationRecast = spell.concentration && typeof concentratingSpell !== 'undefined' && concentratingSpell === spell.name;
-
-          if (!hasConcentrationRecast) {
-            // No concentration recast option - announce description immediately
-            if (typeof announceSpellDescription === 'function') {
-              announceSpellDescription(spell);
-            } else {
-              debug.warn('announceSpellDescription not available');
-            }
-            
-            if (typeof showSpellModal === 'function') {
-              debug.log('Calling showSpellModal with descriptionAnnounced=true');
-              try {
-                showSpellModal(spell, index, options, true); // descriptionAnnounced = true
-              } catch (error) {
-                debug.error('Error calling showSpellModal:', error);
-              }
-            } else {
-              debug.error('showSpellModal function not available!');
-            }
-          } else {
-            // Has concentration recast - announce from modal button handlers
-            if (typeof showSpellModal === 'function') {
-              debug.log('Calling showSpellModal with descriptionAnnounced=false (concentration recast)');
-              try {
-                showSpellModal(spell, index, options, false); // descriptionAnnounced = false
-              } catch (error) {
-                debug.error('Error calling showSpellModal:', error);
-              }
-            } else {
-              debug.error('showSpellModal function not available!');
-            }
-          }
+          // The dialog announces the spell once it's cast, with the slot's level
+          showSpellModal(spell, index, options, false);
         }
       });
     }
@@ -287,6 +233,20 @@
     card.appendChild(header);
     card.appendChild(desc);
     return card;
+  }
+
+  /**
+   * Cast a spell that has nothing to roll. One of its own slots is used right away;
+   * with Pact Magic, metamagic or no such slot left, a dialog asks what to use.
+   */
+  function castWithoutRolls(spell, index) {
+    const slots = characterData.spellSlots || {};
+    const level = parseInt(spell.level) || 0;
+    const ask = level > 0 && !spell.castWithoutSpellSlots && (slots.pactMagicSlotsMax > 0
+      || !(slots[`level${level}SpellSlots`] > 0) || getAvailableMetamagic().length > 0);
+    const announce = (cast, slot) => announceSpellDescription(spell, slot?.level ?? null);
+    if (ask) castSpell(spell, index, announce);
+    else if (castSpell(spell, index, null, level || null, [], false, true) !== false) announceSpellDescription(spell);
   }
 
   /**
@@ -416,6 +376,7 @@
         type: 'attack',
         label: 'Spell Attack',
         formula: attackFormula,
+        mode: spell.attackMode || null,
         color: '#e74c3c'
       });
     }
@@ -457,6 +418,7 @@
             type: 'lifesteal',
             label: `${displayFormula} ${damageTypeLabel} + Heal (${healingRatio})`,
             damageFormula: damageRoll.damage,
+            scaling: damageRoll.scaling,
             healingFormula: healingRoll.damage,
             damageType: damageRoll.damageType,
             healingRatio: healingRatio,
@@ -482,6 +444,10 @@
           // Keep slotLevel as-is since we don't know what slot will be used yet
           let displayFormula = roll.damage || roll.formula || '';
           let actualFormula = roll.damage || roll.formula || ''; // Keep separate from display formula
+          let scaling = roll.scaling; // the formula by slot level
+
+          // Dice that depend on the target (Hunger of Hadar): rolled by hand
+          if (/~(?!target\.level)/.test(displayFormula)) return;
 
           // Skip if no formula
           if (!displayFormula) {
@@ -497,6 +463,7 @@
               if (modified.modified) {
                 displayFormula = modified.display;
                 actualFormula = modified.formula;
+                scaling = undefined;
               }
             }
           }
@@ -532,6 +499,7 @@
                 type: choiceIsTempHP ? 'temphp' : (isHealing ? 'healing' : 'damage'),
                 label: label,
                 formula: actualFormula, // Use actualFormula which includes Agonizing Blast modifier
+                scaling,
                 damageType: choice.damageType,
                 index: index,
                 color: choiceIsTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')
@@ -553,6 +521,7 @@
               type: isTempHP ? 'temphp' : (isHealing ? 'healing' : 'damage'),
               label: label,
               formula: actualFormula, // Use actualFormula which includes Agonizing Blast modifier
+              scaling,
               damageType: roll.damageType,
               index: index,
               color: isTempHP ? '#3498db' : (isHealing ? '#27ae60' : '#e67e22')

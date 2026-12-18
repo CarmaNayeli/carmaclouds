@@ -3,6 +3,8 @@
  * Copied from proven OwlCloud implementation
  */
 
+import { normalize } from '@carmaclouds/core/ir';
+import { align, barResources } from '../common/ir-align.js';
 import { debugLog } from '../common/log.js';
 import { simplifyBetweenDice } from '../common/safe-math.js';
 
@@ -191,12 +193,16 @@ function normalizeNameForDedupe(name) {
  * Deduplicates an array of items based on normalized name similarity
  * Keeps the first occurrence of each unique normalized name
  */
-function deduplicateByName(items) {
+/** Same name, but not the same thing: what keeps two spells or actions apart. */
+const spellKind = (s) => JSON.stringify([s.level, s.castWithoutSpellSlots, s.uses, s.damage]);
+const actionKind = (a) => JSON.stringify([a.attackRoll, a.damage, a.moreDamage, a.uses]);
+
+function deduplicateByName(items, kindOf = () => '') {
   const seen = new Set();
   return items.filter(item => {
     // What the player added on the sheet always shows, whatever its name.
     if (String(item.id || '').startsWith('custom-')) return true;
-    const normalized = normalizeNameForDedupe(item.name);
+    const normalized = normalizeNameForDedupe(item.name) + kindOf(item);
     if (seen.has(normalized)) {
       return false; // Skip duplicate
     }
@@ -949,6 +955,12 @@ export function parseCharacterData(apiData, characterId) {
  * Parse raw DiceCloud data into Roll20-specific format
  * Called by RollCloud adapter when tab is loaded
  */
+/**
+ * Goes up when the parser reads something better, so a sheet made by an older one
+ * is worked out again when it's opened (common/sheet-build.js).
+ */
+export const PARSER_VERSION = 2;
+
 export function parseForRollCloud(rawData) {
   if (!rawData || !rawData.creature || !rawData.variables || !rawData.properties) {
     throw new Error('Invalid raw data format');
@@ -1691,7 +1703,13 @@ export function parseForRollCloud(rawData) {
   // Extract companions from features
   const companions = extractCompanions(properties);
 
-  const spellList = properties.find((p) => p && p.type === 'spellList' && isValidProperty(p) && numberOf(p.dc));
+  // The list with most spells sets the DC, as on the sheet (the IR sorts them).
+  const ir = normalize(rawData);
+  const mainList = ir.spellLists.find((list) => list.dc);
+  const spellList = mainList && properties.find((p) => p && p.type === 'spellList' && isValidProperty(p)
+    && numberOf(p.dc) === mainList.dc && (p.name ?? '') === mainList.name);
+  const spellAttackBonus = numberOf(spellList?.attackRollBonus) ?? numberOf(variables.spellAttackBonus) ?? null;
+  const aligned = align(ir, { spells, actions, spellAttackBonus });
   const perception = variables.perception;
   const passiveFromSkill = perception && typeof perception === 'object'
     ? 10 + (numberOf(perception.value) ?? 0) + (numberOf(perception.passiveBonus) ?? 0) : undefined;
@@ -1700,6 +1718,7 @@ export function parseForRollCloud(rawData) {
   const proficiencyLists = extractProficiencies(properties);
 
   return {
+    parserVersion: PARSER_VERSION,
     name: characterName,
     race,
     class: characterClass || 'Unknown',
@@ -1715,7 +1734,7 @@ export function parseForRollCloud(rawData) {
     savingThrows: saves,
     passivePerception: numberOf(variables.passivePerception) ?? passiveFromSkill ?? 10 + Math.floor(((attributes.wisdom ?? 10) - 10) / 2),
     spellSaveDC: numberOf(spellList?.dc) ?? numberOf(variables.spellSaveDC) ?? null,
-    spellAttackBonus: numberOf(spellList?.attackRollBonus) ?? numberOf(variables.spellAttackBonus) ?? null,
+    spellAttackBonus,
     spellcastingAbility: spellList?.ability || '',
     speeds: {
       walk: numberOf(variables.speed) ?? 30,
@@ -1745,10 +1764,10 @@ export function parseForRollCloud(rawData) {
     initiative: variables.initiative?.total || variables.initiative?.value || 0,
     proficiencyBonus: variables.proficiencyBonus?.total || variables.proficiencyBonus?.value || 0,
     spellSlots,
-    resources,
+    resources: [...resources, ...barResources(ir)],
     inventory: deduplicateByName(inventory),
-    spells: deduplicateByName(spells),
-    actions: deduplicateByName(actions),
+    spells: deduplicateByName(aligned.spells, spellKind),
+    actions: deduplicateByName(aligned.actions, actionKind),
     features: deduplicateByName(features),
     triggers: deduplicateByName(triggers),
     companions
@@ -1981,6 +2000,7 @@ export function parseForOwlCloud(rawData, characterId = null) {
     .filter(p => p && p.type === 'feature' && p.name && !p.inactive && !p.disabled && !p.removed && !p.soft_removed)
     .map(p => ({
       name: p.name,
+      reset: p.reset || '',
       summary: p.summary || '',
       description: p.description || '',
       source: Array.isArray(p.tags) ? p.tags.join(', ') : '',

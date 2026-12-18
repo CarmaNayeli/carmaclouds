@@ -59,7 +59,7 @@
 
     // Slot selection (for leveled spells)
     let slotSelect = null;
-    if (spell.level && spell.level > 0) {
+    if (spell.level && spell.level > 0 && !spell.castWithoutSpellSlots) {
       const slotSection = document.createElement('div');
       slotSection.style.cssText = `margin-bottom: 16px; padding: 12px; background: ${colors.infoBox}; border-radius: 6px;`;
 
@@ -110,18 +110,12 @@
         debug.log(`Added Pact Magic slot option: Level ${effectivePactLevel} (${pactMagicSlots}/${pactMagicSlotsMax})`);
       }
 
-      // Then add regular spell slots (excluding the pact magic level to avoid duplicates)
+      // Then add regular spell slots, which DiceCloud counts apart from Pact Magic
       for (let level = spell.level; level <= 9; level++) {
         const slotsProp = `level${level}SpellSlots`;
         const maxSlotsProp = `level${level}SpellSlotsMax`;
-        let available = characterData.spellSlots?.[slotsProp] || characterData[slotsProp] || 0;
-        let max = characterData.spellSlots?.[maxSlotsProp] || characterData[maxSlotsProp] || 0;
-
-        // If this level has Pact Magic, subtract pact slots from the total (they're counted separately)
-        if (hasPactMagic && level === effectivePactLevel) {
-          available = Math.max(0, available - pactMagicSlots);
-          max = Math.max(0, max - pactMagicSlotsMax);
-        }
+        const available = characterData.spellSlots?.[slotsProp] || characterData[slotsProp] || 0;
+        const max = characterData.spellSlots?.[maxSlotsProp] || characterData[maxSlotsProp] || 0;
 
         if (max > 0) {
           hasAnySlots = true;
@@ -278,7 +272,8 @@
         checkbox.style.cssText = 'width: 18px; height: 18px;';
 
         const label = document.createElement('span');
-        label.textContent = feature.name;
+        const metaCost = calculateMetamagicCost(feature.name, spell.level || 0);
+        label.textContent = `${feature.name} (${metaCost} ${metaCost === 1 ? 'point' : 'points'})`;
         label.style.cssText = `font-size: 14px; color: ${colors.infoText};`;
 
         checkboxContainer.appendChild(checkbox);
@@ -313,15 +308,31 @@
 
     // Track whether spell has been cast (for attack spells)
     let spellCast = false;
-    let usedSlot = null;
-
-    // Check if spell has both attack and damage options
-    const hasAttack = options.some(opt => opt.type === 'attack');
-    const hasDamage = options.some(opt => opt.type === 'damage' || opt.type === 'healing');
 
     // Options container (spell action buttons)
     const optionsContainer = document.createElement('div');
     optionsContainer.style.cssText = 'display: flex; flex-direction: column; gap: 12px;';
+
+    const doneBtn = document.createElement('button');
+    const disable = (button) => {
+      button.disabled = true;
+      button.style.opacity = '0.5';
+      button.style.cursor = 'not-allowed';
+    };
+
+    /** The level of "pact:5", "3" or 3. */
+    const slotNumber = (slot) => parseInt(String(slot ?? '').replace('pact:', ''), 10) || null;
+
+    /** What an option rolls with this slot. */
+    function formulaAt(option, slot) {
+      const level = slotNumber(slot);
+      const core = window.CarmaCloudsCore;
+      let formula = (option.type === 'lifesteal' ? option.damageFormula : option.formula) || '';
+      if (option.scaling && level && core?.resolveDamageFormula) return core.resolveDamageFormula(option.scaling, level);
+      if (level) formula = formula.replace(/slotlevel/gi, String(level));
+      if (characterData.level) formula = formula.replace(/~target\.level/g, characterData.level);
+      return evaluateMathInFormula(resolveVariablesInFormula(formula));
+    }
 
     // Helper function to get resolved label for an option based on slot level
     function getResolvedLabel(option, selectedSlotLevel) {
@@ -329,27 +340,7 @@
         return option.label; // Attack doesn't change with slot level
       }
 
-      // Get the formula for this option
-      let formula = option.type === 'lifesteal' ? option.damageFormula : option.formula;
-      debug.log(`getResolvedLabel called with formula: "${formula}", slotLevel: ${selectedSlotLevel}`);
-
-      // Replace slotLevel with actual slot level (check for null/undefined, but allow 0)
-      // Use case-insensitive regex to handle slotLevel, slotlevel, SlotLevel, etc.
-      if (selectedSlotLevel != null && formula && /slotlevel/i.test(formula)) {
-        const originalFormula = formula;
-        formula = formula.replace(/slotlevel/gi, String(selectedSlotLevel));
-        debug.log(`  Replaced slotLevel: "${originalFormula}" -> "${formula}"`);
-      }
-
-      // Replace ~target.level with character level
-      if (formula && formula.includes('~target.level') && characterData.level) {
-        formula = formula.replace(/~target\.level/g, characterData.level);
-      }
-
-      // Resolve variables and evaluate math
-      formula = resolveVariablesInFormula(formula);
-      formula = evaluateMathInFormula(formula);
-      debug.log(`  Final resolved formula: "${formula}"`);
+      const formula = formulaAt(option, selectedSlotLevel);
 
       // Build label based on option type
       if (option.type === 'lifesteal') {
@@ -390,7 +381,7 @@
           transition: opacity 0.2s, transform 0.2s;
           box-shadow: 0 4px 8px rgba(0,0,0,0.3);
         `;
-        btn.innerHTML = customBtn.label;
+        btn.textContent = customBtn.label;
 
         btn.addEventListener('mouseenter', () => {
           btn.style.opacity = '0.9';
@@ -481,147 +472,51 @@
           selectedSlotLevel = slotSelect.value; // Keep as "pact:X" string or regular level number
         }
 
-        // Get selected metamagic options
+        // Metamagic, with what it costs at this level
         const selectedMetamagic = metamagicCheckboxes
           .filter(cb => cb.checked)
-          .map(cb => cb.value);
+          .map(cb => ({ name: cb.value, cost: calculateMetamagicCost(cb.value, slotNumber(selectedSlotLevel) || 0) }));
 
         // Check if we should skip slot consumption (concentration recast)
         const skipSlot = skipSlotCheckbox ? skipSlotCheckbox.checked : false;
+        // Only cast the first time: this dialog then rolls the rest of the spell.
+        const cast = (afterCast) => {
+          if (castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true) === false) return false;
+          if (!descriptionAnnounced && !skipSlot) announceSpellDescription(spell, selectedSlotLevel);
+          spellCast = true;
+          if (slotSelect) slotSelect.disabled = true;
+          metamagicCheckboxes.forEach(cb => { cb.disabled = true; });
+          optionButtons.filter(({ option: o }) => o.type === 'cast').forEach(({ button }) => disable(button));
+          doneBtn.style.display = '';
+          return true;
+        };
+        const castThen = (next) => {
+          if (spellCast) next();
+          else if (!cast(next)) return false;
+          return true;
+        };
 
         if (option.type === 'cast') {
-          // Cast spell only (for spells with conditional damage like Meld into Stone)
-          // Announce description only if not already announced AND not using concentration recast
-          if (!descriptionAnnounced && !skipSlot) {
-            announceSpellDescription(spell, selectedSlotLevel);
-          }
-
-          const afterCast = (spell, slot) => {
-            usedSlot = slot;
-            showNotification(`${spell.name} cast successfully!`, 'success');
-          };
-          // Description announced (if needed), don't announce again in castSpell
-          castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
-          spellCast = true;
-
-          // Disable cast button after casting
-          btn.disabled = true;
-          btn.style.opacity = '0.5';
-          btn.style.cursor = 'not-allowed';
-
-          // Don't close modal - allow rolling damage if needed
-
+          // Cast without rolling (spells with conditional damage like Meld into Stone)
+          cast(() => showNotification(`${spell.name} cast successfully!`, 'success'));
         } else if (option.type === 'attack') {
-          // Cast spell + roll attack, but keep modal open
-          // Announce description only if not already announced AND not using concentration recast
-          if (!descriptionAnnounced && !skipSlot) {
-            announceSpellDescription(spell, selectedSlotLevel);
-          }
-
-          const afterCast = (spell, slot) => {
-            usedSlot = slot;
-            const attackBonus = getSpellAttackBonus();
-            const attackFormula = attackBonus >= 0 ? `1d20+${attackBonus}` : `1d20${attackBonus}`;
-            roll(`${spell.name} - Spell Attack`, attackFormula);
-          };
-          // Description announced (if needed), don't announce again in castSpell
-          castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
-          spellCast = true;
-
-          // Disable slot selection and metamagic after casting
-          if (slotSelect) slotSelect.disabled = true;
-          metamagicCheckboxes.forEach(cb => cb.disabled = true);
-
-          // Disable attack button after casting
-          btn.disabled = true;
-          btn.style.opacity = '0.5';
-          btn.style.cursor = 'not-allowed';
-
+          // The dialog stays open for the damage
+          if (castThen(() => roll(`${spell.name} - Spell Attack`, option.formula, null, option.mode || null))) disable(btn);
         } else if (option.type === 'damage' || option.type === 'healing' || option.type === 'temphp') {
-          // If spell not cast yet (no attack roll), cast it first
-          if (!spellCast) {
-            // Announce description only if not already announced AND not using concentration recast
-            if (!descriptionAnnounced && !skipSlot) {
-              announceSpellDescription(spell, selectedSlotLevel);
-            }
-
-            const afterCast = (spell, slot) => {
-              usedSlot = slot;
-              let formula = option.formula;
-              let actualSlotLevel = selectedSlotLevel != null ? selectedSlotLevel : (slot && slot.level);
-              // Extract numeric level from "pact:X" format if needed
-              if (typeof actualSlotLevel === 'string' && actualSlotLevel.startsWith('pact:')) {
-                actualSlotLevel = parseInt(actualSlotLevel.split(':')[1]);
-              }
-              if (actualSlotLevel != null) {
-                formula = formula.replace(/slotlevel/gi, actualSlotLevel);
-              }
-              // Replace ~target.level with character level (for cantrips)
-              if (formula.includes('~target.level') && characterData.level) {
-                formula = formula.replace(/~target\.level/g, characterData.level);
-              }
-              formula = resolveVariablesInFormula(formula);
-              formula = evaluateMathInFormula(formula);
-
-              const label = option.type === 'healing' ?
-                `${spell.name} - Healing` :
-                (option.type === 'temphp' ?
-                  `${spell.name} - Temp HP` :
-                  `${spell.name} - Damage (${option.damageType || ''})`);
-              roll(label, option.type === 'damage' ? addDamageBonuses(formula) : formula);
-            };
-            // Description announced (if needed), don't announce again in castSpell
-            castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
-          } else {
-            // Spell already cast (via attack), just roll damage
-            let formula = option.formula;
-            let actualSlotLevel = selectedSlotLevel != null ? selectedSlotLevel : (usedSlot && usedSlot.level);
-            // Extract numeric level from "pact:X" format if needed
-            if (typeof actualSlotLevel === 'string' && actualSlotLevel.startsWith('pact:')) {
-              actualSlotLevel = parseInt(actualSlotLevel.split(':')[1]);
-            }
-            if (actualSlotLevel != null) {
-              formula = formula.replace(/slotlevel/gi, actualSlotLevel);
-            }
-            // Replace ~target.level with character level (for cantrips)
-            if (formula.includes('~target.level') && characterData.level) {
-              formula = formula.replace(/~target\.level/g, characterData.level);
-            }
-            formula = resolveVariablesInFormula(formula);
-            formula = evaluateMathInFormula(formula);
-
-            const label = option.type === 'healing' ?
-              `${spell.name} - Healing` :
-              (option.type === 'temphp' ?
-                `${spell.name} - Temp HP` :
-                `${spell.name} - Damage (${option.damageType || ''})`);
-            roll(label, option.type === 'damage' ? addDamageBonuses(formula) : formula);
-          }
-
-          // Close modal after rolling damage
-          document.body.removeChild(overlay);
-
+          const label = option.type === 'healing' ?
+            `${spell.name} - Healing` :
+            (option.type === 'temphp' ?
+              `${spell.name} - Temp HP` :
+              `${spell.name} - Damage (${option.damageType || ''})`);
+          const formula = formulaAt(option, selectedSlotLevel);
+          if (!castThen(() => roll(label, option.type === 'damage' ? addDamageBonuses(formula) : formula))) return;
+          // Other rolls of the same spell (Ice Storm's cold) may follow
+          if (options.filter(o => ['damage', 'healing', 'temphp'].includes(o.type)).length > 1) disable(btn);
+          else overlay.remove();
         } else if (option.type === 'lifesteal') {
-          // Lifesteal: Cast spell, roll damage, calculate and apply healing
-          // Announce description only if not already announced AND not using concentration recast
-          if (!descriptionAnnounced && !skipSlot) {
-            announceSpellDescription(spell, selectedSlotLevel);
-          }
-
-          const afterCast = (spell, slot) => {
-            let damageFormula = option.damageFormula;
-            const actualSlotLevel = selectedSlotLevel != null ? selectedSlotLevel : (slot && slot.level);
-            if (actualSlotLevel != null) {
-              damageFormula = damageFormula.replace(/slotlevel/gi, actualSlotLevel);
-            }
-            if (damageFormula.includes('~target.level') && characterData.level) {
-              damageFormula = damageFormula.replace(/~target\.level/g, characterData.level);
-            }
-            damageFormula = resolveVariablesInFormula(damageFormula);
-            damageFormula = evaluateMathInFormula(damageFormula);
-
-            // Roll damage
-            roll(`${spell.name} - Lifesteal Damage (${option.damageType})`, addDamageBonuses(damageFormula));
+          // Roll the damage, then heal by what was dealt
+          const rollAndHeal = () => {
+            roll(`${spell.name} - Lifesteal Damage (${option.damageType})`, addDamageBonuses(formulaAt(option, selectedSlotLevel)));
 
             // After a short delay, prompt for damage dealt to calculate healing
             setTimeout(() => {
@@ -641,32 +536,23 @@
                 // Reset death saves if healing from 0 HP
                 if (oldHP === 0 && actualHealing > 0) {
                   characterData.deathSaves = { successes: 0, failures: 0 };
-                  debug.log('Death saves reset due to healing');
                 }
 
                 saveCharacterData();
                 buildSheet(characterData);
 
                 // Announce healing
-                const message = `&{template:default} {{name=${characterData.name} - Lifesteal}} {{Damage Dealt=${damage}}} {{HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`;
-
-                const messageData = {
+                sendToRoll20({
                   action: 'announceSpell',
-                  message: message,
+                  message: `&{template:default} {{name=${characterData.name} - Lifesteal}} {{Damage Dealt=${damage}}} {{HP Regained=${actualHealing}}} {{Current HP=${characterData.hitPoints.current}/${maxHP}}}`,
                   color: characterData.notificationColor
-                };
-
-                sendToRoll20(messageData);
+                });
 
                 showNotification(`Lifesteal! Dealt ${damage} damage, regained ${actualHealing} HP`, 'success');
               }
             }, 500);
           };
-          // Description announced (if needed), don't announce again in castSpell
-          castSpell(spell, spellIndex, afterCast, selectedSlotLevel, selectedMetamagic, skipSlot, true);
-
-          // Close modal after rolling
-          document.body.removeChild(overlay);
+          if (castThen(rollAndHeal)) overlay.remove();
         }
       });
 
@@ -695,16 +581,11 @@
       updateButtonLabels();
     }
 
-    // Add "Done" button if spell has attack (to close modal after attacking without rolling damage)
-    if (hasAttack && hasDamage) {
-      const doneBtn = document.createElement('button');
-      doneBtn.style.cssText = 'padding: 10px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;';
-      doneBtn.textContent = 'Done';
-      doneBtn.addEventListener('click', () => {
-        document.body.removeChild(overlay);
-      });
-      optionsContainer.appendChild(doneBtn);
-    }
+    // "Done" closes the dialog once the spell is cast
+    doneBtn.style.cssText = 'padding: 10px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; display: none;';
+    doneBtn.textContent = 'Done';
+    doneBtn.addEventListener('click', () => overlay.remove());
+    optionsContainer.appendChild(doneBtn);
 
     modal.appendChild(optionsContainer);
 
@@ -953,12 +834,6 @@
       const slotMaxVar = `level${level}SpellSlotsMax`;
       let current = characterData.spellSlots?.[slotVar] || 0;
       let max = characterData.spellSlots?.[slotMaxVar] || 0;
-
-      // Skip if this level's slots are actually Pact Magic slots (avoid duplicates)
-      if (pactMagicSlotsMax > 0 && level === effectivePactLevel) {
-        // Pact Magic is already added separately above
-        continue;
-      }
 
       // Show slot level if character has access to it (max > 0), even if depleted
       if (max > 0) {

@@ -120,44 +120,21 @@ function getSorceryPointsResource(characterData) {
 // ===== RESOURCE DETECTION =====
 
 /**
- * Check if a spell comes from a magic item (doesn't consume spell slots)
+ * Check if a spell comes from a magic item (which casts without the character's slots)
  * @param {Object} spell - Spell data object
  * @returns {boolean}
  */
 function isMagicItemSpell(spell) {
-  if (!spell.source) return false;
-  const src = spell.source.toLowerCase();
-  return (
-    src.includes('amulet') ||
-    src.includes('ring') ||
-    src.includes('wand') ||
-    src.includes('staff') ||
-    src.includes('rod') ||
-    src.includes('cloak') ||
-    src.includes('boots') ||
-    src.includes('bracers') ||
-    src.includes('gauntlets') ||
-    src.includes('helm') ||
-    src.includes('armor') ||
-    src.includes('weapon') ||
-    src.includes('talisman') ||
-    src.includes('orb') ||
-    src.includes('scroll') ||
-    src.includes('potion')
-  );
+  return isFreeSpell(spell);
 }
 
 /**
- * Check if a spell is free (has item consumption but no slot cost)
+ * Check if a spell takes no slot: DiceCloud says so, or an item gives it
  * @param {Object} spell - Spell data object
  * @returns {boolean}
  */
 function isFreeSpell(spell) {
-  return !!(
-    spell.resources &&
-    spell.resources.itemsConsumed &&
-    spell.resources.itemsConsumed.length > 0
-  );
+  return spell.castWithoutSpellSlots === true;
 }
 
 /**
@@ -562,6 +539,12 @@ if (typeof globalThis !== 'undefined') {
   globalThis.calculateMetamagicCost = calculateMetamagicCost;
   globalThis.getAvailableMetamagic = getAvailableMetamagic;
   globalThis.getSorceryPointsResource = getSorceryPointsResource;
+  // The sheet's modules wrap these under the same names (taking the sheet's own
+  // character), so they're also here under names nothing replaces.
+  globalThis.executorCalculateMetamagicCost = calculateMetamagicCost;
+  globalThis.executorGetAvailableMetamagic = getAvailableMetamagic;
+  globalThis.executorGetSorceryPointsResource = getSorceryPointsResource;
+  globalThis.executorDetectClassResources = detectClassResources;
 
   // Resource detection
   globalThis.isMagicItemSpell = isMagicItemSpell;

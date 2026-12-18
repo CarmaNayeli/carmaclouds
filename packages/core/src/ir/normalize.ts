@@ -22,7 +22,7 @@ import type {
 } from './types';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 2;
+export const NORMALIZE_VERSION = 3;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -342,6 +342,8 @@ export function resolveDamageFormula(value: string, slotLevel: number): string {
   const s = value
     .replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0))
     .replace(/~criticalHit\b/gi, '0')
+    // "explode(4d8, 1, 8)": the dice; what they explode into is rolled after.
+    .replace(/\bexplode\(\s*([^(),]+?)\s*,[^()]*\)/gi, '$1')
     // "[2, 3, 4][1]d8": DiceCloud's lists count from 1.
     .replace(/\[([^[\]]+)\]\s*\[([^[\]]+)\]/g, (all, list: string, index: string) => {
       const at = safeArith(index);
@@ -387,39 +389,66 @@ export function resolveDamageFormula(value: string, slotLevel: number): string {
  * that roll is "(slotLevel)d6"). Put the roll's dice in its place. `~target.` in
  * front means the same roll, kept on the target.
  */
-function withRolls(formula: string, owner: string, rolls: Map<string, { owners: Set<string>; formula: string }[]>, depth = 0): string {
+type Rolls = Map<string, { owners: string[]; formula: string }[]>;
+
+function withRolls(formula: string, owners: Set<string>, rolls: Rolls, depth = 0): string {
   if (depth > 5) return formula;
   return formula.replace(/(?:~target\.)?\b[a-zA-Z_]\w*\b(?![\w.(])/g, (name, at: number) => {
     if (at > 0 && /[.#~]/.test(formula[at - 1])) return name;
-    const named = rolls.get(name.replace('~target.', ''));
-    if (!named) return name;
-    const roll = withRolls((named.find((r) => r.owners.has(owner)) ?? named[0]).formula, owner, rolls, depth + 1);
+    const named = nearestRolls(name.replace('~target.', ''), owners, rolls);
+    if (!named.length) return name;
+    const roll = withRolls(named[0], owners, rolls, depth + 1);
     return roll === '' ? name : name === formula.trim() ? roll : `(${roll})`;
   });
 }
+
+/** The formulas of the rolls with this name that share most of the damage's place in the tree. */
+function nearestRolls(name: string, owners: Set<string>, rolls: Rolls): string[] {
+  const named = (rolls.get(name) ?? []).map((r) => ({ ...r, shared: r.owners.filter((id) => owners.has(id)).length }));
+  const most = Math.max(...named.map((r) => r.shared));
+  return [...new Set(named.filter((r) => r.shared === most).map((r) => r.formula))];
+}
+
+/**
+ * The damage of a spell or action from DiceCloud's damage properties. A roll with
+ * several versions (Toll the Dead: d8, or d12 against the wounded) gives each.
+ */
+function damageOf(props: any[], spellLevel: number, vars: Record<string, number>, rolls: Rolls): IRDamage[] {
+  const out = props.flatMap((d): IRDamage[] => {
+    const owners = new Set<string>((d.ancestors ?? []).map((a: any) => a.id));
+    // Prefer DiceCloud's resolved `value` (character vars already substituted) over
+    // the raw `calculation`, then finish the resolution (slot level + arithmetic).
+    const amount = String(d.amount?.value ?? d.amount?.calculation ?? '');
+    const bare = /^(?:~target\.)?([a-zA-Z_]\w*)$/.exec(amount.trim());
+    const versions = bare ? nearestRolls(bare[1], owners, rolls) : [];
+    return (versions.length ? versions : [amount]).map((version) => {
+      let raw = withRolls(version, owners, rolls);
+      if (vars.level) raw = raw.replace(/~target\.level\b/g, String(vars.level));
+      // A die whose size is a value of the character, such as a monk's.
+      raw = raw.replace(/\bd\(([a-zA-Z_]\w*)\)/g, (all, name) => (vars[name] > 0 ? `d${vars[name]}` : all));
+      const damage: IRDamage = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || undefined };
+      // Keep the slot-parameterized form so consumers can re-resolve for upcasting.
+      if (spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw)) damage.scaling = raw;
+      return damage;
+    });
+  });
+  return out.filter((d) => d.formula);
+}
+
+const sameDamage = (a: IRDamage) => JSON.stringify([a.formula, a.type, a.scaling]);
 
 function normalizeAction(
   p: any,
   damageByOwner: Record<string, any[]>,
   attackByParent: Record<string, any[]>,
   vars: Record<string, number>,
-  rolls: Map<string, { owners: Set<string>; formula: string }[]>,
+  rolls: Rolls,
 ): IRAction {
   const kind: IRAction['kind'] =
     p.type === 'spell' ? 'spell' : p.type === 'feature' ? 'feature' : 'action';
 
-  // Prefer DiceCloud's resolved `value` (character vars already substituted) over
-  // the raw `calculation`, then finish the resolution (slot level + arithmetic).
   const spellLevel = p.type === 'spell' ? numOf(p.level) : 0;
-  const damage = (damageByOwner[p._id] ?? [])
-    .map((d): IRDamage => {
-      const raw = withRolls(String(d.amount?.value ?? d.amount?.calculation ?? ''), p._id, rolls);
-      const out: IRDamage = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || undefined };
-      // Keep the slot-parameterized form so consumers can re-resolve for upcasting.
-      if (p.type === 'spell' && spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw)) out.scaling = raw;
-      return out;
-    })
-    .filter((d) => d.formula);
+  const damage = damageOf(damageByOwner[p._id] ?? [], spellLevel, vars, rolls);
 
   const action: IRAction = {
     id: p._id,
@@ -513,6 +542,7 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     !!p && (p.actionType === 'attack' || p.type === 'action' || p.type === 'spell' ||
             p.type === 'feature' || p.type === 'item');
   const damageByOwner: Record<string, any[]> = {};
+  const damageInside: Record<string, any[]> = {};
   for (const p of props) {
     if (p.type !== 'damage') continue;
     const anc = p.ancestors ?? [];
@@ -526,18 +556,25 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     }
     if (!ownerId && p.parent?.id) ownerId = p.parent.id;  // fall back to direct parent
     if (ownerId && !excluded) (damageByOwner[ownerId] ??= []).push(p);
+    // Damage of an action inside this one (Eldritch Blast's beams, what Spirit
+    // Guardians does each turn), for those without any of their own.
+    if (anc.some((a: any) => DAMAGE_EXCLUDING_BRANCHES.has(propById[a.id]?.branchType))) continue;
+    for (const a of anc) if (a.id !== ownerId && isActionLike(propById[a.id] ?? {})) (damageInside[a.id] ??= []).push(p);
   }
 
   // Rolls that damage refers to by name. They're inactive until the spell is cast.
-  const rolls = new Map<string, { owners: Set<string>; formula: string }[]>();
+  const rolls: Rolls = new Map();
   for (const p of props) {
     const formula = p.type === 'roll' && p.variableName ? String(p.roll?.value ?? p.roll?.calculation ?? '') : '';
     if (!formula) continue;
-    const owners = new Set<string>((p.ancestors ?? []).map((a: any) => a.id));
+    const owners: string[] = (p.ancestors ?? []).map((a: any) => a.id);
     rolls.set(p.variableName, [...(rolls.get(p.variableName) ?? []), { owners, formula }]);
   }
 
   const vars = buildVars(raw);
+  // More different hits than one effect has: a summoned creature's.
+  const isCreature = (inside: any[] | undefined) =>
+    new Set((inside ?? []).map((d) => `${d.amount?.value ?? d.amount?.calculation}|${d.damageType}`)).size > 6;
   const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars, rolls));
 
   // Equipped weapons: DiceCloud models a weapon's attack/damage as child
@@ -556,10 +593,34 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
   const actionById = new Map(actions.map((a) => [a.id, a]));
   for (const p of props) {
     if (p.type !== 'savingThrow' || !(numOf(p.dc) > 0)) continue;
-    const owner = [...(p.ancestors ?? [])].reverse().map((a: any) => actionById.get(a.id)).find(Boolean);
-    if (!owner || owner.save) continue;
     const ability = /^(strength|dexterity|constitution|intelligence|wisdom|charisma)/i.exec(p.stat ?? '')?.[1].toLowerCase();
-    owner.save = { dc: numOf(p.dc), ...(ability ? { ability } : {}) };
+    for (const a of p.ancestors ?? []) {
+      const owner = actionById.get(a.id);
+      if (owner && !owner.save) owner.save = { dc: numOf(p.dc), ...(ability ? { ability } : {}) };
+    }
+  }
+
+  // Attacks and damage of an action inside a spell or action, unless it's a whole
+  // creature with attacks of its own.
+  for (const inner of actions) {
+    if (!inner.attack) continue;
+    for (const a of propById[inner.id]?.ancestors ?? []) {
+      const outer = actionById.get(a.id);
+      if (outer && !outer.attack && !outer.damage.length && !isCreature(damageInside[a.id])) outer.attack = { ...inner.attack };
+    }
+  }
+  for (const action of actions) {
+    const inside = damageInside[action.id];
+    if (action.damage.length || !inside || isCreature(inside)) continue;
+    const found = damageOf(inside, action.spell?.level ?? 0, vars, rolls);
+    action.damage = found.filter((d, i) => found.findIndex((x) => sameDamage(x) === sameDamage(d)) === i);
+  }
+
+  // A spell an item gives (a wand, a ring) doesn't take the character's slots.
+  for (const action of actions) {
+    if (action.spell?.level && (propById[action.id]?.ancestors ?? []).some((a: any) => propById[a.id]?.type === 'item')) {
+      action.spell.castWithoutSpellSlots = true;
+    }
   }
 
   const spellLists = props

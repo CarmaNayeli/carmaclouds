@@ -4,7 +4,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseForRollCloud } from '../src/content/dicecloud-extraction.js';
+import { load } from './load.js';
+
+const { parseForRollCloud } = await load('src/content/dicecloud-extraction.js');
 
 const companionsOf = (...features) => parseForRollCloud({
   creature: { _id: 'a', name: 'Ash' },

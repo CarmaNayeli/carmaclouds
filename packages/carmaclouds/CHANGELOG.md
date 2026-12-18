@@ -4,6 +4,20 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+An audit of both sheets, Roll20 and Owlbear Rodeo, before testing them with real characters.
+
+### Fixed
+- **Spells whose damage sits inside their effect roll it now** on every sheet: Magic Missile, Spirit Guardians, Flaming Sphere, Eldritch Blast, smites, Hex and about a hundred more showed no damage. Toll the Dead shows both of its dice.
+- Spells from an item (a wand, a ring) cast without the character's slots everywhere, and no other spell does. On Roll20 a source name such as "Armorer Spells" or "Spring" made spells free by mistake.
+- **Roll20 rolls the same numbers the sheet shows**: attack bonuses, damage, a weapon's extra damage and the spell DC and attack bonus of the spell list with most spells.
+- Roll20 spends what things cost: an attack takes its use and resources (the damage after it doesn't take them again), ki and sorcery points are taken on every button, spells take their own uses and costs, and metamagic takes its sorcery points.
+- Lay on Hands works on Roll20, and its points are saved and come back on a long rest.
+- Short rests on Roll20 bring back only what DiceCloud says comes back on one, keep temporary HP, and spend hit dice of each size on multiclass characters. Charges with no reset no longer refill on any rest. Owlbear follows the same rules.
+- Hit dice of several sizes keep their split between rests and devices.
+- Casting a spell with nothing to roll takes its slot in one click on Roll20. Spells with an attack and damage no longer roll the attack twice in chat, and a second damage roll (Ice Storm's cold) stays available.
+- Multiclass warlocks on Roll20 see all their regular slots next to Pact Magic.
+- Harness Divine Power and resources used to cast a spell change what the sheet shows.
+
 ## [2.8.21] - 2026-12-18
 
 The new sheet view is the standard in Owlbear Rodeo, followed by an audit of that sheet. The Owlbear panel updates by itself.

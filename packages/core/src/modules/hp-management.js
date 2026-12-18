@@ -315,6 +315,14 @@
     }
   }
 
+  /** The dice left by size, biggest first: [{ die, left, spend }]. One size when the sheet only has a total. */
+  function hitDiceLeft() {
+    const pools = globalThis.sheetHitDice?.();
+    if (pools?.length) return pools;
+    const dice = characterData.hitDice;
+    return [{ die: dice.type || getHitDieType(), left: dice.current, spend: () => { dice.current--; } }];
+  }
+
   /**
    * Spend hit dice to restore HP (used during short rest)
    */
@@ -324,51 +332,39 @@
     initializeHitDice();
 
     const conMod = characterData.attributeMods?.constitution || 0;
-    const hitDie = characterData.hitDice.type;
-    const maxDice = parseInt(hitDie.substring(1)); // Extract number from "d8" -> 8
-
-    if (characterData.hitDice.current <= 0) {
-      alert('You have no Hit Dice remaining to spend!');
-      return;
-    }
-
     let totalHealed = 0;
     let diceSpent = 0;
 
-    while (characterData.hitDice.current > 0 && characterData.hitPoints.current < characterData.hitPoints.max) {
-      const spend = confirm(
-        `Spend a Hit Die? (${characterData.hitDice.current}/${characterData.hitDice.max} remaining)\n\n` +
-        `Hit Die: ${hitDie}\n` +
-        `CON Modifier: ${conMod >= 0 ? '+' : ''}${conMod}\n` +
-        `Current HP: ${characterData.hitPoints.current}/${characterData.hitPoints.max}\n` +
-        `HP Healed so far: ${totalHealed}`
-      );
+    for (const { die } of hitDiceLeft()) {
+      while (characterData.hitPoints.current < characterData.hitPoints.max) {
+        const now = hitDiceLeft().find(d => d.die === die);
+        if (!now || now.left <= 0) break;
+        const spend = confirm(
+          `Spend a Hit Die? (${now.left} ${die} left, ${characterData.hitDice.current}/${characterData.hitDice.max} in all)\n\n` +
+          `Hit Die: ${die}\n` +
+          `CON Modifier: ${conMod >= 0 ? '+' : ''}${conMod}\n` +
+          `Current HP: ${characterData.hitPoints.current}/${characterData.hitPoints.max}\n` +
+          `HP Healed so far: ${totalHealed}`
+        );
+        if (!spend) break;
 
-      if (!spend) break;
+        const roll = Math.floor(Math.random() * parseInt(die.substring(1))) + 1;
+        const healing = Math.max(0, roll + conMod);
+        now.spend();
+        diceSpent++;
 
-      // Roll the hit die
-      const roll = Math.floor(Math.random() * maxDice) + 1;
-      const healing = Math.max(1, roll + conMod); // Minimum 1 HP restored
+        const oldHP = characterData.hitPoints.current;
+        characterData.hitPoints.current = Math.min(oldHP + healing, characterData.hitPoints.max);
+        if (oldHP <= 0 && characterData.hitPoints.current > 0) characterData.deathSaves = { successes: 0, failures: 0 };
+        totalHealed += characterData.hitPoints.current - oldHP;
 
-      characterData.hitDice.current--;
-      diceSpent++;
-
-      const oldHP = characterData.hitPoints.current;
-      characterData.hitPoints.current = Math.min(
-        characterData.hitPoints.current + healing,
-        characterData.hitPoints.max
-      );
-      const actualHealing = characterData.hitPoints.current - oldHP;
-      totalHealed += actualHealing;
-
-      debug.log(`Rolled ${hitDie}: ${roll} + ${conMod} = ${healing} HP (restored ${actualHealing})`);
-
-      // Announce the roll with fancy formatting
-      sendToRoll20({
-        action: 'announceSpell',
-        message: `&{template:default} {{name=${characterData.name} spends hit dice}} {{Roll=${hitDie}: ${roll} + ${conMod} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
-        color: characterData.notificationColor
-      });
+        // Announce the roll with fancy formatting
+        sendToRoll20({
+          action: 'announceSpell',
+          message: `&{template:default} {{name=${characterData.name} spends hit dice}} {{Roll=${die}: ${roll} ${conMod < 0 ? '-' : '+'} ${Math.abs(conMod)} CON}} {{HP Restored=${healing}}} {{Current HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
+          color: characterData.notificationColor
+        });
+      }
     }
 
     if (diceSpent > 0) {
@@ -380,16 +376,31 @@
         showNotification('No Hit Dice spent.');
       }
     }
+  }
 
-    // Announce short rest completion to Roll20
-    const announcement = `&{template:default} {{name=${characterData.name} takes a Short Rest!}} {{Type=Short Rest}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`;
-    const messageData = {
-      action: 'announceSpell',
-      message: announcement,
-      color: characterData.notificationColor
-    };
-
-    sendToRoll20(messageData);
+  /**
+   * Bring back the resources and uses this rest restores: what DiceCloud says, or
+   * where it doesn't say, what the rules always bring back (see comesBack in core).
+   */
+  function refill(kind) {
+    const { comesBack } = window.CarmaCloudsCore;
+    (characterData.resources || []).forEach(resource => {
+      if (comesBack(kind, resource.reset, resource.name) && resource.current < resource.max) setResource(resource, resource.max);
+    });
+    [...(characterData.actions || []), ...(characterData.spells || [])].forEach(item => {
+      if (!item.uses || !comesBack(kind, item.reset || item.uses.reset, item.name)) return;
+      if (item.usesUsed) item.usesUsed = 0;
+      if (item.usesLeft !== undefined) item.usesLeft = item.uses.total || item.uses.value || item.uses;
+    });
+    // Pools formulas read that aren't resources on the sheet
+    const others = characterData.otherVariables || {};
+    const listed = new Set((characterData.resources || []).map(r => r.variableName));
+    const pools = /^(ki|kiPoints|actionSurge|secondWind|channelDivinity\w*)$/;
+    const longPools = /^(sorceryPoints|rages?|pactMagicSlots)$/;
+    Object.keys(others).filter(key => key.endsWith('Max')).map(key => key.slice(0, -3)).forEach(key => {
+      if (others[key] === undefined || listed.has(key)) return;
+      if (pools.test(key) || (kind === 'long' && longPools.test(key))) others[key] = others[`${key}Max`];
+    });
   }
 
   /**
@@ -409,12 +420,6 @@
 
     debug.log('Taking short rest...');
 
-    // Clear temporary HP (RAW: temp HP doesn't persist through rest)
-    if (characterData.temporaryHP > 0) {
-      characterData.temporaryHP = 0;
-      debug.log('Cleared temporary HP');
-    }
-
     // Note: Inspiration is NOT restored on short rest (DM grants it)
     debug.log(`Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
@@ -429,87 +434,12 @@
         characterData.otherVariables.pactMagicSlots = characterData.otherVariables.pactMagicSlotsMax;
         debug.log('Restored Pact Magic slots (otherVariables)');
       }
-
-      // Restore Ki points for Monk (short rest feature)
-      if (characterData.otherVariables.kiMax !== undefined) {
-        characterData.otherVariables.ki = characterData.otherVariables.kiMax;
-        debug.log('Restored Ki points');
-      } else if (characterData.otherVariables.kiPointsMax !== undefined) {
-        characterData.otherVariables.kiPoints = characterData.otherVariables.kiPointsMax;
-        debug.log('Restored Ki points');
-      }
-
-      // Restore Action Surge, Second Wind (short rest features)
-      if (characterData.otherVariables.actionSurgeMax !== undefined) {
-        characterData.otherVariables.actionSurge = characterData.otherVariables.actionSurgeMax;
-      }
-      if (characterData.otherVariables.secondWindMax !== undefined) {
-        characterData.otherVariables.secondWind = characterData.otherVariables.secondWindMax;
-      }
     }
 
     // Handle Hit Dice spending for HP restoration
     spendHitDice();
 
-    // Restore class resources that recharge on short rest
-    // Most resources restore on short rest (Ki, Channel Divinity, Action Surge, etc.)
-    // Notable exceptions: Sorcery Points and Rage restore on long rest only
-    if (characterData.resources && characterData.resources.length > 0) {
-      characterData.resources.forEach(resource => {
-        const lowerName = resource.name.toLowerCase();
-
-        // Long rest only resources
-        const longRestOnly = /^long[ _]?rest$/i.test(resource.reset || '');
-        if (longRestOnly || lowerName.includes('sorcery') || lowerName.includes('rage')) {
-          debug.log(`Skipping ${resource.name} (long rest only)`);
-          return;
-        }
-
-        // Restore all other resources
-        resource.current = resource.max;
-
-        // Also update otherVariables to keep data in sync
-        if (characterData.otherVariables && resource.varName) {
-          characterData.otherVariables[resource.varName] = resource.current;
-        }
-
-        debug.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
-      });
-    }
-
-    // Reset limited uses for short rest abilities
-    if (characterData.actions) {
-      characterData.actions.forEach(action => {
-        if (action.uses) {
-          // Check if this ability resets on short rest
-          // DiceCloud uses 'reset' property with values: 'shortRest', 'longRest', etc.
-          const resetType = action.reset || action.uses?.reset;
-          const resetsOnShortRest =
-            resetType === 'shortRest' ||
-            resetType === 'short_rest' ||
-            resetType === 'short rest' ||
-            resetType === 'shortOrLongRest';
-
-          if (!resetsOnShortRest) {
-            debug.log(`Skipping ${action.name} (does not reset on short rest, reset=${resetType})`);
-            return;
-          }
-
-          // Handle usesUsed pattern (older/local data)
-          if (action.usesUsed !== undefined && action.usesUsed > 0) {
-            action.usesUsed = 0;
-            debug.log(`Reset uses for ${action.name}`);
-          }
-
-          // Handle usesLeft pattern (2024 D&D features, database data)
-          if (action.usesLeft !== undefined) {
-            const usesTotal = action.uses.total || action.uses.value || action.uses;
-            action.usesLeft = usesTotal;
-            debug.log(`Restored ${action.name} (${action.usesLeft}/${usesTotal} uses)`);
-          }
-        }
-      });
-    }
+    refill('short');
 
     // Pools only the standard view has, such as Lay on Hands
     globalThis.restSheetPools?.('short');
@@ -530,7 +460,7 @@
     // Announce to Roll20 with fancy formatting
     const messageData = {
       action: 'announceSpell',
-      message: `&{template:default} {{name=${characterData.name} takes a short rest}} {{=Short rest complete. Resources recharged!}}`,
+      message: `&{template:default} {{name=${characterData.name} takes a short rest}} {{=Short rest complete. Resources recharged!}} {{HP=${characterData.hitPoints.current}/${characterData.hitPoints.max}}}`,
       color: characterData.notificationColor
     };
 
@@ -614,107 +544,7 @@
       }
     }
 
-    // Restore all class resources (Ki, Sorcery Points, Rage, etc.)
-    if (characterData.resources && characterData.resources.length > 0) {
-      characterData.resources.forEach(resource => {
-        resource.current = resource.max;
-
-        // Also update otherVariables to keep data in sync
-        if (characterData.otherVariables && resource.varName) {
-          characterData.otherVariables[resource.varName] = resource.current;
-        }
-
-        debug.log(`Restored ${resource.name} (${resource.current}/${resource.max})`);
-      });
-    }
-
-    // Restore all class resources
-    if (characterData.otherVariables) {
-      Object.keys(characterData.otherVariables).forEach(key => {
-        // If there's a Max variant, restore to max
-        if (key.endsWith('Max')) {
-          const baseKey = key.replace('Max', '');
-          if (characterData.otherVariables[baseKey] !== undefined) {
-            characterData.otherVariables[baseKey] = characterData.otherVariables[key];
-            debug.log(`Restored ${baseKey}`);
-          }
-        }
-      });
-
-      // Also restore specific resources that might not follow the Max pattern
-      if (characterData.otherVariables.kiMax !== undefined) {
-        characterData.otherVariables.ki = characterData.otherVariables.kiMax;
-      } else if (characterData.otherVariables.kiPointsMax !== undefined) {
-        characterData.otherVariables.kiPoints = characterData.otherVariables.kiPointsMax;
-      }
-
-      if (characterData.otherVariables.sorceryPointsMax !== undefined) {
-        characterData.otherVariables.sorceryPoints = characterData.otherVariables.sorceryPointsMax;
-      }
-
-      if (characterData.otherVariables.pactMagicSlotsMax !== undefined) {
-        characterData.otherVariables.pactMagicSlots = characterData.otherVariables.pactMagicSlotsMax;
-      }
-
-      // Restore Channel Divinity (try all possible variable names)
-      if (characterData.otherVariables.channelDivinityClericMax !== undefined) {
-        characterData.otherVariables.channelDivinityCleric = characterData.otherVariables.channelDivinityClericMax;
-      } else if (characterData.otherVariables.channelDivinityPaladinMax !== undefined) {
-        characterData.otherVariables.channelDivinityPaladin = characterData.otherVariables.channelDivinityPaladinMax;
-      } else if (characterData.otherVariables.channelDivinityMax !== undefined) {
-        characterData.otherVariables.channelDivinity = characterData.otherVariables.channelDivinityMax;
-      }
-    }
-
-    // Reset limited uses for long rest abilities
-    if (characterData.actions) {
-      characterData.actions.forEach(action => {
-        if (action.uses) {
-          // Check if this ability resets on long rest
-          // DiceCloud uses 'reset' property with values: 'shortRest', 'longRest', 'special', etc.
-          const resetType = action.reset || action.uses?.reset;
-
-          // Long rest resets both short rest and long rest abilities, but NOT special reset abilities
-          const resetsOnLongRest =
-            resetType === 'longRest' ||
-            resetType === 'long_rest' ||
-            resetType === 'long rest' ||
-            resetType === 'shortRest' ||
-            resetType === 'short_rest' ||
-            resetType === 'short rest' ||
-            resetType === 'shortOrLongRest';
-
-          // Check for special reset conditions (like Feline Agility which resets when not moving)
-          const isSpecialReset =
-            resetType === 'special' ||
-            resetType === 'custom' ||
-            (typeof resetType === 'string' && resetType.toLowerCase().includes('agility'));
-
-          if (isSpecialReset) {
-            debug.log(`Skipping ${action.name} (special reset condition, reset=${resetType})`);
-            return;
-          }
-
-          if (!resetsOnLongRest) {
-            debug.log(`Skipping ${action.name} (does not reset on long rest, reset=${resetType})`);
-            return;
-          }
-
-          // Handle usesUsed pattern (older/local data)
-          if (action.usesUsed !== undefined && action.usesUsed > 0) {
-            action.usesUsed = 0;
-            debug.log(`Reset uses for ${action.name}`);
-          }
-
-          // Handle usesLeft pattern (2024 D&D features, database data)
-          if (action.usesLeft !== undefined) {
-            const usesTotal = action.uses.total || action.uses.value || action.uses;
-            action.usesLeft = usesTotal;
-            debug.log(`Restored ${action.name} (${action.usesLeft}/${usesTotal} uses)`);
-          }
-        }
-      });
-    }
+    refill('long');
 
     // Pools only the standard view has, such as Lay on Hands
     globalThis.restSheetPools?.('long');

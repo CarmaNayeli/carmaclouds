@@ -25,8 +25,9 @@
       namePattern: /agonizing blast/i,
       affectsSpells: ['eldritch blast'],
       modifyDamage: (damage, characterData) => {
-        const charismaMod = characterData.abilityMods?.charismaMod || 0;
-        if (charismaMod === 0) return damage;
+        const charismaMod = characterData.attributeMods?.charisma || 0;
+        // DiceCloud usually has it in the damage already.
+        if (charismaMod === 0 || /[+-]\s*\d+\s*$/.test(damage)) return damage;
 
         const modifier = charismaMod >= 0 ? `+${charismaMod}` : `${charismaMod}`;
         return `${damage}${modifier}`;

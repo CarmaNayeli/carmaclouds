@@ -3,17 +3,18 @@
  * (sheet-edits.js), keeping play values (HP, slots, uses), companions, notes and
  * anything else only the sheet has.
  */
-import { parseForRollCloud } from '../content/dicecloud-extraction.js';
+import { PARSER_VERSION, parseForRollCloud } from '../content/dicecloud-extraction.js';
 import { applyPlay, capturePlay } from './play-state.js';
 import { applyEdits, editsKey, emptyEdits } from './sheet-edits.js';
 import { editsOf } from './sheet-lists.js';
 
 /**
- * Whether a sheet was worked out from different patches than it carries, or
- * DiceCloud has since overruled one of them.
+ * Whether a sheet was worked out from different patches than it carries or by an
+ * older version of the parser, or DiceCloud has since overruled a patch.
  */
 export function needsBuild(sheet, raw) {
   if (!sheet) return false;
+  if ((sheet.parserVersion || 1) < PARSER_VERSION) return true;
   const edits = editsOf(sheet);
   if (editsKey(edits) !== (sheet.editsBuilt ?? editsKey(undefined))) return true;
   return Object.keys(edits.props).length > 0 && applyEdits(raw, edits).overwritten.length > 0;

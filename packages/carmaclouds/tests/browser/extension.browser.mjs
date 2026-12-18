@@ -232,13 +232,22 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
     .find((r) => /1st/.test(r.textContent)).querySelector('.cc-btn-adjust[title="Get one back"]').click());
   await waitFor(async () => (await slotText()) === '2', { what: 'slot back' });
   assert.equal(await sheet.evaluate(() => characterData.spellSlots.level1SpellSlots), 2);
-  // Cast hands the spell to the legacy sheet, which asks how to cast it.
+  // Cast hands the spell to the legacy sheet. With nothing to roll it takes one of its slots right away.
+  const sheetErrors = [];
+  sheet.on('pageerror', (e) => sheetErrors.push(e.message));
+  await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action')]
+    .find((a) => /Magic Missile/.test(a.textContent)).querySelector('.cc-btn-do').click());
+  await waitFor(async () => (await slotText()) === '1', { what: 'the slot the cast took' });
+  assert.equal(await sheet.evaluate(() => characterData.spellSlots.level1SpellSlots), 1);
+  // Short of slots of its level, it asks how to cast it.
+  await sheet.evaluate(() => { characterData.spellSlots.level1SpellSlots = 0; });
   const bodyCount = () => sheet.evaluate(() => document.body.children.length);
   const beforeCast = await bodyCount();
   await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action')]
     .find((a) => /Magic Missile/.test(a.textContent)).querySelector('.cc-btn-do').click());
   await waitFor(async () => (await bodyCount()) > beforeCast, { what: 'cast dialog' });
-  await sheet.evaluate(() => document.querySelectorAll('.cc-modal-overlay, .modal-overlay').forEach((m) => m.remove()));
+  await sheet.evaluate(() => { document.body.lastElementChild.remove(); characterData.spellSlots.level1SpellSlots = 1; });
+  assert.deepEqual(sheetErrors, []);
 
   // Lists: drink a potion's worth back, add a rope, an owl and a note.
   const add = (list, values) => sheet.evaluate((name, vals) => {
