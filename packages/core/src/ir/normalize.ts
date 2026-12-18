@@ -50,6 +50,22 @@ function numOf(v: any): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/**
+ * An attack from its roll formula. DiceCloud counts the advantage, disadvantage
+ * and failing effects aimed at the formula onto it (by tag, for example).
+ */
+function attackOf(calc: any): { bonus: number; advantage?: number; fail?: boolean } {
+  const attack: { bonus: number; advantage?: number; fail?: boolean } = { bonus: numOf(calc) };
+  if (calc && typeof calc === 'object') {
+    const adv = numOf(calc.advantage);
+    const dis = numOf(calc.disadvantage);
+    const advantage = adv && !dis ? 1 : dis && !adv ? -1 : 0;
+    if (advantage) attack.advantage = advantage;
+    if (numOf(calc.fail) > 0) attack.fail = true;
+  }
+  return attack;
+}
+
 /** True when a DiceCloud calculation/value is actually present (not just absent). */
 function has(v: any): boolean {
   return v != null && !(typeof v === 'object' && v.value == null && v.total == null);
@@ -390,13 +406,13 @@ function normalizeAction(
   // Attack roll: on the action itself (type 'action'), or on a child `attack`
   // property (common for weapons), or (for a type 'attack' property) its `roll`.
   if (has(p.attackRoll)) {
-    action.attack = { bonus: numOf(p.attackRoll) };
+    action.attack = attackOf(p.attackRoll);
   } else if (p.type === 'attack' && has(p.roll)) {
-    action.attack = { bonus: numOf(p.roll) };
+    action.attack = attackOf(p.roll);
   } else {
     const atk = attackByParent[p._id]?.[0];
     if (atk && (has(atk.attackRoll) || has(atk.roll))) {
-      action.attack = { bonus: numOf(atk.attackRoll ?? atk.roll) };
+      action.attack = attackOf(atk.attackRoll ?? atk.roll);
     }
   }
 

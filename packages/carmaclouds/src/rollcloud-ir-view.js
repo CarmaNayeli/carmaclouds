@@ -150,17 +150,18 @@
       if (buttons.length > 1) return chooseButton(action, buttons);
     }
     // Not on the legacy sheet (an equipped weapon, say): roll it from the IR.
-    if (action.attack) rollModifier(`${action.name} attack`, action.attack.bonus);
-    for (const d of action.damage) if (typeof roll === 'function') roll(`${action.name} damage`, d.formula);
+    if (action.attack) rollModifier(`${action.name} attack`, action.attack.bonus, action.attack.advantage || action.attack.fail ? { advantage: action.attack.advantage || 0, fail: !!action.attack.fail } : null, { onHit: action.damage.map((d) => (d.type ? `${d.formula} ${d.type}` : d.formula)).join(' + ') });
+    for (const d of action.damage) if (typeof roll === 'function') roll(`${action.name} damage`, d.formula, null, null, { damageType: d.type });
     if (!action.attack && action.damage.length === 0 && typeof showNotification === 'function') {
       showNotification(`${action.name}: nothing to roll`, 'info');
     }
   }
 
   // `mode`: advantage, disadvantage or failing that the character's effects give this roll.
-  function rollModifier(label, modifier, mode) {
+  // `card`: more for the Roll20 chat card (an attack's damage).
+  function rollModifier(label, modifier, mode, card) {
     const full = label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITY_NAMES[m]);
-    if (typeof roll === 'function') roll(full, `1d20${modifier >= 0 ? '+' : ''}${modifier}`, null, mode || null);
+    if (typeof roll === 'function') roll(full, `1d20${modifier >= 0 ? '+' : ''}${modifier}`, null, mode || null, card || null);
   }
 
   // ---- showing it ----
@@ -294,7 +295,7 @@
           onAdd: (kind) => shown?.lists?.openEditor(kind, null),
         } : {}),
         onRoll: rollModifier,
-        onRollFormula: (label, formula) => { if (typeof roll === 'function') roll(label, formula); },
+        onRollFormula: (label, formula, card) => { if (typeof roll === 'function') roll(label, formula, null, null, card || null); },
         onAct: act,
         onAdjust: adjust,
       });

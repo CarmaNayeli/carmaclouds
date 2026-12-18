@@ -1433,15 +1433,19 @@ export function parseForRollCloud(rawData) {
       // Extract attack roll from action or children
       // type='action' uses attackRoll field; type='attack' uses roll field directly
       let attackRoll = '';
+      let attackCalc = null;
       if (action.attackRoll) {
+        attackCalc = action.attackRoll;
         attackRoll = bestFormula(action.attackRoll);
       } else if (action.type === 'attack' && action.roll) {
         // DiceCloud 'attack' properties store the attack roll in the 'roll' field
+        attackCalc = action.roll;
         attackRoll = bestFormula(action.roll);
       } else {
         // Check children for attack roll
         const attackChild = actionChildren.find(c => c.type === 'attack' || (c.type === 'roll' && c.name && c.name.toLowerCase().includes('attack')));
         if (attackChild && attackChild.roll) {
+          attackCalc = attackChild.roll;
           attackRoll = bestFormula(attackChild.roll);
         }
       }
@@ -1542,6 +1546,8 @@ export function parseForRollCloud(rawData) {
         description: extractText(action.description),
         summary: extractText(action.summary),
         attackRoll: attackRoll,
+        // Advantage, disadvantage or failing that effects aimed at this attack give it.
+        attackMode: calcRollMode(attackCalc),
         damage: damage,
         damageType: damageType,
         uses: numberOf(action.uses) || 0,
@@ -1813,6 +1819,52 @@ function extractCompanions(properties) {
 }
 
 /**
+ * How effects aimed at a roll formula change it, as DiceCloud counts them onto
+ * the formula: { advantage: 1 | -1, fail } or null when they don't.
+ */
+function calcRollMode(calc) {
+  if (!calc || typeof calc !== 'object') return null;
+  const adv = Number(calc.advantage) || 0;
+  const dis = Number(calc.disadvantage) || 0;
+  const advantage = adv && !dis ? 1 : dis && !adv ? -1 : 0;
+  const fail = (Number(calc.fail) || 0) > 0;
+  return advantage || fail ? { advantage, fail } : null;
+}
+
+/** A stat block line without Markdown emphasis, quote marks or list dashes. */
+function plainLine(line) {
+  return String(line || '').replace(/^[\s>]*(?:[-*]\s+)?/, '').replace(/\*\*|__|\*|_(?=\S)|(?<=\S)_/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * One attack from a stat block, such as "Melee Weapon Attack: +5 to hit, reach 5 ft.,
+ * one target. Hit: 7 (1d8 + 3) piercing damage." Null when the text isn't an attack.
+ */
+function parseCompanionAttack(name, text) {
+  const kind = text.match(/^((?:Melee or Ranged|Melee|Ranged)\s+(?:Weapon|Spell)\s+Attack)\s*:/i);
+  if (!kind) return null;
+  const bonus = text.match(/([+\-\u2212])\s*(\d+)\s*to hit/i);
+  const where = text.match(/\b(reach\s+\d+\s*ft\.?|range\s+[\d/]+\s*ft\.?)/i);
+  const hit = text.match(/Hit:\s*(.+)$/i);
+  const hitText = hit ? hit[1].trim() : '';
+  // "7 (1d8 + 3)" gives the dice in brackets; otherwise the dice come first, or a flat number.
+  const dice = hitText.match(/^\d+\s*\(\s*(\d*d\d+(?:\s*[+\-]\s*\d+)*)\s*\)/i)
+    || hitText.match(/^(\d*d\d+(?:\s*[+\-]\s*\d+(?!\s*d))*)/i)
+    || hitText.match(/^(\d+)\b/);
+  const type = hitText.match(/(\w+)\s+damage/i);
+  return {
+    name,
+    type: 'attack',
+    kind: kind[1].replace(/\s+/g, ' '),
+    attackBonus: bonus ? (bonus[1] === '+' ? 1 : -1) * parseInt(bonus[2], 10) : null,
+    reach: where ? where[1].replace(/\s+/g, ' ').trim() : '',
+    damage: dice ? dice[1].replace(/\s+/g, ' ').trim() : '',
+    damageType: type ? type[1].toLowerCase() : '',
+    hitText,
+  };
+}
+
+/**
  * Parse companion stat block from description text
  */
 function parseCompanionStatBlock(name, description) {
@@ -1845,81 +1897,52 @@ function parseCompanionStatBlock(name, description) {
     companion.alignment = sizeTypeMatch[3];
   }
 
-  // Parse AC
-  const acMatch = descText.match(/\*\*AC\*\*\s+(\d+)|AC\s+(\d+)/i);
-  if (acMatch) companion.ac = parseInt(acMatch[1] || acMatch[2]);
+  // Stat blocks come in several shapes: "**AC** 13" or "**Armor Class:** 13 (natural
+  // armor)", lines quoted with "> " or listed with "- ", and Markdown around labels.
+  const lines = descText.split(/\r?\n/).map(plainLine);
+  const field = (label) => {
+    for (const line of lines) {
+      const m = line.match(new RegExp(`^(?:${label})\\s*:?\\s+(.+)$`, 'i'));
+      if (m) return m[1].trim();
+    }
+    return '';
+  };
 
-  // Parse HP
-  const hpMatch = descText.match(/\*\*HP\*\*\s+(\d+\s*\([^)]+\))|HP\s+(\d+\s*\([^)]+\))/i);
-  if (hpMatch) {
-    companion.hp = hpMatch[1] || hpMatch[2];
-    companion.hpMax = parseInt(companion.hp, 10) || 0;
+  const ac = field('AC|Armou?r Class');
+  if (ac) companion.ac = parseInt(ac, 10) || 0;
+
+  const hp = field('HP|Hit Points');
+  if (hp) {
+    companion.hp = hp;
+    companion.hpMax = parseInt(hp, 10) || 0;
   }
 
-  // Parse Speed
-  const speedMatch = descText.match(/Speed\s+([^•\n]+)/i);
-  if (speedMatch) companion.speed = speedMatch[1].trim();
+  companion.speed = field('Speed');
+  companion.senses = field('Senses');
+  companion.languages = field('Languages');
+  const pb = field('Proficiency Bonus');
+  if (pb) companion.proficiencyBonus = parseInt(pb.replace(/^\+/, ''), 10) || 0;
 
-  // Parse Abilities from markdown table
-  const abilityLine = descText.match(/\|\s*(\d+)\s*\(([+\-]\d+)\)\s*\|\s*(\d+)\s*\(([+\-]\d+)\)\s*\|\s*(\d+)\s*\(([+\-]\d+)\)\s*\|\s*(\d+)\s*\(([+\-]\d+)\)\s*\|\s*(\d+)\s*\(([+\-]\d+)\)\s*\|\s*(\d+)\s*\(([+\-]\d+)\)\s*\|/);
-  if (abilityLine) {
-    const abilities = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
-    abilities.forEach((ability, i) => {
-      const scoreIdx = (i * 2) + 1;
-      const modIdx = (i * 2) + 2;
-      if (abilityLine[scoreIdx] && abilityLine[modIdx]) {
-        companion.abilities[ability] = {
-          score: parseInt(abilityLine[scoreIdx]),
-          modifier: parseInt(abilityLine[modIdx])
-        };
-      }
+  // Abilities: the row of six "14 (+2)" cells under a STR ... CHA header.
+  const header = lines.findIndex((line) => /\|\s*STR\s*\|/i.test(line) && /CHA/i.test(line));
+  const row = header < 0 ? null : lines.slice(header + 1).find((line) => (line.match(/\d+\s*\([^)]*\)/g) || []).length >= 6);
+  if (row) {
+    const cells = [...row.matchAll(/(\d+)\s*\(\s*([+\-\u2212]?)\s*(\d+)\s*\)/g)].slice(0, 6);
+    ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach((ability, i) => {
+      const cell = cells[i];
+      if (cell) companion.abilities[ability] = { score: parseInt(cell[1], 10), modifier: (cell[2] && cell[2] !== '+' ? -1 : 1) * parseInt(cell[3], 10) };
     });
   }
 
-  // Parse Senses
-  const sensesMatch = descText.match(/Senses\s+([^•\n]+)/i);
-  if (sensesMatch) companion.senses = sensesMatch[1].trim();
-
-  // Parse Languages
-  const languagesMatch = descText.match(/Languages\s+([^•\n]+)/i);
-  if (languagesMatch) companion.languages = languagesMatch[1].trim();
-
-  // Parse Proficiency Bonus
-  const pbMatch = descText.match(/Proficiency Bonus\s+(\d+)/i);
-  if (pbMatch) companion.proficiencyBonus = parseInt(pbMatch[1]);
-
-  // Parse Features (e.g., "***Flyby.*** Description")
-  const featurePattern = /\*\*\*([^*\n.]+)\.\*\*\*\s*([^*\n]+)/gi;
-  let featureMatch;
-  while ((featureMatch = featurePattern.exec(descText)) !== null) {
-    companion.features.push({
-      name: featureMatch[1].trim(),
-      description: featureMatch[2].trim()
-    });
-  }
-
-  // Parse Actions
-  const actionsMatch = descText.match(/###?\s*Actions\s+([\s\S]+)/i);
-  if (actionsMatch) {
-    const actionsText = actionsMatch[1];
-    const attackLines = actionsText.split('\n').filter(line => line.includes('***') && line.includes('Melee Weapon Attack'));
-    
-    attackLines.forEach(attackLine => {
-      const nameMatch = attackLine.match(/\*\*\*(\w+)\.\*\*\*/);
-      const bonusMatch = attackLine.match(/\*\*(\+\d+)\*\*/);
-      const reachMatch = attackLine.match(/reach\s*([\d\s]+ft\.)/);
-      const damageMatch = attackLine.match(/\*?Hit:\*?\s*\*\*([^*]+?)\*\*/);
-      
-      if (nameMatch && bonusMatch && reachMatch && damageMatch) {
-        companion.actions.push({
-          name: nameMatch[1].trim(),
-          type: 'attack',
-          attackBonus: parseInt(bonusMatch[1]),
-          reach: reachMatch[1].trim(),
-          damage: damageMatch[1].trim()
-        });
-      }
-    });
+  // Features and attacks: "***Name.*** text". Attacks say what kind they are.
+  for (const line of descText.split(/\r?\n/)) {
+    const m = line.replace(/^[\s>*-]*(?=\*\*\*|_\*\*|\*\*_)/, '').match(/^(?:\*\*\*|\*\*_|_\*\*)\s*(.+?)\s*[.:]?\s*(?:\*\*\*|_\*\*|\*\*_)\s*[.:]?\s*(.*)$/);
+    if (!m) continue;
+    const name = m[1].replace(/[.:]$/, '').trim();
+    const text = plainLine(m[2]);
+    const attack = parseCompanionAttack(name, text);
+    if (attack) companion.actions.push(attack);
+    else if (text) companion.features.push({ name, description: text });
   }
 
   // Only return if we found at least some stats

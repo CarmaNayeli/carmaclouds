@@ -67,3 +67,50 @@ export function applyPendingCrit(roll, pending, now = Date.now()) {
   if (!pending || now - pending.timestamp >= CRIT_LASTS_MS || !isDamageRoll(roll)) return roll;
   return { ...roll, name: `CRITICAL HIT! ${roll.name}`, formula: addWeaponDice(doubleDice(roll.formula), pending.extraDice) };
 }
+
+/** Text that can't break out of a Roll20 template field or start a roll of its own. */
+const fieldText = (text) => String(text ?? '').replace(/[{}]{2,}|\[\[|\]\]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Roll20 chat card for a roll from the sheet (the default template):
+ *
+ *   name        the title; Roll20 chat is matched to the roll by this (isResultOf)
+ *   formula     rolled inline; prerolledResult shows a result rolled elsewhere
+ *   advantage, disadvantage   from the status bar, which picks it on Roll20
+ *   notes       ['[Advantage]', '[Bless: 1d4]', '[Fails automatically]', ...] from the sheet
+ *   conditions  DiceCloud's conditions for the roll ("Only in darkness")
+ *   onHit       an attack's damage, shown and not rolled: a critical hit doubles
+ *               the damage dice, and that is only known once the attack is in
+ *   damageType  for damage rolls
+ *   critMinimum below 20 for attacks that crit sooner
+ *   tracker     initiative: also put the result in Roll20's Turn Tracker for the
+ *               token the player has selected (Roll20's own &{tracker})
+ */
+export function rollCard(roll) {
+  const { name, formula, characterName, advantage, disadvantage, prerolledResult } = roll;
+  let rolled = formula || '';
+  const notes = (roll.notes || []).map((n) => String(n).replace(/^\[|\]$/g, '').trim()).filter(Boolean);
+  let mode = notes.find((n) => /^(Advantage|Disadvantage|Advantage and disadvantage cancel out)$/i.test(n)) || '';
+
+  // The status bar's choice, picked on Roll20 itself.
+  if (!mode && hasD20(rolled) && !!advantage !== !!disadvantage) {
+    rolled = rolled.replace(/1d20/, advantage ? '2d20kh1' : '2d20kl1');
+    mode = advantage ? 'Advantage' : 'Disadvantage';
+  }
+
+  const title = characterName && !(name || '').includes(characterName) ? `${characterName} - ${name}` : name;
+  const fields = [['name', title]];
+  const hasResult = prerolledResult !== null && prerolledResult !== undefined;
+  const tracker = roll.tracker && /initiative/i.test(name || '') ? ' &{tracker}' : '';
+  fields.push(['Roll', hasResult ? fieldText(prerolledResult) : `[[${rolled}${tracker}]]`]);
+  if (mode) fields.push(['Mode', mode]);
+  if (notes.some((n) => /^Fails automatically$/i.test(n))) fields.push(['Result', 'Fails automatically']);
+  if (isAttackRoll(roll) && roll.critMinimum && roll.critMinimum < 20) fields.push(['Crits on', `${roll.critMinimum}-20`]);
+  if (roll.onHit) fields.push(['On hit', roll.onHit]);
+  if (roll.damageType) fields.push(['Type', roll.damageType]);
+  const effects = notes.filter((n) => !/^(Advantage|Disadvantage|Advantage and disadvantage cancel out|Fails automatically)$/i.test(n));
+  if (effects.length) fields.push(['Effects', effects.join(', ')]);
+  for (const c of (roll.conditions || []).filter(Boolean)) fields.push(['Note', c]);
+
+  return `&{template:default} ${fields.map(([key, value], i) => `{{${key}=${i === 1 && !hasResult ? value : fieldText(value)}}}`).join(' ')}`;
+}

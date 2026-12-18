@@ -144,7 +144,8 @@ export interface IRAction {
   uses?: IRUses;
   /** Resources spent on use, by DiceCloud variableName / property id. */
   consumes: IRConsumes[];
-  attack?: { bonus: number };
+  /** advantage: 1 or -1 from effects aimed at the attack (by tag); fail when one says it fails. */
+  attack?: { bonus: number; advantage?: number; fail?: boolean };
   damage: IRDamage[];
   spell?: IRSpellMeta;
   description?: string;

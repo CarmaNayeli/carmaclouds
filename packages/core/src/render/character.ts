@@ -18,14 +18,24 @@ export interface RollMode {
   notes?: string[];
 }
 
+/** More for the chat card: an attack's damage, or a damage roll's type. */
+export interface RollCard {
+  onHit?: string;
+  damageType?: string;
+}
+
+/** "1d8 + 3 slashing + 1d6 fire" */
+export const onHitText = (action: IRAction): string =>
+  action.damage.map((d) => (d.type ? `${d.formula} ${d.type}` : d.formula)).join(' + ');
+
 export interface RenderOpts {
   /**
    * A modifier-based roll (ability/save/skill/attack), e.g. ("STR check", +3).
    * `mode` says what DiceCloud's effects do to it: advantage, failing, notes.
    */
-  onRoll?: (label: string, modifier: number, mode?: RollMode) => void;
+  onRoll?: (label: string, modifier: number, mode?: RollMode, card?: RollCard) => void;
   /** A dice-formula roll (damage/healing), e.g. ("Fireball damage", "8d6"). */
-  onRollFormula?: (label: string, formula: string) => void;
+  onRollFormula?: (label: string, formula: string, card?: RollCard) => void;
   /** "Use"/"Cast" without rolling. */
   onUse?: (action: IRAction) => void;
   /**
@@ -63,10 +73,12 @@ function actionChoices(action: IRAction, opts: RenderOpts): ActionChoice[] {
   }
   if (action.attack && opts.onRoll) {
     const bonus = action.attack.bonus;
+    const mode = modeOf(action.attack);
+    const mark = mode?.advantage === 1 ? ' (Adv)' : mode?.advantage === -1 ? ' (Dis)' : mode?.fail ? ' (Fails)' : '';
     choices.push({
-      label: `${isSpell ? 'Spell ' : ''}Attack ${signed(bonus)}`,
+      label: `${isSpell ? 'Spell ' : ''}Attack ${signed(bonus)}${mark}`,
       kind: 'attack',
-      run: () => opts.onRoll!(`${action.name} attack`, bonus),
+      run: () => opts.onRoll!(`${action.name} attack`, bonus, mode, { onHit: onHitText(action) }),
     });
   }
   if (opts.onRollFormula) {
@@ -74,7 +86,7 @@ function actionChoices(action: IRAction, opts: RenderOpts): ActionChoice[] {
       choices.push({
         label: d.type ? `${d.formula} ${d.type}` : d.formula,
         kind: 'damage',
-        run: () => opts.onRollFormula!(`${action.name} damage`, d.formula),
+        run: () => opts.onRollFormula!(`${action.name} damage`, d.formula, { damageType: d.type }),
       });
     }
   }

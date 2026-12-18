@@ -3855,7 +3855,7 @@ window.rollDeathSave = async function() {
  * Roll attack only (no damage)
  */
 window.rollAttackOnly = async function(actionName, attackBonus) {
-  const bonusText = attackBonus ? ` (+${attackBonus})` : '';
+  const bonusText = attackBonus ? ` (${attackBonus > 0 ? '+' : ''}${attackBonus})` : '';
   const name = `${actionName} Attack${bonusText}`;
   const attackRoll = await rollD20(name, attackBonus || 0);
 

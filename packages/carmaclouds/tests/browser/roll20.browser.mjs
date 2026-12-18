@@ -85,6 +85,12 @@ test('Roll20: rolls, critical hits and hidden rolls', { skip: skipReason() ?? fa
   await waitFor(() => roll('Stealth Check', '1d20+3').then((r) => r?.success, () => false), { what: 'the Roll20 script' });
   assert.match(await last(), /Mira - Stealth Check/);
   assert.match(await last(), /\[\[1d20\+3\]\]/);
+  // The card: what changed the roll, an attack's damage, and initiative for the Turn Tracker.
+  await roll('Mira rolls Longsword attack', '2d20kh1+7', { notes: ['[Advantage]', '[Bless: 1d4]'], onHit: '1d8 + 4 slashing', critMinimum: 19 });
+  assert.equal(await last(), '&{template:default} {{name=Mira rolls Longsword attack}} {{Roll=[[2d20kh1+7]]}} {{Mode=Advantage}} {{Crits on=19-20}} {{On hit=1d8 + 4 slashing}} {{Effects=Bless: 1d4}}');
+  await roll('Mira rolls Initiative', '1d20+2', { tracker: true });
+  assert.match(await last(), /\[\[1d20\+2 &\{tracker\}\]\]/);
+  await wait(300); // its result (a 10) is in, and isn't a critical hit
 
   // An ordinary hit leaves the damage alone.
   await roll('Greataxe Attack', '1d20+7', { critExtraDice: 1 });

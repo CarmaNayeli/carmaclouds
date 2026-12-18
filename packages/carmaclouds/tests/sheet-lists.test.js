@@ -341,3 +341,19 @@ test('the setting to keep changes from Owlbear and Foundry goes with the edits, 
   assert.equal(other.rollcloud.shareChanges, false);
   assert.equal(edited(raw, { ...sheet, shareChanges: undefined }, ...equip('shield')).shareChanges, undefined, 'on is the default');
 });
+
+test('an item that gives advantage on certain attacks gives it when equipped, and takes it back', () => {
+  const raw = adventurer();
+  raw.properties.push(
+    { _id: 'gloves', type: 'item', name: 'Gloves of Swinging', quantity: 1, equipped: false },
+    { _id: 'g1', type: 'effect', operation: 'advantage', stats: [], targetByTags: true, targetTags: ['mace'], ancestors: under('gloves'), ...off },
+  );
+  const start = opened(raw);
+  assert.equal(named(edited(raw, start, ...equip('mace')).actions, 'Mace').attackMode, null);
+  const both = edited(raw, start, ...equip('mace', 'gloves'));
+  assert.deepEqual(named(both.actions, 'Mace').attackMode, { advantage: 1, fail: false });
+  const hit = patchedRaw(raw, both).properties.find((p) => p._id === 'hit');
+  assert.equal(hit.attackRoll.advantage, 1, 'the standard view reads it from here');
+  const off2 = edited(raw, both, { op: 'set', id: 'gloves', fields: { equipped: false } });
+  assert.equal(named(off2.actions, 'Mace').attackMode, null);
+});

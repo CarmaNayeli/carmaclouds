@@ -25,6 +25,19 @@
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
   }
+  function attackOf(calc) {
+    const attack = { bonus: numOf(calc) };
+    if (calc && typeof calc === "object") {
+      const adv = numOf(calc.advantage);
+      const dis = numOf(calc.disadvantage);
+      const advantage = adv && !dis ? 1 : dis && !adv ? -1 : 0;
+      if (advantage)
+        attack.advantage = advantage;
+      if (numOf(calc.fail) > 0)
+        attack.fail = true;
+    }
+    return attack;
+  }
   function has(v) {
     return v != null && !(typeof v === "object" && v.value == null && v.total == null);
   }
@@ -356,13 +369,13 @@ ${d}`;
       action.uses = { current, max, reset: resetOf(p) };
     }
     if (has(p.attackRoll)) {
-      action.attack = { bonus: numOf(p.attackRoll) };
+      action.attack = attackOf(p.attackRoll);
     } else if (p.type === "attack" && has(p.roll)) {
-      action.attack = { bonus: numOf(p.roll) };
+      action.attack = attackOf(p.roll);
     } else {
       const atk = attackByParent[p._id]?.[0];
       if (atk && (has(atk.attackRoll) || has(atk.roll))) {
-        action.attack = { bonus: numOf(atk.attackRoll ?? atk.roll) };
+        action.attack = attackOf(atk.attackRoll ?? atk.roll);
       }
     }
     if (kind === "spell") {
@@ -573,6 +586,7 @@ ${d}`;
   }
 
   // ../core/dist/render/character.js
+  var onHitText = (action) => action.damage.map((d) => d.type ? `${d.formula} ${d.type}` : d.formula).join(" + ");
   function actionChoices(action, opts) {
     const choices = [];
     const isSpell = action.kind === "spell";
@@ -582,10 +596,12 @@ ${d}`;
     }
     if (action.attack && opts.onRoll) {
       const bonus = action.attack.bonus;
+      const mode = modeOf(action.attack);
+      const mark = mode?.advantage === 1 ? " (Adv)" : mode?.advantage === -1 ? " (Dis)" : mode?.fail ? " (Fails)" : "";
       choices.push({
-        label: `${isSpell ? "Spell " : ""}Attack ${signed(bonus)}`,
+        label: `${isSpell ? "Spell " : ""}Attack ${signed(bonus)}${mark}`,
         kind: "attack",
-        run: () => opts.onRoll(`${action.name} attack`, bonus)
+        run: () => opts.onRoll(`${action.name} attack`, bonus, mode, { onHit: onHitText(action) })
       });
     }
     if (opts.onRollFormula) {
@@ -593,7 +609,7 @@ ${d}`;
         choices.push({
           label: d.type ? `${d.formula} ${d.type}` : d.formula,
           kind: "damage",
-          run: () => opts.onRollFormula(`${action.name} damage`, d.formula)
+          run: () => opts.onRollFormula(`${action.name} damage`, d.formula, { damageType: d.type })
         });
       }
     }

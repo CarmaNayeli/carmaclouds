@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {
-  applyPendingCrit, doubleDice, isAttackRoll, isCriticalHit, isDamageRoll, isResultOf, keptD20,
+  applyPendingCrit, doubleDice, isAttackRoll, isCriticalHit, isDamageRoll, isResultOf, keptD20, rollCard,
 } from '../src/common/roll20-rolls.js';
 
 const context = {};
@@ -110,4 +110,34 @@ test('ability modifiers are offered for the right spells, once', () => {
   assert.deepEqual(spellDamageBonuses(cleric, { name: 'Guiding Bolt', level: 1 }, ['4d6']), []);
   const sorcerer = { features: [{ name: 'Elemental Affinity' }], abilityMods: { charismaMod: 3 } };
   assert.equal(spellDamageBonuses(sorcerer, { name: 'Fireball', level: 3 }, ['8d6'])[0].checked, false);
+});
+
+test('the chat card shows what changed the roll on its own lines', () => {
+  const fields = (card) => Object.fromEntries([...card.matchAll(/\{\{(\w[\w ]*)=(.*?)\}\}/g)].map((m) => [m[1], m[2]]));
+  const attack = fields(rollCard({
+    name: 'Ash rolls Longsword attack', characterName: 'Ash', formula: '2d20kh1+7',
+    notes: ['[Advantage]', '[Bless: 1d4]'], conditions: ['Only in daylight'], onHit: '1d8 + 4 slashing', critMinimum: 19,
+  }));
+  assert.deepEqual(attack, {
+    name: 'Ash rolls Longsword attack', Roll: '[[2d20kh1+7]]', Mode: 'Advantage', 'Crits on': '19-20',
+    'On hit': '1d8 + 4 slashing', Effects: 'Bless: 1d4', Note: 'Only in daylight',
+  });
+  assert.deepEqual(fields(rollCard({ name: 'Ash rolls Stealth', formula: '1d20+2', notes: ['[Advantage and disadvantage cancel out]', '[Fails automatically]'] })),
+    { name: 'Ash rolls Stealth', Roll: '[[1d20+2]]', Mode: 'Advantage and disadvantage cancel out', Result: 'Fails automatically' });
+  assert.deepEqual(fields(rollCard({ name: 'Fire Bolt damage', characterName: 'Ash', formula: '2d10', damageType: 'fire' })),
+    { name: 'Ash - Fire Bolt damage', Roll: '[[2d10]]', Type: 'fire' });
+});
+
+test('the status bar\'s choice still rolls two dice, and a card can\'t start rolls of its own', () => {
+  assert.match(rollCard({ name: 'Dex save', formula: '1d20+3', disadvantage: true }), /\{\{Roll=\[\[2d20kl1\+3\]\]\}\} \{\{Mode=Disadvantage\}\}/);
+  const sneaky = rollCard({ name: 'x}} {{y=[[1d100]]', formula: '1d4', conditions: ['[[9d9]] {{z=1}}'] });
+  assert.equal((sneaky.match(/\[\[/g) || []).length, 1, 'only the roll itself');
+  assert.equal((sneaky.match(/\{\{/g) || []).length, 3);
+  assert.match(rollCard({ name: 'Death save', formula: '1d20', prerolledResult: 14 }), /\{\{Roll=14\}\}/);
+});
+
+test('initiative can go into Roll20\'s Turn Tracker, and nothing else does', () => {
+  assert.match(rollCard({ name: 'Ash rolls Initiative', formula: '1d20+2', tracker: true }), /\{\{Roll=\[\[1d20\+2 &\{tracker\}\]\]\}\}/);
+  assert.doesNotMatch(rollCard({ name: 'Ash rolls Initiative', formula: '1d20+2' }), /tracker/);
+  assert.doesNotMatch(rollCard({ name: 'Ash rolls Stealth', formula: '1d20+2', tracker: true }), /tracker/);
 });

@@ -289,6 +289,16 @@ function rollState(v, name) {
   };
 }
 
+/**
+ * How many effects aimed at a formula (an attack roll, say) give advantage,
+ * disadvantage or failure. DiceCloud counts them onto the formula itself.
+ */
+function calcRollCounts(v, prop, field) {
+  const aimed = (v.targets.get(`${prop._id}.${field}`) || []).filter((e) => e.type === 'effect');
+  const count = (op) => aimed.filter((e) => e.operation === op).length;
+  return { advantage: count('advantage'), disadvantage: count('disadvantage'), fail: count('fail') };
+}
+
 /** Put a change onto a formula's answer: a number, or dice with a fixed part. */
 function shift(calc, change) {
   if (typeof calc.value === 'number') return { ...calc, value: calc.value + change };
@@ -406,6 +416,14 @@ export function withStats(before, after) {
       if (!p[field] || typeof p[field] !== 'object') continue;
       const change = formulaValue(now, p, field) - formulaValue(old, p, field);
       if (change) next = { ...next, [field]: shift(p[field], change) };
+      // Advantage from an equipped item aimed at this attack, by its tags.
+      const is = calcRollCounts(now, p, field);
+      const was = calcRollCounts(old, p, field);
+      const counts = {};
+      for (const op of ['advantage', 'disadvantage', 'fail']) {
+        if (is[op] !== was[op]) counts[op] = Math.max(0, (num(next[field][op]) ?? 0) + is[op] - was[op]);
+      }
+      if (Object.keys(counts).length) next = { ...next, [field]: { ...next[field], ...counts } };
     }
     return next;
   });

@@ -83,3 +83,18 @@ test('advantage, disadvantage, failing and conditions reach the standard sheet',
   assert.deepEqual([skill('Stealth').advantage, skill('Stealth').fail], [-1, true]);
   assert.equal(ir.byVar.wisdom.advantage, 1);
 });
+
+test('advantage aimed at an attack reaches the standard sheet', () => {
+  const ir = normalize({
+    creature: { _id: 'c3', name: 'Test' }, variables: {},
+    properties: [
+      { _id: 'a1', type: 'action', name: 'Mace', attackRoll: { value: 5, advantage: 1 } },
+      { _id: 'a2', type: 'action', name: 'Net', attackRoll: { value: 2, advantage: 1, disadvantage: 1 } },
+      { _id: 'a3', type: 'action', name: 'Bow', attackRoll: { value: 4, disadvantage: 2, fail: 1 } },
+    ],
+  });
+  const attack = (name) => ir.actions.find((a) => a.name === name).attack;
+  assert.deepEqual(attack('Mace'), { bonus: 5, advantage: 1 });
+  assert.deepEqual(attack('Net'), { bonus: 2 });
+  assert.deepEqual(attack('Bow'), { bonus: 4, advantage: -1, fail: true });
+});

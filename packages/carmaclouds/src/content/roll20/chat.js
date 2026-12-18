@@ -1,5 +1,6 @@
 /** Posting to Roll20 chat and formatting rolls for it. */
 import { debug } from './env.js';
+import { rollCard } from '../../common/roll20-rolls.js';
 
 /**
  * Posts a message to Roll20 chat
@@ -64,41 +65,7 @@ const COLOR_DOT = /^[\u26AA\u26AB\u{1F534}\u{1F535}\u{1F7E0}-\u{1F7E4}]\uFE0F?\s
 /** A chat line or name without the dot an older version may have put there. */
 export const withoutColorDot = (text) => (text || '').trim().replace(COLOR_DOT, '');
 
-/**
- * Formats roll data for Roll20 chat display with fancy template
- */
+/** The chat card for a roll (common/roll20-rolls.js). */
 export function formatRollForRoll20(rollData) {
-  const { name, formula, characterName, advantage, disadvantage, prerolledResult } = rollData;
-
-  // Handle advantage/disadvantage for d20 rolls
-  let rollFormula = formula;
-  let rollType = '';
-
-  if ((advantage || disadvantage) && formula.includes('d20')) {
-    if (advantage && !disadvantage) {
-      rollFormula = formula.replace('1d20', '2d20kh1'); // 2d20 keep highest
-      rollType = ' (Advantage)';
-    } else if (disadvantage && !advantage) {
-      rollFormula = formula.replace('1d20', '2d20kl1'); // 2d20 keep lowest
-      rollType = ' (Disadvantage)';
-    }
-  }
-
-  // Build character display name
-  let displayName = name;
-  if (characterName && !name.includes(characterName)) {
-    displayName = `${characterName} - ${name}`;
-  } else {
-    displayName = `${name}`;
-  }
-
-  // If we have a prerolled result (e.g., from death saves), use it instead of rolling again
-  if (prerolledResult !== null && prerolledResult !== undefined) {
-    debug.log(`Using prerolled result: ${prerolledResult} instead of rolling ${rollFormula}`);
-    return `&{template:default} {{name=${displayName}${rollType}}} {{Roll=${prerolledResult}}}`;
-  }
-
-  // Use Roll20's template system with inline rolls for fancy formatting
-  // [[formula]] creates an inline roll that Roll20 will calculate
-  return `&{template:default} {{name=${displayName}${rollType}}} {{Roll=[[${rollFormula}]]}}`;
+  return rollCard(rollData);
 }

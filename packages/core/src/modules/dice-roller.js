@@ -511,9 +511,10 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
 
 /**
  * `mode` is what the character's own effects do to this roll, from DiceCloud:
- * { advantage: 1 | -1, fail, notes }.
+ * { advantage: 1 | -1, fail, notes }. `card` adds to the Roll20 chat card:
+ * { onHit: an attack's damage, damageType: a damage roll's type }.
  */
-function roll(name, formula, prerolledResult = null, mode = null) {
+function roll(name, formula, prerolledResult = null, mode = null, card = null) {
   debug.log('Rolling:', name, formula, prerolledResult ? `(prerolled: ${prerolledResult})` : '');
 
   // Resolve any variables in the formula
@@ -601,7 +602,7 @@ function roll(name, formula, prerolledResult = null, mode = null) {
       const formulaWithAdvantage = applyAdvantageToFormula(finalFormula, effectNotes, mode);
 
       // Proceed with the roll
-      executeRoll(name, formulaWithAdvantage, effectNotes, prerolledResult);
+      executeRoll(name, formulaWithAdvantage, effectNotes, prerolledResult, mode, card);
     });
     // Return early - don't execute the roll yet, wait for popup response
     return;
@@ -613,7 +614,7 @@ function roll(name, formula, prerolledResult = null, mode = null) {
   // Apply advantage/disadvantage state
   const formulaWithAdvantage = applyAdvantageToFormula(modifiedFormula, effectNotes, mode);
 
-  executeRoll(name, formulaWithAdvantage, effectNotes, prerolledResult);
+  executeRoll(name, formulaWithAdvantage, effectNotes, prerolledResult, mode, card);
 }
 
 /**
@@ -643,14 +644,9 @@ function applyAdvantageToFormula(formula, effectNotes, mode = null) {
 /**
  * Execute the roll after optional effects have been handled
  */
-function executeRoll(name, formula, effectNotes, prerolledResult = null) {
-  // Format: "CharacterName rolls Initiative" (Roll20 adds color indicator)
-  let rollName = `${characterData.name} rolls ${name}`;
-
-  // Add effect notes to roll name if any
-  if (effectNotes.length > 0) {
-    rollName += ` ${effectNotes.join(' ')}`;
-  }
+function executeRoll(name, formula, effectNotes, prerolledResult = null, mode = null, card = null) {
+  // "Ash rolls Stealth"; what changed the roll goes on the card's own lines.
+  const rollName = `${characterData.name} rolls ${name}`;
 
   // Save this as the character's last roll (for heroic inspiration reroll)
   if (characterData) {
@@ -668,7 +664,13 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null) {
     name: rollName,
     formula: formula,
     color: characterData.notificationColor,
-    characterName: characterData.name
+    characterName: characterData.name,
+    notes: effectNotes,
+    conditions: mode?.notes || [],
+    onHit: card?.onHit || '',
+    damageType: card?.damageType || '',
+    // Initiative also goes into Roll20's Turn Tracker, unless Settings says not to.
+    tracker: /^initiative$/i.test(name) && localStorage.getItem('rollcloudInitiativeTracker') !== 'off'
   };
   // Champions crit on 19 or 18: Roll20 decides when the result is in.
   if (/attack/i.test(name)) {

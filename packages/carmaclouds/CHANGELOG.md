@@ -4,6 +4,16 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.17] - 2026-12-18
+
+### Added
+- **Clearer roll cards in Roll20 chat.** What changed a roll now has its own lines instead of being tacked onto the title: advantage or disadvantage, effects such as Bless, "Fails automatically", and DiceCloud's conditions such as "only in darkness". An attack shows its damage ("On hit") and the range it crits on when that is below 20, and a damage roll shows its type.
+- **Initiative goes into Roll20's Turn Tracker.** Select your token, then roll initiative from the sheet. Settings can turn this off.
+- **Advantage and disadvantage aimed at particular attacks**, such as an item that gives advantage on mace attacks, now count, and follow equipment changed on the sheet. The standard sheet marks the attack button.
+
+### Fixed
+- Companions: stat blocks written with "Armor Class" and "Hit Points", in quoted lists, or with formulas are now read, along with ranged and spell attacks. A companion's attack no longer always says "Melee Weapon Attack", and a negative bonus no longer shows as "+-1". The same fix for negative bonuses in Owlbear Rodeo.
+
 ## [2.8.16] - 2026-12-18
 
 ### Changed

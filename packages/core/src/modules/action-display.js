@@ -548,7 +548,8 @@ function buildActionsDisplay(container, actions) {
             debug.log(`ATTACK DEBUG: Rolling attack for ${action.name} with formula ${option.formula}`);
 
             try {
-              roll(`${action.name} Attack`, option.formula);
+              const onHit = action.damage ? `${action.damage}${action.damageType ? ` ${action.damageType}` : ''}` : '';
+              roll(`${action.name} Attack`, option.formula, null, action.attackMode || null, { onHit });
               debug.log(`Attack roll called successfully for "${action.name}"`);
             } catch (error) {
               debug.error(`Error rolling attack for "${action.name}":`, error);
@@ -624,7 +625,7 @@ function buildActionsDisplay(container, actions) {
               weaponBonuses.filter((bonus) => bonus.on).forEach((bonus) => { damageFormula += `+${bonus.formula}`; });
             }
 
-            roll(`${action.name} ${rollType}`, damageFormula);
+            roll(`${action.name} ${rollType}`, damageFormula, null, null, { damageType: option.type === 'damage' ? action.damageType || '' : '' });
           }
         });
 

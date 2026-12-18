@@ -105,15 +105,24 @@
       if (companion.actions && companion.actions.length > 0) {
         statsHTML += '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); color: var(--text-primary);"><strong>Actions</strong></div>';
         companion.actions.forEach(action => {
+          // "+4" or "-1"; companions added on the sheet may have no bonus or no reach.
+          const bonus = Number(action.attackBonus);
+          const hasBonus = action.attackBonus !== null && action.attackBonus !== '' && Number.isFinite(bonus);
+          const signedBonus = hasBonus ? `${bonus >= 0 ? '+' : ''}${bonus}` : '';
+          const line = [
+            `<strong>${escapeHTML(action.name)}.</strong>`,
+            hasBonus ? `${escapeHTML(action.kind || 'Attack')}: ${signedBonus} to hit${action.reach ? `, ${escapeHTML(action.reach)}` : ''}.` : '',
+            action.hitText || action.damage ? `<em>Hit:</em> ${escapeHTML(action.hitText || action.damage)}` : '',
+          ].filter(Boolean).join(' ');
           statsHTML += `
             <div style="margin: 10px 0; padding: 8px; background: var(--bg-action); border: 1px solid var(--accent-danger); border-radius: 4px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="color: var(--text-primary);">
-                  <strong>${escapeHTML(action.name)}.</strong> Melee Weapon Attack: +${action.attackBonus} to hit, ${escapeHTML(action.reach)}. <em>Hit:</em> ${escapeHTML(action.damage)}
+                  ${line}
                 </div>
                 <div style="display: flex; gap: 8px;">
-                  <button class="attack-btn companion-attack-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-bonus="${action.attackBonus}">Attack</button>
-                  <button class="damage-btn companion-damage-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-damage="${escapeHTML(action.damage)}">Damage</button>
+                  ${hasBonus ? `<button class="attack-btn companion-attack-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-bonus="${bonus}">Attack</button>` : ''}
+                  ${action.damage ? `<button class="damage-btn companion-damage-btn" data-name="${escapeHTML(companion.name)} - ${escapeHTML(action.name)}" data-damage="${escapeHTML(action.damage)}">Damage</button>` : ''}
                 </div>
               </div>
             </div>
@@ -129,7 +138,7 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const name = btn.dataset.name;
-          const bonus = parseInt(btn.dataset.bonus);
+          const bonus = parseInt(btn.dataset.bonus, 10) || 0;
 
           // Announce companion attack
           const announcement = `&{template:default} {{name=${characterData.name}'s ${name} attacks!}} {{Type=Companion Attack}}`;
@@ -141,7 +150,7 @@
 
           sendToRoll20(messageData);
 
-          roll(`${name} - Attack`, `1d20+${bonus}`);
+          roll(`${name} - Attack`, `1d20${bonus >= 0 ? '+' : ''}${bonus}`);
         });
       });
 
