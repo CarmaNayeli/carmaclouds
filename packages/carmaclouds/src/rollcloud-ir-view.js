@@ -20,7 +20,7 @@
   const ABILITY_NAMES = { STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma' };
 
   let view = 'ir';
-  let shown = null; // { id, ir, root }
+  let shown = null; // { id, ir, root, lists }
   let rendering = null;
 
   const sheet = () => (typeof characterData !== 'undefined' ? characterData : null);
@@ -199,6 +199,7 @@
     const el = host();
     if (shown?.id === id) {
       core.updateLiveValues(shown.root, withLiveValues(shown.ir, data));
+      shown.lists?.update();
       return;
     }
     if (rendering === id) return;
@@ -212,14 +213,20 @@
         return;
       }
       const root = core.renderCharacterSheet(withLiveValues(ir, sheet()), {
-        sections: { header: false, combat: false, conditions: false },
+        // Inventory comes editable from rollcloud-lists.js instead.
+        sections: { header: false, combat: false, conditions: false, inventory: false },
         onRoll: rollModifier,
         onRollFormula: (label, formula) => { if (typeof roll === 'function') roll(label, formula); },
         onAct: act,
         onAdjust: adjust,
       });
+      const lists = window.RollCloudLists?.mount(root, {
+        getSheet: sheet,
+        save: () => { if (typeof saveCharacterData === 'function') saveCharacterData(); },
+        roll: (label, formula) => { if (typeof roll === 'function') roll(label, formula); },
+      });
       el.replaceChildren(root);
-      shown = { id, ir, root };
+      shown = { id, ir, root, lists };
     } finally {
       if (rendering === id) rendering = null;
     }
@@ -242,6 +249,8 @@
   window.setSheetView = async (next) => {
     view = next === 'legacy' ? 'legacy' : 'ir';
     await api.storage.local.set({ [VIEW_KEY]: view });
+    // The hidden legacy sheet hasn't shown the list edits yet.
+    if (view === 'legacy' && sheet() && typeof buildSheet === 'function') buildSheet(sheet());
     apply();
   };
   window.getSheetView = () => view;

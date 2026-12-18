@@ -1,6 +1,7 @@
 /**
  * What changes on a Roll20 sheet during play: HP, hit dice, spell slots,
- * resources, limited uses, death saves, inspiration and concentration.
+ * resources, limited uses, death saves, inspiration and concentration, and the
+ * lists the player edits (inventory, companions, notes; see sheet-lists.js).
  *
  * RollCloud saves it with the character in the cloud (live_state.rollcloud) as
  * { base, state, savedAt }, so the sheet on another device carries on from there.
@@ -9,6 +10,8 @@
  *
  * Pure functions, no browser APIs.
  */
+
+import { applyLists, listsOf } from './sheet-lists.js';
 
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -48,6 +51,7 @@ export function capturePlay(sheet) {
     deathSaves: [saves?.successes || 0, saves?.failures || 0],
     inspiration: !!sheet.inspiration,
     concentration: sheet.concentrationSpell || null,
+    lists: listsOf(sheet),
   };
 }
 
@@ -64,7 +68,7 @@ export const samePlay = (a, b) => JSON.stringify(capturePlay(a)) === JSON.string
 
 /** A copy of the sheet with the saved values put in. */
 export function applyPlay(sheet, state) {
-  const next = structuredClone(sheet);
+  const next = state.lists ? applyLists(sheet, state.lists) : structuredClone(sheet);
   const limit = (value, max) => Math.max(0, isNumber(max) ? Math.min(value, max) : value);
 
   if (next.hitPoints && isNumber(state.hp)) next.hitPoints.current = limit(state.hp, next.hitPoints.max);
@@ -123,6 +127,10 @@ export function stampPlay(before, after, id, now = Date.now()) {
 export function mergePlay(entry, record) {
   const savedAt = Number(record?.savedAt) || 0;
   if (!entry?.rollcloud || !record?.state || savedAt <= (entry.playSavedAt || 0)) return entry;
-  if (record.base !== playBase(entry.rollcloud)) return entry;
+  // After a level-up the numbers no longer fit, but the lists still do.
+  if (record.base !== playBase(entry.rollcloud)) {
+    if (!record.state.lists || JSON.stringify(record.state.lists) === JSON.stringify(listsOf(entry.rollcloud))) return entry;
+    return { ...entry, rollcloud: applyLists(entry.rollcloud, record.state.lists), playSavedAt: savedAt };
+  }
   return { ...entry, rollcloud: applyPlay(entry.rollcloud, record.state), playSavedAt: savedAt };
 }

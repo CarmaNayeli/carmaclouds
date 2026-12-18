@@ -63,7 +63,8 @@
 
       // AC, HP, Speed
       if (companion.ac) statsHTML += `<div><strong>AC:</strong> ${escapeHTML(companion.ac)}</div>`;
-      if (companion.hp) statsHTML += `<div><strong>HP:</strong> ${escapeHTML(companion.hp)}</div>`;
+      if (companion.hpMax && companion.hpCurrent !== undefined) statsHTML += `<div><strong>HP:</strong> ${escapeHTML(companion.hpCurrent)} / ${escapeHTML(companion.hpMax)}</div>`;
+      else if (companion.hp || companion.hpMax) statsHTML += `<div><strong>HP:</strong> ${escapeHTML(companion.hp || companion.hpMax)}</div>`;
       if (companion.speed) statsHTML += `<div style="grid-column: span 3;"><strong>Speed:</strong> ${escapeHTML(companion.speed)}</div>`;
 
       statsHTML += '</div>';

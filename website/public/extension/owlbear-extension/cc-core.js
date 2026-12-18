@@ -966,8 +966,8 @@ ${d}`;
   function renderCharacterSheet(ir, opts = {}) {
     const classLine = (ir.classes || []).map((c) => c.level ? `${c.name} ${c.level}` : c.name).join(" / ");
     const header = h("div", { class: "cc-header" }, ir.portrait ? h("img", { class: "cc-portrait", src: ir.portrait, alt: ir.name }) : null, h("div", { class: "cc-title" }, h("div", { class: "cc-name", text: ir.name || "Unnamed" }), classLine ? h("div", { class: "cc-classes", text: classLine }) : null, h("span", { class: "cc-system", text: ir.systemHint })));
-    const show = { header: true, combat: true, conditions: true, ...opts.sections };
-    return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir), proficienciesSection(ir), inventorySection(ir));
+    const show = { header: true, combat: true, conditions: true, inventory: true, ...opts.sections };
+    return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir), proficienciesSection(ir), show.inventory ? inventorySection(ir) : null);
   }
 
   // ../core/dist/render/mount.js

@@ -14,6 +14,8 @@
  */
 
 /** Fields that belong to the entry, not to the sheet being played. */
+import { applyLists, listsOf } from './sheet-lists.js';
+
 const ENTRY_ONLY = ['raw', 'preview', 'syncedAt', 'lastSynced', 'platforms', 'rollcloud', 'owlcloud', 'foundcloud'];
 
 function withoutEntryFields(data) {
@@ -78,6 +80,8 @@ export function storeCharacter(characters, data, slotId) {
   let next;
   if (data.rollcloud || !isSheet(data)) {
     next = { ...existing, ...data, id, raw: data.raw || existing?.raw };
+    // A fresh copy from DiceCloud keeps the player's items, companions and notes.
+    if (data.rollcloud && existing?.rollcloud) next.rollcloud = applyLists(data.rollcloud, listsOf(existing.rollcloud));
     if (!data.rollcloud && existing?.rollcloud) next.rollcloud = existing.rollcloud;
   } else {
     next = {

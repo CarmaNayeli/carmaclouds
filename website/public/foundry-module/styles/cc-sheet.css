@@ -196,3 +196,52 @@
   background: var(--theme-bg-hover, rgba(255,255,255,0.08)); color: var(--theme-text-primary, var(--text-primary, #e0e0e0));
   border: 1px solid var(--theme-border, var(--border-color, rgba(255,255,255,0.15)));
 }
+
+/* Editable lists (RollCloud's standard view): inventory, companions, notes. */
+.cc-edit-list { margin-top: 14px; }
+.cc-list-summary { font-size: 12px; color: var(--theme-text-muted, #9ca3af); margin-bottom: 4px; }
+.cc-list-body { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.cc-item-row { display: flex; align-items: center; gap: 6px; }
+.cc-item-edit { flex-direction: column; align-items: stretch; }
+.cc-item-edit .cc-item-name, .cc-companion-name { cursor: pointer; }
+.cc-item-details { display: flex; flex-direction: column; gap: 6px; padding: 6px 2px 2px; }
+.cc-stepper { display: inline-flex; align-items: center; gap: 2px; }
+.cc-step-input {
+  width: 46px; text-align: center; padding: 2px; border-radius: 6px; font: inherit;
+  border: 1px solid var(--theme-border, #444); background: var(--theme-bg-card, transparent); color: var(--theme-text-primary, inherit);
+}
+.cc-toggle {
+  background: none; border: 1px solid var(--theme-border, #444); border-radius: 6px; padding: 1px 4px;
+  cursor: pointer; opacity: 0.4; filter: grayscale(1);
+}
+.cc-toggle.cc-on { opacity: 1; filter: none; background: var(--theme-bg-accent, rgba(255,255,255,0.08)); }
+.cc-form-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.cc-btn-remove { color: #dc2626; }
+.cc-btn-add { width: 100%; margin-top: 4px; }
+.cc-add-form {
+  display: grid; gap: 6px; margin-top: 6px; padding: 8px;
+  border: 1px solid var(--theme-border, #444); border-radius: 8px;
+}
+.cc-field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--theme-text-muted, #9ca3af); }
+.cc-input {
+  width: 100%; box-sizing: border-box; padding: 5px 7px; border-radius: 6px; font: inherit;
+  border: 1px solid var(--theme-border, #444); background: var(--theme-bg-card, transparent); color: var(--theme-text-primary, inherit);
+}
+.cc-notes { resize: vertical; min-height: 56px; }
+.cc-removed summary { cursor: pointer; font-size: 12px; color: var(--theme-text-muted, #9ca3af); margin: 4px 0; }
+.cc-companion {
+  display: flex; flex-direction: column; gap: 4px; padding: 6px 8px;
+  border: 1px solid var(--theme-border, #444); border-radius: 8px; background: var(--theme-bg-card, transparent);
+}
+.cc-companion-sub { font-size: 12px; color: var(--theme-text-muted, #9ca3af); }
+.cc-companion-hp { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.cc-companion-abilities { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.cc-ability-mini {
+  display: flex; flex-direction: column; align-items: center; padding: 3px 0; font-size: 11px; cursor: pointer;
+  border: 1px solid var(--theme-border, #444); border-radius: 6px;
+  background: var(--theme-bg-accent, transparent); color: var(--theme-text-primary, inherit);
+}
+.cc-ability-mini-name { font-weight: 700; color: var(--theme-text-muted, #9ca3af); }
+.cc-chip-static { font-size: 12px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--theme-border, #444); white-space: nowrap; }
+.cc-note { display: flex; flex-direction: column; gap: 4px; }
+.cc-note-title { font-weight: 700; }

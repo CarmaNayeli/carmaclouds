@@ -37,6 +37,8 @@
   function buildInventoryDisplay(container, inventory) {
     // Clear container
     container.innerHTML = '';
+    // Items the player removed on the sheet are left out.
+    inventory = (inventory || []).filter((item) => !item.removed);
 
     // Update currency display in header
     // updateInventoryCurrencyDisplay(inventory); // Commented out currency viewer

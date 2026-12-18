@@ -26,7 +26,7 @@ export interface RenderOpts {
   /** Spend (-1) or get back (+1) one of a resource; the host saves it. */
   onAdjust?: (attribute: IRAttribute, delta: number) => void;
   /** Sections to leave out when the host shows them itself. */
-  sections?: { header?: boolean; combat?: boolean; conditions?: boolean };
+  sections?: { header?: boolean; combat?: boolean; conditions?: boolean; inventory?: boolean };
 }
 
 /** One thing the user can DO with an action: cast/use, an attack, or a damage roll. */
@@ -579,7 +579,7 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
 
   // Order for play: identity, combat stats, the rollable ability/skill blocks,
   // then current effects + resources, then the action lists, then inventory.
-  const show = { header: true, combat: true, conditions: true, ...opts.sections };
+  const show = { header: true, combat: true, conditions: true, inventory: true, ...opts.sections };
   return h('div', { class: 'cc-sheet', dataset: { system: ir.systemHint } },
     show.header ? header : null,
     show.combat ? combatStats(ir) : null,
@@ -592,5 +592,5 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
     spellsSection(ir, opts),
     featuresSection(ir),
     proficienciesSection(ir),
-    inventorySection(ir));
+    show.inventory ? inventorySection(ir) : null);
 }

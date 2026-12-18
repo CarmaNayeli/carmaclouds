@@ -36,6 +36,7 @@ const rawCharacter = (id, name, cls, hp) => ({
       duration: 'Instantaneous', verbal: true, somatic: true, material: '', parent: { id: `${id}sl` }, ancestors: [{ id: `${id}sl` }],
       description: { text: 'Three darts.' },
     },
+    { _id: `${id}p`, type: 'item', name: 'Potion of Healing', quantity: 3, weight: 0.5 },
   ],
 });
 
@@ -223,9 +224,45 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action')]
     .find((a) => /Magic Missile/.test(a.textContent)).querySelector('.cc-btn-do').click());
   await waitFor(async () => (await bodyCount()) > beforeCast, { what: 'cast dialog' });
+  await sheet.evaluate(() => document.querySelectorAll('.cc-modal-overlay, .modal-overlay').forEach((m) => m.remove()));
+
+  // Lists: drink a potion's worth back, add a rope, an owl and a note.
+  const add = (list, values) => sheet.evaluate((name, vals) => {
+    const editor = document.querySelector(`[data-list="${name}"]`);
+    editor.querySelector('.cc-btn-add').click();
+    const form = document.querySelector(`[data-list="${name}"] .cc-add-form`);
+    const inputs = form.querySelectorAll('input, textarea');
+    vals.forEach((v, i) => { if (v !== null) inputs[i].value = v; });
+    form.requestSubmit();
+  }, list, values);
+  await waitFor(() => sheet.evaluate(() => !!document.querySelector('[data-list="inventory"] .cc-item-edit')), { what: 'inventory list' });
+  await sheet.evaluate(() => [...document.querySelectorAll('[data-list="inventory"] .cc-item-edit')]
+    .find((r) => /Potion/.test(r.textContent)).querySelector('button[title="Less quantity"]').click());
+  await add('inventory', ['Rope', '2', null, 'Fifty feet']);
+  await add('companions', ['Owl', '11', '5', null, 'Talons', '3', '1']);
+  await sheet.evaluate(() => [...document.querySelectorAll('[data-list="companions"] .cc-companion')]
+    .find((c) => /Owl/.test(c.textContent)).querySelector('button[title="Less hit points"]').click());
+  await sheet.evaluate(() => {
+    document.querySelector('[data-list="notes"] .cc-btn-add').click();
+    const box = document.querySelector('[data-list="notes"] .cc-note textarea');
+    box.value = 'Find the bell.';
+    box.dispatchEvent(new Event('change'));
+  });
+  const saved = await waitFor(() => sw.evaluate(async (id) => {
+    const { carmaclouds_characters: list } = await chrome.storage.local.get('carmaclouds_characters');
+    const s = list.find((c) => c.id === id)?.rollcloud;
+    const potion = s?.inventory?.find((i) => i.name === 'Potion of Healing');
+    const rope = s?.inventory?.find((i) => i.name === 'Rope');
+    const owl = s?.companions?.find((c) => c.name === 'Owl');
+    const note = s?.playerNotes?.[0]?.text;
+    return potion && rope && owl && note && { potion: [potion.quantity, potion.dc?.quantity], rope: rope.quantity, owl: owl.hpCurrent, note };
+  }, after), { what: 'lists saved' });
+  assert.deepEqual(saved, { potion: [2, 3], rope: 2, owl: 4, note: 'Find the bell.' });
   // Settings switches to the legacy sheet, and it stays switched.
   await sheet.evaluate(() => window.setSheetView('legacy'));
   assert.deepEqual(await look(), { ir: false, legacySlots: true });
+  await sheet.evaluate(() => document.querySelector('[data-type="inventory-filter"][data-filter="all"]').click());
+  assert.match(await sheet.evaluate(() => document.getElementById('inventory-container').textContent), /Rope/, 'the legacy sheet shows added items');
   await sheet.reload();
   await waitFor(() => sheet.evaluate(() => document.body.classList.contains('ir-mode') === false && typeof characterData !== 'undefined' && !!characterData), { what: 'legacy after reload' });
   assert.deepEqual(await look(), { ir: false, legacySlots: true });

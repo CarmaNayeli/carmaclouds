@@ -545,14 +545,13 @@
     }
 
     // Companions (Animal Companions, Familiars, Summons, etc.)
-    if (data.companions && Array.isArray(data.companions) && data.companions.length > 0) {
-      buildCompanionsDisplay(data.companions);
+    // (Ones the player removed on the sheet are left out.)
+    const companions = Array.isArray(data.companions) ? data.companions.filter((c) => !c.removed) : [];
+    if (companions.length > 0) {
+      buildCompanionsDisplay(companions);
     } else {
-      // Hide companions section if character has no companions
-      const companionsSection = document.getElementById('companions-container');
-      if (companionsSection) {
-        companionsSection.style.display = 'none';
-      }
+      const companionsSection = document.getElementById('companions-section');
+      if (companionsSection) companionsSection.style.display = 'none';
     }
 
     // Inventory & Equipment

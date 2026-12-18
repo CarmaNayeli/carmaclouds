@@ -1803,6 +1803,7 @@ function parseCompanionStatBlock(name, description) {
   if (!descText || descText.trim() === '') return null;
 
   const companion = {
+    id: `dc-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     name,
     size: '',
     type: '',
@@ -1832,7 +1833,10 @@ function parseCompanionStatBlock(name, description) {
 
   // Parse HP
   const hpMatch = descText.match(/\*\*HP\*\*\s+(\d+\s*\([^)]+\))|HP\s+(\d+\s*\([^)]+\))/i);
-  if (hpMatch) companion.hp = hpMatch[1] || hpMatch[2];
+  if (hpMatch) {
+    companion.hp = hpMatch[1] || hpMatch[2];
+    companion.hpMax = parseInt(companion.hp, 10) || 0;
+  }
 
   // Parse Speed
   const speedMatch = descText.match(/Speed\s+([^•\n]+)/i);

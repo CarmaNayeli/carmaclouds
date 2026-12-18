@@ -76,10 +76,11 @@
 
     /* Standard (IR) view: the legacy sections stay built but hidden; their
        buttons do the work. The damage toggles above the action cards stay. */
-    body.ir-mode .content-area > .section:not(#companions-section):not(#actions-section),
+    body.ir-mode .content-area > .section:not(#actions-section),
     body.ir-mode #actions-section > h3,
     body.ir-mode #actions-filters,
-    body.ir-mode #actions-container > .action-card { display: none !important; }
+    body.ir-mode #actions-container > .action-card,
+    body.ir-mode #actions-container > p { display: none !important; }
     body.ir-mode #actions-section { background: none; border: none; box-shadow: none; padding: 0; margin: 0; }
     body.ir-mode #actions-section .section-content { padding: 0; }
     body:not(.ir-mode) #ir-sheet-host { display: none; }
@@ -1478,6 +1479,7 @@
   <link rel="stylesheet" href="../cc-sheet.css">
   <script src="../cc-core.js"></script>
   <!-- Standard view (the IR); Settings can switch back to the legacy sheet -->
+  <script src="rollcloud-lists.js"></script>
   <script src="rollcloud-ir-view.js"></script>
 
   <script src="popup-sheet.js"></script>

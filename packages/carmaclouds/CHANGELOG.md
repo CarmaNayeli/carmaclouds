@@ -4,6 +4,14 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.11] - 2026-12-18
+
+### Added
+- **Edit your inventory on the Roll20 sheet.** Change quantities, equip and attune items, add your own, and remove what's gone. Search, filter by equipped or attuned, and see the total weight and how many items are attuned.
+- **Companions on the standard sheet.** Familiars, mounts and summons from DiceCloud, or ones you add, with HP to track, ability checks and attacks to roll, and notes.
+- **Notes on the Roll20 sheet**, for quests, names and anything else.
+- These lists are saved with the character and carry to your other devices. Syncing again from DiceCloud keeps what you added. A change to a DiceCloud item stays unless that item has changed in DiceCloud since.
+
 ## [2.8.10] - 2026-12-18
 
 ### Changed
