@@ -25,8 +25,12 @@ export interface RenderOpts {
   onAct?: (action: IRAction) => void;
   /** Spend (-1) or get back (+1) one of a resource; the host saves it. */
   onAdjust?: (attribute: IRAttribute, delta: number) => void;
+  /** Edit one action, spell or feature (a pencil button on its row). */
+  onEdit?: (kind: 'action' | 'spell' | 'feature', id: string) => void;
+  /** Add a new action, spell or feature (a button under the section). */
+  onAdd?: (kind: 'action' | 'spell' | 'feature') => void;
   /** Sections to leave out when the host shows them itself. */
-  sections?: { header?: boolean; combat?: boolean; conditions?: boolean; inventory?: boolean };
+  sections?: { header?: boolean; combat?: boolean; conditions?: boolean; inventory?: boolean; proficiencies?: boolean };
 }
 
 /** One thing the user can DO with an action: cast/use, an attack, or a damage roll. */
@@ -355,7 +359,7 @@ function actionEl(action: IRAction, opts: RenderOpts): HTMLElement {
     h('span', { class: 'cc-action-name', text: action.name }),
     ...meta,
     usesEl,
-    h('div', { class: 'cc-action-controls' }, doBtn, detailsBtn));
+    h('div', { class: 'cc-action-controls' }, doBtn, detailsBtn, editButton(action.kind === 'spell' ? 'spell' : 'action', action.id, action.name, opts)));
 
   return h('div', {
       class: `cc-action cc-action-${action.kind}` + (action.active ? '' : ' cc-inactive'),
@@ -415,11 +419,21 @@ function filterControls(
   return h('div', { class: 'cc-controls' }, search, ...chipRows);
 }
 
+function editButton(kind: 'action' | 'spell' | 'feature', id: string, name: string, opts: RenderOpts): HTMLElement | null {
+  if (!opts.onEdit) return null;
+  return h('button', { class: 'cc-btn cc-btn-edit', text: '✏️', title: `Edit ${name}`, 'aria-label': `Edit ${name}`, onClick: (e: Event) => { e.stopPropagation(); opts.onEdit!(kind, id); } });
+}
+
+function addButton(kind: 'action' | 'spell' | 'feature', opts: RenderOpts): HTMLElement | null {
+  if (!opts.onAdd) return null;
+  return h('button', { class: 'cc-btn cc-btn-add', text: `+ Add ${kind}`, onClick: () => opts.onAdd!(kind) });
+}
+
 /** Actions & features (non-spell). Inactive entries (DiceCloud internal sub-effects
  *  like "End Effect -", conditional branches, toggled-off variants) are hidden. */
 function actionsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   const acts = ir.actions.filter((a) => a.kind !== 'spell' && a.active);
-  if (acts.length === 0) return null;
+  if (acts.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Actions'), addButton('action', opts)) : null;
   const list = h('div', { class: 'cc-action-list' }, ...acts.map((a) => actionEl(a, opts)));
   const controls = filterControls(list, 'Search actions...', [
     { key: 'timing', chips: [
@@ -429,13 +443,13 @@ function actionsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
       { label: 'Free', val: 'free' },
     ] },
   ]);
-  return h('div', {}, sectionHeader('Actions'), controls, list);
+  return h('div', {}, sectionHeader('Actions'), controls, list, addButton('action', opts));
 }
 
 /** Spells, grouped by level (Cantrips, Level 1, …) like the legacy sheet. */
 function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   const spells = ir.actions.filter((a) => a.kind === 'spell' && a.active);
-  if (spells.length === 0) return null;
+  if (spells.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Spells'), addButton('spell', opts)) : null;
 
   const byLevel = new Map<number, IRAction[]>();
   for (const s of spells) {
@@ -457,7 +471,7 @@ function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   // Already grouped by level, so just a name search (it also hides empty groups).
   const wrap = h('div', { class: 'cc-spell-groups' }, ...groups);
   const controls = filterControls(wrap, 'Search spells...');
-  return h('div', {}, sectionHeader('Spells'), controls, wrap);
+  return h('div', {}, sectionHeader('Spells'), controls, wrap, addButton('spell', opts));
 }
 
 /**
@@ -484,17 +498,18 @@ function conditionsSection(ir: IRCharacter): HTMLElement | null {
 }
 
 /** Features, each opening to its description. */
-function featuresSection(ir: IRCharacter): HTMLElement | null {
+function featuresSection(ir: IRCharacter, opts: RenderOpts = {}): HTMLElement | null {
   const features = (ir.features || []).filter((f) => f.active);
-  if (features.length === 0) return null;
+  if (features.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Features'), addButton('feature', opts)) : null;
   const list = h('div', { class: 'cc-action-list' }, ...features.map((f) => {
     const desc = h('div', { class: 'cc-action-desc', style: 'display:none;', text: (f.description || '').trim() || 'No description.' });
-    return h('div', { class: 'cc-action cc-action-feature', dataset: { name: f.name.toLowerCase() } },
+    return h('div', { class: 'cc-action cc-action-feature', dataset: { name: f.name.toLowerCase(), id: f.id } },
       h('div', { class: 'cc-action-row', style: 'cursor: pointer;', onClick: () => { desc.style.display = desc.style.display === 'none' ? 'block' : 'none'; } },
-        h('span', { class: 'cc-action-name', text: f.name })),
+        h('span', { class: 'cc-action-name', text: f.name }),
+        editButton('feature', f.id, f.name, opts)),
       desc);
   }));
-  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...'), list);
+  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...'), list, addButton('feature', opts));
 }
 
 /** Languages, tool, armour and weapon proficiencies, and damage resistances. */
@@ -579,7 +594,7 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
 
   // Order for play: identity, combat stats, the rollable ability/skill blocks,
   // then current effects + resources, then the action lists, then inventory.
-  const show = { header: true, combat: true, conditions: true, inventory: true, ...opts.sections };
+  const show = { header: true, combat: true, conditions: true, inventory: true, proficiencies: true, ...opts.sections };
   return h('div', { class: 'cc-sheet', dataset: { system: ir.systemHint } },
     show.header ? header : null,
     show.combat ? combatStats(ir) : null,
@@ -590,7 +605,7 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
     attributesSection(ir),
     actionsSection(ir, opts),
     spellsSection(ir, opts),
-    featuresSection(ir),
-    proficienciesSection(ir),
+    featuresSection(ir, opts),
+    show.proficiencies ? proficienciesSection(ir) : null,
     show.inventory ? inventorySection(ir) : null);
 }

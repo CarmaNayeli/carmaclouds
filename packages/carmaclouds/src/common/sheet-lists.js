@@ -1,51 +1,75 @@
 /**
- * The lists a player edits on the Roll20 sheet: inventory, companions and notes.
+ * What a player changes on the Roll20 sheet beyond play values: their patches to
+ * the DiceCloud copy (sheet-edits.js: items, spells, actions, features,
+ * proficiencies), their companions, and their notes.
  *
- * Edits are kept on the sheet itself, so they save, and carry to other devices,
- * with HP. A DiceCloud item that has been changed on the sheet remembers what
- * DiceCloud said (`dc`), and a fresh copy from DiceCloud keeps the edit only
- * while DiceCloud still says the same. Items, companions and notes the player
- * added are always kept.
+ * All of it is kept on the sheet, so it saves, and carries to other devices,
+ * with HP. Companions found in DiceCloud keep their HP only while DiceCloud gives
+ * them the same maximum. Things the player added are always kept.
  *
- * listsOf() takes the edits off a sheet; applyLists() puts them on another copy,
- * replacing whatever edits that copy had. Pure functions, no browser APIs.
+ * listsOf() takes them off a sheet; applyLists() puts them on another copy,
+ * replacing whatever that copy had. Pure functions, no browser APIs.
  */
+import { emptyEdits } from './sheet-edits.js';
 
-const ITEM_FIELDS = ['quantity', 'equipped', 'attuned'];
-
-const sameAsDiceCloud = (item, dc) => ITEM_FIELDS.every((key) => (item[key] ?? null) === (dc?.[key] ?? null));
 const pick = (from, keys) => Object.fromEntries(keys.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
 
 /** Whether a DiceCloud companion has been changed on the sheet. */
 const companionEdited = (c) => c.removed || c.notes || (c.hpCurrent !== undefined && c.hpCurrent !== c.hpMax);
 
-/** The player's edits on a sheet. */
+/**
+ * The sheet's patches. Sheets from 2.8.11 kept inventory changes on the items
+ * themselves (item.dc, custom items); those become patches here.
+ */
+export function editsOf(sheet) {
+  const edits = structuredClone(sheet?.edits || emptyEdits());
+  edits.props = edits.props || {};
+  edits.added = edits.added || [];
+  for (const item of sheet?.inventory || []) {
+    if (item.custom && !edits.added.some((p) => p._id === item.id)) {
+      edits.added.push({
+        _id: item.id, type: 'item', name: item.name, quantity: item.quantity, weight: item.weight || 0,
+        equipped: !!item.equipped, attuned: !!item.attuned, description: { text: item.description || '' },
+      });
+    } else if (item.dc && item.id && !edits.props[item.id]) {
+      const fields = ['quantity', 'equipped', 'attuned'].filter((key) => item[key] !== item.dc[key]);
+      if (fields.length || item.removed) {
+        edits.props[item.id] = {
+          label: item.name,
+          ...(fields.length ? { set: pick(item, fields), dc: pick(item.dc, fields) } : {}),
+          ...(item.removed ? { removed: true } : {}),
+        };
+      }
+    }
+  }
+  return edits;
+}
+
+/** The player's changes on a sheet. */
 export function listsOf(sheet) {
-  const inventory = sheet?.inventory || [];
   const companions = sheet?.companions || [];
   return {
-    items: inventory.filter((item) => !item.custom && item.dc && item.id)
-      .map((item) => [item.id, pick(item, [...ITEM_FIELDS, 'removed', 'dc'])]),
-    custom: inventory.filter((item) => item.custom),
+    edits: editsOf(sheet),
     companions: companions.filter((c) => !c.custom && c.id && companionEdited(c))
-      .map((c) => [c.id, pick(c, ['hpCurrent', 'hpMax', 'removed', 'notes'])]),
+      .map((c) => [c.id, pick(c, ['name', 'hpCurrent', 'hpMax', 'removed', 'notes'])]),
     customCompanions: companions.filter((c) => c.custom),
     notes: sheet?.playerNotes || [],
   };
 }
 
-/** The sheet as DiceCloud has it: no edits, nothing added. */
+/** Lists saved by 2.8.11 kept inventory changes as items/custom. */
+function upgrade(lists) {
+  if (lists.edits || !(lists.items || lists.custom)) return lists;
+  const inventory = [
+    ...(lists.items || []).map(([id, edit]) => ({ id, name: id, ...edit })),
+    ...(lists.custom || []),
+  ];
+  return { ...lists, edits: editsOf({ inventory }) };
+}
+
+/** The sheet as DiceCloud has it: no companion changes, nothing added. */
 function withoutLists(sheet) {
   const next = structuredClone(sheet);
-  if (Array.isArray(next.inventory)) {
-    next.inventory = next.inventory.filter((item) => !item.custom).map((item) => {
-      if (!item.dc) return item;
-      const restored = { ...item, ...item.dc };
-      delete restored.dc;
-      delete restored.removed;
-      return restored;
-    });
-  }
   if (Array.isArray(next.companions)) {
     next.companions = next.companions.filter((c) => !c.custom);
     for (const c of next.companions) {
@@ -55,31 +79,28 @@ function withoutLists(sheet) {
     }
   }
   delete next.playerNotes;
+  delete next.edits;
   return next;
 }
 
-/** A copy of the sheet carrying these edits instead of its own. */
-export function applyLists(sheet, lists) {
-  if (!sheet || !lists) return sheet;
+/**
+ * A copy of the sheet carrying these changes instead of its own. The patches are
+ * only stored here; the background works the sheet out again from them
+ * (sheet-build.js) when they differ from what it was built with.
+ */
+export function applyLists(sheet, saved) {
+  if (!sheet || !saved) return sheet;
+  const lists = upgrade(saved);
   const next = withoutLists(sheet);
-
-  if (Array.isArray(next.inventory) || lists.custom?.length) {
-    next.inventory = next.inventory || [];
-    for (const [id, edit] of lists.items || []) {
-      const item = next.inventory.find((other) => other.id === id);
-      // DiceCloud changed it since: DiceCloud's word stands.
-      if (!item || !sameAsDiceCloud(item, edit.dc)) continue;
-      Object.assign(item, pick(edit, ITEM_FIELDS), { dc: edit.dc });
-      if (edit.removed) item.removed = true;
-    }
-    next.inventory.push(...structuredClone(lists.custom || []));
-  }
 
   if (Array.isArray(next.companions) || lists.customCompanions?.length) {
     next.companions = next.companions || [];
     for (const [id, edit] of lists.companions || []) {
       const c = next.companions.find((other) => other.id === id);
       if (!c) continue;
+      if (typeof edit.hpCurrent === 'number' && edit.hpMax !== c.hpMax) {
+        next.overwrittenNotice = [...(next.overwrittenNotice || []), `${c.name}'s HP`];
+      }
       if (typeof edit.hpCurrent === 'number' && edit.hpMax === c.hpMax) c.hpCurrent = Math.max(0, Math.min(edit.hpCurrent, c.hpMax ?? edit.hpCurrent));
       if (edit.removed) c.removed = true;
       if (edit.notes) c.notes = edit.notes;
@@ -88,5 +109,7 @@ export function applyLists(sheet, lists) {
   }
 
   if (lists.notes?.length) next.playerNotes = structuredClone(lists.notes);
+  const edits = lists.edits || emptyEdits();
+  if (Object.keys(edits.props || {}).length || edits.added?.length) next.edits = structuredClone(edits);
   return next;
 }

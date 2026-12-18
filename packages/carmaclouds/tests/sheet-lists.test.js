@@ -1,78 +1,206 @@
+/**
+ * What a player edits on the Roll20 sheet: patches to the DiceCloud copy (items,
+ * spells, actions, proficiencies), equipment changing AC and attacks,
+ * companions and notes, and what a later DiceCloud sync does to them.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyLists, listsOf } from '../src/common/sheet-lists.js';
 import { storeCharacter } from '../src/common/character-store.js';
 import { mergePlay, stampPlay } from '../src/common/play-state.js';
+import { buildSheet, needsBuild, patchedRaw } from '../src/common/sheet-build.js';
+import { editsOf } from '../src/common/sheet-lists.js';
+import { applyOp } from '../src/common/sheet-ops.js';
+import { parseForRollCloud } from '../src/content/dicecloud-extraction.js';
 
-const fromDiceCloud = (overrides = {}) => ({
-  id: 'a',
-  name: 'Ash',
-  hitPoints: { current: 20, max: 20 },
-  inventory: [
-    { id: 'i1', name: 'Potion of Healing', quantity: 3, equipped: false, attuned: false },
-    { id: 'i2', name: 'Longsword', quantity: 1, equipped: true, attuned: false },
-    { id: 'i3', name: 'Torch', quantity: 10, equipped: false, attuned: false },
-  ],
-  companions: [{ id: 'dc-wolf', name: 'Wolf', hp: '11 (2d8+2)', hpMax: 11, ac: 13 }],
-  ...overrides,
+const under = (...ids) => ids.map((id) => ({ id, collection: 'creatureProperties' }));
+const off = { inactive: true, deactivatedByAncestor: true };
+const armor = (id, item, operation, value, rest = {}) => ({
+  _id: id, type: 'effect', operation, stats: ['armor'], amount: { calculation: String(value), value }, ancestors: under(item), ...rest,
 });
+const WOLF = 'Medium beast, neutral\n**AC** 13\n**HP** 11 (2d8+2)\nSpeed 40 ft.';
 
-/** The sheet after a session: a potion drunk, the torches dropped, a rope and a hawk added, a note. */
-function played() {
-  const sheet = fromDiceCloud();
-  const potion = sheet.inventory[0];
-  potion.dc = { quantity: 3, equipped: false, attuned: false };
-  potion.quantity = 2;
-  const torch = sheet.inventory[2];
-  torch.dc = { quantity: 10, equipped: false, attuned: false };
-  torch.removed = true;
-  sheet.inventory.push({ id: 'custom-1', custom: true, name: 'Rope', quantity: 1, equipped: false, attuned: false });
+/** Wearing leather (AC 13), with an unworn chain mail, shield and longsword in the pack. */
+function diceCloud(change = () => {}) {
+  const raw = {
+    creature: { _id: 'a', name: 'Ash' },
+    variables: {
+      hitPoints: { value: 20, total: 20 }, level: { value: 5 }, strength: { value: 16, total: 16 },
+      armor: { value: 13, total: 13, baseValue: { value: 10 } },
+    },
+    properties: [
+      { _id: 'potion', type: 'item', name: 'Potion of Healing', quantity: 3, equipped: false },
+      { _id: 'torch', type: 'item', name: 'Torch', quantity: 10, equipped: false },
+      { _id: 'leather', type: 'item', name: 'Leather', quantity: 1, equipped: true },
+      armor('e1', 'leather', 'base', 13),
+      { _id: 'chain', type: 'item', name: 'Chain Mail', quantity: 1, equipped: false },
+      armor('e2', 'chain', 'base', 16, off),
+      { _id: 'shield', type: 'item', name: 'Shield', quantity: 1, equipped: false },
+      armor('e3', 'shield', 'add', 2, off),
+      { _id: 'sword', type: 'item', name: 'Longsword', quantity: 1, equipped: false },
+      { _id: 'slash', type: 'action', name: 'Longsword Attack', actionType: 'action', attackRoll: { calculation: 'strength.modifier + 3', value: 6 }, ancestors: under('sword'), ...off },
+      { _id: 'slashdmg', type: 'damage', damageType: 'slashing', amount: { calculation: '1d8 + 3', value: '1d8 + 3' }, parent: { id: 'slash' }, ancestors: under('sword', 'slash'), ...off },
+      { _id: 'bolt', type: 'spell', name: 'Fire Bolt', level: 0, range: '120 feet', description: { text: 'A mote of fire.' } },
+      { _id: 'boltdmg', type: 'damage', damageType: 'fire', amount: { calculation: '2d10', value: '2d10' }, parent: { id: 'bolt' }, ancestors: under('bolt') },
+      { _id: 'elvish', type: 'skill', skillType: 'language', name: 'Elvish', proficiency: 1 },
+      { _id: 'companion', type: 'feature', name: 'Wolf Companion', description: { text: WOLF } },
+    ],
+  };
+  change((id) => raw.properties.find((p) => p._id === id), raw);
+  return raw;
+}
+
+const opened = (raw) => ({ ...parseForRollCloud(raw, 'a'), id: 'a' });
+/** The sheet after these edits, one at a time, as the background makes them. */
+const edited = (raw, sheet, ...ops) => ops.reduce(
+  (now, op) => buildSheet(raw, { ...now, edits: applyOp(editsOf(now), raw, op) }, 'a'), sheet);
+const items = (sheet) => Object.fromEntries(sheet.inventory.map((i) => [i.name, i.quantity]));
+const named = (list, name) => list.find((x) => x.name === name);
+
+const SESSION = [
+  { op: 'set', id: 'potion', fields: { quantity: 2 }, label: 'Potion of Healing' },
+  { op: 'remove', id: 'torch', label: 'Torch' },
+  { op: 'add', prop: { type: 'item', name: 'Rope', quantity: 1 }, fields: { description: 'Fifty feet' } },
+];
+function played(raw = diceCloud()) {
+  const sheet = edited(raw, opened(raw), ...SESSION);
+  sheet.hitPoints.current = 7;
   sheet.companions[0].hpCurrent = 4;
   sheet.companions.push({ id: 'custom-hawk', custom: true, name: 'Hawk', ac: 13, hpMax: 5, hpCurrent: 5 });
   sheet.playerNotes = [{ id: 'n1', title: 'Quest', text: 'Find the bell.' }];
   return sheet;
 }
+const AFTER = { 'Potion of Healing': 2, Leather: 1, 'Chain Mail': 1, Shield: 1, Longsword: 1, Rope: 1 };
 
-const names = (sheet) => sheet.inventory.filter((i) => !i.removed).map((i) => `${i.name} x${i.quantity}`);
+/** What "Push to Roll20" and then opening the sheet does. */
+function resync(sheet, raw) {
+  const [entry] = storeCharacter([{ id: 'a', name: 'Ash', raw: {}, rollcloud: sheet }], { id: 'a', name: 'Ash', raw, rollcloud: opened(raw) });
+  return needsBuild(entry.rollcloud, raw) ? buildSheet(raw, entry.rollcloud, 'a') : entry.rollcloud;
+}
 
-test('edits come off one copy and go onto another', () => {
-  const next = applyLists(fromDiceCloud(), listsOf(played()));
-  assert.deepEqual(names(next), ['Potion of Healing x2', 'Longsword x1', 'Rope x1']);
-  assert.equal(next.companions.find((c) => c.id === 'dc-wolf').hpCurrent, 4);
-  assert.ok(next.companions.some((c) => c.name === 'Hawk'));
-  assert.equal(next.playerNotes[0].text, 'Find the bell.');
+test('equipping changes AC and attacks, and unequipping changes them back', () => {
+  const raw = diceCloud();
+  const start = opened(raw);
+  assert.equal(start.armorClass, 13);
+  assert.equal(named(start.actions, 'Longsword Attack'), undefined);
+
+  const armed = edited(raw, start, ...['chain', 'shield', 'sword'].map((id) => ({ op: 'set', id, fields: { equipped: true } })));
+  assert.equal(armed.armorClass, 18);
+  const attack = named(armed.actions, 'Longsword Attack');
+  assert.match(attack.attackRoll, /^1d20\s*\+\s*6$/);
+  assert.match(attack.damage, /1d8/);
+
+  const back = edited(raw, armed, ...['chain', 'shield', 'sword'].map((id) => ({ op: 'set', id, fields: { equipped: false } })));
+  assert.equal(back.armorClass, 13);
+  assert.equal(named(back.actions, 'Longsword Attack'), undefined);
+  assert.equal(back.edits, undefined, 'back to what DiceCloud says leaves nothing behind');
+
+  const bare = edited(raw, start, { op: 'set', id: 'leather', fields: { equipped: false } });
+  assert.equal(bare.armorClass, 10);
 });
 
-test('putting edits on replaces the copy\'s own', () => {
-  const back = applyLists(played(), listsOf(fromDiceCloud()));
-  assert.deepEqual(names(back), ['Potion of Healing x3', 'Longsword x1', 'Torch x10']);
-  assert.equal(back.companions.length, 1);
-  assert.equal(back.companions[0].hpCurrent, undefined);
-  assert.equal(back.playerNotes, undefined);
+test('working the sheet out again keeps what happened in play', () => {
+  const sheet = edited(diceCloud(), { ...played(), notificationColor: '#123456' }, { op: 'set', id: 'shield', fields: { equipped: true } });
+  assert.equal(sheet.hitPoints.current, 7);
+  assert.equal(sheet.companions[0].hpCurrent, 4);
+  assert.equal(sheet.notificationColor, '#123456');
+  assert.deepEqual(items(sheet), AFTER);
 });
 
-test('DiceCloud wins for an item it changed since', () => {
-  const fresh = fromDiceCloud();
-  fresh.inventory[0].quantity = 5; // bought more potions in DiceCloud
-  fresh.companions[0].hpMax = 15; // the wolf levelled up
-  const next = applyLists(fresh, listsOf(played()));
-  assert.deepEqual(names(next), ['Potion of Healing x5', 'Longsword x1', 'Rope x1']);
-  assert.equal(next.companions.find((c) => c.id === 'dc-wolf').hpCurrent, undefined);
+test('spells and proficiencies can be changed, added, removed and put back', () => {
+  const raw = diceCloud();
+  let sheet = edited(raw, opened(raw),
+    { op: 'set', id: 'bolt', fields: { name: 'Frost Bolt', attack: 9, damage: { formula: '3d10', type: 'cold' } } },
+    { op: 'add', prop: { type: 'spell', prepared: true }, fields: { name: 'Spark', level: 1, description: 'Zap.', damage: { formula: '1d4', type: 'lightning' } } },
+    { op: 'add', prop: { type: 'skill', skillType: 'language', name: 'Dwarvish', proficiency: 1 } },
+    { op: 'add', prop: { type: 'damageMultiplier', damageTypes: ['fire'], value: 0.5 } },
+    { op: 'remove', id: 'elvish', label: 'Elvish' });
+  const bolt = sheet.spells.find((s) => s.id === 'bolt');
+  assert.deepEqual([bolt.name, bolt.damage, bolt.damageType], ['Frost Bolt', '3d10', 'cold']);
+  assert.match(bolt.attackRoll, /9$/);
+  assert.deepEqual([named(sheet.spells, 'Spark').level, named(sheet.spells, 'Spark').damage], [1, '1d4']);
+  assert.deepEqual(sheet.languages, ['Dwarvish']);
+  assert.deepEqual(sheet.resistances, ['fire']);
+  assert.equal(patchedRaw(raw, sheet).properties.find((p) => p._id === 'bolt').name, 'Frost Bolt', 'the standard view sees the same');
+
+  sheet = edited(raw, sheet, { op: 'undo', id: 'bolt' }, { op: 'undo', id: 'elvish' });
+  const restored = sheet.spells.find((s) => s.id === 'bolt');
+  assert.deepEqual([restored.name, restored.damage], ['Fire Bolt', '2d10']);
+  assert.ok(sheet.languages.includes('Elvish'));
 });
 
-test('a fresh sync from DiceCloud keeps what the player added', () => {
-  const list = [{ id: 'a', name: 'Ash', raw: {}, rollcloud: played() }];
-  const [entry] = storeCharacter(list, { id: 'a', name: 'Ash', raw: {}, rollcloud: fromDiceCloud() });
-  assert.deepEqual(names(entry.rollcloud), ['Potion of Healing x2', 'Longsword x1', 'Rope x1']);
-  assert.equal(entry.rollcloud.playerNotes.length, 1);
+test('something added shows even when DiceCloud has one of the same name, and 0 left is 0', () => {
+  const raw = diceCloud();
+  const sheet = edited(raw, opened(raw), { op: 'add', prop: { type: 'item', name: 'Torch', quantity: 1 } }, { op: 'set', id: 'potion', fields: { quantity: 0 } });
+  assert.equal(sheet.inventory.filter((i) => i.name === 'Torch').length, 2);
+  assert.equal(named(sheet.inventory, 'Potion of Healing').quantity, 0);
 });
 
-test('another device gets the lists, even after a level-up', () => {
-  const { record } = stampPlay([{ id: 'a', rollcloud: fromDiceCloud() }], [{ id: 'a', rollcloud: played() }], 'a', 1000);
-  assert.ok(record, 'editing a list counts as a change');
-  const other = mergePlay({ id: 'a', rollcloud: fromDiceCloud() }, record);
-  assert.deepEqual(names(other.rollcloud), ['Potion of Healing x2', 'Longsword x1', 'Rope x1']);
-  const levelled = mergePlay({ id: 'a', rollcloud: fromDiceCloud({ level: 6, hitPoints: { current: 30, max: 30 } }) }, record);
-  assert.equal(levelled.rollcloud.hitPoints.current, 30, 'the new maximums stay');
-  assert.equal(levelled.rollcloud.playerNotes[0].title, 'Quest');
+test('a DiceCloud sync keeps edits it does not touch, without a word', () => {
+  // A level-up recomputes values; nobody rewrote the sword.
+  const start = edited(diceCloud(), played(), { op: 'set', id: 'slash', fields: { attack: 10 }, label: 'Longsword Attack' });
+  const sheet = resync(start, diceCloud((p) => { p('slash').attackRoll.value = 7; p('bolt').range = '60 feet'; }));
+  assert.deepEqual(items(sheet), AFTER);
+  assert.ok(sheet.edits.props.slash);
+  assert.deepEqual(sheet.companions.map((c) => [c.name, c.hpCurrent]), [['Wolf Companion', 4], ['Hawk', 5]]);
+  assert.equal(sheet.playerNotes[0].text, 'Find the bell.');
+  assert.equal(sheet.overwrittenNotice, undefined);
+});
+
+test('DiceCloud wins where it changed the same thing, and the sheet can say so', () => {
+  const sheet = resync(played(), diceCloud((p) => {
+    p('potion').quantity = 5;
+    p('companion').description.text = WOLF.replace('11 (2d8+2)', '15 (2d8+6)');
+  }));
+  assert.equal(items(sheet)['Potion of Healing'], 5);
+  assert.equal(items(sheet).Rope, 1);
+  assert.equal(sheet.companions[0].hpCurrent, undefined);
+  assert.deepEqual([...sheet.overwrittenNotice].sort(), ['Potion of Healing', "Wolf Companion's HP"]);
+  assert.equal(sheet.edits.props.potion, undefined);
+  // Told once: opening it again has nothing new to say.
+  delete sheet.overwrittenNotice;
+  assert.equal(needsBuild(sheet, diceCloud((p) => { p('potion').quantity = 5; })), false);
+});
+
+test('a newer DiceCloud copy arriving on its own is noticed too', () => {
+  const sheet = played();
+  assert.equal(needsBuild(sheet, diceCloud()), false);
+  const newer = diceCloud((p, raw) => { raw.properties = raw.properties.filter((x) => x._id !== 'torch'); });
+  assert.equal(needsBuild(sheet, newer), true);
+  assert.deepEqual(buildSheet(newer, sheet, 'a').overwrittenNotice, ['Torch (deleted in DiceCloud)']);
+});
+
+test('another device gets the edits, even after a level-up', () => {
+  const raw = diceCloud();
+  const { record } = stampPlay([{ id: 'a', rollcloud: opened(raw) }], [{ id: 'a', rollcloud: played() }], 'a', 1000);
+  assert.ok(record, 'editing counts as a change');
+  // Postgres gives JSON back with its keys in another order.
+  const reordered = JSON.parse(JSON.stringify(record), (key, value) => (value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).reverse()) : value));
+  const other = mergePlay({ id: 'a', rollcloud: opened(raw) }, reordered);
+  assert.equal(needsBuild(other.rollcloud, raw), true);
+  assert.deepEqual(items(buildSheet(raw, other.rollcloud, 'a')), AFTER);
+
+  const levelled = diceCloud((p, r) => { r.variables.level.value = 6; r.variables.hitPoints = { value: 30, total: 30 }; });
+  const merged = mergePlay({ id: 'a', rollcloud: opened(levelled) }, record);
+  const sheet = buildSheet(levelled, merged.rollcloud, 'a');
+  assert.equal(sheet.hitPoints.current, 30, 'the new maximums stay');
+  assert.deepEqual(items(sheet), AFTER);
+  assert.equal(sheet.playerNotes[0].title, 'Quest');
+});
+
+test('inventory changes saved by 2.8.11 carry over', () => {
+  const raw = diceCloud();
+  const old = opened(raw);
+  Object.assign(named(old.inventory, 'Potion of Healing'), { quantity: 2, dc: { quantity: 3, equipped: false, attuned: false } });
+  Object.assign(named(old.inventory, 'Torch'), { removed: true, dc: { quantity: 10, equipped: false, attuned: false } });
+  old.inventory.push({ id: 'custom-1', custom: true, name: 'Rope', quantity: 1 });
+  assert.equal(needsBuild(old, raw), true);
+  const sheet = buildSheet(raw, old, 'a');
+  assert.deepEqual(items(sheet), AFTER);
+  assert.equal(sheet.overwrittenNotice, undefined);
+});
+
+test('a character nobody edited is left alone', () => {
+  const raw = diceCloud();
+  assert.equal(needsBuild(opened(raw), raw), false);
 });

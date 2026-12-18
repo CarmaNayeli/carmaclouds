@@ -808,7 +808,7 @@ function actionEl(action, opts) {
     const label = action.kind === "spell" ? "Cast" : action.attack || action.damage.length ? "Roll" : "Use";
     doBtn = h("button", { class: "cc-btn cc-btn-do", text: label, onClick: () => openActionModal(action, choices) });
   }
-  const row = h("div", { class: "cc-action-row" }, h("span", { class: "cc-action-name", text: action.name }), ...meta, usesEl, h("div", { class: "cc-action-controls" }, doBtn, detailsBtn));
+  const row = h("div", { class: "cc-action-row" }, h("span", { class: "cc-action-name", text: action.name }), ...meta, usesEl, h("div", { class: "cc-action-controls" }, doBtn, detailsBtn, editButton(action.kind === "spell" ? "spell" : "action", action.id, action.name, opts)));
   return h("div", {
     class: `cc-action cc-action-${action.kind}` + (action.active ? "" : " cc-inactive"),
     dataset: { name: action.name.toLowerCase(), timing: action.actionType || "", id: action.id }
@@ -851,10 +851,23 @@ function filterControls(body, placeholder, groups = []) {
   });
   return h("div", { class: "cc-controls" }, search, ...chipRows);
 }
+function editButton(kind, id, name, opts) {
+  if (!opts.onEdit)
+    return null;
+  return h("button", { class: "cc-btn cc-btn-edit", text: "\u270F\uFE0F", title: `Edit ${name}`, "aria-label": `Edit ${name}`, onClick: (e) => {
+    e.stopPropagation();
+    opts.onEdit(kind, id);
+  } });
+}
+function addButton(kind, opts) {
+  if (!opts.onAdd)
+    return null;
+  return h("button", { class: "cc-btn cc-btn-add", text: `+ Add ${kind}`, onClick: () => opts.onAdd(kind) });
+}
 function actionsSection(ir, opts) {
   const acts = ir.actions.filter((a) => a.kind !== "spell" && a.active);
   if (acts.length === 0)
-    return null;
+    return opts.onAdd ? h("div", {}, sectionHeader("Actions"), addButton("action", opts)) : null;
   const list = h("div", { class: "cc-action-list" }, ...acts.map((a) => actionEl(a, opts)));
   const controls = filterControls(list, "Search actions...", [
     { key: "timing", chips: [
@@ -864,12 +877,12 @@ function actionsSection(ir, opts) {
       { label: "Free", val: "free" }
     ] }
   ]);
-  return h("div", {}, sectionHeader("Actions"), controls, list);
+  return h("div", {}, sectionHeader("Actions"), controls, list, addButton("action", opts));
 }
 function spellsSection(ir, opts) {
   const spells = ir.actions.filter((a) => a.kind === "spell" && a.active);
   if (spells.length === 0)
-    return null;
+    return opts.onAdd ? h("div", {}, sectionHeader("Spells"), addButton("spell", opts)) : null;
   const byLevel = /* @__PURE__ */ new Map();
   for (const s of spells) {
     const lvl = s.spell?.level ?? 0;
@@ -885,7 +898,7 @@ function spellsSection(ir, opts) {
   }
   const wrap = h("div", { class: "cc-spell-groups" }, ...groups);
   const controls = filterControls(wrap, "Search spells...");
-  return h("div", {}, sectionHeader("Spells"), controls, wrap);
+  return h("div", {}, sectionHeader("Spells"), controls, wrap, addButton("spell", opts));
 }
 function conditionsSection(ir) {
   const active = (ir.conditions || []).filter((c) => c.active && c.kind === "buff");
@@ -897,17 +910,17 @@ function conditionsSection(ir) {
   }
   return h("div", {}, sectionHeader("Active Effects"), list);
 }
-function featuresSection(ir) {
+function featuresSection(ir, opts = {}) {
   const features = (ir.features || []).filter((f) => f.active);
   if (features.length === 0)
-    return null;
+    return opts.onAdd ? h("div", {}, sectionHeader("Features"), addButton("feature", opts)) : null;
   const list = h("div", { class: "cc-action-list" }, ...features.map((f) => {
     const desc = h("div", { class: "cc-action-desc", style: "display:none;", text: (f.description || "").trim() || "No description." });
-    return h("div", { class: "cc-action cc-action-feature", dataset: { name: f.name.toLowerCase() } }, h("div", { class: "cc-action-row", style: "cursor: pointer;", onClick: () => {
+    return h("div", { class: "cc-action cc-action-feature", dataset: { name: f.name.toLowerCase(), id: f.id } }, h("div", { class: "cc-action-row", style: "cursor: pointer;", onClick: () => {
       desc.style.display = desc.style.display === "none" ? "block" : "none";
-    } }, h("span", { class: "cc-action-name", text: f.name })), desc);
+    } }, h("span", { class: "cc-action-name", text: f.name }), editButton("feature", f.id, f.name, opts)), desc);
   }));
-  return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features..."), list);
+  return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features..."), list, addButton("feature", opts));
 }
 function proficienciesSection(ir) {
   const named = (type) => [...new Set(ir.skills.filter((s) => s.skillType === type && s.active && s.proficiency > 0 && s.name).map((s) => s.name))];
@@ -944,8 +957,8 @@ function inventorySection(ir) {
 function renderCharacterSheet(ir, opts = {}) {
   const classLine = (ir.classes || []).map((c) => c.level ? `${c.name} ${c.level}` : c.name).join(" / ");
   const header = h("div", { class: "cc-header" }, ir.portrait ? h("img", { class: "cc-portrait", src: ir.portrait, alt: ir.name }) : null, h("div", { class: "cc-title" }, h("div", { class: "cc-name", text: ir.name || "Unnamed" }), classLine ? h("div", { class: "cc-classes", text: classLine }) : null, h("span", { class: "cc-system", text: ir.systemHint })));
-  const show = { header: true, combat: true, conditions: true, inventory: true, ...opts.sections };
-  return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir), proficienciesSection(ir), show.inventory ? inventorySection(ir) : null);
+  const show = { header: true, combat: true, conditions: true, inventory: true, proficiencies: true, ...opts.sections };
+  return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null);
 }
 
 // ../core/dist/render/mount.js

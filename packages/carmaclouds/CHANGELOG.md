@@ -4,6 +4,17 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.12] - 2026-12-18
+
+### Added
+- **Equipping an item on the Roll20 sheet changes your AC and attacks**, using the armor effects and attacks the item has in DiceCloud.
+- **Edit spells, actions, features and items** with the pencil on each one, and add your own. Languages, tool, armor and weapon proficiencies, resistances, immunities and vulnerabilities can be added and removed.
+- **"Changes to DiceCloud data"** at the bottom of the sheet lists everything you've changed, each with Undo.
+- **The sheet tells you when DiceCloud has overruled one of your edits.** An edit stays until the same thing is changed in DiceCloud; then DiceCloud's version is used and a notification names what was replaced.
+
+### Fixed
+- An item you add shows up even if you already have one with the same name, and an item with none left shows 0 instead of 1.
+
 ## [2.8.11] - 2026-12-18
 
 ### Added

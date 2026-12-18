@@ -9,6 +9,9 @@ import {
   createQueue, findCharacter, mergeCloudRows, normalizeEntry, pickActive, staleCloudIds, storeCharacter,
 } from './common/character-store.js';
 import { mergePlay, stampPlay } from './common/play-state.js';
+import { buildSheet, needsBuild, patchedRaw } from './common/sheet-build.js';
+import { editsOf } from './common/sheet-lists.js';
+import { applyOp } from './common/sheet-ops.js';
 import { upsertCharacterIR, upsertCharacterIRFromDndBeyond } from '@carmaclouds/core/ir';
 import { createClient } from '@supabase/supabase-js';
 
@@ -321,8 +324,19 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     browserAPI.storage.local.get('carmaclouds_characters')
       .then(({ carmaclouds_characters: characters = [] }) => {
         const entry = findCharacter(characters, message.characterId);
-        sendResponse(entry?.raw ? { success: true, raw: entry.raw } : { success: false, error: 'No DiceCloud data for this character' });
+        // With the player's changes in, so every view agrees.
+        sendResponse(entry?.raw
+          ? { success: true, raw: entry.rollcloud ? patchedRaw(entry.raw, entry.rollcloud) : entry.raw }
+          : { success: false, error: 'No DiceCloud data for this character' });
       })
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
+  // The sheet changed something that came from DiceCloud (or added something).
+  if (message.action === 'editSheet') {
+    handleEditSheet(message.characterId, message.edit, message.sheet)
+      .then(sendResponse)
       .catch((error) => sendResponse({ success: false, error: error.message }));
     return true;
   }
@@ -536,6 +550,15 @@ async function handleGetCharacterData(requestedCharacterId, { opening = false } 
       await pullPlay(found.id);
       await read();
     }
+    // Patches changed since the sheet was worked out (another device, a fresh sync).
+    if (found?.rollcloud && found.raw && needsBuild(found.rollcloud, found.raw)) {
+      await updateCharacters((characters) => {
+        const entry = findCharacter(characters, found.id);
+        if (!entry?.rollcloud || !entry.raw || !needsBuild(entry.rollcloud, entry.raw)) return undefined;
+        found = { ...entry, rollcloud: buildSheet(entry.raw, entry.rollcloud, entry.id) };
+        return characters.map((c) => (c === entry ? found : c));
+      });
+    }
 
     if (!found) return { success: false, error: 'No character data found' };
     if (!found.rollcloud) return { success: true, data: found };
@@ -551,6 +574,27 @@ async function handleGetCharacterData(requestedCharacterId, { opening = false } 
     console.error('Error getting character data:', error);
     return { success: false, error: error.message };
   }
+}
+
+// Apply one edit from the sheet and work the sheet out again. `sheet` is the
+// sheet as it is open now (with play values not yet saved).
+async function handleEditSheet(characterId, edit, sheet) {
+  let result = null;
+  let record = null;
+  await updateCharacters((characters) => {
+    const entry = findCharacter(characters, characterId);
+    if (!entry?.raw) throw new Error('This character has no DiceCloud data on this device');
+    const current = sheet || entry.rollcloud;
+    const edits = applyOp(editsOf(current), entry.raw, edit);
+    const built = buildSheet(entry.raw, { ...current, edits }, entry.id);
+    const list = characters.map((c) => (c === entry ? { ...entry, rollcloud: built } : c));
+    const stamped = stampPlay(characters, list, entry.id);
+    record = stamped.record;
+    result = { built, raw: patchedRaw(entry.raw, built) };
+    return stamped.characters;
+  });
+  if (record) queuePlay(characterId, record);
+  return { success: true, data: result.built, raw: result.raw };
 }
 
 // Save a sheet, or a full character, to this device.

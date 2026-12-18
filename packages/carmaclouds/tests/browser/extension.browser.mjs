@@ -37,6 +37,12 @@ const rawCharacter = (id, name, cls, hp) => ({
       description: { text: 'Three darts.' },
     },
     { _id: `${id}p`, type: 'item', name: 'Potion of Healing', quantity: 3, weight: 0.5 },
+    { _id: `${id}a`, type: 'item', name: 'Shield', quantity: 1, equipped: false },
+    {
+      _id: `${id}ae`, type: 'effect', operation: 'add', stats: ['armor'], amount: { calculation: '2', value: 2 },
+      ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true,
+    },
+    { _id: `${id}ab`, type: 'action', name: 'Shield Bash', actionType: 'action', attackRoll: { calculation: '5', value: 5 }, ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true },
   ],
 });
 
@@ -255,9 +261,58 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
     const rope = s?.inventory?.find((i) => i.name === 'Rope');
     const owl = s?.companions?.find((c) => c.name === 'Owl');
     const note = s?.playerNotes?.[0]?.text;
-    return potion && rope && owl && note && { potion: [potion.quantity, potion.dc?.quantity], rope: rope.quantity, owl: owl.hpCurrent, note };
+    return potion?.quantity === 2 && rope && owl && note && { potion: [potion.quantity, s.edits.props[potion.id]?.dc.quantity], rope: rope.quantity, owl: owl.hpCurrent, note };
   }, after), { what: 'lists saved' });
   assert.deepEqual(saved, { potion: [2, 3], rope: 2, owl: 4, note: 'Find the bell.' });
+
+  // Equip the shield: AC and its attack follow.
+  const ac = () => sheet.evaluate(() => document.getElementById('char-ac').textContent.trim());
+  const actionNames = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-action .cc-action-name')].map((n) => n.textContent));
+  const equip = () => sheet.evaluate(() => [...document.querySelectorAll('[data-list="inventory"] .cc-item-edit')]
+    .find((r) => /Shield/.test(r.textContent)).querySelector('.cc-toggle').click());
+  assert.equal(await ac(), '15');
+  await equip();
+  await waitFor(async () => (await ac()) === '17' && (await actionNames()).includes('Shield Bash'), { what: 'AC and attack from the shield' });
+  assert.equal(await sheet.evaluate(() => characterData.hitPoints.current), 12, 'HP is untouched');
+
+  // Edit a spell in the dialog, add a language, then undo the spell.
+  const spellNames = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].map((n) => n.textContent));
+  await sheet.evaluate(() => {
+    document.querySelector('#ir-sheet-host .cc-action-spell .cc-btn-edit').click();
+    const form = document.querySelector('.cc-editor');
+    form.querySelector('input[required]').value = 'Arcane Dart';
+    form.requestSubmit();
+  });
+  await waitFor(async () => (await spellNames()).includes('Arcane Dart'), { what: 'renamed spell' });
+  await sheet.evaluate(() => {
+    const form = document.querySelector('[data-add="language"]');
+    form.querySelector('input').value = 'Draconic';
+    form.requestSubmit();
+  });
+  await waitFor(() => sheet.evaluate(() => /Draconic/.test(document.querySelector('[data-list="proficiencies"]').textContent)), { what: 'language' });
+  await sheet.evaluate(() => [...document.querySelectorAll('[data-list="changes"] .cc-change')]
+    .find((c) => /Arcane Dart/.test(c.textContent)).querySelector('button').click());
+  await waitFor(async () => (await spellNames()).includes('Magic Missile'), { what: 'spell put back' });
+  // Quick clicks all count.
+  await sheet.evaluate(() => {
+    const more = () => [...document.querySelectorAll('[data-list="inventory"] .cc-item-edit')]
+      .find((r) => /Rope/.test(r.textContent)).querySelector('button[title="More quantity"]').click();
+    more(); more(); more();
+  });
+  await waitFor(() => sw.evaluate(async (id) => {
+    const { carmaclouds_characters: list } = await chrome.storage.local.get('carmaclouds_characters');
+    return list.find((c) => c.id === id).rollcloud.inventory.find((i) => i.name === 'Rope')?.quantity === 5;
+  }, after), { what: 'three quick clicks' });
+  if (process.env.CC_SHOT) {
+    await sheet.setViewport({ width: 560, height: 2000 });
+    await sheet.evaluate(() => document.querySelector('#ir-sheet-host').scrollIntoView());
+    await wait(300);
+    await sheet.screenshot({ path: `${process.env.CC_SHOT}/sheet.png` });
+    await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-action-spell .cc-btn-edit').click());
+    await wait(200);
+    await sheet.screenshot({ path: `${process.env.CC_SHOT}/editor.png` });
+    await sheet.evaluate(() => document.querySelector('.cc-modal-overlay').remove());
+  }
   // Settings switches to the legacy sheet, and it stays switched.
   await sheet.evaluate(() => window.setSheetView('legacy'));
   assert.deepEqual(await look(), { ir: false, legacySlots: true });
@@ -268,6 +323,24 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   assert.deepEqual(await look(), { ir: false, legacySlots: true });
   await sheet.evaluate(() => window.setSheetView('ir'));
   await sheet.close();
+
+  // DiceCloud changes the potion: its number wins, the rest stays, and the sheet says so.
+  row.raw_dicecloud_data.properties.find((p) => p.name === 'Potion of Healing').quantity = 9;
+  row.updated_at = '2026-03-03T00:00:00Z';
+  await popup.bringToFront();
+  await popup.reload();
+  await showTab('rollcloud');
+  await waitFor(() => sw.evaluate(async (id) => {
+    const { carmaclouds_characters: list } = await chrome.storage.local.get('carmaclouds_characters');
+    return list.find((c) => c.id === id).raw.properties.some((p) => p.quantity === 9);
+  }, after), { what: 'newer DiceCloud copy' });
+  const reopened = await open('src/popup-sheet.html');
+  await waitFor(() => reopened.evaluate(() => /DiceCloud has changed Potion of Healing/.test(document.body.textContent)), { what: 'overwrite notification' });
+  const counts = await reopened.evaluate(() => Object.fromEntries(characterData.inventory.map((i) => [i.name, i.quantity])));
+  assert.deepEqual(counts, { 'Potion of Healing': 9, Shield: 1, Rope: 5 });
+  assert.equal(await reopened.evaluate(() => document.getElementById('char-ac').textContent.trim()), '17');
+  await reopened.close();
+  await popup.bringToFront();
 
   // Remove one character.
   await popup.evaluate(() => document.querySelector('#pushedCharactersList .delete-char-btn').click());

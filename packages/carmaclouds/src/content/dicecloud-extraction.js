@@ -194,6 +194,8 @@ function normalizeNameForDedupe(name) {
 function deduplicateByName(items) {
   const seen = new Set();
   return items.filter(item => {
+    // What the player added on the sheet always shows, whatever its name.
+    if (String(item.id || '').startsWith('custom-')) return true;
     const normalized = normalizeNameForDedupe(item.name);
     if (seen.has(normalized)) {
       return false; // Skip duplicate
@@ -1612,7 +1614,7 @@ export function parseForRollCloud(rawData) {
     .map(item => ({
       id: item._id,
       name: item.name || 'Unnamed Item',
-      quantity: item.quantity || 1,
+      quantity: item.quantity ?? 1,
       weight: item.weight || 0,
       value: item.value || 0,
       description: extractText(item.description),
@@ -1651,6 +1653,7 @@ export function parseForRollCloud(rawData) {
   const features = properties
     .filter(p => p && p.type === 'feature' && p.name && isValidProperty(p))
     .map(f => ({
+      id: f._id,
       name: f.name,
       description: extractText(f.description),
       summary: extractText(f.summary),

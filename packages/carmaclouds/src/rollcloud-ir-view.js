@@ -20,7 +20,9 @@
   const ABILITY_NAMES = { STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma' };
 
   let view = 'ir';
-  let shown = null; // { id, ir, root, lists }
+  let shown = null; // { id, key, ir, root, lists }
+  let copy = null; // { id, raw }: the DiceCloud copy with the player's changes in
+  const listState = new Map(); // character id -> which details are open
   let rendering = null;
 
   const sheet = () => (typeof characterData !== 'undefined' ? characterData : null);
@@ -179,7 +181,10 @@
     const core = window.CarmaCloudsCore;
     try {
       const response = await api.runtime.sendMessage({ action: 'getRawCharacterData', characterId: id });
-      if (response?.success && response.raw) return core.normalize(response.raw);
+      if (response?.success && response.raw) {
+        copy = { id, raw: response.raw };
+        return core.normalize(response.raw);
+      }
     } catch (error) {
       console.warn('RollCloud: no DiceCloud copy on this device:', error);
     }
@@ -191,13 +196,80 @@
     }, { accessToken: token }).catch(() => null);
   }
 
+  // ---- editing what came from DiceCloud ----
+
+  /** What the rendered sections depend on: every change but item counts and attunement. */
+  function viewKey(data) {
+    const { props = {}, added = [] } = data.edits || {};
+    const minor = (e) => !e.removed && Object.keys(e.set || {}).every((f) => f === 'quantity' || f === 'attuned');
+    return JSON.stringify([Object.entries(props).filter(([, e]) => !minor(e)).map(([id, e]) => [id, e.set, e.removed]), added]);
+  }
+
+  let waiting = 0;
+  let line = Promise.resolve();
+
+  /** Ask the background for one change (common/sheet-ops.js). Resolves to whether it worked. */
+  function edit(request) {
+    const id = sheetId(sheet());
+    waiting += 1;
+    const turn = line.then(async () => {
+      const now = sheet();
+      if (sheetId(now) !== id) return false;
+      const sent = JSON.parse(JSON.stringify(now));
+      const response = await api.runtime.sendMessage({ action: 'editSheet', characterId: id, edit: request, sheet: sent });
+      if (!response?.success) throw new Error(response?.error || 'no answer from the extension');
+      receive(id, sent, response);
+      return true;
+    }).catch((error) => {
+      console.warn('RollCloud: edit failed:', error);
+      if (typeof showNotification === 'function') showNotification(`Could not save that change: ${error.message}`, 'error');
+      return false;
+    }).finally(() => { waiting -= 1; });
+    line = turn;
+    return turn;
+  }
+
+  function receive(id, sent, { data, raw }) {
+    const now = sheet();
+    if (sheetId(now) !== id) return; // switched character; it's saved
+    copy = { id, raw, fresh: true };
+    if (waiting > 1) {
+      // More clicks to come: keep what's on screen, and build on this change.
+      now.edits = data.edits;
+      return;
+    }
+    // Don't lose a note being typed when its box is redrawn.
+    const typing = document.activeElement;
+    if (typing?.matches?.('.cc-notes, .cc-note-title')) typing.dispatchEvent(new Event('change'));
+    // HP and the like may have changed while we waited.
+    const text = JSON.stringify;
+    for (const name of Object.keys(now)) {
+      if (['inventory', 'edits', 'editsBuilt'].includes(name)) continue;
+      if (text(now[name]) !== text(sent[name]) || text(now[name]) === text(data[name])) data[name] = now[name];
+    }
+    if (typeof buildSheet === 'function') buildSheet(data);
+    if (typeof saveCharacterData === 'function') saveCharacterData();
+  }
+
+  /** Say so, once, when DiceCloud has overruled changes made here. */
+  function tellOverwritten() {
+    const data = sheet();
+    const names = data?.overwrittenNotice;
+    if (!names?.length || typeof showNotification !== 'function') return;
+    delete data.overwrittenNotice;
+    const list = names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
+    showNotification(`DiceCloud has changed ${list}. Your edits there were replaced.`, 'warning', 9000);
+    if (typeof saveCharacterData === 'function') saveCharacterData();
+  }
+
   async function render() {
     const data = sheet();
     const id = sheetId(data);
     const core = window.CarmaCloudsCore;
     if (view !== 'ir' || !data || !id || !core?.renderCharacterSheet) return;
     const el = host();
-    if (shown?.id === id) {
+    const key = viewKey(data);
+    if (shown?.id === id && shown.key === key) {
       core.updateLiveValues(shown.root, withLiveValues(shown.ir, data));
       shown.lists?.update();
       return;
@@ -205,7 +277,8 @@
     if (rendering === id) return;
     rendering = id;
     try {
-      const ir = await irFor(id);
+      const ir = copy?.id === id && copy.fresh ? core.normalize(copy.raw) : await irFor(id);
+      if (copy) copy.fresh = false;
       if (sheetId(sheet()) !== id) return; // switched character meanwhile
       if (!ir) {
         el.replaceChildren(core.h('div', { class: 'cc-empty', text: 'This character has no DiceCloud data here yet. Sync it from DiceCloud, or use the legacy sheet in Settings.' }));
@@ -213,22 +286,33 @@
         return;
       }
       const root = core.renderCharacterSheet(withLiveValues(ir, sheet()), {
-        // Inventory comes editable from rollcloud-lists.js instead.
-        sections: { header: false, combat: false, conditions: false, inventory: false },
+        // Inventory and proficiencies come editable from rollcloud-lists.js instead.
+        sections: { header: false, combat: false, conditions: false, inventory: false, proficiencies: copy?.id !== id },
+        ...(copy?.id === id ? {
+          onEdit: (kind, entryId) => shown?.lists?.openEditor(kind, entryId),
+          onAdd: (kind) => shown?.lists?.openEditor(kind, null),
+        } : {}),
         onRoll: rollModifier,
         onRollFormula: (label, formula) => { if (typeof roll === 'function') roll(label, formula); },
         onAct: act,
         onAdjust: adjust,
       });
+      if (!listState.has(id)) listState.set(id, {});
       const lists = window.RollCloudLists?.mount(root, {
+        state: listState.get(id),
+        edit,
+        getRaw: () => (copy?.id === id ? copy.raw : null),
         getSheet: sheet,
         save: () => { if (typeof saveCharacterData === 'function') saveCharacterData(); },
         roll: (label, formula) => { if (typeof roll === 'function') roll(label, formula); },
       });
+      const scroll = window.scrollY;
       el.replaceChildren(root);
-      shown = { id, ir, root, lists };
+      if (shown?.id === id) window.scrollTo(0, scroll);
+      shown = { id, key, ir, root, lists };
     } finally {
       if (rendering === id) rendering = null;
+      if (shown?.id === id && sheetId(sheet()) === id && viewKey(sheet()) !== shown.key) refresh();
     }
   }
 
@@ -236,7 +320,7 @@
   function refresh() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; render(); });
+    requestAnimationFrame(() => { queued = false; tellOverwritten(); render(); });
   }
 
   function apply() {
