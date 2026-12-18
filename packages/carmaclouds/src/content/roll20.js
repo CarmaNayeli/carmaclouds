@@ -4,6 +4,7 @@
  */
 import { state } from './roll20/state.js';
 import { browserAPI, debug } from './roll20/env.js';
+import { extensionOrigin, fromExtension } from '../common/page-messages.js';
 import { postChatMessage } from './roll20/chat.js';
 import { forwardRollResultToPopups, postRoll } from './roll20/rolls.js';
 import { normalizePopupSpellData, postSpellToRoll20 } from './roll20/spells.js';
@@ -235,6 +236,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
  * Listen for messages from popup windows
  */
 window.addEventListener('message', (event) => {
+  if (!fromExtension(event)) return; // only the extension's own windows
   // Log ALL incoming messages to debug why rollFromPopout isn't being received
   if (event.data && event.data.action) {
     debug.log('[Roll20] Received message with action:', event.data.action, event.data);
@@ -247,7 +249,7 @@ window.addEventListener('message', (event) => {
     postChatMessage(event.data.message);
   } else if (event.data.action === 'rollFromPopout') {
     postRoll(event.data).then((result) => {
-      if (result.hidden) event.source?.postMessage({ action: 'rollHidden', roll: result.roll }, '*');
+      if (result.hidden) event.source?.postMessage({ action: 'rollHidden', roll: result.roll }, extensionOrigin());
     });
   } else if (event.data.action === 'announceSpell') {
     // Check if silent rolls mode is enabled - if so, don't announce
@@ -273,6 +275,7 @@ window.addEventListener('message', (event) => {
 
 // Listen for messages to toggle GM mode and post chat messages
 window.addEventListener('message', (event) => {
+  if (!fromExtension(event)) return; // only the extension's own windows
   debug.log('Received message:', event.data);
 
   if (event.data && event.data.action === 'toggleGMMode') {

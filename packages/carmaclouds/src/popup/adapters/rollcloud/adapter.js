@@ -342,7 +342,7 @@ function displaySyncedCharacters(wrapper, characters, activeId) {
     const race = char.race || 'Unknown';
 
     card.innerHTML = `
-      <button class="delete-char-btn" data-char-id="${escapeHtml(char.id)}" style="position: absolute; top: 8px; right: 8px; background: #dc3545; border: 1px solid #c82333; color: white; border-radius: 4px; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1;">×</button>
+      <button class="delete-char-btn" data-char-id="${escapeHtml(char.id)}" style="position: absolute; top: 8px; right: 8px; background: #dc3545; border: 1px solid #c82333; color: white; border-radius: 4px; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1;" title="Delete" aria-label="Delete"><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="1em" height="1em" style="vertical-align: -0.125em;"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <h4 style="color: #16a75a; margin: 0 0 8px 0; font-size: 16px; font-weight: 600;">${escapeHtml(name)}</h4>
       <div style="display: flex; gap: 8px; font-size: 13px; color: #b0b0b0;">
         <span>Lvl ${escapeHtml(level)}</span>

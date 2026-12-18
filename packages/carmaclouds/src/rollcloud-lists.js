@@ -23,6 +23,12 @@
   const newId = (kind) => `custom-${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const isCustom = (id) => String(id || '').startsWith('custom-');
   const signed = (n) => `${n >= 0 ? '+' : ''}${n}`;
+  /** The button with a close icon in it (common/icons.js), or the letter x without it. */
+  const closeButton = (button) => {
+    if (typeof ccIcon === 'function') button.innerHTML = ccIcon('close');
+    else button.textContent = 'x';
+    return button;
+  };
   const int = (value, fallback = 0) => {
     const n = parseInt(value, 10);
     return Number.isFinite(n) ? n : fallback;
@@ -181,7 +187,7 @@
       if (!raw?.properties) return [];
       const props = raw.properties.filter(active);
       const chip = (label, onRemove) => h('span', { class: 'cc-tag' },
-        label, h('button', { class: 'cc-tag-x', text: '×', title: `Remove ${label}`, 'aria-label': `Remove ${label}`, onClick: onRemove }));
+        label, closeButton(h('button', { class: 'cc-tag-x', title: `Remove ${label}`, 'aria-label': `Remove ${label}`, onClick: onRemove })));
       const adder = (key, placeholder, onAdd, options) => {
         const input = options
           ? h('select', { class: 'cc-input cc-tag-input', 'aria-label': placeholder },

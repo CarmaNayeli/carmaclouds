@@ -77,7 +77,7 @@
   }
 
   /**
-   * Send sync message to DiceCloud
+   * Send the sheet to the Roll20 page, which saves it (nothing goes to DiceCloud).
    */
   function sendSyncMessage() {
     // Requires characterData to be available from global scope
@@ -86,66 +86,7 @@
       return;
     }
 
-    // Send sync message to DiceCloud if experimental sync is available
-    debug.log('Sending character data update to DiceCloud sync...');
-
-    // Extract Channel Divinity from characterData.resources array (this has the current values after use)
-    let channelDivinityForSync = null;
-    const channelDivinityResource = characterData.resources?.find(r =>
-      r.name === 'Channel Divinity' ||
-      r.variableName === 'channelDivinityCleric' ||
-      r.variableName === 'channelDivinityPaladin' ||
-      r.variableName === 'channelDivinity' ||
-      r.varName === 'channelDivinity'
-    );
-    if (channelDivinityResource) {
-      channelDivinityForSync = {
-        current: channelDivinityResource.current || 0,
-        max: channelDivinityResource.max || 0
-      };
-    }
-
-    // Use the existing resources array which contains current values
-    const resourcesForSync = characterData.resources || [];
-
-    // Debug logging to see what we're sending
-    debug.log('[SYNC DEBUG] ========== SYNC MESSAGE DATA ==========');
-    debug.log('[SYNC DEBUG] Character Name:', characterData.name);
-    debug.log('[SYNC DEBUG] HP:', characterData.hitPoints?.current, '/', characterData.hitPoints?.max);
-    debug.log('[SYNC DEBUG] Temp HP:', characterData.temporaryHP);
-    debug.log('[SYNC DEBUG] Spell Slots:', characterData.spellSlots);
-    debug.log('[SYNC DEBUG] Channel Divinity (extracted):', channelDivinityForSync);
-    debug.log('[SYNC DEBUG] Channel Divinity (raw resource):', channelDivinityResource);
-    debug.log('[SYNC DEBUG] Resources (count):', resourcesForSync?.length);
-    debug.log('[SYNC DEBUG] Resources (full):', resourcesForSync);
-    debug.log('[SYNC DEBUG] Actions (count):', characterData.actions?.length);
-    debug.log('[SYNC DEBUG] Actions (full):', characterData.actions);
-    debug.log('[SYNC DEBUG] Death Saves:', characterData.deathSaves);
-    debug.log('[SYNC DEBUG] Inspiration:', characterData.inspiration);
-    debug.log('[SYNC DEBUG] =========================================');
-
-    const syncMessage = {
-      type: 'characterDataUpdate',
-      characterData: {
-        name: characterData.name,
-        hp: characterData.hitPoints.current,
-        tempHp: characterData.temporaryHP || 0,
-        maxHp: characterData.hitPoints.max,
-        spellSlots: characterData.spellSlots || {},
-        channelDivinity: channelDivinityForSync,
-        resources: resourcesForSync,
-        actions: characterData.actions || [],
-        deathSaves: characterData.deathSaves,
-        inspiration: characterData.inspiration,
-        lastRoll: characterData.lastRoll
-      }
-    };
-
-    // Try to send to DiceCloud sync
-    window.postMessage(syncMessage, '*');
-
-    // Also send to Roll20 via relay
-    sendToRoll20(syncMessage);
+    // The overlay on Roll20 keeps the saved copy up to date.
     sendToRoll20({
       action: 'updateCharacterData',
       data: characterData,

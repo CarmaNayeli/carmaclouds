@@ -125,6 +125,21 @@ test('Roll20: rolls, critical hits and hidden rolls', { skip: skipReason() ?? fa
   await wait(400);
   assert.equal(await critPending(), null);
 
+  // Anything else on the page, a frame or a site that opened the tab, can't post as the player.
+  const sentBefore = (await sent()).length;
+  await game.evaluate(() => {
+    window.postMessage({ action: 'postChat', message: 'spoofed' }, '*');
+    window.postMessage({ action: 'postChatMessageFromPopup', message: 'spoofed' }, '*');
+    window.postMessage({ action: 'rollFromPopout', name: 'spoofed', formula: '1d20' }, '*');
+    window.postMessage({ action: 'toggleGMMode', enabled: true }, '*');
+  });
+  await wait(400);
+  assert.equal((await sent()).length, sentBefore, 'nothing posted');
+  assert.equal(await game.evaluate(() => !!document.getElementById('silent-rolls-toggle')), false, 'no GM panel');
+  // A description over several lines stays one message.
+  await roll('Mira rolls Perception', '1d20+5', { conditions: ['Line one.\n!script\n/w gm two'] });
+  assert.equal(await last(), '&{template:default} {{name=Mira rolls Perception}} {{Roll=[[1d20+5]]}} {{Note=Line one. !script /w gm two}}');
+
   // Hidden rolls: nothing in chat until the GM reveals them.
   await send({ action: 'toggleGMMode', enabled: true });
   await waitFor(() => game.evaluate(() => !!document.getElementById('silent-rolls-toggle')), { what: 'the GM panel' });
@@ -157,6 +172,7 @@ test('Roll20: rolls, critical hits and hidden rolls', { skip: skipReason() ?? fa
   await game.evaluate(() => document.querySelector('.reveal-roll-btn').click());
   await waitFor(async () => (await sent()).length === before + 1, { what: 'the revealed roll' });
   assert.match(await last(), /\[\[1d20\+1\]\]/);
+  assert.match(await last(), /\{\{name=Mira - GM roll: Secret /);
   assert.equal(await game.evaluate(() => document.querySelectorAll('.reveal-roll-btn').length), 0);
 
   await roll('Secret Check', '1d20+1');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {
-  applyPendingCrit, doubleDice, isAttackRoll, isCriticalHit, isDamageRoll, isResultOf, keptD20, rollCard,
+  applyPendingCrit, doubleDice, isAttackRoll, isCriticalHit, isDamageRoll, isResultOf, keptD20, oneLine, rollCard,
 } from '../src/common/roll20-rolls.js';
 
 const context = {};
@@ -140,4 +140,10 @@ test('initiative can go into Roll20\'s Turn Tracker, and nothing else does', () 
   assert.match(rollCard({ name: 'Ash rolls Initiative', formula: '1d20+2', tracker: true }), /\{\{Roll=\[\[1d20\+2 &\{tracker\}\]\]\}\}/);
   assert.doesNotMatch(rollCard({ name: 'Ash rolls Initiative', formula: '1d20+2' }), /tracker/);
   assert.doesNotMatch(rollCard({ name: 'Ash rolls Stealth', formula: '1d20+2', tracker: true }), /tracker/);
+});
+
+test('a chat message is one line, so a description can\'t end the card or start a command', () => {
+  assert.equal(oneLine('&{template:default} {{Description=First.\n\n!script do-thing\r\n/w gm hi}}'),
+    '&{template:default} {{Description=First. !script do-thing /w gm hi}}');
+  assert.equal(oneLine('/w gm one line'), '/w gm one line');
 });

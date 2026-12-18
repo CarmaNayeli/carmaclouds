@@ -406,29 +406,6 @@ function showSettingsModal() {
         <div id="gm-tab-content" class="settings-tab-content" style="display: none;">
           <h4 style="margin: 0 0 15px 0; color: var(--text-primary);">GM Integration</h4>
 
-          <!-- DiceCloud Sync Section -->
-          <div id="dicecloud-sync-section" style="background: var(--bg-tertiary); padding: 16px; border-radius: 8px; margin-bottom: 20px; display: none;">
-            <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">DiceCloud Sync</h5>
-            <p style="margin: 0 0 15px 0; color: var(--text-secondary); font-size: 0.9em;">
-              Manually sync all character data to DiceCloud. This updates HP, spell slots, Channel Divinity, class resources, and all other tracked values.
-            </p>
-            <button id="manual-sync-btn" style="
-              background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
-              color: white;
-              border: none;
-              border-radius: 8px;
-              padding: 12px 24px;
-              font-size: 1em;
-              font-weight: bold;
-              cursor: pointer;
-              transition: all 0.3s ease;
-              box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-              width: 100%;
-            ">
-              Sync to DiceCloud Now
-            </button>
-            <div id="sync-status" style="margin-top: 10px; padding: 8px; border-radius: 6px; font-size: 0.9em; display: none;"></div>
-          </div>
 
           <div style="background: var(--bg-tertiary); padding: 16px; border-radius: 8px; margin-bottom: 20px;">
             <h5 style="margin: 0 0 10px 0; color: var(--text-primary);">Share Character with GM</h5>
@@ -544,8 +521,6 @@ function showSettingsModal() {
   // Initialize Show to GM button in settings
   initShowToGM();
 
-  // Initialize manual DiceCloud sync button (experimental builds only)
-  initManualSyncButton();
 
   // Set up add macro button
   modal.querySelector('#add-macro-btn-settings').addEventListener('click', () => {

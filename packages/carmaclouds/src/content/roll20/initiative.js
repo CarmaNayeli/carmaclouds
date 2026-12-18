@@ -1,6 +1,7 @@
 /** The initiative tracker: combatants, turns and initiative rolls read from chat. */
 import { characterPopups, state } from './state.js';
 import { debug, esc } from './env.js';
+import { extensionOrigin } from '../../common/page-messages.js';
 import { postChatMessage, withoutColorDot } from './chat.js';
 import { CHARACTER_BROADCAST, parseCharacterBroadcast, updatePlayerOverviewDisplay } from './players.js';
 import { logTurnAction } from './turn-history.js';
@@ -158,7 +159,7 @@ export function endCombat() {
         popup.postMessage({
           action: 'deactivateTurn',
           combatant: characterName
-        }, '*');
+        }, extensionOrigin());
         debug.log(`Sent deactivateTurn to "${characterName}" (combat ended)`);
       } catch (error) {
         debug.warn(`Could not send deactivateTurn to ${characterName}:`, error);
@@ -338,7 +339,7 @@ function updateInitiativeDisplay() {
             ${esc(combatant.name)}
             ${isDelayed ? '<span style="font-size: 0.85em; color: #f39c12; margin-left: 8px;">Delayed</span>' : ''}
           </div>
-          <button class="rollcloud-remove-combatant" data-combatant-name="${esc(combatant.name)}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;">×</button>
+          <button class="rollcloud-remove-combatant" data-combatant-name="${esc(combatant.name)}" style="background: #e74c3c; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em;" title="Remove" aria-label="Remove ${esc(combatant.name)}">${ccIcon('close')}</button>
         </div>
         ${isActive && !isDelayed ? `
           <button class="rollcloud-delay-turn" data-combatant-index="${index}" style="width: 100%; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Delay Turn</button>
@@ -442,7 +443,7 @@ function notifyCurrentTurn() {
         popup.postMessage({
           action: isTheirTurn ? 'activateTurn' : 'deactivateTurn',
           combatant: current.name
-        }, '*');
+        }, extensionOrigin());
 
         debug.log(`Sent ${isTheirTurn ? 'activateTurn' : 'deactivateTurn'} to "${characterName}"`);
       } else {
@@ -761,7 +762,7 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
           popupWindow.postMessage({
             action: 'activateTurn',
             combatant: characterName
-          }, '*');
+          }, extensionOrigin());
           
           return;
         } else {
@@ -771,7 +772,7 @@ export function checkRecentChatForCurrentTurn(characterName, popupWindow) {
           popupWindow.postMessage({
             action: 'deactivateTurn',
             combatant: characterName
-          }, '*');
+          }, extensionOrigin());
           
           return;
         }

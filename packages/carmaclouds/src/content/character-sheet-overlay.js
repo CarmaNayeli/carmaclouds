@@ -1,5 +1,6 @@
 import '../../../core/src/common/icons.js'; // sets globalThis.ccIcon
 import { pickActive } from '../common/character-store.js';
+import { extensionOrigin, fromExtension } from '../common/page-messages.js';
 
 /**
  * Custom Character Sheet Overlay for Roll20
@@ -118,7 +119,7 @@ window.browserAPI = browserAPI;
           <div class="sheet-controls">
             <button class="control-btn" id="popout-btn">Pop Out</button>
             <button class="control-btn" id="sync-btn">Sync Data</button>
-            <button class="control-btn" id="close-btn">× Close</button>
+            <button class="control-btn" id="close-btn">${ccIcon('close')} Close</button>
           </div>
         </div>
 
@@ -1770,6 +1771,7 @@ window.browserAPI = browserAPI;
 
         // Set up message listener BEFORE opening the window to avoid race condition
         const messageHandler = (event) => {
+          if (!fromExtension(event)) return;
           if (event.data && event.data.action === 'popupReady' && popupWindow && !messageSent) {
             debug.log('Popup is ready, sending character data...');
             messageSent = true;
@@ -1777,7 +1779,7 @@ window.browserAPI = browserAPI;
               popupWindow.postMessage({
                 action: 'initCharacterSheet',
                 data: parsedData // Send PARSED character data to popup
-              }, '*');
+              }, extensionOrigin());
               debug.log('Character data sent to popup via postMessage');
             } catch (error) {
               debug.warn('Could not send message to popup (Firefox security):', error.message);
@@ -1839,7 +1841,7 @@ window.browserAPI = browserAPI;
                 popupWindow.postMessage({
                   action: 'initCharacterSheet',
                   data: parsedData
-                }, '*');
+                }, extensionOrigin());
                 debug.log('Character data sent via fallback');
               }
             } catch (error) {
@@ -1888,6 +1890,7 @@ window.browserAPI = browserAPI;
 
   // Listen for messages from popout window
   window.addEventListener('message', (event) => {
+    if (!fromExtension(event)) return; // only the extension's own windows
     // NOTE: rollFromPopout is handled by roll20.js - do NOT handle it here to avoid duplicate rolls
     if (event.data.action === 'updateCharacterData') {
       debug.log('Received character data update from popup:', event.data.data);
@@ -2283,7 +2286,7 @@ window.browserAPI = browserAPI;
       <div class="status-bar-container">
         <div class="status-bar-header">
           <span class="status-char-name" id="status-char-name">Loading...</span>
-          <button class="status-close-btn" id="status-close-btn">×</button>
+          <button class="status-close-btn" id="status-close-btn" title="Close" aria-label="Close">${ccIcon('close')}</button>
         </div>
 
         <!-- HP Row -->
@@ -3200,6 +3203,7 @@ window.browserAPI = browserAPI;
 
   // Listen for status bar data updates
   window.addEventListener('message', (event) => {
+    if (!fromExtension(event)) return;
     if (event.data && event.data.action === 'updateStatusData') {
       characterData = event.data.data;
       if (statusBarElement) {

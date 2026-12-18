@@ -4,6 +4,17 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.18] - 2026-12-18
+
+### Fixed
+- **The Roll20 page only takes orders from the extension.** Before, any other page open in the tab (an ad frame, or a site that opened Roll20) could post to chat in your name, roll, open the GM panel or overwrite your saved character. The sheet window likewise only listens to the Roll20 tab that opened it.
+- **Text over several lines stays one chat message.** A description or note with line breaks could split into several messages, and a line starting with / or ! ran as a Roll20 command.
+- **Revealed hidden rolls show the full card**, with advantage, effects and damage, instead of only the formula.
+- Close and remove buttons on the Roll20 page and sheet are icons like the rest.
+
+### Removed
+- The unfinished "Sync to DiceCloud" button. It said the character was saved to DiceCloud when nothing was sent.
+
 ## [2.8.17] - 2026-12-18
 
 ### Added

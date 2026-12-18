@@ -228,7 +228,7 @@ function createGMPanel() {
         </label>
       </div>
     </div>
-    <button id="gm-panel-close" style="background: #e74c3c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9em;">×</button>
+    <button id="gm-panel-close" style="background: #e74c3c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9em;" title="Close" aria-label="Close">${ccIcon('close')}</button>
   `;
 
   // ===== CREATE TAB NAVIGATION =====

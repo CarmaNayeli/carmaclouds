@@ -1,12 +1,13 @@
 /** Posting to Roll20 chat and formatting rolls for it. */
 import { debug } from './env.js';
-import { rollCard } from '../../common/roll20-rolls.js';
+import { oneLine, rollCard } from '../../common/roll20-rolls.js';
 
 /**
  * Posts a message to Roll20 chat
  * Uses Firefox-compatible event handling to avoid CSP/security issues
  */
-export function postChatMessage(message) {
+export function postChatMessage(text) {
+  const message = oneLine(text);
   try {
     // Find the chat input textarea
     const chatInput = document.querySelector('#textchat-input textarea');

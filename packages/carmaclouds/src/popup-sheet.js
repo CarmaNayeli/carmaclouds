@@ -10,10 +10,15 @@ debug.log('Popup HTML loaded');
  * relaying through the background script when the opener is unavailable.
  * Exported to globalThis so all modules can use it.
  */
+// Only the Roll20 game page that opened this sheet may read what it sends,
+// not whatever site that tab shows later.
+const ROLL20_ORIGIN = 'https://app.roll20.net';
+globalThis.ROLL20_ORIGIN = ROLL20_ORIGIN;
+
 function sendToRoll20(messageData) {
   if (window.opener && !window.opener.closed) {
     try {
-      window.opener.postMessage(messageData, '*');
+      window.opener.postMessage(messageData, ROLL20_ORIGIN);
       return;
     } catch (error) {
       debug.warn('window.opener.postMessage failed, using relay:', error.message);
@@ -204,6 +209,8 @@ let pendingOperations = [];
 
 // Listen for character data from parent window via postMessage
 window.addEventListener('message', async (event) => {
+  // Only the Roll20 window that opened this sheet talks to it this way.
+  if (!window.opener || event.source !== window.opener) return;
   debug.log('Received message in popup:', event.data);
 
   if (event.data && event.data.action === 'initCharacterSheet') {
@@ -479,7 +486,7 @@ function notifyParentReady() {
   try {
     if (window.opener && !window.opener.closed) {
       debug.log('Sending ready message to parent window...');
-      window.opener.postMessage({ action: 'popupReady' }, '*');
+      window.opener.postMessage({ action: 'popupReady' }, ROLL20_ORIGIN);
     } else {
       debug.warn('No parent window available, waiting for postMessage...');
     }
@@ -1499,132 +1506,14 @@ window.addEventListener('beforeunload', () => {
 // ============================================================================
 
 
-/**
- * Initialize manual DiceCloud sync button in settings
- */
-function initManualSyncButton() {
-  const syncSection = document.getElementById('dicecloud-sync-section');
-  const syncButton = document.getElementById('manual-sync-btn');
-  const syncStatus = document.getElementById('sync-status');
-
-  // Only show in experimental builds
-  browserAPI.runtime.sendMessage({ action: 'getManifest' }).then(response => {
-    if (response && response.success && response.manifest &&
-        response.manifest.name && response.manifest.name.includes('EXPERIMENTAL')) {
-      if (syncSection) {
-        syncSection.style.display = 'block';
-        debug.log('DiceCloud sync section shown (experimental build)');
-      }
-    }
-  }).catch(err => {
-    debug.log('Not experimental build, hiding sync section');
-  });
-
-  if (syncButton) {
-    syncButton.addEventListener('click', async () => {
-      try {
-        debug.log('Manual sync button clicked');
-
-        // Disable button during sync
-        syncButton.disabled = true;
-        syncButton.textContent = 'Syncing...';
-
-        // Show status
-        if (syncStatus) {
-          syncStatus.style.display = 'block';
-          syncStatus.style.background = 'var(--accent-info)';
-          syncStatus.style.color = 'white';
-          syncStatus.textContent = 'Syncing to DiceCloud...';
-        }
-
-        // Collect all character data
-        if (!characterData) {
-          throw new Error('No character data available');
-        }
-
-        // Extract Channel Divinity from resources if it exists
-        const channelDivinityResource = characterData.resources?.find(r =>
-          r.name === 'Channel Divinity' ||
-          r.variableName === 'channelDivinityCleric' ||
-          r.variableName === 'channelDivinityPaladin' ||
-          r.variableName === 'channelDivinity'
-        );
-
-        // Build comprehensive sync message
-        const syncMessage = {
-          type: 'characterDataUpdate',
-          characterData: {
-            name: characterData.name,
-            hp: characterData.hitPoints.current,
-            tempHp: characterData.temporaryHP || 0,
-            maxHp: characterData.hitPoints.max,
-            spellSlots: characterData.spellSlots || {},
-            channelDivinity: channelDivinityResource ? {
-              current: channelDivinityResource.current,
-              max: channelDivinityResource.max
-            } : undefined,
-            resources: characterData.resources || [],
-            actions: characterData.actions || [],
-            deathSaves: characterData.deathSaves,
-            inspiration: characterData.inspiration,
-            lastRoll: characterData.lastRoll
-          }
-        };
-
-        debug.log('Sending manual sync message:', syncMessage);
-
-        // Send to Roll20 content script (which will forward to DiceCloud sync)
-        sendToRoll20(syncMessage);
-        debug.log('Sync message sent');
-
-        // Wait a bit for sync to complete
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Show success
-        if (syncStatus) {
-          syncStatus.style.background = 'var(--accent-success)';
-          syncStatus.textContent = 'Synced successfully!';
-        }
-        showNotification('Character data synced to DiceCloud!', 'success');
-        debug.log('Manual sync completed');
-
-        // Reset button
-        setTimeout(() => {
-          syncButton.disabled = false;
-          syncButton.textContent = 'Sync to DiceCloud Now';
-          if (syncStatus) {
-            syncStatus.style.display = 'none';
-          }
-        }, 2000);
-
-      } catch (error) {
-        debug.error('Manual sync failed:', error);
-
-        if (syncStatus) {
-          syncStatus.style.display = 'block';
-          syncStatus.style.background = 'var(--accent-danger)';
-          syncStatus.style.color = 'white';
-          syncStatus.textContent = 'Sync failed: ' + error.message;
-        }
-        showNotification('Sync failed: ' + error.message, 'error');
-
-        // Reset button
-        syncButton.disabled = false;
-        syncButton.textContent = 'Sync to DiceCloud Now';
-      }
-    });
-
-    debug.log('Manual sync button initialized');
-  } else {
-    debug.warn('Manual sync button not found in settings');
-  }
-}
 
 // ===== TURN MANAGEMENT =====
 // Note: Action economy functions are defined at the top of this file and exported to window
 
 // Listen for messages from GM panel (when it's your turn)
 window.addEventListener('message', (event) => {
+  // Only the Roll20 window that opened this sheet talks to it this way.
+  if (!window.opener || event.source !== window.opener) return;
   if (event.data && event.data.action === 'activateTurn') {
     debug.log(' Your turn! Activating action economy...');
     debug.log(' Received activateTurn event:', event.data);
@@ -1755,7 +1644,7 @@ setTimeout(() => {
 // Check if opened from GM panel and request character data
 if (window.opener && !characterData) {
   // Request character data from parent window
-  window.opener.postMessage({ action: 'requestCharacterData' }, '*');
+  window.opener.postMessage({ action: 'requestCharacterData' }, ROLL20_ORIGIN);
   debug.log('Requested character data from parent window');
 }
 

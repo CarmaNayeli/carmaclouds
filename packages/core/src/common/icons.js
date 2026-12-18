@@ -21,6 +21,7 @@
     'arrow-right': 'M3 8h10M9 4l4 4-4 4',
     'external': 'M9 3h4v4M13 3L7 9M11 9v4H3V5h4',
     'minus': 'M4 8h8',
+    'close': 'M4 4l8 8M12 4l-8 8',
   };
   const DOTS = { dot: 3 };
 

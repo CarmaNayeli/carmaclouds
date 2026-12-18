@@ -2,6 +2,7 @@
 import { applyPendingCrit, isCriticalHit, isDamageRoll, isResultOf, keptD20 } from '../../common/roll20-rolls.js';
 import { characterPopups, state } from './state.js';
 import { browserAPI, debug } from './env.js';
+import { extensionOrigin } from '../../common/page-messages.js';
 import { formatRollForRoll20, postChatMessage } from './chat.js';
 import { updateHiddenRollsDisplay } from './hidden-rolls.js';
 
@@ -32,7 +33,8 @@ export async function postRoll(request) {
       formula: rollData.formula,
       characterName: rollData.characterName,
       timestamp: new Date().toLocaleTimeString(),
-      result: null // Will be filled when revealed
+      result: null, // Will be filled when revealed
+      request: rollData, // the whole roll, for its card when it's revealed
     };
     state.hiddenRolls.push(hiddenRoll);
     updateHiddenRollsDisplay();
@@ -104,7 +106,7 @@ export function forwardRollResultToPopups(payload) {
     const popup = characterPopups[characterName];
     try {
       if (popup && !popup.closed) {
-        popup.postMessage({ action: 'rollResult', ...payload }, '*');
+        popup.postMessage({ action: 'rollResult', ...payload }, extensionOrigin());
         debug.log(`Forwarded rollResult to popup for ${characterName}`);
       } else {
         delete characterPopups[characterName];

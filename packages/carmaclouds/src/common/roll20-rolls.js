@@ -114,3 +114,10 @@ export function rollCard(roll) {
 
   return `&{template:default} ${fields.map(([key, value], i) => `{{${key}=${i === 1 && !hasResult ? value : fieldText(value)}}}`).join(' ')}`;
 }
+
+/**
+ * One line for Roll20 chat. Roll20 can send each line of the chat box as its
+ * own message: a card would end at the first line break of a description, and
+ * a line starting with / or ! would run as a chat or script command.
+ */
+export const oneLine = (message) => String(message ?? '').replace(/\s*[\r\n]+\s*/g, ' ').trim();

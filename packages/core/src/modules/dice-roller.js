@@ -689,7 +689,7 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null, mode = 
   } else {
     debug.warn('sendToRoll20 not available, trying window.opener directly');
     if (window.opener && !window.opener.closed) {
-      window.opener.postMessage(messageData, '*');
+      window.opener.postMessage(messageData, globalThis.ROLL20_ORIGIN || 'https://app.roll20.net');
     }
   }
 

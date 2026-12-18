@@ -1,7 +1,7 @@
 /** Rolls the GM keeps hidden until they publish them. */
 import { state } from './state.js';
 import { debug, esc } from './env.js';
-import { postChatMessage } from './chat.js';
+import { formatRollForRoll20, postChatMessage } from './chat.js';
 
 /**
  * Update Hidden Rolls Display
@@ -82,9 +82,9 @@ function revealHiddenRoll(rollId) {
   const roll = state.hiddenRolls[rollIndex];
   debug.log('Revealing hidden roll:', roll);
 
-  // Format the message as "GM roll: [Name] rolled [roll name]! **[calculated value]**"
-  // Use Roll20's inline roll syntax [[formula]] to evaluate the roll
-  const formattedMessage = `GM roll: **${roll.characterName}** rolled ${roll.name}! **[[${roll.formula}]]**`;
+  // The same card the roll would have had, rolled now, marked as the GM's.
+  const request = roll.request || { name: roll.name, formula: roll.formula, characterName: roll.characterName };
+  const formattedMessage = request.message || formatRollForRoll20({ ...request, name: `GM roll: ${request.name}` });
   const success = postChatMessage(formattedMessage);
 
   if (success) {
