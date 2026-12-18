@@ -140,6 +140,16 @@ test('Roll20: rolls, critical hits and hidden rolls', { skip: skipReason() ?? fa
   await roll('Mira rolls Perception', '1d20+5', { conditions: ['Line one.\n!script\n/w gm two'] });
   assert.equal(await last(), '&{template:default} {{name=Mira rolls Perception}} {{Roll=[[1d20+5]]}} {{Note=Line one. !script /w gm two}}');
 
+  // The Character Sheet button and the status bar are on the page; the sheet's Status button toggles the bar.
+  await waitFor(() => game.evaluate(() => !!document.getElementById('rollcloud-status-bar') && !!document.getElementById('rollcloud-sheet-toggle-container')), { what: 'the overlay' });
+  const barShown = () => game.evaluate(() => document.getElementById('rollcloud-status-bar').style.display !== 'none');
+  assert.equal(await barShown(), true);
+  if (process.env.CC_SHOT) await game.screenshot({ path: `${process.env.CC_SHOT}/roll20.png` });
+  await send({ action: 'toggleStatusBar' });
+  assert.equal(await barShown(), false);
+  await send({ action: 'toggleStatusBar' });
+  assert.equal(await barShown(), true);
+
   // Hidden rolls: nothing in chat until the GM reveals them.
   await send({ action: 'toggleGMMode', enabled: true });
   await waitFor(() => game.evaluate(() => !!document.getElementById('silent-rolls-toggle')), { what: 'the GM panel' });

@@ -210,7 +210,7 @@ let pendingOperations = [];
 // Listen for character data from parent window via postMessage
 window.addEventListener('message', async (event) => {
   // Only the Roll20 window that opened this sheet talks to it this way.
-  if (!window.opener || event.source !== window.opener) return;
+  if (!window.opener || event.source !== window.opener || event.origin !== ROLL20_ORIGIN) return;
   debug.log('Received message in popup:', event.data);
 
   if (event.data && event.data.action === 'initCharacterSheet') {
@@ -395,10 +395,6 @@ window.addEventListener('message', async (event) => {
       debug.log('DOM not ready yet, queuing GM panel initialization...');
       pendingOperations.push(initSheetFromGM);
     }
-  } else if (event.data && event.data.action === 'requestStatusData') {
-    // Status bar is requesting current character status
-    debug.log('Status bar requesting data');
-    sendStatusUpdate(event.source);
   } else if (event.data && event.data.type === 'UPDATE_CHARACTER_DATA') {
     // Handle character data update from Roll20 content script
     debug.log('Received UPDATE_CHARACTER_DATA:', event.data.data.name);
@@ -1513,7 +1509,7 @@ window.addEventListener('beforeunload', () => {
 // Listen for messages from GM panel (when it's your turn)
 window.addEventListener('message', (event) => {
   // Only the Roll20 window that opened this sheet talks to it this way.
-  if (!window.opener || event.source !== window.opener) return;
+  if (!window.opener || event.source !== window.opener || event.origin !== ROLL20_ORIGIN) return;
   if (event.data && event.data.action === 'activateTurn') {
     debug.log(' Your turn! Activating action economy...');
     debug.log(' Received activateTurn event:', event.data);

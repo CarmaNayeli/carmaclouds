@@ -123,11 +123,6 @@
     updateConcentrationDisplay();
     debug.log(`Called updateConcentrationDisplay()`);
 
-    // Update status bar if available
-    if (typeof sendStatusUpdate === 'function') {
-      sendStatusUpdate();
-    }
-
     // Only show "Concentrating on" notification if this is a new concentration (not replacement)
     if (!isReplacement) {
       showNotification(`Concentrating on: ${spellName}`);
@@ -148,11 +143,6 @@
       saveCharacterData();
     }
     updateConcentrationDisplay();
-
-    // Update status bar if available
-    if (typeof sendStatusUpdate === 'function') {
-      sendStatusUpdate();
-    }
 
     showNotification(`Dropped concentration on ${spellName}`);
     debug.log(`Concentration dropped: ${spellName}`);

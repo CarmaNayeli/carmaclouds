@@ -3,7 +3,7 @@
  *
  * Handles popup window features:
  * - Window size persistence (save/restore dimensions)
- * - Status bar integration (toggle and data sync)
+ * - The button that shows or hides the status bar on the Roll20 page
  * - Window state management
  *
  * This module manages the popup window's appearance and communication
@@ -16,10 +16,6 @@
  * - loadWindowSize()
  * - initWindowSizeTracking()
  * - initStatusBarButton()
- * - sendStatusUpdate(targetWindow)
- *
- * State exported to globalThis:
- * - statusBarWindow (via getter/setter)
  */
 
 (function() {
@@ -91,9 +87,6 @@
 
   // ===== STATUS BAR INTEGRATION =====
 
-  // Reference to status bar window (if using window-based status bar)
-  let statusBarWindow = null;
-
   /**
    * Initialize status bar button
    * Sets up click handler to toggle Roll20 GM panel overlay (status bar)
@@ -134,57 +127,13 @@
     }
   }
 
-  /**
-   * Send status update to status bar window
-   * @param {Window} targetWindow - Optional target window (defaults to statusBarWindow)
-   */
-  function sendStatusUpdate(targetWindow = null) {
-    // Use provided target window or the stored statusBarWindow
-    const target = targetWindow || statusBarWindow;
-
-    if (!target || target.closed) {
-      debug.log('No valid status bar window to send to');
-      return;
-    }
-
-    if (!characterData) {
-      debug.log('No character data available to send');
-      return;
-    }
-
-    const statusData = {
-      action: 'updateStatusData',
-      data: {
-        name: characterData.name || characterData.character_name,
-        hitPoints: characterData.hitPoints || characterData.hit_points,
-        temporaryHP: characterData.temporaryHP || 0,
-        concentrating: !!concentratingSpell,
-        concentrationSpell: concentratingSpell || '',
-        activeBuffs: activeBuffs || [],
-        activeDebuffs: activeConditions || [],
-        spellSlots: characterData.spellSlots || {}
-      }
-    };
-
-    target.postMessage(statusData, '*');
-    debug.log('Sent status update to status bar', statusData.data);
-  }
-
   // ===== EXPORTS =====
-
-  // Export statusBarWindow state variable
-  Object.defineProperty(globalThis, 'statusBarWindow', {
-    get: () => statusBarWindow,
-    set: (value) => { statusBarWindow = value; },
-    configurable: true
-  });
 
   // Export functions to globalThis
   globalThis.saveWindowSize = saveWindowSize;
   globalThis.loadWindowSize = loadWindowSize;
   globalThis.initWindowSizeTracking = initWindowSizeTracking;
   globalThis.initStatusBarButton = initStatusBarButton;
-  globalThis.sendStatusUpdate = sendStatusUpdate;
 
   debug.log('Window Management module loaded');
 

@@ -4,6 +4,17 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.19] - 2026-12-18
+
+### Fixed
+- Names of resources and effects on the Roll20 status bar are shown as text, so one containing HTML can no longer change the page.
+- Switching advantage on the status bar no longer touches Roll20's own buttons that happen to share a class name.
+- The sheet window only accepts messages from Roll20 itself, also in Firefox, where other sites could otherwise open it.
+
+### Removed
+- The old in-page character sheet left in the Roll20 script (about 1,500 lines). The Character Sheet button has opened the sheet window for a long time, so nothing used it.
+- The unused separate status bar window and the messages meant for it. The status bar on the Roll20 page stays.
+
 ## [2.8.18] - 2026-12-18
 
 ### Fixed
