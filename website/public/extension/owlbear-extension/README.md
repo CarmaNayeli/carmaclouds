@@ -22,6 +22,10 @@ OwlCloud uses a **two-part architecture** to integrate DiceCloud with Owlbear Ro
 - `manifest.json` - Owlbear extension manifest
 - `popover.html` - UI displayed when clicking the extension button in Owlbear
 - `popover.js` - JavaScript logic for the popover
+- `chat.html`, `chat.js` - The chat window
+- `dice.js` - Reads formulas and rolls them, with Dice+ or without
+- `room-chat.js` - The room's shared messages
+- `live-state.js` - Keeps HP, slots and uses during play
 - `icon.svg` - Extension icon
 
 ## Installation
@@ -57,8 +61,8 @@ First, install the OwlCloud browser extension in Chrome/Firefox/Edge/Safari.
 - **Character Display**: View your DiceCloud character info in Owlbear
 - **Character Sheet**: Open full character sheet overlay (uses browser extension modules)
 - **Sync**: Refresh character data from DiceCloud
-- **Dice Rolling**: Roll dice and display results in Owlbear (coming soon)
-- **Scene Integration**: Create tokens and items based on character (coming soon)
+- **Dice Rolling**: Rolls go to a chat shared by the room, with 3D dice when the room has Dice+
+- **Scene Integration**: Click the portrait to add a token to the map
 
 ## Communication Flow
 
@@ -96,7 +100,6 @@ This extension requires the following Owlbear permissions:
 - [ ] Character token creation with proper stats
 - [ ] HP tracking that syncs to DiceCloud
 - [ ] Initiative tracking integration
-- [ ] Roll display using Owlbear's chat/notification system
 - [ ] Spell effect visualization on the scene
 - [ ] Condition/effect markers on tokens
 

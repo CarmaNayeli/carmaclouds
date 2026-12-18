@@ -1973,9 +1973,10 @@ export function parseForOwlCloud(rawData, characterId = null) {
 
   // Extract features from properties (parseForRollCloud doesn't include them)
   const features = (properties || [])
-    .filter(p => p && p.type === 'feature' && p.name)
+    .filter(p => p && p.type === 'feature' && p.name && !p.inactive && !p.disabled && !p.removed && !p.soft_removed)
     .map(p => ({
       name: p.name,
+      summary: p.summary || '',
       description: p.description || '',
       source: Array.isArray(p.tags) ? p.tags.join(', ') : '',
       uses: (p.uses && (p.uses.max ?? 0) > 0)

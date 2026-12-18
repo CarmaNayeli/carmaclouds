@@ -21,13 +21,34 @@ function stubs() {
   window.__errors = [];
   addEventListener('error', (e) => window.__errors.push(e.message));
   addEventListener('unhandledrejection', (e) => window.__errors.push(String(e.reason)));
+  // Owlbear's room and broadcasts, with Dice+ answering when `dicePlus` is on.
+  window.room = {};
+  window.notices = [];
+  window.dicePlus = false;
+  const listeners = [];
+  const emit = (channel, data) => listeners.filter((l) => l[0] === channel).forEach((l) => l[1]({ data }));
+  const broadcast = {
+    onMessage: (channel, f) => { listeners.push([channel, f]); return () => {}; },
+    sendMessage: async (channel, data) => {
+      emit(channel, data); // 'ALL' includes the sender
+      if (!window.dicePlus) return;
+      if (channel === 'dice-plus/isReady') emit(channel, { requestId: data.requestId, ready: true, timestamp: 1 });
+      if (channel === 'dice-plus/roll-request') {
+        window.requested = data.diceNotation;
+        emit(`${data.source}/roll-result`, {
+          rollId: data.rollId,
+          result: { rollId: data.rollId, totalValue: 17, groups: [{ diceType: 'd20', dice: [{ value: 12, kept: true }] }] },
+        });
+      }
+    },
+  };
   window.OBR = {
     onReady: (f) => setTimeout(f, 0),
     player: { getId: async () => 'p1', getName: async () => 'n', getMetadata: async () => ({}), setMetadata: async () => {}, onChange() {} },
-    room: { getMetadata: async () => ({}), setMetadata: async () => {}, onMetadataChange() {} },
-    broadcast: { onMessage: () => () => {}, sendMessage: async () => {} },
+    room: { getMetadata: async () => structuredClone(window.room), setMetadata: async (m) => { Object.assign(window.room, m); }, onMetadataChange() {} },
+    broadcast,
     popover: { setHeight: async () => {}, open: async () => {}, close: async () => {} },
-    notification: { show: async () => {} },
+    notification: { show: async (text) => { window.notices.push(text); } },
     scene: {},
   };
   window.createSupabaseClient = () => ({
@@ -44,9 +65,16 @@ function stubs() {
     owlcloud_parsed_data: {
       name, level: Number(localStorage.testLevel || 5), race: 'Elf', class: 'Warlock',
       hitPoints: { current: hp, max: hp }, hitDice: { current: 5, max: 5, type: 'd8' },
-      attributes: {}, attributeMods: { constitution: 1 }, savingThrows: {}, skills: {},
-      spells: [{ name: 'Bless', level: 1 }],
-      actions: [{ name: 'Flash', uses: { value: 1, max: 1 }, reset: 'shortRest' }],
+      attributes: {}, attributeMods: { constitution: 1, charisma: 4 }, savingThrows: {}, skills: {}, proficiencyBonus: 3,
+      spells: [
+        { name: 'Bless', level: 1 },
+        { name: 'Eldritch "Ray"', level: 0, attackRoll: 'use_spell_attack_bonus', damage: '2d10 + (#spellList.abilityMod)', damageType: 'force', description: '<img src=x onerror="window.__xss = 1">' },
+      ],
+      actions: [
+        { name: 'Flash', uses: { value: 1, max: 1 }, reset: 'shortRest' },
+        // As older syncs saved it: the bare bonus.
+        { name: "Bram's \"Old\" Axe", attackRoll: '7', attackMode: { advantage: 1 }, damage: '1d12 + 1d6 + 4' },
+      ],
       features: [],
       resources: [{ name: 'Ki', current: 5, max: 5 }, { name: 'Rage', current: 3, max: 3, reset: 'longRest' }],
       spellSlots: { level1SpellSlots: 4, level1SpellSlotsMax: 4, pactMagicSlots: 2, pactMagicSlotsMax: 2, pactMagicSlotLevel: 3 },
@@ -82,9 +110,9 @@ function popoverServer() {
     const file = path.join(POPOVER_DIR, path.basename(req.url.split('?')[0]));
     if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
     let text = fs.readFileSync(file);
-    if (file.endsWith('popover.html')) {
+    if (file.endsWith('.html')) {
       text = String(text).replace(/<script type="module">[\s\S]*?<\/script>/,
-        `<script>(${stubs})()</script><script src="popover.js"></script>`);
+        `<script>(${stubs})()</script><script src="${path.basename(file, '.html')}.js"></script>`);
     }
     res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
     res.end(text);
@@ -183,6 +211,93 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await wait(800);
   assert.equal((await state()).hp, 30);
 
+  // Rolls from the buttons, without Dice+: worked out here, with the whole bonus once.
+  const chat = () => page.evaluate(() => (window.room['com.owlcloud.chat/messages'] || []).at(-1));
+  const click = async (tab, text) => {
+    await page.evaluate((t, x) => {
+      [...document.querySelectorAll(`#${t} button`)].find((b) => b.textContent.startsWith(x)).click();
+    }, tab, text);
+    await wait(50);
+    return chat();
+  };
+  await page.evaluate(() => { Math.random = () => 0.5; }); // 11 on a d20, 7 on a d12, 4 on a d6
+  let said = await click('actions-content', 'Attack +7');
+  assert.equal(said.text, `Bram's "Old" Axe Attack (+7): 18`);
+  assert.match(said.details, /^2d20kh1\+7 = 18\nRolled with advantage\n2d20: 11, \(11\)$/);
+  said = await click('actions-content', 'Damage');
+  assert.equal(said.text, `Bram's "Old" Axe Damage: 15`);
+  said = await click('spells-content', 'Attack +7');
+  assert.equal(said.text, 'Eldritch "Ray" Attack (+7): 18');
+  said = await click('spells-content', 'Damage');
+  assert.equal(said.text, 'Eldritch "Ray" Damage: 16');
+  assert.equal(await page.evaluate(() => window.__xss), undefined, 'descriptions are text');
+  if (process.env.CC_SHOT) {
+    await page.setViewport({ width: 400, height: 600 });
+    await page.evaluate(() => {
+      document.querySelector('.tab-button[data-tab="actions"]').click();
+      document.querySelectorAll('#actions-content .feature-header').forEach((el) => el.click());
+    });
+    await page.screenshot({ path: `${process.env.CC_SHOT}/owl-actions.png` });
+  }
+
+  // With Dice+: its result counts, sent once Dice+ has said it is there.
+  await page.evaluate(() => { window.dicePlus = true; roller.askReady(); }); // eslint-disable-line no-undef
+  await page.evaluate(() => rollAbilityCheck('STR', 5));
+  said = await chat();
+  assert.equal(said.text, 'STR Check (+5): 17');
+  assert.equal(await page.evaluate(() => window.requested), '1d20+5');
+  await page.evaluate(() => { window.dicePlus = false; });
+
+  // Temporary HP goes first; at 0 HP death saves are rolled and counted, and healing ends them.
+  await page.evaluate(() => { currentCharacter.temporaryHP = 5; }); // eslint-disable-line no-undef
+  answers = ['-8'];
+  await page.evaluate(() => adjustHP());
+  assert.equal((await state()).hp, 27);
+  answers = ['-27'];
+  await page.evaluate(() => adjustHP());
+  assert.equal((await state()).hp, 0);
+  await page.evaluate(() => { roller = OwlDice.createRoller(OBR, 'test'); }); // eslint-disable-line no-undef
+  said = await click('stats-content', 'Roll Death Save');
+  assert.equal(said.text, 'Death Save: 11. Success (successes 1/3, failures 0/3)');
+  if (process.env.CC_SHOT) {
+    await page.evaluate(() => document.querySelector('.tab-button[data-tab="stats"]').click());
+    await page.screenshot({ path: `${process.env.CC_SHOT}/owl-down.png` });
+  }
+  await page.reload();
+  await settle();
+  assert.match(await page.evaluate(() => document.getElementById('stats-content').textContent.replace(/\s+/g, ' ')), /Successes 1 Failures 0/);
+  answers = ['4'];
+  await page.evaluate(() => adjustHP());
+  assert.equal((await state()).hp, 4);
+  assert.doesNotMatch(await page.evaluate(() => document.getElementById('stats-content').textContent), /Death Saves/);
+
+  // A spell with no slots of its own level left uses Pact Magic.
+  await page.evaluate(() => { currentCharacter.spellSlots.level1SpellSlots = 0; }); // eslint-disable-line no-undef
+  await page.evaluate(() => castSpell('Bless', 1));
+  assert.equal((await state()).pact, 1);
+
+  // A switch the server refuses goes back to the character that was showing.
+  await page.evaluate(() => { const real = window.fetch; window.fetch = async (url, o) => (o?.method === 'POST' ? new Response('{}', { status: 500 }) : real(url, o)); });
+  await page.evaluate(() => switchToCharacter('b2'));
+  assert.equal((await state()).name, 'Bram');
+
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(await page.evaluate(() => window.__errors), []);
+
+  // The chat window: rolls with the character's numbers, and shows everyone's messages as text.
+  const chatPage = await browser.newPage();
+  chatPage.on('pageerror', (e) => pageErrors.push(e.message));
+  await chatPage.goto(`http://127.0.0.1:${server.address().port}/chat.html`);
+  await wait(300);
+  const shown = async (text) => {
+    await chatPage.evaluate((t) => { chatInput.value = t; return sendChatMessage(); }, text); // eslint-disable-line no-undef
+    await chatPage.evaluate(() => showNewMessages(window.room)); // eslint-disable-line no-undef
+    return chatPage.evaluate(() => [...document.querySelectorAll('.chat-message-text')].map((e) => e.textContent));
+  };
+  await chatPage.evaluate(() => { Math.random = () => 0.5; });
+  assert.equal((await shown('!roll 1d20 + {CHA} persuasion')).at(-1), 'persuasion: 1d20+4 = 15');
+  assert.deepEqual((await shown('HP <5 & > 3')).at(-1), 'HP <5 & > 3');
+  assert.deepEqual((await shown('!r 2d6 *')).at(-1), 'Invalid dice formula: 2d6 *');
+  assert.equal(await page.evaluate(() => document.getElementById('open-chat-window-btn').textContent.trim()), 'Close Chat Window');
+  assert.deepEqual(pageErrors, []);
 });

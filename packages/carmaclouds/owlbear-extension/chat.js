@@ -19,7 +19,6 @@ function debugLog(...args) {
 let currentCharacter = null;
 let isOwlbearReady = false;
 let currentPlayerId = null;
-let lastLoadedMessageId = null;
 
 // ============== Theme Synchronization ==============
 
@@ -278,31 +277,29 @@ OBR.onReady(async () => {
   setupThemeListener();
   applyThemeFromSheet();
 
-  // Set up Dice+ result listener for !roll commands
-  setupChatDicePlusListener();
+  unseen = OwlRoomChat.createReader();
+  postToRoom = OwlRoomChat.createSender(OBR);
+
+  // !roll uses Dice+ when the room has it.
+  roller = OwlDice.createRoller(OBR, 'com.owlcloud.extension');
+  for (const delay of [500, 5000]) {
+    setTimeout(() => { if (!roller.isReady()) roller.askReady(); }, delay);
+  }
 
   // Get player ID
   currentPlayerId = await OBR.player.getId();
 
-  // Check for active character
+  // The sheet's character, also when the player switches to another
   await checkForActiveCharacter();
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'owlcloud-active-character') checkForActiveCharacter();
+  });
 
   // Load chat history from metadata
   await loadChatHistory();
 
-  // Listen for messages from character sheet
-  OBR.room.onMetadataChange((metadata) => {
-    const message = metadata['com.owlcloud.chat/latest-message'];
-    if (message && message.timestamp) {
-      handleCharacterSheetMessage(message);
-    }
-
-    // Listen for new chat messages
-    const messages = metadata['com.owlcloud.chat/messages'];
-    if (messages && Array.isArray(messages)) {
-      loadNewMessages(messages);
-    }
-  });
+  // Messages from everyone in the room, the sheet's rolls among them
+  OBR.room.onMetadataChange(showNewMessages);
 
   // Listen for roll mode changes from popover
   OBR.player.onChange(async (player) => {
@@ -342,94 +339,24 @@ async function checkForActiveCharacter() {
 
 // ============== Message Handling ==============
 
-let lastProcessedTimestamp = 0;
+let unseen = null; // made once Owlbear is ready, like the next two
+let postToRoom = null;
+let roller = null;
 
-/**
- * Handle messages from character sheet
- */
-function handleCharacterSheetMessage(message) {
-  // Prevent duplicate processing
-  if (message.timestamp <= lastProcessedTimestamp) {
-    return;
+/** Show the messages in the room that aren't shown yet. */
+function showNewMessages(metadata) {
+  const messages = unseen(metadata);
+  for (const msg of messages) {
+    displayChatMessage(msg.text, msg.type, msg.author, msg.timestamp, msg.details, msg.themeColor);
   }
-  lastProcessedTimestamp = message.timestamp;
-
-  const characterName = message.character?.name || 'Character';
-
-  switch (message.type) {
-    case 'roll':
-      if (message.data) {
-        const { name, rolls, modifier, total } = message.data;
-        const rollsText = rolls.join(' + ');
-        const modText = modifier !== 0 ? ` ${modifier >= 0 ? '+' : ''}${modifier}` : '';
-        const text = `${name}: ${rollsText}${modText} = <strong>${total}</strong>`;
-        addChatMessageToMetadata(text, 'roll', characterName);
-      }
-      break;
-
-    case 'action':
-      if (message.data) {
-        const { actionName, details } = message.data;
-        addChatMessageToMetadata(`${actionName} - ${details}`, 'action', characterName);
-      }
-      break;
-
-    case 'spell':
-      if (message.data) {
-        const { spellName, level } = message.data;
-        const levelText = level === 0 ? 'Cantrip' : `Level ${level}`;
-        addChatMessageToMetadata(`${spellName} (${levelText})`, 'spell', characterName);
-      }
-      break;
-
-    case 'combat':
-      if (message.data && message.data.text) {
-        addChatMessageToMetadata(message.data.text, 'combat', characterName);
-      }
-      break;
-
-    default:
-      console.warn('Unknown message type:', message.type);
-  }
+  if (messages.length > 0) scrollChatToBottom();
 }
 
-/**
- * Load chat history from room metadata
- */
 async function loadChatHistory() {
   try {
-    const metadata = await OBR.room.getMetadata();
-    const messages = metadata['com.owlcloud.chat/messages'];
-
-    if (messages && Array.isArray(messages)) {
-      messages.forEach(msg => {
-        displayChatMessage(msg.text, msg.type, msg.author, msg.timestamp, msg.details, msg.themeColor);
-        lastLoadedMessageId = msg.id;
-      });
-      scrollChatToBottom();
-    }
+    showNewMessages(await OBR.room.getMetadata());
   } catch (error) {
     console.error('Error loading chat history:', error);
-  }
-}
-
-/**
- * Load new messages from metadata
- */
-function loadNewMessages(messages) {
-  if (!Array.isArray(messages)) return;
-
-  const newMessages = messages.filter(msg =>
-    !lastLoadedMessageId || msg.id > lastLoadedMessageId
-  );
-
-  newMessages.forEach(msg => {
-    displayChatMessage(msg.text, msg.type, msg.author, msg.timestamp, msg.details, msg.themeColor);
-    lastLoadedMessageId = msg.id;
-  });
-
-  if (newMessages.length > 0) {
-    scrollChatToBottom();
   }
 }
 
@@ -482,7 +409,7 @@ function displayChatMessage(text, type = 'system', author = null, timestamp = nu
   // Add expandable details if present
   if (details) {
     const detailsEl = el('div', 'chat-message-details', typeof details === 'string' ? details : JSON.stringify(details, null, 2));
-    detailsEl.style.cssText = 'display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-muted);';
+    detailsEl.style.cssText = 'display: none; white-space: pre-line; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-muted);';
     messageDiv.append(detailsEl);
 
     // Make message clickable to toggle details
@@ -512,17 +439,10 @@ function displayChatMessage(text, type = 'system', author = null, timestamp = nu
  * @param {string} type - Message type: 'system', 'roll', 'action', 'spell', 'combat', 'user'
  * @param {string} author - Message author (optional)
  */
-async function addChatMessageToMetadata(text, type = 'system', author = null) {
+async function addChatMessageToMetadata(text, type = 'system', author = null, details = null) {
   if (!isOwlbearReady) return;
 
   try {
-    const metadata = await OBR.room.getMetadata();
-    const messages = metadata['com.owlcloud.chat/messages'] || [];
-
-    // Strip HTML tags and truncate to reduce metadata size
-    const plainText = text.replace(/<[^>]*>/g, '');
-    const truncatedText = plainText.length > 500 ? plainText.substring(0, 497) + '...' : plainText;
-
     // Get current theme color
     const currentTheme = localStorage.getItem('owlcloud-theme') || 'purple';
     const themeColors = {
@@ -540,34 +460,13 @@ async function addChatMessageToMetadata(text, type = 'system', author = null) {
     };
     const themeColor = themeColors[currentTheme] || themeColors.purple;
 
-    const newMessage = {
-      id: Date.now() + Math.random(), // Unique ID
-      text: truncatedText,
-      type: type,
-      author: author,
-      playerId: currentPlayerId,
-      timestamp: Date.now(),
-      themeColor: themeColor // Add theme color to message
-    };
-
-    // Auto-cleanup: Remove messages older than 30 minutes
-    const thirtyMinutesAgo = Date.now() - (30 * 60 * 1000);
-    const recentMessages = messages.filter(msg => msg.timestamp > thirtyMinutesAgo);
-
-    // Add new message and limit to last 10 messages (reduced from 20 to save space)
-    const updatedMessages = [...recentMessages, newMessage].slice(-10);
-
-    await OBR.room.setMetadata({
-      'com.owlcloud.chat/messages': updatedMessages
-    });
+    await postToRoom({ text, type, author, details, playerId: currentPlayerId, themeColor });
   } catch (error) {
     console.error('Error adding message to metadata:', error);
   }
 }
 
 // ============== Dice Rolling ==============
-
-const OWLCLOUD_EXTENSION_ID = 'com.owlcloud.extension';
 
 /**
  * Build a stat lookup map from the stored character data.
@@ -638,146 +537,6 @@ function substituteVars(formula, lookup) {
 }
 
 /**
- * Parse and roll a dice formula like "2d6 + 1d8 + 3 - 1"
- * @param {string} formula - Already-substituted dice formula string
- * @returns {{ result: number, breakdown: string }|null}
- */
-function rollDiceFormula(formula) {
-  // Strip outer parens wrapping negative numbers, normalize spaces
-  const normalized = formula.replace(/\s+/g, '').replace(/\((-?\d+)\)/g, '$1').toLowerCase();
-
-  const re = /([+-]?)(\d*d\d+|\d+)/gi;
-  const tokens = [];
-  let match;
-  while ((match = re.exec(normalized)) !== null) {
-    const sign = match[1] === '-' ? -1 : 1;
-    tokens.push({ sign, part: match[2] });
-  }
-
-  if (tokens.length === 0) return null;
-
-  let total = 0;
-  const parts = [];
-
-  for (const { sign, part } of tokens) {
-    if (part.includes('d')) {
-      const [countStr, sidesStr] = part.split('d');
-      const count = parseInt(countStr) || 1;
-      const sides = parseInt(sidesStr);
-      if (isNaN(sides) || sides < 1 || count < 1 || count > 100) return null;
-
-      const rolls = [];
-      for (let i = 0; i < count; i++) rolls.push(Math.floor(Math.random() * sides) + 1);
-      const subtotal = rolls.reduce((a, b) => a + b, 0) * sign;
-      total += subtotal;
-
-      const rollStr = rolls.length === 1 ? `[${rolls[0]}]` : `[${rolls.join('+')}]`;
-      parts.push({ label: `${count}d${sides}`, rollStr, value: subtotal, sign });
-    } else {
-      const mod = parseInt(part) * sign;
-      if (isNaN(mod)) return null;
-      total += mod;
-      parts.push({ label: String(Math.abs(mod)), rollStr: null, value: mod, sign });
-    }
-  }
-
-  // Build breakdown: "2d6: [3+5] + 3 - 1d4: [2]"
-  let breakdown = '';
-  parts.forEach((p, i) => {
-    const isFirst = i === 0;
-    const neg = p.value < 0;
-    const sep = isFirst ? '' : (neg ? ' - ' : ' + ');
-    if (p.rollStr) {
-      breakdown += `${sep}${p.label}: ${p.rollStr}`;
-    } else {
-      breakdown += `${sep}${p.label}`;
-    }
-  });
-
-  return { result: total, breakdown };
-}
-
-// Pending !roll requests waiting on Dice+ result: rollId → { resolve, reject }
-const chatPendingRolls = new Map();
-
-/**
- * Set up listener for Dice+ roll results (called once after OBR is ready).
- */
-function setupChatDicePlusListener() {
-  OBR.broadcast.onMessage('dice-plus/roll-result', (event) => {
-    const result = event.data?.result || event.data;
-    if (!result || result.rollId === undefined) return;
-
-    const pending = chatPendingRolls.get(result.rollId);
-    if (!pending) return;
-
-    chatPendingRolls.delete(result.rollId);
-    pending.resolve({ totalValue: result.totalValue, rollSummary: result.rollSummary });
-  });
-}
-
-/**
- * Send to Dice+ and wait for its result (up to 5s), then fall back to local roll.
- * Returns { totalValue, breakdown } where breakdown comes from Dice+ or local.
- */
-async function rollViaDicePlus(diceNotation, localFallback) {
-  return new Promise(async (resolveOuter) => {
-    let settled = false;
-
-    // Timeout: fall back to local result if Dice+ doesn't respond
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      chatPendingRolls.delete(rollId);
-      resolveOuter(localFallback);
-    }, 5000);
-
-    const rollId = `chat_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-
-    chatPendingRolls.set(rollId, {
-      resolve: (result) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-
-        // rollSummary format from Dice+: "1d20: [16] 16 = 16" or "[7] 7 + 8 = 15"
-        // Strip trailing " = N" (we add our own bold total) and any leading "formula: " prefix
-        let breakdown = result.rollSummary || String(result.totalValue);
-        breakdown = breakdown.replace(/\s*=\s*[\d]+\s*$/, '').trim(); // strip trailing = N
-        breakdown = breakdown.replace(/^\w[\w\s]*:\s*/, '');           // strip "1d20: " prefix
-
-        resolveOuter({ totalValue: result.totalValue, breakdown });
-      }
-    });
-
-    try {
-      const playerId = await OBR.player.getId();
-      const playerName = await OBR.player.getName();
-
-      await OBR.broadcast.sendMessage('dice-plus/roll-request', {
-        rollId,
-        playerId,
-        playerName,
-        rollTarget: 'everyone',
-        diceNotation,
-        showResults: false,
-        timestamp: Date.now(),
-        source: OWLCLOUD_EXTENSION_ID
-      }, { destination: 'ALL' });
-    } catch (e) {
-      // Dice+ not installed; fall back immediately
-      console.warn('Dice+ not available:', e.message);
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        chatPendingRolls.delete(rollId);
-        resolveOuter(localFallback);
-      }
-    }
-  });
-}
-
-/**
  * Send a user message
  */
 async function sendChatMessage() {
@@ -796,36 +555,40 @@ async function sendChatMessage() {
     const lookup = buildStatLookup(currentCharacter);
     const { resolved, unknowns } = substituteVars(rawFormula, lookup);
 
+    if (!roller) return;
     if (unknowns.length > 0) {
       displayChatMessage(`Unknown variable(s): ${unknowns.map(u => `{${u}}`).join(', ')}`, 'system');
       return;
     }
 
-    const local = rollDiceFormula(resolved);
-    if (!local) {
+    // "!roll 1d20+3 perception": words after the dice name the roll.
+    const label = OwlDice.parse(resolved) ? '' : (resolved.match(/\s+([a-z][\w' -]*)$/i)?.[1] || '');
+    const formula = label ? resolved.slice(0, -label.length).trim() : resolved;
+    const result = await roller.roll(formula);
+    if (!result) {
       displayChatMessage(`Invalid dice formula: ${rawFormula}`, 'system');
       return;
     }
 
-    const displayFormula = rawFormula !== resolved ? `${rawFormula} → ${resolved}` : rawFormula;
-
-    // Roll via Dice+ (waits for 3D result), falls back to local if unavailable
-    const { totalValue, breakdown } = await rollViaDicePlus(resolved, {
-      totalValue: local.result,
-      breakdown: local.breakdown
-    });
-
-    const msg = `<strong>${displayFormula}</strong>: ${breakdown} = <strong>${totalValue}</strong>`;
-    await addChatMessageToMetadata(msg, 'roll', characterName);
+    const d20 = OwlDice.keptD20(result.groups);
+    const natural = d20 === 20 || d20 === 1 ? ` (natural ${d20})` : '';
+    await addChatMessageToMetadata(
+      `${label ? `${label}: ` : ''}${result.notation} = ${result.total}${natural}`, 'roll', characterName,
+      [rawFormula === resolved ? '' : rawFormula, OwlDice.describe(result.groups)].filter(Boolean).join('\n'),
+    );
     return;
   }
 
   // Add regular user message to shared chat
-  await addChatMessageToMetadata(text, 'user', characterName);
   chatInput.value = '';
+  await addChatMessageToMetadata(text, 'user', characterName);
 }
 
 // ============== Event Listeners ==============
+
+// Tells the sheet's chat button whether this window is open.
+localStorage.setItem('owlcloud-chat-open', '1');
+window.addEventListener('pagehide', () => localStorage.removeItem('owlcloud-chat-open'));
 
 chatSendBtn.addEventListener('click', sendChatMessage);
 
@@ -844,33 +607,6 @@ chatCloseBtn.addEventListener('click', async () => {
     }
   }
 });
-
-// ============== Expose Chat Functions ==============
-
-// Expose chat functions for other windows to call
-window.owlcloudChat = {
-  addMessage: addChatMessageToMetadata,
-  announceRoll: async (rollName, formula, result) => {
-    const characterName = currentCharacter?.name || 'Character';
-    const text = `${rollName}: ${formula} = <strong>${result}</strong>`;
-    await addChatMessageToMetadata(text, 'roll', characterName);
-  },
-  announceAction: async (actionName, details = '') => {
-    const characterName = currentCharacter?.name || 'Character';
-    const text = details ? `${actionName} - ${details}` : `${actionName}`;
-    await addChatMessageToMetadata(text, 'action', characterName);
-  },
-  announceSpell: async (spellName, level, details = '') => {
-    const characterName = currentCharacter?.name || 'Character';
-    const levelText = level === 0 ? 'Cantrip' : `Level ${level}`;
-    const text = details ? `${spellName} (${levelText}) - ${details}` : `${spellName} (${levelText})`;
-    await addChatMessageToMetadata(text, 'spell', characterName);
-  },
-  announceCombat: async (text) => {
-    const characterName = currentCharacter?.name || 'Character';
-    await addChatMessageToMetadata(text, 'combat', characterName);
-  }
-};
 
 // ============== Roll Mode Indicator ==============
 

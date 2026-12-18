@@ -33,8 +33,6 @@ let rollMode = 'normal'; // 'advantage', 'normal', or 'disadvantage'
 
 // Dice+ integration
 const OWLCLOUD_EXTENSION_ID = 'com.owlcloud.extension';
-let dicePlusReady = false;
-let pendingRolls = new Map(); // Track rolls waiting for results from Dice+
 
 // Supabase configuration
 const SUPABASE_URL = 'https://luiesmfjdcmpywavvfqm.supabase.co';
@@ -66,7 +64,6 @@ const characterSection = document.getElementById('character-section');
 const noCharacterSection = document.getElementById('no-character-section');
 const characterInfo = document.getElementById('character-info');
 const syncCharacterBtn = document.getElementById('sync-character-btn');
-const openExtensionBtn = document.getElementById('open-extension-btn');
 const linkExtensionBtn = document.getElementById('link-extension-btn');
 const openChatWindowBtn = document.getElementById('open-chat-window-btn');
 
@@ -693,6 +690,9 @@ OBR.onReady(async () => {
     console.error('Error setting popover height:', error);
   }
 
+  roller = OwlDice.createRoller(OBR, OWLCLOUD_EXTENSION_ID);
+  postToRoom = OwlRoomChat.createSender(OBR);
+
   // Restore the session first: characters are loaded by account.
   await initializeSupabaseAuth();
 
@@ -702,345 +702,11 @@ OBR.onReady(async () => {
   // Note: We don't auto-refresh character data because the local sheet state
   // is the source of truth during gameplay. Only sync when user explicitly requests it.
 
-  // Check if Dice+ is available
-  checkDicePlusReady();
-
-  // Set up Dice+ result listeners
-  setupDicePlusListeners();
+  // 3D dice, if the room has Dice+. Extensions load in any order, so ask twice.
+  for (const delay of [500, 5000]) {
+    setTimeout(() => { if (!roller.isReady()) roller.askReady(); }, delay);
+  }
 });
-
-// ============== Dice+ Integration ==============
-
-/**
- * Check if Dice+ extension is ready
- */
-async function checkDicePlusReady() {
-  if (!isOwlbearReady) return;
-
-  // Wait a bit for other extensions to load
-  await new Promise(resolve => setTimeout(resolve, 500));
-
-  try {
-    const requestId = `ready_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    debugLog('Checking for Dice+ extension...');
-
-    let responseReceived = false;
-    let unsubscribed = false;
-
-    // DEBUG: Listen to ALL broadcast channels temporarily
-    const debugUnsubscribe = OBR.broadcast.onMessage('*', (event) => {
-      if (event.id.includes('dice-plus') || event.id.includes('dice+')) {
-        debugLog('DEBUG - Received broadcast on channel:', event.id, 'data:', event.data);
-      }
-    });
-
-    // Set up one-time listener for ready response BEFORE sending the request
-    const unsubscribe = OBR.broadcast.onMessage('dice-plus/isReady', (event) => {
-      debugLog('Received dice-plus/isReady message:', event.data);
-
-      // Only process messages that match our requestId to avoid console spam
-      if (event.data.requestId === requestId) {
-        debugLog('RequestId matches:', requestId);
-
-        // Accept either explicit ready:true OR the echo (which proves broadcast works)
-        // If we get our own message back, it means OBR broadcast is working
-        // and Dice+ will receive it too (even if it doesn't respond)
-        if (event.data.ready || event.data.timestamp) {
-          responseReceived = true;
-          dicePlusReady = true;
-          debugLog('Dice+ broadcast received - 3D dice enabled!');
-        }
-
-        if (!unsubscribed) {
-          unsubscribed = true;
-          unsubscribe(); // Clean up listener
-        }
-      } else {
-        debugLog('RequestId mismatch. Expected:', requestId, 'Got:', event.data.requestId);
-      }
-    });
-
-    // Send ready check after listener is set up
-    debugLog('Sending dice-plus/isReady broadcast with requestId:', requestId);
-    await OBR.broadcast.sendMessage('dice-plus/isReady', {
-      requestId,
-      timestamp: Date.now()
-    }, { destination: 'ALL' });
-    debugLog('Broadcast sent, waiting 3 seconds for response...');
-
-    // Wait for response with timeout
-    await new Promise(resolve => setTimeout(resolve, 3000));
-
-    // Clean up listener if not already unsubscribed
-    if (!unsubscribed) {
-      unsubscribed = true;
-      unsubscribe();
-    }
-
-    // Clean up debug listener
-    debugUnsubscribe();
-
-    if (!responseReceived) {
-      console.warn('Dice+ not detected - 3D dice disabled, using built-in roller');
-      dicePlusReady = false;
-    }
-
-  } catch (error) {
-    console.warn('Failed to check Dice+ status:', error);
-    dicePlusReady = false;
-  }
-}
-
-/**
- * Set up listeners for Dice+ roll results
- */
-function setupDicePlusListeners() {
-  if (!isOwlbearReady) return;
-
-  // Listen for roll results
-  OBR.broadcast.onMessage(`${OWLCLOUD_EXTENSION_ID}/roll-result`, (event) => {
-    const { rollId, totalValue, rollSummary, groups } = event.data;
-
-    // Validate result structure before processing
-    if (!rollId || totalValue === undefined) {
-      console.warn('Invalid roll result structure, ignoring:', event.data);
-      return;
-    }
-
-    // Find the pending roll
-    const pendingRoll = pendingRolls.get(rollId);
-    if (!pendingRoll) {
-      console.warn('Received result for unknown roll:', rollId);
-      return;
-    }
-
-    // Remove from pending
-    pendingRolls.delete(rollId);
-
-    // Process the result
-    handleDicePlusResult(pendingRoll, totalValue, rollSummary, groups);
-  });
-
-  // Listen for roll errors
-  OBR.broadcast.onMessage(`${OWLCLOUD_EXTENSION_ID}/roll-error`, (event) => {
-    const { rollId, error } = event.data;
-    console.error('Dice+ roll error:', error);
-
-    const pendingRoll = pendingRolls.get(rollId);
-    if (pendingRoll) {
-      pendingRolls.delete(rollId);
-      // Fall back to local roll
-      console.warn('Falling back to built-in dice roller');
-      executeLocalRoll(pendingRoll);
-    }
-  });
-
-  // ALSO listen on Dice+ channel for roll results
-  OBR.broadcast.onMessage('dice-plus/roll-result', (event) => {
-    debugLog('Dice+ roll-result received:', event.data);
-    const { result } = event.data;
-    
-    // Validate result structure before processing
-    if (!result || !result.rollId || result.totalValue === undefined) {
-      console.warn('Invalid Dice+ result structure, ignoring:', result);
-      return;
-    }
-    
-    const { rollId, totalValue, rollSummary, groups } = result;
-
-    // Find the pending roll
-    const pendingRoll = pendingRolls.get(rollId);
-    if (!pendingRoll) {
-      console.warn('Received result for unknown roll:', rollId);
-      return;
-    }
-
-    // Remove from pending
-    pendingRolls.delete(rollId);
-
-    // Process the result
-    handleDicePlusResult(pendingRoll, totalValue, rollSummary, groups);
-  });
-}
-
-/**
- * Send a roll request to Dice+
- * @param {string} diceNotation - Standard dice notation (e.g., "1d20+5", "2d20kh1+3")
- * @param {object} rollContext - Context about the roll (name, modifier, etc.)
- * @returns {Promise<string>} - Roll ID
- */
-async function sendToDicePlus(diceNotation, rollContext) {
-  debugLog('sendToDicePlus called:', { diceNotation, isOwlbearReady, dicePlusReady });
-
-  if (!isOwlbearReady || !dicePlusReady) {
-    // Fall back to local rolling
-    debugLog('Falling back to local roll - OBR ready:', isOwlbearReady, 'Dice+ ready:', dicePlusReady);
-    return null;
-  }
-
-  try {
-    const rollId = `roll_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const playerId = await OBR.player.getId();
-    const playerName = await OBR.player.getName();
-
-    // Store pending roll
-    pendingRolls.set(rollId, rollContext);
-
-    debugLog('Sending roll request to Dice+:', { rollId, diceNotation });
-
-    // Send roll request to Dice+
-    await OBR.broadcast.sendMessage('dice-plus/roll-request', {
-      rollId,
-      playerId,
-      playerName,
-      rollTarget: 'everyone', // Show to all players
-      diceNotation,
-      showResults: false, // Hide Dice+ popup (OwlCloud chat shows results instead)
-      timestamp: Date.now(),
-      source: OWLCLOUD_EXTENSION_ID
-    }, { destination: 'ALL' });
-
-    return rollId;
-
-  } catch (error) {
-    console.error('Failed to send to Dice+:', error);
-    return null;
-  }
-}
-
-/**
- * Handle result from Dice+
- */
-async function handleDicePlusResult(rollContext, totalValue, rollSummary, groups) {
-  const { name, modifier, type, isDeathSave, isDamageRoll, actionName, damageFormula } = rollContext;
-
-  debugLog('Dice+ result received:', {
-    totalValue,
-    totalValueType: typeof totalValue,
-    rollSummary,
-    modifier,
-    rollContext
-  });
-
-  // Ensure totalValue is a number (parse if needed)
-
-  // Ensure totalValue is a number
-  const numericTotal = typeof totalValue === 'number' ? totalValue : parseInt(totalValue) || 0;
-
-  debugLog('After parsing:', { numericTotal, modifier, willSubtract: (modifier || 0) });
-
-  // Special handling for death saves
-  if (isDeathSave && currentCharacter) {
-    const roll = numericTotal;
-    let message = '';
-    let messageType = 'combat';
-
-    if (roll === 20) {
-      message = `Death Save: <strong>20 (Natural 20!)</strong> - Regain 1 HP!`;
-      if (!currentCharacter.hitPoints) {
-        currentCharacter.hitPoints = { current: 0, max: 0 };
-      }
-      currentCharacter.hitPoints.current = 1;
-      saveLiveState();
-      populateStatsTab(currentCharacter);
-    } else if (roll === 1) {
-      message = `Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
-    } else if (roll >= 10) {
-      message = `Death Save: <strong>${roll}</strong> - Success`;
-    } else {
-      message = `Death Save: <strong>${roll}</strong> - Failure`;
-    }
-
-    if (isOwlbearReady) {
-      OBR.notification.show(`${currentCharacter.name}: Death Save = ${roll}`, roll >= 10 ? 'SUCCESS' : 'ERROR');
-    }
-    debugLog(message);
-    await addChatMessage(message, messageType, currentCharacter.name);
-    return;
-  }
-
-  // Special handling for damage rolls
-  if (isDamageRoll) {
-    const rolls = groups && groups[0] ? groups[0].dice.filter(d => d.kept).map(d => d.value) : [];
-    const message = `${actionName} Damage: <strong>${numericTotal}</strong>`;
-
-    let detailsHtml = `<strong>Formula:</strong> ${damageFormula}<br>
-                       <strong>Rolls:</strong> ${rolls.join(', ')}`;
-    if (modifier) {
-      detailsHtml += `<br>Modifier: ${modifier >= 0 ? '+' : ''}${modifier}`;
-    }
-    detailsHtml += `<br>Calculation: ${rolls.join(' + ')}`;
-    if (modifier) {
-      detailsHtml += ` ${modifier >= 0 ? '+' : ''}${modifier}`;
-    }
-    detailsHtml += ` = ${numericTotal}`;
-
-    if (isOwlbearReady) {
-      OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${actionName} Damage = ${numericTotal}`, 'INFO');
-    }
-    debugLog(message);
-    await addChatMessage(message, 'combat', currentCharacter?.name, detailsHtml);
-    return;
-  }
-
-  // Create result object similar to local rolls
-  // Parse the rollSummary to extract the raw roll and use totalValue as final result
-  let rawRoll = numericTotal; // fallback
-  let finalTotal = numericTotal;
-  
-  if (rollSummary) {
-    // Extract raw roll from rollSummary format "[7] 7 + 8 = 15"
-    const rollMatch = rollSummary.match(/^\[(\d+)\]/);
-    if (rollMatch) {
-      rawRoll = parseInt(rollMatch[1]);
-    }
-  }
-  
-  // Use totalValue as the final result since Dice+ already calculated it
-  finalTotal = numericTotal;
-  
-  debugLog('Dice+ calculation debug:', {
-    numericTotal,
-    modifier,
-    rollContext,
-    rollSummary,
-    parsedRawRoll: rawRoll,
-    finalTotal,
-    willCalculateFinal: finalTotal
-  });
-  
-  const result = {
-    total: rawRoll,
-    rolls: groups && groups[0] ? groups[0].dice.filter(d => d.kept).map(d => d.value) : [rawRoll],
-    modifier: modifier || 0,
-    formula: rollSummary,
-    mode: rollContext.mode || 'normal',
-    // Override the final calculation in showRollResult
-    _overrideFinal: finalTotal
-  };
-
-  // Show the result using existing UI
-  await showRollResult(name, result);
-}
-
-/**
- * Execute a local roll (fallback when Dice+ unavailable)
- */
-async function executeLocalRoll(rollContext) {
-  const { name, modifier, type, mode } = rollContext;
-
-  let result;
-  if (type === 'd20') {
-    result = rollD20Local();
-  } else {
-    result = rollDiceLocal(rollContext.formula);
-  }
-
-  result.total += (modifier || 0);
-  result.modifier = modifier || 0;
-
-  await showRollResult(name, result);
-}
 
 // ============== Supabase Auth ==============
 
@@ -1167,7 +833,7 @@ function updateAuthUI() {
       <div style="padding: 16px; background: var(--theme-background); border-radius: 8px; border: 1px solid var(--theme-border);">
         <div style="margin-bottom: 12px;">
           <div style="font-size: 12px; color: var(--theme-primary-light); margin-bottom: 4px;">Signed in as</div>
-          <div style="font-weight: 600; color: #e0e0e0;">${currentUser.email}</div>
+          <div style="font-weight: 600; color: #e0e0e0;">${escapeAttr(currentUser.email)}</div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <button
@@ -1595,9 +1261,6 @@ window.handleUnsyncCharacter = async function() {
 // ============== Character Management ==============
 
 /**
- * Extract features array from raw_dicecloud_data for display in Features tab.
- */
-/**
  * Clean DiceCloud description text for display:
  * - Unwrap rich text objects { text: '...' }
  * - Resolve {{variable}} references against provided variables map
@@ -1605,9 +1268,18 @@ window.handleUnsyncCharacter = async function() {
  * - Convert **bold** and *italic* markdown to HTML
  * - Remove ___ placeholder blanks
  */
-function formatDCText(field, variables) {
+function formatDCText(field) {
+  return escapeAttr(plainDCText(field))
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(\S(?:.*?\S)?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+/** The text of a DiceCloud field, markdown still in. DiceCloud's `value` has its calculations worked out. */
+function plainDCText(field, variables) {
   if (!field) return '';
-  let text = typeof field === 'string' ? field : (field.text || '');
+  let text = typeof field === 'string' ? field : (field.value || field.text || '');
   if (!text) return '';
 
   // Resolve {{variableName}} against variables if available
@@ -1628,22 +1300,15 @@ function formatDCText(field, variables) {
   // Remove ___ placeholder blanks
   text = text.replace(/_{3,}/g, '');
 
-  // Convert **bold** and ***bold-italic*** markdown to HTML
-  text = text.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-
-  // Trim extra whitespace
-  text = text.replace(/\s{2,}/g, ' ').trim();
-
-  return text;
+  return text.replace(/\r/g, '').replace(/[ \t]{2,}/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 }
 
+/** Features from raw_dicecloud_data for the Features tab. */
 function extractFeaturesFromRaw(rawDiceCloudData) {
   const properties = rawDiceCloudData?.properties || [];
   const variables = rawDiceCloudData?.variables || null;
   function dcText(field) {
-    return formatDCText(field, variables);
+    return plainDCText(field, variables);
   }
   return properties
     .filter(p => p && p.type === 'feature' && p.name &&
@@ -1751,6 +1416,23 @@ function parseRawDiceCloudData(db) {
   };
 }
 
+const CASTS_WITH = {
+  wizard: 'intelligence', artificer: 'intelligence', fighter: 'intelligence', rogue: 'intelligence',
+  cleric: 'wisdom', druid: 'wisdom', ranger: 'wisdom', monk: 'wisdom',
+  bard: 'charisma', sorcerer: 'charisma', warlock: 'charisma', paladin: 'charisma',
+};
+
+/** What spell attacks and damage add: from DiceCloud's spell list, else by class. */
+function spellcastingOf(raw, character) {
+  const list = (raw?.properties || []).find((p) => p?.type === 'spellList' && !p.inactive && !p.disabled && !p.removed);
+  const className = String(character.class || '').toLowerCase();
+  const ability = list?.ability || Object.entries(CASTS_WITH).find(([name]) => className.includes(name))?.[1];
+  const abilityMod = Number(character.attributeMods?.[ability]) || 0;
+  const listed = list?.attackRollBonus?.value;
+  const bonus = listed === undefined || listed === null || listed === '' ? NaN : Number(listed);
+  return { abilityMod, attackBonus: Number.isFinite(bonus) ? bonus : abilityMod + (Number(character.proficiencyBonus) || 2) };
+}
+
 /**
  * Turn a cloud row into the format the tabs display. Prefers owlcloud_parsed_data
  * (made for this), then foundcloud_parsed_data, then the raw DiceCloud data.
@@ -1811,6 +1493,7 @@ function buildCharacter(db) {
     characterData = parseRawDiceCloudData(db);
     debugLog('No parsed data available, parsed raw_dicecloud_data inline');
   }
+  characterData.spellcasting = spellcastingOf(db.raw_dicecloud_data, characterData);
   // What another device saved during play. Not cached or sent with the character.
   Object.defineProperty(characterData, 'cloudLiveState', {
     value: db.live_state?.owlcloud || null, enumerable: false, configurable: true,
@@ -1873,10 +1556,14 @@ async function sendCloudLiveState({ leaving = false } = {}) {
 
 window.addEventListener('pagehide', () => { sendCloudLiveState({ leaving: true }); });
 
+let loadCount = 0; // a newer load or switch makes an older answer out of date
+
 /**
  * Load the active character from the cloud. `fresh` drops what was saved during play.
+ * Returns whether the cloud answered with a character.
  */
 async function checkForActiveCharacter({ fresh = false } = {}) {
+  const thisLoad = ++loadCount;
   try {
     if (!currentUser) {
       allCharacters = [];
@@ -1924,7 +1611,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
       if (cachedChar) {
         await fetchAllCharacters(); // Still check for other characters
       }
-      return;
+      return true;
     }
 
     if (!response.ok) {
@@ -1963,6 +1650,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
 
       debugLog('Character data received:', fullDbChar);
 
+      if (thisLoad !== loadCount) return true;
       const characterData = buildCharacter(fullDbChar);
 
       debugLog('Final character data for display:', characterData);
@@ -1978,6 +1666,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
 
       // Update auth UI to show unsync button if user is signed in
       updateAuthUI();
+      return true;
     } else {
       debugLog('No character found in response - showing no character message');
       localStorage.removeItem(cacheKey);
@@ -2046,10 +1735,10 @@ function displayCharacterList() {
     const currentId = currentCharacter && (currentCharacter.dicecloud_character_id || currentCharacter.id);
     const isActive = character.is_active || (currentId && charId === currentId);
     html += `
-      <div class="character-list-item ${isActive ? 'active' : ''}" onclick="switchToCharacter('${charId}')">
-        <div class="character-list-item-name">${charName}</div>
+      <div class="character-list-item ${isActive ? 'active' : ''}" data-id="${escapeAttr(charId)}" onclick="switchToCharacter(${jsArg(charId)})">
+        <div class="character-list-item-name">${escapeAttr(charName)}</div>
         <div class="character-list-item-details">
-          Level ${character.level || '?'} ${character.race || ''} ${character.class || ''}
+          ${escapeAttr(`Level ${character.level || '?'} ${character.race || ''} ${character.class || ''}`)}
           ${isActive ? '• Active' : ''}
         </div>
       </div>
@@ -2070,6 +1759,15 @@ window.switchToCharacter = async function(characterId) {
   }
 
   const charName = character.character_name || character.name;
+  const thisLoad = ++loadCount;
+  const before = currentCharacter;
+  // Not switched after all: show the character we had, not the empty placeholder.
+  const goBack = (message) => {
+    if (thisLoad !== loadCount) return;
+    notify(message, 'ERROR');
+    if (before) displayCharacter(before); else showNoCharacter();
+    displayCharacterList();
+  };
 
   // --- Immediate feedback: update list UI and show skeleton stats ---
   // Mark clicked item as loading in the list
@@ -2078,7 +1776,7 @@ window.switchToCharacter = async function(characterId) {
     el.style.opacity = '1';
   });
   const clickedItem = [...document.querySelectorAll('.character-list-item')]
-    .find(el => el.querySelector('.character-list-item-name')?.textContent === charName);
+    .find(el => el.dataset.id === characterId);
   if (clickedItem) {
     clickedItem.classList.add('active');
     clickedItem.style.opacity = '0.6';
@@ -2125,6 +1823,7 @@ window.switchToCharacter = async function(characterId) {
     );
 
     const result = await response.json();
+    if (thisLoad !== loadCount) return;
 
     if (response.ok && result.success) {
       // Use the character data from the POST response directly (saves a second round trip)
@@ -2143,18 +1842,11 @@ window.switchToCharacter = async function(characterId) {
       }
     } else {
       console.error('Failed to switch character:', result.error);
-      if (isOwlbearReady) {
-        OBR.notification.show('Failed to switch character', 'ERROR');
-      }
-      // Restore list
-      displayCharacterList();
+      goBack('Failed to switch character');
     }
   } catch (error) {
     console.error('Error switching character:', error);
-    if (isOwlbearReady) {
-      OBR.notification.show('Error switching character', 'ERROR');
-    }
-    displayCharacterList();
+    goBack('Error switching character');
   }
 };
 
@@ -2203,10 +1895,10 @@ function displayCharacter(character) {
   // Populate character info in Settings tab
   characterInfo.innerHTML = `
     <div style="display: flex; align-items: center; gap: 16px;">
-      ${portraitUrl ? `<img id="settings-portrait" src="${portraitUrl}" alt="Character Portrait" style="width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--theme-primary); object-fit: cover; box-shadow: 0 4px 12px var(--theme-shadow);">` : ''}
+      ${portraitUrl ? `<img id="settings-portrait" src="${escapeAttr(portraitUrl)}" alt="Character Portrait" style="width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--theme-primary); object-fit: cover; box-shadow: 0 4px 12px var(--theme-shadow);">` : ''}
       <div style="flex: 1;">
-        <div class="character-name">${character.name || 'Unknown Character'}</div>
-        <div class="character-detail">Level ${character.level || '?'} ${character.race || ''} ${character.class || ''}</div>
+        <div class="character-name">${escapeAttr(character.name || 'Unknown Character')}</div>
+        <div class="character-detail">${escapeAttr(`Level ${character.level || '?'} ${character.race || ''} ${character.class || ''}`)}</div>
         <div class="character-detail">HP: ${character.hitPoints?.current || 0} / ${character.hitPoints?.max || 0}</div>
       </div>
     </div>
@@ -2263,41 +1955,33 @@ function displayCharacter(character) {
  * bundled core render layer (window.CarmaCloudsCore). Opt-in behind a toggle so
  * it can't disrupt the existing sheet. Silent no-op if anything is missing.
  */
-let irToggleMounted = false;
+let irView = null;
 function renderIRPreview(character) {
   try {
     const core = window.CarmaCloudsCore;
-    if (!core || !core.mountIRToggle || irToggleMounted) return;
+    if (!core || !core.mountIRToggle) return;
+    if (irView) {
+      irView.reload(); // another character, or newer data
+      return;
+    }
 
     const opts = {
-      onRoll: (label, modifier, mode) => {
-        if (typeof rollAbilityCheck === 'function') rollAbilityCheck(label, modifier, mode?.advantage || 0);
+      onRoll: (label, modifier, mode) => rollD20(label, modifier, { own: mode?.advantage, fail: mode?.fail }),
+      onUse: (action) => {
+        if (action.kind === 'spell') return castSpell(action.name, action.spell?.level || 0);
+        if ((currentCharacter?.actions || []).some((a) => a.name === action.name && a.uses?.value !== undefined)) return useAction(action.name);
+        return addChatMessage(`Uses ${action.name}`, 'action', currentCharacter?.name);
       },
-      onUse: async (action) => {
-        try {
-          const uses = action.uses ? ` (${action.uses.current}/${action.uses.max})` : '';
-          if (typeof addChatMessage === 'function') {
-            await addChatMessage(`used ${action.name}${uses}`, 'action', currentCharacter?.name || action.name);
-          }
-        } catch (e) {
-          console.warn('IR onUse failed:', e);
-        }
-      },
-      onRollFormula: async (label, formula) => {
-        try {
-          if (typeof addChatMessage === 'function') {
-            await addChatMessage(`${label}: ${formula}`, 'roll', currentCharacter?.name || label);
-          }
-        } catch (e) {
-          console.warn('IR onRollFormula failed:', e);
-        }
+      onRollFormula: (label, formula, card) => {
+        const heals = /heal/i.test(card?.damageType || '');
+        return rollAndShow(label, formulaFor(currentCharacter || {}, formula).text, { type: heals ? 'healing' : 'damage' });
       },
     };
 
     const host = document.createElement('div');
     host.style.cssText = 'margin: 0 0 12px;';
     characterSection.insertBefore(host, characterSection.firstChild);
-    core.mountIRToggle(
+    irView = core.mountIRToggle(
       host,
       () => currentCharacter && (currentCharacter.id || currentCharacter.dicecloud_character_id),
       { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY },
@@ -2311,7 +1995,6 @@ function renderIRPreview(character) {
         } catch { return {}; }
       },
     );
-    irToggleMounted = true;
   } catch (e) {
     console.warn('IR preview failed (non-fatal):', e);
   }
@@ -2558,21 +2241,22 @@ function populateStatsTab(character) {
     `;
   }
 
-  // Death Saves section (if character is unconscious)
-  if (character.deathSaves && (character.deathSaves.successes > 0 || character.deathSaves.failures > 0)) {
+  // Death saves, while the character is down
+  if (hp.max > 0 && !hp.current) {
+    const { successes = 0, failures = 0 } = character.deathSaves || {};
     html += `
       <div class="section-header">Death Saves</div>
       <div class="stat-grid">
         <div class="stat-box" style="border-color: #10B981;">
           <div class="stat-label">Successes</div>
-          <div class="stat-value" style="color: #10B981;">${character.deathSaves.successes || 0}</div>
+          <div class="stat-value" style="color: #10B981;">${successes}</div>
         </div>
         <div class="stat-box" style="border-color: #EF4444;">
           <div class="stat-label">Failures</div>
-          <div class="stat-value" style="color: #EF4444;">${character.deathSaves.failures || 0}</div>
+          <div class="stat-value" style="color: #EF4444;">${failures}</div>
         </div>
       </div>
-      <button class="rest-btn" onclick="rollDeathSave()" style="margin-top: 8px;">Roll Death Save</button>
+      ${successes < 3 && failures < 3 ? '<button class="rest-btn" onclick="rollDeathSave()" style="margin-top: 8px;">Roll Death Save</button>' : ''}
     `;
   }
 
@@ -2636,8 +2320,8 @@ function populateStatsTab(character) {
 
       filteredResources.forEach(resource => {
         html += `
-          <div class="resource-card" style="cursor: pointer;" onclick="adjustResource('${resource.name.replace(/'/g, "\\'")}') " title="Click to adjust ${resource.name}">
-            <div class="resource-name">${resource.name}</div>
+          <div class="resource-card" style="cursor: pointer;" onclick="adjustResource(${jsArg(resource.name)})" title="Click to adjust ${escapeAttr(resource.name)}">
+            <div class="resource-name">${escapeAttr(resource.name)}</div>
             <div class="resource-value">${resource.current || 0}</div>
             <div class="resource-max">/ ${resource.max || 0}</div>
           </div>
@@ -2679,8 +2363,8 @@ function populateAbilitiesTab(character) {
 
   abilityNames.forEach(abilityName => {
     const score = character.attributes?.[abilityName] || 10;
-    const modifier = character.attributeMods?.[abilityName] || Math.floor((score - 10) / 2);
-    const saveMod = character.savingThrows?.[abilityName] || modifier;
+    const modifier = character.attributeMods?.[abilityName] ?? Math.floor((score - 10) / 2);
+    const saveMod = character.savingThrows?.[abilityName] ?? modifier;
     const isProficient = saveMod !== modifier;
     const abilityLabel = abilityShortNames[abilityName];
     const checkOwn = character.rollModes?.[abilityName]?.advantage || 0;
@@ -2748,8 +2432,8 @@ function populateAbilitiesTab(character) {
       }
 
       html += `
-        <div class="skill-item ${proficiencyClass}" onclick="rollSkillCheck('${skillName}', ${bonus}, ${own.advantage || 0}, ${own.fail || 0})" title="${escapeAttr(['Click to roll ' + skillName, ...(own.notes || [])].join('\n'))}">
-          <span class="skill-name">${skillName}${own.notes?.length ? ' *' : ''}</span>
+        <div class="skill-item ${proficiencyClass}" onclick="rollSkillCheck(${jsArg(skillName)}, ${bonus}, ${own.advantage || 0}, ${own.fail || 0})" title="${escapeAttr(['Click to roll ' + skillName, ...(own.notes || [])].join('\n'))}">
+          <span class="skill-name">${escapeAttr(skillName)}${own.notes?.length ? ' *' : ''}</span>
           <span class="skill-bonus">${bonus >= 0 ? '+' : ''}${bonus}${modeMark(own.advantage || 0)}${own.fail ? ' <span class="roll-mode-mark dis">Fails</span>' : ''}</span>
         </div>
       `;
@@ -2804,10 +2488,10 @@ function populateFeaturesTab(character) {
         let useButtonHtml = '';
         if (uses && uses.value !== undefined) {
           // Feature has its own uses tracking
-          useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeatureWithUses('${(feature.name || 'Feature').replace(/'/g, "\\'")}')">Use (${uses.value}/${uses.max || uses.value})</button>`;
+          useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeatureWithUses(${jsArg(feature.name || 'Feature')})">Use (${uses.value}/${uses.max || uses.value})</button>`;
         } else if (resourceName) {
           // Feature uses a class resource
-          useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeature('${(feature.name || 'Feature').replace(/'/g, "\\'")}', '${resourceName}')">Use</button>`;
+          useButtonHtml = `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useFeature(${jsArg(feature.name || 'Feature')}, '${resourceName}')">Use</button>`;
         }
 
         // Combine summary and description (already cleaned by formatDCText at extraction time)
@@ -2822,12 +2506,12 @@ function populateFeaturesTab(character) {
         html += `
           <div class="feature-card">
             <div class="feature-header" onclick="toggleFeatureCard('${featureId}')" style="cursor: pointer;">
-              <div class="feature-name">${feature.name || 'Unknown Feature'}</div>
+              <div class="feature-name">${escapeAttr(feature.name || 'Unknown Feature')}</div>
               <span class="expand-icon">${ccIcon('chevron-down')}</span>
             </div>
             <div id="${featureId}" class="feature-details">
               ${featureText}
-              ${feature.source ? `<div class="feature-metadata"><div class="feature-meta-item"><span class="feature-meta-label">Source:</span> ${feature.source}</div></div>` : ''}
+              ${feature.source ? `<div class="feature-metadata"><div class="feature-meta-item"><span class="feature-meta-label">Source:</span> ${escapeAttr(feature.source)}</div></div>` : ''}
               ${useButtonHtml}
             </div>
           </div>
@@ -2867,32 +2551,24 @@ function populateActionsTab(character) {
       const attackRoll = action.attackRoll || '';
       const uses = action.uses;
 
-      // Parse attack bonus from attackRoll string (like "+5" or "1d20+5")
-      let attackBonus = 0;
-      if (attackRoll) {
-        const bonusMatch = attackRoll.match(/[+-](\d+)/);
-        if (bonusMatch) {
-          attackBonus = parseInt(bonusMatch[0]);
-        }
-      }
-
-      // Parse damage formula (like "1d8+3" or "2d6")
-      let damageFormula = damage;
+      const attackBonus = OwlDice.attackBonus(attackRoll, character.spellcasting?.attackBonus);
+      const attackOwn = action.attackMode || {};
+      const damageRoll = formulaFor(character, damage);
 
       // Create separate attack and damage buttons
-      const hasAttack = attackRoll && attackRoll.trim();
-      const hasDamage = damage && damage.trim();
+      const hasAttack = attackBonus !== null;
+      const hasDamage = damage && damageRoll.canRoll;
 
       let rollButtonHtml = '';
       if (hasAttack || hasDamage) {
         rollButtonHtml = '<div style="display: flex; gap: 8px; margin-top: 8px;">';
 
         if (hasAttack) {
-          rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollAttackOnly('${(action.name || 'Action').replace(/'/g, "\\'")}', ${attackBonus})">Attack</button>`;
+          rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollAttackOnly(${jsArg(action.name || 'Action')}, ${attackBonus}, ${Number(attackOwn.advantage) || 0}, ${Number(attackOwn.fail) || 0})">Attack ${signedText(attackBonus)}${modeMark(attackOwn.advantage)}</button>`;
         }
 
         if (hasDamage) {
-          rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollDamageOnly('${(action.name || 'Action').replace(/'/g, "\\'")}', '${damageFormula}')">Damage</button>`;
+          rollButtonHtml += `<button class="rest-btn" style="flex: 1;" onclick="event.stopPropagation(); rollDamageOnly(${jsArg(action.name || 'Action')}, ${jsArg(damageRoll.text)})">Damage</button>`;
         }
 
         rollButtonHtml += '</div>';
@@ -2900,7 +2576,7 @@ function populateActionsTab(character) {
 
       // Add Use button if action has uses
       const useButtonHtml = (uses && uses.value !== undefined) ?
-        `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useAction('${(action.name || 'Action').replace(/'/g, "\\'")}')">Use</button>` : '';
+        `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useAction(${jsArg(action.name || 'Action')})">Use</button>` : '';
 
       const hasRollAction = hasAttack || hasDamage;
 
@@ -2911,23 +2587,23 @@ function populateActionsTab(character) {
       // Combine summary and description
       let actionText = '';
       if (action.summary) {
-        actionText += `<div class="feature-description">${action.summary}</div>`;
+        actionText += `<div class="feature-description">${formatDCText(action.summary)}</div>`;
       }
       if (action.description) {
-        actionText += `<div class="feature-description">${action.description}</div>`;
+        actionText += `<div class="feature-description">${formatDCText(action.description)}</div>`;
       }
 
       html += `
         <div class="feature-card">
           <div class="feature-header" onclick="toggleFeatureCard('${actionId}')" style="cursor: pointer;">
-            <div class="feature-name">${action.name || 'Unknown Action'}</div>
+            <div class="feature-name">${escapeAttr(action.name || 'Unknown Action')}</div>
             <span class="expand-icon">${ccIcon('chevron-down')}</span>
           </div>
           <div id="${actionId}" class="feature-details">
             <div class="feature-metadata">
-              <div class="feature-meta-item"><span class="feature-meta-label">Type:</span> ${fullActionType}</div>
-              ${attackRoll ? `<div class="feature-meta-item"><span class="feature-meta-label">Attack:</span> ${attackRoll}</div>` : ''}
-              ${damage ? `<div class="feature-meta-item"><span class="feature-meta-label">Damage:</span> ${damage}</div>` : ''}
+              <div class="feature-meta-item"><span class="feature-meta-label">Type:</span> ${escapeAttr(fullActionType)}</div>
+              ${hasAttack ? `<div class="feature-meta-item"><span class="feature-meta-label">Attack:</span> ${signedText(attackBonus)}</div>` : ''}
+              ${damage ? `<div class="feature-meta-item"><span class="feature-meta-label">Damage:</span> ${escapeAttr(`${damageRoll.text} ${action.damageType || ''}`)}</div>` : ''}
               ${uses && uses.value !== undefined ? `<div class="feature-meta-item"><span class="feature-meta-label">Uses:</span> ${uses.value}/${uses.max || uses.value}</div>` : ''}
             </div>
             ${actionText}
@@ -3068,27 +2744,18 @@ function populateSpellsTab(character) {
       const duration = spell.duration || '';
       const spellLevel = parseInt(spell.level) || 0;
       const attackRoll = spell.attackRoll || spell.attack || '';
-      const damage = spell.damage || '';
       const healing = spell.healing || '';
-
-      // Parse attack bonus from attackRoll string
-      let attackBonus = 0;
-      if (attackRoll) {
-        const bonusMatch = attackRoll.match(/[+-](\d+)/);
-        if (bonusMatch) {
-          attackBonus = parseInt(bonusMatch[0]);
-        }
-      }
+      const attackBonus = OwlDice.attackBonus(attackRoll, character.spellcasting?.attackBonus);
 
       // Create spell buttons - always include Cast, plus Attack/Damage/Healing as needed
       let spellButtonsHtml = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">';
 
       // Cast button (always present)
-      spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); castSpell('${(spell.name || 'Unknown Spell').replace(/'/g, "\\'")}', ${spellLevel})">Cast</button>`;
+      spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); castSpell(${jsArg(spell.name || 'Unknown Spell')}, ${spellLevel})">Cast</button>`;
 
       // Attack button (if spell has attack roll)
-      if (attackRoll && attackRoll.trim()) {
-        spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollAttackOnly('${(spell.name || 'Unknown Spell').replace(/'/g, "\\'")}', ${attackBonus})">Attack</button>`;
+      if (attackBonus !== null) {
+        spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollAttackOnly(${jsArg(spell.name || 'Unknown Spell')}, ${attackBonus})">Attack ${signedText(attackBonus)}</button>`;
       }
 
       // Detect if this is a healing spell by checking name and description
@@ -3104,18 +2771,21 @@ function populateSpellsTab(character) {
                             spellTextLower.includes('restores') ||
                             (spellTextLower.includes('hit points') && !spellTextLower.includes('damage'));
 
-      // Damage or Healing button (if spell has damage/healing formula)
-      if (damage && damage.trim()) {
-        if (isHealingSpell) {
-          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollHealing('${(spell.name || 'Unknown Spell').replace(/'/g, "\\'")}', '${damage}')">Healing</button>`;
-        } else {
-          spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollDamageOnly('${(spell.name || 'Unknown Spell').replace(/'/g, "\\'")}', '${damage}')">Damage</button>`;
-        }
-      }
-
-      // Healing button (if spell has explicit healing field)
-      if (healing && healing.trim()) {
-        spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); rollHealing('${(spell.name || 'Unknown Spell').replace(/'/g, "\\'")}', '${healing}')">Healing</button>`;
+      // A button for each thing the spell rolls
+      const spellRolls = [
+        ...(spell.damageRolls?.length ? spell.damageRolls : [{ formula: spell.damage, type: spell.damageType }]),
+        { formula: healing, type: 'healing' },
+      ].filter((roll) => roll.formula).map((roll) => ({
+        ...formulaFor(character, roll.formula, spellLevel),
+        type: roll.type || '',
+        // DiceCloud says so with the type; sheets without types need the guess.
+        heals: roll.type ? /heal/i.test(roll.type) : isHealingSpell,
+      }));
+      for (const roll of spellRolls) {
+        if (!roll.canRoll) continue;
+        const kind = roll.heals ? 'Healing' : 'Damage';
+        const label = spellRolls.length > 1 && !roll.heals && roll.type ? `${kind} (${roll.type})` : kind;
+        spellButtonsHtml += `<button class="rest-btn" style="flex: 1; min-width: 100px;" onclick="event.stopPropagation(); ${roll.heals ? 'rollHealing' : 'rollDamageOnly'}(${jsArg(spell.name || 'Unknown Spell')}, ${jsArg(roll.text)})">${escapeAttr(label)}</button>`;
       }
 
       spellButtonsHtml += '</div>';
@@ -3123,16 +2793,16 @@ function populateSpellsTab(character) {
       // Combine summary and description
       let spellText = '';
       if (spell.summary) {
-        spellText += `<div class="spell-description">${spell.summary}</div>`;
+        spellText += `<div class="spell-description">${formatDCText(spell.summary)}</div>`;
       }
       if (spell.description) {
-        spellText += `<div class="spell-description">${spell.description}</div>`;
+        spellText += `<div class="spell-description">${formatDCText(spell.description)}</div>`;
       }
 
       html += `
         <div class="spell-card ${isConcentration ? 'concentration' : ''} ${isRitual ? 'ritual' : ''}">
           <div class="spell-card-header" onclick="toggleFeatureCard('${spellCardId}')" style="cursor: pointer;">
-            <span class="spell-name">${spell.name || 'Unknown Spell'}</span>
+            <span class="spell-name">${escapeAttr(spell.name || 'Unknown Spell')}</span>
             <div class="spell-badges">
               ${isConcentration ? '<span class="spell-concentration-badge">C</span>' : ''}
               ${isRitual ? '<span class="spell-ritual-badge">R</span>' : ''}
@@ -3141,15 +2811,14 @@ function populateSpellsTab(character) {
           </div>
           <div id="${spellCardId}" class="spell-details">
             <div class="feature-metadata">
-              ${castingTime ? `<div class="feature-meta-item"><span class="feature-meta-label">Casting Time:</span> ${castingTime}</div>` : ''}
-              ${range ? `<div class="feature-meta-item"><span class="feature-meta-label">Range:</span> ${range}</div>` : ''}
-              ${components ? `<div class="feature-meta-item"><span class="feature-meta-label">Components:</span> ${components}</div>` : ''}
-              ${duration ? `<div class="feature-meta-item"><span class="feature-meta-label">Duration:</span> ${duration}</div>` : ''}
+              ${castingTime ? `<div class="feature-meta-item"><span class="feature-meta-label">Casting Time:</span> ${escapeAttr(castingTime)}</div>` : ''}
+              ${range ? `<div class="feature-meta-item"><span class="feature-meta-label">Range:</span> ${escapeAttr(range)}</div>` : ''}
+              ${components ? `<div class="feature-meta-item"><span class="feature-meta-label">Components:</span> ${escapeAttr(components)}</div>` : ''}
+              ${duration ? `<div class="feature-meta-item"><span class="feature-meta-label">Duration:</span> ${escapeAttr(duration)}</div>` : ''}
               ${isConcentration ? '<div class="feature-meta-item"><span class="feature-meta-label">Concentration:</span> Yes</div>' : ''}
               ${isRitual ? '<div class="feature-meta-item"><span class="feature-meta-label">Ritual:</span> Yes</div>' : ''}
-              ${attackRoll ? `<div class="feature-meta-item"><span class="feature-meta-label">Attack:</span> ${attackRoll}</div>` : ''}
-              ${damage ? `<div class="feature-meta-item"><span class="feature-meta-label">Damage:</span> ${damage}</div>` : ''}
-              ${healing ? `<div class="feature-meta-item"><span class="feature-meta-label">Healing:</span> ${healing}</div>` : ''}
+              ${attackBonus !== null ? `<div class="feature-meta-item"><span class="feature-meta-label">Attack:</span> ${signedText(attackBonus)}</div>` : ''}
+              ${spellRolls.map((roll) => `<div class="feature-meta-item"><span class="feature-meta-label">${roll.heals ? 'Healing' : 'Damage'}:</span> ${escapeAttr(`${roll.text} ${roll.heals ? '' : roll.type}`)}</div>`).join('')}
             </div>
             ${spellText}
             ${spellButtonsHtml}
@@ -3217,10 +2886,10 @@ function populateInventoryTab(character) {
       <div class="item-card ${itemClass}">
         <div class="item-info">
           <div class="item-name">
-            ${item.name || 'Unknown Item'}
+            ${escapeAttr(item.name || 'Unknown Item')}
             ${item.quantity > 1 ? `<span class="item-quantity">×${item.quantity}</span>` : ''}
           </div>
-          ${tags.length > 0 ? `<div class="item-tags">${tags.join(' • ')}</div>` : ''}
+          ${tags.length > 0 ? `<div class="item-tags">${escapeAttr(tags.join(' • '))}</div>` : ''}
         </div>
       </div>
     `;
@@ -3249,49 +2918,27 @@ function showNoCharacter() {
 
 // ============== Event Handlers ==============
 
-/**
- * Sync character from DiceCloud
- */
-syncCharacterBtn.addEventListener('click', () => {
-  // Send message to browser extension to sync character
-  const message = {
-    type: 'OWLCLOUD_SYNC_CHARACTER',
-    source: 'owlbear-extension'
-  };
-
-  window.parent.postMessage(message, 'https://www.owlbear.rodeo');
-
-  // Show notification in Owlbear
-  if (isOwlbearReady) {
-    OBR.notification.show('Syncing character from DiceCloud...', 'INFO');
+/** Get the newest synced copy from the cloud. What happened during play stays. */
+syncCharacterBtn.addEventListener('click', async () => {
+  syncCharacterBtn.disabled = true;
+  try {
+    if (await checkForActiveCharacter()) notify('Showing the latest synced character', 'SUCCESS');
+    else notify('Could not get the latest synced character', 'ERROR');
+  } finally {
+    syncCharacterBtn.disabled = false;
   }
-
-  // Update status
-  if (statusText) statusText.textContent = 'Syncing character...';
-
-  // Refresh character data after a delay
-  setTimeout(checkForActiveCharacter, 2000);
-});
-
-/**
- * Open browser extension popup
- */
-openExtensionBtn.addEventListener('click', () => {
-  // Send message to browser extension to open popup
-  const message = {
-    type: 'OWLCLOUD_OPEN_POPUP',
-    source: 'owlbear-extension'
-  };
-
-  window.parent.postMessage(message, 'https://www.owlbear.rodeo');
-
-  alert('Please click the OwlCloud extension icon in your browser toolbar to select a character.');
 });
 
 /**
  * Toggle chat window
  */
-let isChatOpen = false;
+const isChatOpen = () => localStorage.getItem('owlcloud-chat-open') === '1';
+const labelChatButton = () => { openChatWindowBtn.textContent = isChatOpen() ? 'Close Chat Window' : 'Open Chat Window'; };
+labelChatButton();
+// The chat window says when it opens and closes, also by its own close button.
+window.addEventListener('storage', (event) => {
+  if (event.key === 'owlcloud-chat-open') labelChatButton();
+});
 
 openChatWindowBtn.addEventListener('click', async () => {
   if (!isOwlbearReady) {
@@ -3299,11 +2946,11 @@ openChatWindowBtn.addEventListener('click', async () => {
     return;
   }
 
-  if (isChatOpen) {
+  if (isChatOpen()) {
     // Close the chat window
     await OBR.popover.close('com.owlcloud.chat');
-    isChatOpen = false;
-    openChatWindowBtn.textContent = 'Open Chat Window';
+    localStorage.removeItem('owlcloud-chat-open');
+    labelChatButton();
   } else {
     // Set chat height to match sheet height (half viewport minus action bar)
     // TODO: Make this dynamic based on actual viewport height
@@ -3320,8 +2967,6 @@ openChatWindowBtn.addEventListener('click', async () => {
       transformOrigin: { horizontal: 'LEFT', vertical: 'BOTTOM' },
       disableClickAway: true
     });
-    isChatOpen = true;
-    openChatWindowBtn.textContent = 'Close Chat Window';
   }
 });
 
@@ -3344,205 +2989,59 @@ linkExtensionBtn.addEventListener('click', async () => {
   email?.focus();
 });
 
-// ============== Message Listener ==============
+// ============== Chat ==============
+
+let postToRoom = null; // made once Owlbear is ready
 
 /**
- * Listen for messages from the browser extension content script
- */
-window.addEventListener('message', (event) => {
-  // Verify origin for security
-  if (event.origin !== 'https://www.owlbear.rodeo') {
-    return;
-  }
-
-  const { type, data } = event.data;
-
-  switch (type) {
-    case 'OWLCLOUD_ACTIVE_CHARACTER_RESPONSE':
-      if (data && data.character) {
-        displayCharacter(data.character);
-        updateAuthUI(); // Update auth UI to show unsync button
-      } else {
-        showNoCharacter();
-      }
-      break;
-
-    case 'OWLCLOUD_CHARACTER_UPDATED':
-      if (data && data.character) {
-        displayCharacter(data.character);
-        updateAuthUI(); // Update auth UI to show unsync button
-        if (isOwlbearReady) {
-          OBR.notification.show(`Character updated: ${data.character.name}`, 'SUCCESS');
-        }
-      }
-      break;
-
-    case 'OWLCLOUD_SYNC_COMPLETE':
-      if (isOwlbearReady) {
-        OBR.notification.show('Character synced successfully', 'SUCCESS');
-      }
-      if (statusText) statusText.textContent = 'Connected to Owlbear Rodeo';
-      checkForActiveCharacter();
-      break;
-
-    case 'OWLCLOUD_ERROR':
-      if (isOwlbearReady) {
-        OBR.notification.show(`Error: ${data.message}`, 'ERROR');
-      }
-      if (statusText) statusText.textContent = `Error: ${data.message}`;
-      break;
-
-    default:
-      // Ignore unknown message types
-      break;
-  }
-});
-
-// ============== Dice Rolling Integration ==============
-
-/**
- * Post a dice roll to Owlbear chat
- * This will be called when the browser extension sends roll data
- */
-function postRollToOwlbear(rollData) {
-  if (!isOwlbearReady) {
-    console.warn('Owlbear not ready, cannot post roll');
-    return;
-  }
-
-  // Use Owlbear notification system to display roll
-  // TODO: In the future, this could create scene items or use a custom roll display
-  const rollResult = rollData.result || '?';
-  const rollName = rollData.name || 'Roll';
-  const characterName = rollData.characterName || 'Unknown';
-
-  OBR.notification.show(
-    `${characterName} rolled ${rollName}: ${rollResult}`,
-    'INFO'
-  );
-
-  debugLog('Roll posted to Owlbear:', rollData);
-}
-
-// Listen for roll messages from browser extension
-window.addEventListener('message', (event) => {
-  if (event.origin !== 'https://www.owlbear.rodeo') {
-    return;
-  }
-
-  if (event.data.type === 'OWLCLOUD_POST_ROLL') {
-    postRollToOwlbear(event.data.data);
-  }
-});
-
-// ============== Chat Integration ==============
-
-/**
- * Send message to chat window via OBR metadata
- */
-async function sendToChatWindow(type, data) {
-  if (!isOwlbearReady || !currentCharacter) return;
-
-  try {
-    const message = {
-      type: type,
-      data: data,
-      character: {
-        name: currentCharacter.name,
-        id: currentCharacter.id
-      },
-      timestamp: Date.now()
-    };
-
-    // Note: Removed latest-message metadata to save space (16KB limit)
-    // The chat window reads from the messages array instead
-  } catch (error) {
-    console.error('Error sending to chat:', error);
-  }
-}
-
-/**
- * Add a message to the shared chat history
- * This adds messages to the persistent chat that all players can see
- * @param {string} text - Message text
- * @param {string} type - Message type: 'system', 'roll', 'action', 'spell', 'combat', 'user'
- * @param {string} author - Message author (optional)
+ * Add a message to the chat everyone in the room sees.
+ * @param {string} text - Plain text
+ * @param {string} type - 'system', 'roll', 'action', 'spell', 'combat', 'damage', 'healing' or 'user'
+ * @param {string} details - Shown when the message is clicked (plain text)
  */
 async function addChatMessage(text, type = 'system', author = null, details = null) {
-  if (!isOwlbearReady) return;
-
+  if (!postToRoom) return;
   try {
-    const playerId = await OBR.player.getId();
-    const metadata = await OBR.room.getMetadata();
-    const messages = metadata['com.owlcloud.chat/messages'] || [];
-
-    // Strip HTML tags and truncate to reduce metadata size
-    const plainText = text.replace(/<[^>]*>/g, '');
-    const truncatedText = plainText.length > 500 ? plainText.substring(0, 497) + '...' : plainText;
-
-    // Truncate details as well if present
-    let truncatedDetails = null;
-    if (details) {
-      const plainDetails = details.replace(/<[^>]*>/g, '');
-      truncatedDetails = plainDetails.length > 300 ? plainDetails.substring(0, 297) + '...' : plainDetails;
-    }
-
-    const newMessage = {
-      id: Date.now() + Math.random(),
-      text: truncatedText,
-      type: type,
-      author: author || (currentCharacter ? currentCharacter.name : 'Character'),
-      playerId: playerId,
-      timestamp: Date.now(),
-      details: truncatedDetails // Optional expandable details (truncated)
-    };
-
-    // Auto-cleanup: Remove messages older than 30 minutes
-    const thirtyMinutesAgo = Date.now() - (30 * 60 * 1000);
-    const recentMessages = messages.filter(msg => msg.timestamp > thirtyMinutesAgo);
-
-    // Keep last 10 messages (reduced from 20 to save space)
-    const updatedMessages = [...recentMessages, newMessage].slice(-10);
-
-    await OBR.room.setMetadata({
-      'com.owlcloud.chat/messages': updatedMessages
+    await postToRoom({
+      text, type, details,
+      author: author || currentCharacter?.name || 'Character',
+      playerId: await OBR.player.getId(),
+      themeColor: ThemeManager.getCurrentTheme()?.primary,
     });
-
-    debugLog('Chat message added:', text);
   } catch (error) {
     console.error('Error adding chat message:', error);
   }
 }
 
-// ============== Dice Rolling System ==============
+/** A notification in Owlbear, only this player sees it. */
+function notify(text, variant = 'INFO') {
+  if (isOwlbearReady) OBR.notification.show(text, variant);
+}
 
-/**
- * Roll dice and return result
- * @param {string} formula - Dice formula like "1d20+5" or "2d6"
- * @returns {object} - {total, rolls, formula}
- */
-/**
- * Set roll mode (advantage, normal, disadvantage)
- */
+// ============== Dice ==============
+
+let roller = null; // made once Owlbear is ready
+const { signedText } = OwlDice;
+
+/** Text from DiceCloud made safe in HTML and in a quoted attribute. */
+const escapeAttr = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** A value as an argument inside an onclick="..." attribute, whatever letters it has. */
+const jsArg = (value) => escapeAttr(JSON.stringify(value ?? ''));
+
+/** "Adv" or "Dis" after a bonus when the character's effects give it. */
+const modeMark = (own) => (own > 0 ? ' <span class="roll-mode-mark adv">Adv</span>' : own < 0 ? ' <span class="roll-mode-mark dis">Dis</span>' : '');
+
+/** Set roll mode (advantage, normal, disadvantage) */
 window.setRollMode = async function(mode) {
   rollMode = mode;
-
-  // Update button active states
-  document.querySelectorAll('.roll-mode-btn').forEach(btn => btn.classList.remove('active'));
-  if (mode === 'advantage') {
-    document.getElementById('roll-advantage-btn')?.classList.add('active');
-  } else if (mode === 'disadvantage') {
-    document.getElementById('roll-disadvantage-btn')?.classList.add('active');
-  } else {
-    document.getElementById('roll-normal-btn')?.classList.add('active');
+  for (const name of ['advantage', 'normal', 'disadvantage']) {
+    document.getElementById(`roll-${name}-btn`)?.classList.toggle('active', name === mode);
   }
-
-  // Store roll mode in player metadata so chat window can access it
+  // The chat window shows the mode, too.
   if (isOwlbearReady) {
     try {
-      await OBR.player.setMetadata({
-        'owlcloud.rollMode': mode
-      });
+      await OBR.player.setMetadata({ 'owlcloud.rollMode': mode });
     } catch (error) {
       console.error('Failed to set roll mode metadata:', error);
     }
@@ -3561,536 +3060,124 @@ function modeFor(own = 0) {
   return result === 1 ? 'advantage' : result === -1 ? 'disadvantage' : 'normal';
 }
 
-/** Text from DiceCloud made safe inside an HTML attribute. */
-const escapeAttr = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-/** "Adv" or "Dis" after a bonus when the character's effects give it. */
-const modeMark = (own) => (own > 0 ? ' <span class="roll-mode-mark adv">Adv</span>' : own < 0 ? ' <span class="roll-mode-mark dis">Dis</span>' : '');
-
 /**
- * Roll a d20 with advantage/disadvantage based on current roll mode and `own`
- * Uses Dice+ if available, falls back to local rolling
+ * Roll a formula and show the result to the player and in the chat.
+ * `outcome(total)` may give text to show after the total.
  */
-async function rollD20(name, modifier = 0, own = 0) {
+async function rollAndShow(label, formula, { type = 'roll', mode = 'normal', fail = false, outcome = null } = {}) {
+  if (!roller) return null;
+  const who = currentCharacter?.name || 'Character';
+  const result = await roller.roll(formula);
+  if (!result) {
+    notify(`${label} can't be rolled here: ${formula}`, 'WARNING');
+    return null;
+  }
+  const d20 = type === 'damage' || type === 'healing' ? null : OwlDice.keptD20(result.groups);
+  const natural = d20 === 20 || d20 === 1 ? ` (natural ${d20})` : '';
+  const shown = outcome
+    ? `${result.total}. ${outcome(result.total)}`
+    : `${result.total}${natural}${fail ? ' (fails automatically)' : ''}`;
+  const details = [
+    `${result.notation} = ${result.total}`,
+    mode === 'normal' ? '' : `Rolled with ${mode}`,
+    OwlDice.describe(result.groups),
+  ].filter(Boolean).join('\n');
+
+  notify(`${who}: ${label} = ${shown}`);
+  await addChatMessage(`${label}: ${shown}`, type, who, details);
+  return result;
+}
+
+/** Roll a d20 plus a modifier, e.g. ("Stealth", 5). */
+function rollD20(label, modifier = 0, { own = 0, fail = false, type = 'roll' } = {}) {
+  const bonus = Math.trunc(Number(modifier)) || 0;
   const mode = modeFor(own);
-  // Prepare dice notation for Dice+
-  let diceNotation;
-  if (mode === 'advantage') {
-    diceNotation = '2d20kh1'; // Keep highest
-  } else if (mode === 'disadvantage') {
-    diceNotation = '2d20kl1'; // Keep lowest
-  } else {
-    diceNotation = '1d20';
-  }
-
-  // Add modifier to notation
-  if (modifier !== 0) {
-    diceNotation += (modifier >= 0 ? '+' : '') + modifier;
-  }
-
-  const rollContext = {
-    name,
-    modifier,
-    type: 'd20',
-    mode
-  };
-
-  // Try Dice+ first
-  const rollId = await sendToDicePlus(diceNotation, rollContext);
-  if (rollId) {
-    // Dice+ will handle the result via the listener
-    return { pending: true, rollId };
-  }
-
-  // Fall back to local roll
-  return rollD20Local(mode);
+  const dice = { advantage: '2d20kh1', disadvantage: '2d20kl1', normal: '1d20' }[mode];
+  return rollAndShow(`${label} (${signedText(bonus)})`, `${dice}${bonus ? signedText(bonus) : ''}`, { type, mode, fail: !!fail });
 }
 
-/**
- * Local d20 roll (fallback when Dice+ unavailable)
- */
-function rollD20Local(mode = rollMode) {
-  if (mode === 'advantage') {
-    const roll1 = Math.floor(Math.random() * 20) + 1;
-    const roll2 = Math.floor(Math.random() * 20) + 1;
-    const total = Math.max(roll1, roll2);
-    return {total, rolls: [roll1, roll2], modifier: 0, formula: '2d20 (advantage)', count: 2, sides: 20, mode: 'advantage'};
-  } else if (mode === 'disadvantage') {
-    const roll1 = Math.floor(Math.random() * 20) + 1;
-    const roll2 = Math.floor(Math.random() * 20) + 1;
-    const total = Math.min(roll1, roll2);
-    return {total, rolls: [roll1, roll2], modifier: 0, formula: '2d20 (disadvantage)', count: 2, sides: 20, mode: 'disadvantage'};
-  } else {
-    const roll = Math.floor(Math.random() * 20) + 1;
-    return {total: roll, rolls: [roll], modifier: 0, formula: '1d20', count: 1, sides: 20, mode: 'normal'};
-  }
-}
+window.rollAbilityCheck = (abilityName, modifier, own = 0) => rollD20(`${abilityName} Check`, modifier, { own });
+window.rollSavingThrow = (abilityName, modifier, own = 0) => rollD20(`${abilityName} Save`, modifier, { own });
+window.rollSkillCheck = (skillName, bonus, own = 0, fail = 0) => rollD20(skillName, bonus, { own, fail });
+window.rollInitiative = (bonus) => rollD20('Initiative', bonus);
+window.rollAttackOnly = (actionName, bonus, own = 0, fail = 0) => rollD20(`${actionName} Attack`, bonus, { own, fail, type: 'action' });
+window.rollDamageOnly = (actionName, formula) => rollAndShow(`${actionName} Damage`, formula, { type: 'damage' });
+window.rollHealing = (spellName, formula) => rollAndShow(`${spellName} Healing`, formula, { type: 'healing' });
 
-/**
- * Roll dice using formula (tries Dice+ first, falls back to local)
- */
-async function rollDice(formula, name, modifier = 0) {
-  const rollContext = {
-    name,
-    modifier,
-    formula,
-    type: 'custom'
-  };
-
-  // Try Dice+ first
-  const rollId = await sendToDicePlus(formula, rollContext);
-  if (rollId) {
-    return { pending: true, rollId };
-  }
-
-  // Fall back to local
-  return rollDiceLocal(formula);
-}
-
-/**
- * Local dice roll (fallback when Dice+ unavailable)
- */
-function rollDiceLocal(formula) {
-  // Parse formula like "2d6+3" or "1d20"
-  const match = formula.match(/(\d+)?d(\d+)([+-]\d+)?/i);
-  if (!match) {
-    console.error('Invalid dice formula:', formula);
-    return {total: 0, rolls: [], formula};
-  }
-
-  const count = parseInt(match[1] || '1');
-  const sides = parseInt(match[2]);
-  const modifier = parseInt(match[3] || '0');
-
-  const rolls = [];
-  let total = modifier;
-
-  for (let i = 0; i < count; i++) {
-    const roll = Math.floor(Math.random() * sides) + 1;
-    rolls.push(roll);
-    total += roll;
-  }
-
-  return {total, rolls, modifier, formula, count, sides};
-}
-
-/**
- * Show roll result notification and send to chat
- */
-async function showRollResult(name, result) {
-  let detailsHtml = '';
-  // Use override value from Dice+ if available, otherwise calculate normally
-  const finalTotal = result._overrideFinal !== undefined ? result._overrideFinal : (result.modifier !== undefined ? result.total + result.modifier : result.total);
-  
-  debugLog('showRollResult debug:', {
-    name,
-    resultTotal: result.total,
-    resultModifier: result.modifier,
-    overrideFinal: result._overrideFinal,
-    calculatedFinalTotal: finalTotal
-  });
-
-  // Build detailed breakdown for expandable section
-  if (result.mode === 'advantage' && result.rolls.length === 2) {
-    detailsHtml = `<strong>Advantage:</strong> Rolled 2d20, taking higher<br>
-                   Roll 1: ${result.rolls[0]}<br>
-                   Roll 2: ${result.rolls[1]}<br>
-                   <strong>Selected:</strong> ${result.total}`;
-    if (result.modifier !== 0) {
-      detailsHtml += `<br><strong>Modifier:</strong> ${result.modifier >= 0 ? '+' : ''}${result.modifier}`;
-    }
-    detailsHtml += `<br><strong>Formula:</strong> ${result.total}`;
-    if (result.modifier !== 0) {
-      detailsHtml += ` ${result.modifier >= 0 ? '+' : ''}${result.modifier}`;
-    }
-    detailsHtml += ` = ${finalTotal}`;
-  } else if (result.mode === 'disadvantage' && result.rolls.length === 2) {
-    detailsHtml = `<strong>Disadvantage:</strong> Rolled 2d20, taking lower<br>
-                   Roll 1: ${result.rolls[0]}<br>
-                   Roll 2: ${result.rolls[1]}<br>
-                   <strong>Selected:</strong> ${result.total}`;
-    if (result.modifier !== 0) {
-      detailsHtml += `<br><strong>Modifier:</strong> ${result.modifier >= 0 ? '+' : ''}${result.modifier}`;
-    }
-    detailsHtml += `<br><strong>Formula:</strong> ${result.total}`;
-    if (result.modifier !== 0) {
-      detailsHtml += ` ${result.modifier >= 0 ? '+' : ''}${result.modifier}`;
-    }
-    detailsHtml += ` = ${finalTotal}`;
-  } else {
-    // Normal roll details
-    detailsHtml = `<strong>Roll:</strong> 1d20 = ${result.rolls[0]}`;
-    if (result.modifier !== 0) {
-      detailsHtml += `<br><strong>Modifier:</strong> ${result.modifier >= 0 ? '+' : ''}${result.modifier}`;
-    }
-    detailsHtml += `<br><strong>Formula:</strong> ${result.rolls[0]}`;
-    if (result.modifier !== 0) {
-      detailsHtml += ` ${result.modifier >= 0 ? '+' : ''}${result.modifier}`;
-    }
-    detailsHtml += ` = ${finalTotal}`;
-  }
-
-  // Create concise message showing just the result
-  // Don't double-add modifier if it's already in the name
-  const modText = result.modifier !== 0 && !name.includes(`(${result.modifier >= 0 ? '+' : ''}${result.modifier})`) 
-    ? ` (${result.modifier >= 0 ? '+' : ''}${result.modifier})` 
-    : '';
-  const message = `${name}${modText}: <strong>${finalTotal}</strong>`;
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${name} = ${finalTotal}`, 'INFO');
-  }
-  debugLog(message);
-
-  // Send to persistent chat with expandable details
-  await addChatMessage(message, 'roll', currentCharacter?.name, detailsHtml);
-}
-
-/**
- * Roll ability check
- */
-window.rollAbilityCheck = async function(abilityName, modifier, own = 0) {
-  debugLog('rollAbilityCheck called:', abilityName, modifier);
-  const name = `${abilityName} Check (${modifier >= 0 ? '+' : ''}${modifier})`;
-  const result = await rollD20(name, modifier, own);
-
-  // If using Dice+, result will be handled by listener
-  if (result.pending) return;
-
-  // Otherwise show local result
-  const total = result.total + modifier;
-  await showRollResult(name, {...result, total, modifier});
-};
-
-/**
- * Roll saving throw
- */
-window.rollSavingThrow = async function(abilityName, modifier, own = 0) {
-  debugLog('rollSavingThrow called:', abilityName, modifier);
-  const name = `${abilityName} Save (${modifier >= 0 ? '+' : ''}${modifier})`;
-  const result = await rollD20(name, modifier, own);
-
-  if (result.pending) return;
-
-  const total = result.total + modifier;
-  await showRollResult(name, {...result, total, modifier});
-};
-
-/**
- * Roll skill check
- */
-window.rollSkillCheck = async function(skillName, bonus, own = 0, fail = 0) {
-  const name = `${skillName} (${bonus >= 0 ? '+' : ''}${bonus})${fail ? ' (fails automatically)' : ''}`;
-  const result = await rollD20(name, bonus, own);
-
-  if (result.pending) return;
-
-  const total = result.total + bonus;
-  await showRollResult(name, {...result, total, modifier: bonus});
-};
-
-/**
- * Roll initiative
- */
-window.rollInitiative = async function(initiativeBonus) {
-  const name = `Initiative (${initiativeBonus >= 0 ? '+' : ''}${initiativeBonus})`;
-  const result = await rollD20(name, initiativeBonus);
-
-  if (result.pending) return;
-
-  const total = result.total + initiativeBonus;
-  await showRollResult(name, {...result, total, modifier: initiativeBonus});
-};
-
-/**
- * Roll death save
- */
+/** Roll a death save and count it. */
 window.rollDeathSave = async function() {
-  if (!currentCharacter) return;
-
-  const result = await rollDice('1d20', 'Death Save', 0);
-
-  // If using Dice+, we need to handle it differently
-  if (result.pending) {
-    // Store the context for the death save handler
-    const rollContext = pendingRolls.get(result.rollId);
-    if (rollContext) {
-      rollContext.isDeathSave = true;
-    }
-    return;
-  }
-
-  const roll = result.total;
-
-  let message = '';
-  let messageType = 'combat';
-
-  if (roll === 20) {
-    message = `Death Save: <strong>20 (Natural 20!)</strong> - Regain 1 HP!`;
-    // Automatically heal 1 HP on nat 20
-    if (!currentCharacter.hitPoints) {
-      currentCharacter.hitPoints = { current: 0, max: 0 };
-    }
-    currentCharacter.hitPoints.current = 1;
+  const character = currentCharacter;
+  if (!character) return;
+  const result = await rollAndShow('Death Save', '1d20', {
+    type: 'combat',
+    // The player may have switched characters while the dice rolled.
+    outcome: (total) => (currentCharacter === character ? OwlLiveState.deathSave(character, total) : ''),
+  });
+  if (result && currentCharacter === character) {
     saveLiveState();
-    populateStatsTab(currentCharacter);
-  } else if (roll === 1) {
-    message = `Death Save: <strong>1 (Natural 1!)</strong> - Two failures!`;
-  } else if (roll >= 10) {
-    message = `Death Save: <strong>${roll}</strong> - Success`;
-  } else {
-    message = `Death Save: <strong>${roll}</strong> - Failure`;
-  }
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`${currentCharacter.name}: Death Save = ${roll}`, roll >= 10 ? 'SUCCESS' : 'ERROR');
-  }
-  debugLog(message);
-
-  // Send to persistent chat
-  await addChatMessage(message, messageType, currentCharacter.name);
-};
-
-/**
- * Roll attack only (no damage)
- */
-window.rollAttackOnly = async function(actionName, attackBonus) {
-  const bonusText = attackBonus ? ` (${attackBonus > 0 ? '+' : ''}${attackBonus})` : '';
-  const name = `${actionName} Attack${bonusText}`;
-  const attackRoll = await rollD20(name, attackBonus || 0);
-
-  // If using Dice+, result will be handled by listener
-  if (attackRoll.pending) return;
-
-  const attackTotal = attackRoll.total + (attackBonus || 0);
-
-  // Create concise message
-  const message = `${actionName} Attack${bonusText}: <strong>${attackTotal}</strong>`;
-
-  // Build details for expandable view
-  let detailsHtml = '';
-  if (attackRoll.mode === 'advantage' && attackRoll.rolls.length === 2) {
-    detailsHtml = `<strong>Advantage:</strong> Rolled 2d20, taking higher<br>
-                   Roll 1: ${attackRoll.rolls[0]}<br>
-                   Roll 2: ${attackRoll.rolls[1]}<br>
-                   <strong>Selected:</strong> ${attackRoll.total}`;
-  } else if (attackRoll.mode === 'disadvantage' && attackRoll.rolls.length === 2) {
-    detailsHtml = `<strong>Disadvantage:</strong> Rolled 2d20, taking lower<br>
-                   Roll 1: ${attackRoll.rolls[0]}<br>
-                   Roll 2: ${attackRoll.rolls[1]}<br>
-                   <strong>Selected:</strong> ${attackRoll.total}`;
-  } else {
-    detailsHtml = `<strong>Attack Roll:</strong> 1d20 = ${attackRoll.rolls[0]}`;
-  }
-  if (attackBonus) {
-    detailsHtml += `<br><strong>Attack Bonus:</strong> +${attackBonus}`;
-  }
-  detailsHtml += `<br><strong>Formula:</strong> ${attackRoll.total}`;
-  if (attackBonus) {
-    detailsHtml += ` + ${attackBonus}`;
-  }
-  detailsHtml += ` = ${attackTotal}`;
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${actionName} Attack = ${attackTotal}`, 'INFO');
-  }
-  debugLog(message);
-
-  // Send to persistent chat with details
-  await addChatMessage(message, 'action', currentCharacter?.name, detailsHtml);
-};
-
-/**
- * Roll damage only (no attack)
- */
-window.rollDamageOnly = async function(actionName, damageFormula) {
-  if (!damageFormula || !damageFormula.trim()) return;
-
-  const name = `${actionName} Damage`;
-  const damageRoll = await rollDice(damageFormula, name, 0);
-
-  // If using Dice+, store additional context for damage display
-  if (damageRoll.pending) {
-    const rollContext = pendingRolls.get(damageRoll.rollId);
-    if (rollContext) {
-      rollContext.isDamageRoll = true;
-      rollContext.actionName = actionName;
-      rollContext.damageFormula = damageFormula;
-    }
-    return;
-  }
-
-  // Create concise message
-  const message = `${actionName} Damage: <strong>${damageRoll.total}</strong>`;
-
-  // Build details for expandable view
-  let detailsHtml = `<strong>Formula:</strong> ${damageFormula}<br>
-                     <strong>Rolls:</strong> ${damageRoll.rolls.join(', ')}`;
-  if (damageRoll.modifier) {
-    detailsHtml += `<br>Modifier: ${damageRoll.modifier >= 0 ? '+' : ''}${damageRoll.modifier}`;
-  }
-  detailsHtml += `<br>Calculation: ${damageRoll.rolls.join(' + ')}`;
-  if (damageRoll.modifier) {
-    detailsHtml += ` ${damageRoll.modifier >= 0 ? '+' : ''}${damageRoll.modifier}`;
-  }
-  detailsHtml += ` = ${damageRoll.total}`;
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${actionName} Damage = ${damageRoll.total}`, 'INFO');
-  }
-  debugLog(message);
-
-  // Send to persistent chat with details
-  await addChatMessage(message, 'damage', currentCharacter?.name, detailsHtml);
-};
-
-/**
- * Roll healing
- */
-window.rollHealing = async function(spellName, healingFormula) {
-  if (!healingFormula || !healingFormula.trim()) return;
-
-  const healingRoll = rollDice(healingFormula);
-
-  // Create concise message
-  const message = `${spellName} Healing: <strong>${healingRoll.total}</strong>`;
-
-  // Build details for expandable view
-  let detailsHtml = `<strong>Formula:</strong> ${healingFormula}<br>
-                     <strong>Rolls:</strong> ${healingRoll.rolls.join(', ')}`;
-  if (healingRoll.modifier) {
-    detailsHtml += `<br>Modifier: ${healingRoll.modifier >= 0 ? '+' : ''}${healingRoll.modifier}`;
-  }
-  detailsHtml += `<br>Calculation: ${healingRoll.rolls.join(' + ')}`;
-  if (healingRoll.modifier) {
-    detailsHtml += ` ${healingRoll.modifier >= 0 ? '+' : ''}${healingRoll.modifier}`;
-  }
-  detailsHtml += ` = ${healingRoll.total}`;
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`${currentCharacter?.name || 'Character'}: ${spellName} Healing = ${healingRoll.total}`, 'INFO');
-  }
-  debugLog(message);
-
-  // Send to persistent chat with details (using 'healing' type for green color)
-  await addChatMessage(message, 'healing', currentCharacter?.name, detailsHtml);
-};
-
-/**
- * Roll attack (kept for backwards compatibility, calls both)
- */
-window.rollAttack = async function(actionName, attackBonus, damageFormula) {
-  await rollAttackOnly(actionName, attackBonus);
-  if (damageFormula && damageFormula.trim()) {
-    await rollDamageOnly(actionName, damageFormula);
+    populateStatsTab(character);
   }
 };
+
+/** A DiceCloud formula with this character's numbers in, e.g. "2d8 + #spellList.abilityMod". */
+function formulaFor(character, formula, slotLevel = 1) {
+  const filled = OwlDice.fillIn(formula, { abilityMod: character.spellcasting?.abilityMod, slotLevel });
+  const parsed = OwlDice.parse(filled);
+  return { text: parsed?.notation || filled, canRoll: !!parsed };
+}
 
 // ============== Spell Casting ==============
 
-/**
- * Cast a spell
- */
+/** Cast a spell, spending a slot. */
 window.castSpell = async function(spellName, level) {
   if (!currentCharacter) return;
+  const spell = (currentCharacter.spells || []).find((s) => s.name === spellName);
+  const levelText = level === 0 ? 'Cantrip' : `Level ${level} Spell`;
+  let details = levelText;
 
-  const slotKey = `level${level}SpellSlots`;
-
-  // Cantrips don't use spell slots
-  if (level > 0) {
-    if (!currentCharacter.spellSlots) {
-      console.warn('No spell slots available on character');
+  if (level > 0 && !spell?.castWithoutSpellSlots) {
+    const slot = OwlLiveState.slotFor(currentCharacter, level);
+    if (!slot) {
+      notify(`No spell slots left for ${spellName}!`, 'ERROR');
       return;
     }
+    if (slot.level > level && !slot.pact
+      && !window.confirm(`No level ${level} slots left.\n\nCast ${spellName} with a level ${slot.level} slot?`)) return;
 
-    const current = currentCharacter.spellSlots[slotKey] || 0;
-
-    if (current === 0) {
-      if (isOwlbearReady) {
-        OBR.notification.show(`No Level ${level} spell slots remaining!`, 'ERROR');
-      }
-      return;
-    }
-
-    // Decrement spell slot
-    currentCharacter.spellSlots[slotKey] = current - 1;
+    currentCharacter.spellSlots[slot.key] -= 1;
     saveLiveState();
     populateStatsTab(currentCharacter);
+    details += `\n${slot.pact ? 'Pact Magic' : `Level ${slot.level}`} slot used, ${currentCharacter.spellSlots[slot.key]} left`;
   }
 
-  const levelText = level === 0 ? 'Cantrip' : `Level ${level} Spell`;
-  const message = `Casts <strong>${spellName}</strong> (${levelText})`;
-
-  // Create expandable details
-  let details = `<strong>${spellName}</strong><br>${levelText}`;
-  if (level > 0) {
-    const remaining = currentCharacter.spellSlots[slotKey] || 0;
-    details += `<br>Spell Slot Used: Level ${level}<br>Remaining Slots: ${remaining}`;
-  }
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`${currentCharacter?.name || 'Character'} casts ${spellName}`, 'INFO');
-  }
-  debugLog(message);
-
-  // Send to persistent chat with details
-  await addChatMessage(message, 'spell', currentCharacter?.name, details);
+  notify(`${currentCharacter.name || 'Character'} casts ${spellName}`);
+  await addChatMessage(`Casts ${spellName} (${levelText})`, 'spell', currentCharacter.name, details);
 };
 
 // ============== HP & Resource Management ==============
 
-/**
- * Adjust HP
- */
+/** Adjust HP */
 window.adjustHP = async function() {
   if (!currentCharacter) return;
+  const character = currentCharacter;
+  const before = character.hitPoints || { current: 0, max: 0 };
+  const temp = character.temporaryHP ? ` (+${character.temporaryHP} temporary)` : '';
 
-  debugLog('adjustHP called, current character:', currentCharacter.name);
-  debugLog('  Current HP object:', currentCharacter.hitPoints);
-
-  const currentHP = currentCharacter.hitPoints?.current || 0;
-  const maxHP = currentCharacter.hitPoints?.max || 0;
-
-  const adjustment = prompt(`Current HP: ${currentHP}/${maxHP}\n\nEnter HP adjustment (negative for damage, positive for healing):`);
+  const adjustment = prompt(`Current HP: ${before.current || 0}/${before.max || 0}${temp}\n\nEnter HP adjustment (negative for damage, positive for healing):`);
   if (adjustment === null) return;
-
   const amount = parseInt(adjustment);
-  if (isNaN(amount)) return;
+  if (!amount) return;
 
-  const newHP = Math.max(0, Math.min(maxHP, currentHP + amount));
-
-  debugLog(`  Adjustment: ${amount}, New HP: ${newHP}/${maxHP}`);
-
-  // Ensure hitPoints object exists
-  if (!currentCharacter.hitPoints) {
-    currentCharacter.hitPoints = { current: 0, max: 0 };
-  }
-
-  // Update character data
-  currentCharacter.hitPoints.current = newHP;
+  const absorbed = OwlLiveState.changeHP(character, amount);
   saveLiveState();
-  debugLog('  Updated currentCharacter.hitPoints:', currentCharacter.hitPoints);
+  populateStatsTab(character);
 
-  // Show notification
+  const now = `${character.hitPoints.current}/${character.hitPoints.max}`;
   const message = amount > 0
-    ? `${currentCharacter.name} heals ${amount} HP (${newHP}/${maxHP})`
-    : `${currentCharacter.name} takes ${Math.abs(amount)} damage (${newHP}/${maxHP})`;
-
-  if (isOwlbearReady) {
-    OBR.notification.show(message, amount > 0 ? 'SUCCESS' : 'WARNING');
-  }
-
-  // Send message to chat (use different type for healing vs damage)
-  const messageType = amount > 0 ? 'healing' : 'damage';
-  debugLog('  Sending message to chat:', message);
-  await addChatMessage(message, messageType, currentCharacter.name);
-
-  // Re-render stats tab
-  debugLog('  Re-rendering stats tab with currentCharacter:', currentCharacter.hitPoints);
-  populateStatsTab(currentCharacter);
-
-  // HP changes are saved in this browser (see live-state.js), not in the cloud, so
-  // play doesn't hit Supabase for every change.
+    ? `${character.name} heals ${amount} HP (${now})`
+    : `${character.name} takes ${-amount} damage${absorbed ? `, ${absorbed} of it from temporary HP` : ''} (${now})`;
+  notify(message, amount > 0 ? 'SUCCESS' : 'WARNING');
+  await addChatMessage(message, amount > 0 ? 'healing' : 'damage', character.name);
 };
 
 /**
@@ -4177,7 +3264,7 @@ window.useFeature = async function(featureName, resourceName = null) {
   }
 
   // Announce in chat
-  const message = `Uses <strong>${featureName}</strong>${resourceName ? ` (${resourceName})` : ''}`;
+  const message = `Uses ${featureName}${resourceName ? ` (${resourceName})` : ''}`;
   await addChatMessage(message, 'action', currentCharacter.name);
 
   if (isOwlbearReady) {
@@ -4220,7 +3307,7 @@ window.useFeatureWithUses = async function(featureName) {
   populateFeaturesTab(currentCharacter);
 
   // Announce in chat
-  const message = `Uses <strong>${featureName}</strong> (${feature.uses.value}/${feature.uses.max || feature.uses.value + 1} remaining)`;
+  const message = `Uses ${featureName} (${feature.uses.value}/${feature.uses.max || feature.uses.value + 1} remaining)`;
   await addChatMessage(message, 'action', currentCharacter.name);
 
   if (isOwlbearReady) {
@@ -4263,7 +3350,7 @@ window.useAction = async function(actionName) {
   populateActionsTab(currentCharacter);
 
   // Announce in chat
-  const message = `Uses <strong>${actionName}</strong> (${action.uses.value}/${action.uses.max || action.uses.value + 1} remaining)`;
+  const message = `Uses ${actionName} (${action.uses.value}/${action.uses.max || action.uses.value + 1} remaining)`;
   await addChatMessage(message, 'action', currentCharacter.name);
 
   if (isOwlbearReady) {
@@ -4305,11 +3392,7 @@ window.takeShortRest = async function() {
           totalHealing += Math.max(0, roll + conMod);
         }
 
-        const currentHP = currentCharacter.hitPoints?.current || 0;
-        const maxHP = currentCharacter.hitPoints?.max || 0;
-        const newHP = Math.min(maxHP, currentHP + totalHealing);
-
-        currentCharacter.hitPoints.current = newHP;
+        OwlLiveState.changeHP(currentCharacter, totalHealing);
         currentCharacter.hitDice.current -= count;
 
         if (isOwlbearReady) {

@@ -4,6 +4,29 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.20] - 2026-12-18
+
+Owlbear Rodeo audit. The Owlbear panel updates by itself; only synced features need the new extension.
+
+### Fixed
+- **Rolls from the Owlbear sheet show their result.** The sheet took its own question for an answer from Dice+, then waited for dice that never came. With Dice+ it did not understand the answer. Now Dice+ rolls when the room has it, and the sheet rolls by itself when it doesn't or when Dice+ stays silent.
+- **Attacks use their bonus.** Characters synced by older versions, and spell attacks, rolled with +0. Advantage and disadvantage from DiceCloud count on attacks, too.
+- **Damage formulas are rolled whole**, such as 1d8 + 1d6 + 4 or 2d8 plus the spellcasting modifier. The built-in roller only read the first part, and added the modifier to checks twice. Spells with several damage types have a button for each.
+- **Healing buttons work.** They always failed.
+- **Chat messages no longer go missing** when two players post at once or a player's clock runs behind.
+- Casting with no slots of the spell's level left uses Pact Magic, or asks before using a higher slot.
+- Damage comes off temporary HP first.
+- A character switch that fails goes back to the character you had, and a slow one can't replace a newer one. The standard view and the chat window follow the switch.
+- Names and descriptions are shown as text, and names with quotes no longer break their buttons.
+- Switched-off features are left out.
+
+### Added
+- **Death saves in Owlbear.** At 0 HP the sheet shows a Death Save button and counts successes and failures.
+- `!roll` in the chat understands advantage (2d20kh1), multiplication and brackets, and a name after the dice.
+
+### Removed
+- "Open Extension Popup" and "Sync from DiceCloud" in the Owlbear panel: nothing listened to them. "Check for Updates" gets the newest synced copy.
+
 ## [2.8.19] - 2026-12-18
 
 ### Fixed

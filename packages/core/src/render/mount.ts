@@ -111,24 +111,31 @@ export function mountIRToggle(
   const btn = h('button', { class: 'cc-ir-toggle', text: label });
   const panel = h('div', { class: 'cc-ir-panel', style: 'display:none; margin-top:8px;' });
   let loaded = false;
+  let loads = 0; // an answer for a character switched away from is dropped
+
+  const load = async () => {
+    const thisLoad = ++loads;
+    const id = getCharId();
+    if (!id) {
+      panel.replaceChildren(h('div', { class: 'cc-empty', text: 'No character loaded yet.' }));
+      return;
+    }
+    loaded = true;
+    // Resolve auth lazily, at open time, so a freshly-refreshed session token is used.
+    let auth: IRAuth = {};
+    try { if (getAuth) auth = (await getAuth()) || {}; } catch { auth = {}; }
+    const next = h('div', {});
+    await mountCharacterIR(next, id, target, opts, auth);
+    if (thisLoad === loads) panel.replaceChildren(next);
+  };
 
   btn.addEventListener('click', async () => {
     const open = panel.style.display === 'none';
     panel.style.display = open ? 'block' : 'none';
-    if (open && !loaded) {
-      const id = getCharId();
-      if (!id) {
-        panel.replaceChildren(h('div', { class: 'cc-empty', text: 'No character loaded yet.' }));
-        return;
-      }
-      // Resolve auth lazily, at open time, so a freshly-refreshed session token is used.
-      let auth: IRAuth = {};
-      try { if (getAuth) auth = (await getAuth()) || {}; } catch { auth = {}; }
-      loaded = true;
-      await mountCharacterIR(panel, id, target, opts, auth);
-    }
+    if (open && !loaded) await load();
   });
 
   host.append(btn, panel);
-  return { panel, reload: () => { loaded = false; } };
+  // Read the character again: now if the panel is open, else when it opens.
+  return { panel, reload: () => { loaded = false; if (panel.style.display !== 'none') void load(); } };
 }

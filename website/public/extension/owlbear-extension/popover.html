@@ -1038,7 +1038,7 @@
           </div>
 
           <button class="button button-secondary" id="sync-character-btn">
-            Sync from DiceCloud
+            Check for Updates
           </button>
         </div>
 
@@ -1049,10 +1049,6 @@
 
           <button class="button" id="link-extension-btn">
             Sign In
-          </button>
-
-          <button class="button button-secondary" id="open-extension-btn" style="margin-top: 8px;">
-            Open Extension Popup
           </button>
         </div>
 
@@ -1188,6 +1184,8 @@
   <!-- Rebuild: IR + render layer (window.CarmaCloudsCore), must load before popover.js -->
   <script src="./cc-core.js"></script>
   <script src="./live-state.js"></script>
+  <script src="./dice.js"></script>
+  <script src="./room-chat.js"></script>
 
   <!-- Load Owlbear SDK and Supabase Auth -->
   <script type="module">

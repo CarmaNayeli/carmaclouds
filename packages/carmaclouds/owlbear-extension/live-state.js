@@ -74,6 +74,7 @@
       character.hitPoints.current = clamp(state.hp, character.hitPoints.max);
     }
     if (Number.isFinite(state.tempHP)) character.temporaryHP = state.tempHP;
+    if (state.deathSaves) character.deathSaves = { ...state.deathSaves };
     if (character.hitDice && Number.isFinite(state.hitDice)) {
       character.hitDice.current = clamp(state.hitDice, character.hitDice.max);
     }
@@ -138,7 +139,10 @@
   function save(storage, userId, character, now = Date.now()) {
     const id = idOf(character);
     if (!id || !userId || !character.liveStateBase) return null;
-    const record = { base: character.liveStateBase, state: capture(character), savedAt: now };
+    const state = capture(character);
+    // Not in capture(): that is also the fingerprint, which must stay the same.
+    if (character.deathSaves) state.deathSaves = character.deathSaves;
+    const record = { base: character.liveStateBase, state, savedAt: now };
     try {
       storage.setItem(keyFor(userId, id), JSON.stringify(record));
     } catch (error) {
@@ -158,6 +162,50 @@
   const SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
 
   const refillsOnShortRest = (item) => (item.reset ? SHORT.test(item.reset) : SHORT_BY_NAME.test(item.name || ''));
+
+  /**
+   * Damage (negative) or healing (positive). Temporary HP takes damage first, and
+   * healing from 0 ends death saves. Returns what temporary HP took.
+   */
+  function changeHP(character, amount) {
+    if (!character.hitPoints) character.hitPoints = { current: 0, max: 0 };
+    const hp = character.hitPoints;
+    const absorbed = amount < 0 ? Math.min(character.temporaryHP || 0, -amount) : 0;
+    if (absorbed) character.temporaryHP -= absorbed;
+    hp.current = clamp((hp.current || 0) + amount + absorbed, hp.max || 0);
+    if (hp.current > 0) delete character.deathSaves;
+    return absorbed;
+  }
+
+  /** Count a death save by its d20. Returns what happened, for the chat. */
+  function deathSave(character, d20) {
+    if (d20 === 20) {
+      changeHP(character, 1);
+      return 'Natural 20: regains 1 HP!';
+    }
+    const saves = { successes: 0, failures: 0, ...character.deathSaves };
+    character.deathSaves = saves;
+    const kind = d20 >= 10 ? 'successes' : 'failures';
+    saves[kind] = Math.min(3, saves[kind] + (d20 === 1 ? 2 : 1));
+    if (saves.successes >= 3) return 'Third success: stable';
+    if (saves.failures >= 3) return 'Third failure: dead';
+    const what = d20 === 1 ? 'Natural 1: two failures' : d20 >= 10 ? 'Success' : 'Failure';
+    return `${what} (successes ${saves.successes}/3, failures ${saves.failures}/3)`;
+  }
+
+  /**
+   * The slot that pays for a spell: one of its own level, else Pact Magic, else the
+   * lowest higher level. Null when there is none left.
+   */
+  function slotFor(character, level) {
+    const slots = character.spellSlots || {};
+    const at = (n) => ({ key: `level${n}SpellSlots`, level: n });
+    if (slots[at(level).key] > 0) return at(level);
+    const pactLevel = Number(slots.pactMagicSlotLevel) || 1;
+    if (slots.pactMagicSlots > 0 && pactLevel >= level) return { key: 'pactMagicSlots', level: pactLevel, pact: true };
+    const higher = LEVELS.find((n) => n > level && slots[at(n).key] > 0);
+    return higher ? at(higher) : null;
+  }
 
   /** Refill what a rest refills. Returns the names of what came back. */
   function rest(character, kind) {
@@ -186,8 +234,9 @@
       }
     }
     character.temporaryHP = long ? 0 : character.temporaryHP || 0;
+    if (character.hitPoints?.current > 0) delete character.deathSaves;
     return [...new Set(refilled)];
   }
 
-  root.OwlLiveState = { restore, save, forget, rest, normalizeUses };
+  root.OwlLiveState = { restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor };
 })(typeof window !== 'undefined' ? window : globalThis);
