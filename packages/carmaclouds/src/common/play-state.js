@@ -52,6 +52,8 @@ export function capturePlay(sheet) {
     inspiration: !!sheet.inspiration,
     concentration: sheet.concentrationSpell || null,
     lists: listsOf(sheet),
+    // Pools without a field of their own; left out when there are none, as before.
+    pools: sheet.sheetPools,
   };
 }
 
@@ -74,6 +76,8 @@ export function applyPlay(sheet, state) {
   if (next.hitPoints && isNumber(state.hp)) next.hitPoints.current = limit(state.hp, next.hitPoints.max);
   if (isNumber(state.tempHP)) next.temporaryHP = Math.max(0, state.tempHP);
   if (next.hitDice && isNumber(state.hitDice)) next.hitDice.current = limit(state.hitDice, next.hitDice.max);
+
+  if (state.pools) next.sheetPools = structuredClone(state.pools);
 
   const slots = next.spellSlots;
   if (slots) {

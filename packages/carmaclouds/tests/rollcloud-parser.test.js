@@ -108,3 +108,11 @@ test("RollCloud: actions use DiceCloud's timing and a full attack roll", () => {
   assert.equal(flick.attackRoll, '1d20+5');
   assert.match(flick.damage, /^1d4\s*\+\s*3$/);
 });
+
+test("RollCloud: a class's slots win over a feat's extra slot and a switched-off class", () => {
+  const data = raw();
+  const slot = (more) => ({ _id: `x${more.variableName}${more.total}`, type: 'attribute', attributeType: 'spellSlot', spellSlotLevel: { value: 1 }, value: more.total, ...more });
+  const list = data.properties;
+  list.push(slot({ name: 'Fey Touched', total: 1 }), slot({ name: 'Off', variableName: 'slotLevel1', total: 0, inactive: true }));
+  assert.deepEqual(parseForRollCloud(data).spellSlots.level1, { current: 1, max: 4 });
+});

@@ -1,0 +1,341 @@
+/**
+ * OwlCloud's standard view: the whole character on one sheet, as DiceCloud
+ * describes it (the IR, rendered by @carmaclouds/core), under a bar with what
+ * changes in play: HP, death saves, initiative, rests.
+ *
+ * The tabs above it jump to a section. Settings > Sheet > "Use the old tabs"
+ * brings the old layout back; a character without an IR shows there, too.
+ *
+ * Current values live in the same character object the old tabs use, so both
+ * layouts agree and live-state.js saves them.
+ *
+ * Plain script: loaded before popover.js as window.OwlSheetView.
+ */
+(function (root) {
+  'use strict';
+
+  const VIEW_KEY = 'owlcloud-sheet-view';
+  const ABILITIES = { STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma' };
+  const TAB_NAMES = { 'Proficiencies & Defenses': 'Proficiencies', 'Active Effects': 'Effects' };
+  const signed = (n) => `${n >= 0 ? '+' : ''}${n}`;
+
+  const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+
+  /** The saved entry that keeps an action's uses. Spells' uses have none. */
+  function usesEntry(character, action) {
+    if (action.kind === 'spell') return null;
+    const list = action.kind === 'feature' ? character.features : character.actions;
+    const entry = (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName(x.name, action.name));
+    return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry : null;
+  }
+
+  const usesOfIn = (character) => (action) => {
+    const entry = usesEntry(character, action);
+    return entry ? { current: entry.uses.value, max: entry.uses.max } : null;
+  };
+
+  /**
+   * What using an action takes: one of its uses and the resources it names. Gives
+   * { problem } when something has run out, else { pay } which takes it and says
+   * what is left.
+   */
+  function costOf(character, action) {
+    const core = root.CarmaCloudsCore;
+    const { ir } = character;
+    const usesOf = usesOfIn(character);
+    const uses = core.usesNow(character, action, usesOf);
+    if (uses && uses.current <= 0) return { problem: `No uses of ${action.name} left` };
+    const spends = [];
+    for (const c of action.consumes || []) {
+      const pool = c.amount > 0 && ir.attributes.find((a) => a.variableName === c.variableName && a.active && a.total > 0);
+      if (!pool) continue;
+      if (core.currentOf(character, ir, pool) < c.amount) return { problem: `Not enough ${pool.name} for ${action.name}` };
+      spends.push([pool, c.amount]);
+    }
+    return {
+      free: !uses && !spends.length,
+      pay() {
+        const left = [];
+        if (uses) {
+          const entry = usesEntry(character, action);
+          if (entry) entry.uses.value = uses.current - 1;
+          else core.keepUses(character, action, uses.current - 1);
+          left.push(`${uses.current - 1}/${uses.max} uses left`);
+        }
+        for (const [pool, amount] of spends) {
+          left.push(`${pool.name}: ${core.adjustPool(character, ir, pool.id, -amount)}/${pool.total} left`);
+        }
+        return left.join(', ');
+      },
+    };
+  }
+
+  /**
+   * `sheet` is what popover.js does: getCharacter, save, rollD20, rollAndShow,
+   * canRoll, cast, say, notify, adjustHP, rollDeathSave, shortRest, longRest.
+   */
+  function create(sheet) {
+    const host = document.getElementById('sheet-content');
+    const nav = document.querySelector('.tabs-nav');
+    const header = document.getElementById('character-header');
+    let shown = null; // { character, ir, root, play }
+    let view = localStorage.getItem(VIEW_KEY) === 'tabs' ? 'tabs' : 'sheet';
+
+    const core = () => root.CarmaCloudsCore;
+    const live = (character) => core().withLiveValues(character.ir, character, usesOfIn(character));
+    const isOn = () => view === 'sheet' && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
+
+    // ---- the bar on top ----
+
+    function initiativeMode(ir) {
+      const skill = ir.skills.find((s) => s.variableName === 'initiative' && s.active);
+      return { own: skill?.advantage || 0, fail: !!skill?.fail };
+    }
+
+    function playBar(character) {
+      const { h } = core();
+      const { ir } = character;
+      const hp = character.hitPoints || {};
+      const stat = (label, value, title, onClick) => h(onClick ? 'button' : 'div', { class: `cc-stat${onClick ? ' cc-stat-button' : ''}`, title, onClick },
+        h('div', { class: 'cc-stat-label', text: label }),
+        h('div', { class: 'cc-stat-value', text: value }));
+      const initiative = Number(character.initiative) || 0;
+      const mode = initiativeMode(ir);
+      const list = (ir.spellLists || []).find((l) => l.spells > 0);
+      const allLists = (ir.spellLists || []).filter((l) => l.spells > 0)
+        .map((l) => [l.name, l.dc != null && `DC ${l.dc}`, l.attack != null && `attack ${signed(l.attack)}`].filter(Boolean).join(', ')).join('\n');
+
+      const parts = [h('div', { class: 'cc-combat' },
+        stat('HP', `${hp.current || 0}/${hp.max || 0}`, 'Damage, healing and temporary HP', sheet.adjustHP),
+        character.temporaryHP > 0 ? stat('Temp HP', String(character.temporaryHP), 'Damage, healing and temporary HP', sheet.adjustHP) : null,
+        stat('AC', String(character.armorClass || 10)),
+        stat('Speed', String(character.speed || 30)),
+        stat('Init', `${signed(initiative)}${mode.own > 0 ? ' Adv' : mode.own < 0 ? ' Dis' : ''}`, 'Roll initiative', () => sheet.rollD20('Initiative', initiative, mode)),
+        stat('Prof', signed(character.proficiencyBonus || 2)),
+        list?.dc ? stat('Spell DC', String(list.dc), allLists) : null,
+        list?.attack != null ? stat('Spell Atk', signed(list.attack), `Roll a spell attack\n${allLists}`, () => sheet.rollD20('Spell Attack', list.attack, { type: 'action' })) : null)];
+
+      if (hp.max > 0 && !hp.current) {
+        const { successes = 0, failures = 0 } = character.deathSaves || {};
+        parts.push(h('div', { class: 'cc-combat cc-death-saves' },
+          stat('Successes', `${successes}/3`),
+          stat('Failures', `${failures}/3`),
+          successes < 3 && failures < 3 ? h('button', { class: 'cc-btn cc-btn-attack', text: 'Roll Death Save', onClick: sheet.rollDeathSave }) : null));
+      }
+      parts.push(h('div', { class: 'cc-form-buttons cc-rests' },
+        h('button', { class: 'cc-btn', text: 'Short Rest', onClick: sheet.shortRest }),
+        h('button', { class: 'cc-btn', text: 'Long Rest', onClick: sheet.longRest })));
+      return parts;
+    }
+
+    // ---- using things ----
+
+    async function use(character, action) {
+      const cost = costOf(character, action);
+      if (cost.problem) { sheet.notify(cost.problem, 'ERROR'); return false; }
+      const left = cost.pay();
+      if (left) sheet.save();
+      sheet.notify(`${character.name} uses ${action.name}${left ? ` (${left})` : ''}`);
+      await sheet.say(`Uses ${action.name}${left ? ` (${left})` : ''}`, 'action', action.description);
+      return true;
+    }
+
+    /** Everything an action or spell does, in one dialog that stays open between rolls. */
+    function act(action) {
+      const character = sheet.getCharacter();
+      if (!character?.ir) return;
+      const { h, saveText, resolveDamageFormula } = core();
+      const spell = action.kind === 'spell' ? action.spell || { level: 0 } : null;
+      const needsSlot = !!spell && spell.level > 0 && !spell.castWithoutSpellSlots;
+      const slots = needsSlot ? root.OwlLiveState.slotsFor(character, spell.level) : [];
+      const still = () => sheet.getCharacter() === character;
+      const damage = action.damage || [];
+      const uses = core().usesNow(character, action, usesOfIn(character));
+      const hasCost = !!uses || (action.consumes || []).some((c) => c.amount > 0);
+
+      // One thing to do: do it.
+      if (spell && !needsSlot && !action.attack && !damage.length) return sheet.cast(action, null, costOf);
+      if (!spell && !action.attack && !damage.length) return use(character, action);
+      if (!spell && !hasCost && !damage.length) return attack();
+      if (!spell && !hasCost && !action.attack && damage.length === 1) return hurt(damage[0], damage[0].formula);
+
+      function attack() {
+        return sheet.rollD20(`${action.name} Attack`, action.attack.bonus, { own: action.attack.advantage, fail: action.attack.fail, type: 'action' });
+      }
+      function hurt(d, formula) {
+        const heals = /heal/i.test(d.type || '');
+        const what = heals ? 'Healing' : d.type ? `${d.type[0].toUpperCase()}${d.type.slice(1)} Damage` : 'Damage';
+        return sheet.rollAndShow(`${action.name} ${what}`, formula, { type: heals ? 'healing' : 'damage' });
+      }
+
+      let level = slots[0]?.level ?? spell?.level ?? 0;
+      const rolls = h('div', { class: 'cc-modal-choices' });
+      const note = h('div', { class: 'cc-modal-note', role: 'status' });
+      const button = (kind, text, run) => h('button', { class: `cc-modal-choice cc-modal-${kind}`, text, onClick: () => { if (still()) run(); } });
+      const showRolls = () => rolls.replaceChildren(
+        ...(action.attack ? [button('attack', `Attack ${signed(action.attack.bonus)}${action.attack.advantage > 0 ? ' (Adv)' : action.attack.advantage < 0 ? ' (Dis)' : ''}${action.attack.fail ? ' (Fails)' : ''}`, attack)] : []),
+        ...damage.map((d) => {
+          const formula = d.scaling ? resolveDamageFormula(d.scaling, level) : d.formula;
+          const text = d.type ? `${formula} ${d.type}` : formula;
+          return sheet.canRoll(formula)
+            ? button('damage', text, () => hurt(d, formula))
+            : h('div', { class: 'cc-modal-sub', text: `${text} (depends on the target; roll it by hand)` });
+        }));
+
+      const picker = needsSlot ? h('select', { class: 'cc-input', 'aria-label': 'Spell slot' },
+        ...slots.map((slot, i) => h('option', { value: String(i), text: `${slot.pact ? 'Pact Magic, level' : 'Level'} ${slot.level} slot (${slot.left} left)` })),
+        h('option', { value: '', text: slots.length ? 'No slot (ritual, item)' : 'No slots left: cast without one' })) : null;
+      picker?.addEventListener('change', () => {
+        level = slots[picker.value]?.level ?? spell.level;
+        showRolls();
+      });
+      const refill = () => slots.forEach((slot, i) => { picker.options[i].textContent = `${slot.pact ? 'Pact Magic, level' : 'Level'} ${slot.level} slot (${character.spellSlots[slot.key]} left)`; });
+
+      const main = spell
+        ? button('use', 'Cast', async () => {
+          const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costOf);
+          note.textContent = done || '';
+          if (picker) refill();
+        })
+        : hasCost ? button('use', uses ? `Use (${uses.current}/${uses.max})` : 'Use', async () => {
+          if (!await use(character, action)) return;
+          const now = core().usesNow(character, action, usesOfIn(character));
+          if (now) main.textContent = `Use (${now.current}/${now.max})`;
+          note.textContent = 'Used';
+        }) : null;
+      showRolls();
+      const kind = spell ? (spell.level === 0 ? 'Cantrip' : `Level ${spell.level} spell`) : '';
+      const about = [kind, saveText(action) && `${saveText(action)} save`].filter(Boolean).join(', ');
+      root.OwlDialogs.open(action.name, [
+        about ? h('div', { class: 'cc-modal-sub', text: about }) : null,
+        picker,
+        main ? h('div', { class: 'cc-modal-choices' }, main) : null,
+        rolls,
+        note,
+      ], { cancel: 'Done' });
+      return undefined;
+    }
+
+    // ---- tabs that jump to a section ----
+
+    const jumps = () => [...nav.querySelectorAll('.tab-jump')];
+    const mark = (button) => {
+      for (const b of jumps()) b.classList.toggle('active', b === button);
+      button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    };
+
+    function makeJumps(sheetRoot) {
+      const { h } = core();
+      jumps().forEach((b) => b.remove());
+      const targets = [['Play', sheetRoot], ...[...sheetRoot.querySelectorAll('.section-header')].map((el) => [el.textContent, el])];
+      for (const [name, target] of targets) {
+        const button = h('button', { class: 'tab-button tab-jump', text: TAB_NAMES[name] || name, onClick: () => {
+          sheet.showTab('sheet');
+          mark(button);
+          if (target === sheetRoot) window.scrollTo(0, 0);
+          else target.scrollIntoView({ block: 'start' });
+        } });
+        button.target = target;
+        nav.appendChild(button);
+      }
+      const onSheet = document.getElementById('tab-sheet').classList.contains('active');
+      if (onSheet) mark(jumps()[0]);
+    }
+
+    /** Header and tabs stay on top while the sheet scrolls under them. */
+    function measure() {
+      const top = header.offsetHeight;
+      document.body.style.setProperty('--sheet-header', `${top}px`);
+      document.body.style.setProperty('--sheet-top', `${top + nav.offsetHeight + 4}px`);
+    }
+
+    let scrolling = false;
+    window.addEventListener('scroll', () => {
+      if (scrolling || !document.body.classList.contains('sheet-mode')) return;
+      scrolling = true;
+      requestAnimationFrame(() => {
+        scrolling = false;
+        if (!document.getElementById('tab-sheet').classList.contains('active')) return;
+        const line = header.offsetHeight + nav.offsetHeight + 12;
+        const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        const all = jumps();
+        const passed = all.filter((b, i) => i === 0 || b.target.getBoundingClientRect().top <= line);
+        // Short last sections never reach the top: leave the clicked one marked.
+        if (!atEnd || !all.some((b) => b.classList.contains('active'))) mark(passed.at(-1));
+      });
+    }, { passive: true });
+
+    // ---- showing it ----
+
+    function render() {
+      const character = sheet.getCharacter();
+      const on = isOn();
+      document.body.classList.toggle('sheet-mode', on);
+      if (!on) {
+        shown = null;
+        host.replaceChildren();
+        jumps().forEach((b) => b.remove());
+        // Settings stays open; any other tab was the sheet.
+        if (document.getElementById('tab-sheet').classList.contains('active')) sheet.showTab(character ? 'stats' : 'settings');
+        return;
+      }
+      const { h } = core();
+      if (character.loading) {
+        shown = null;
+        host.replaceChildren(h('div', { class: 'empty-state', text: `Loading ${character.name || 'character'}...` }));
+        return;
+      }
+      const top = window.scrollY;
+      const same = shown?.character.id === character.id;
+      const play = h('div', { class: 'cc-play' }, ...playBar(character));
+      const body = core().renderCharacterSheet(live(character), {
+        sections: { header: false, combat: false },
+        onRoll: (label, modifier, mode) => sheet.rollD20(
+          label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITIES[m]).replace(/ (check|save)$/, (m) => ` ${m[1].toUpperCase()}${m.slice(2)}`),
+          modifier, { own: mode?.advantage, fail: mode?.fail },
+        ),
+        onAct: act,
+        onAdjust: (attribute, delta) => {
+          core().adjustPool(character, character.ir, attribute.id, delta);
+          sheet.save();
+        },
+      });
+      const sheetRoot = h('div', { class: 'cc-sheet-host' }, play, body);
+      host.replaceChildren(sheetRoot);
+      shown = { character, root: body, play };
+      makeJumps(sheetRoot);
+      for (const name of ['sheet', 'settings']) {
+        if (document.getElementById(`tab-${name}`).classList.contains('active')) sheet.showTab(name);
+      }
+      if (!document.querySelector('.tab-content.active#tab-sheet, .tab-content.active#tab-settings')) sheet.showTab('sheet');
+      measure();
+      if (same) window.scrollTo(0, top);
+    }
+
+    /** Put new current values in place; searches and open details stay as they are. */
+    function update() {
+      const character = sheet.getCharacter();
+      if (!shown || shown.character !== character || !character.ir) return;
+      shown.play.replaceChildren(...playBar(character));
+      core().updateLiveValues(shown.root, live(character));
+    }
+
+    function setView(next) {
+      view = next === 'tabs' ? 'tabs' : 'sheet';
+      localStorage.setItem(VIEW_KEY, view);
+      render();
+    }
+
+    window.addEventListener('resize', measure);
+    /** popover.js showed a tab: mark where we are. */
+    function shownTab(name) {
+      if (name === 'sheet') mark(jumps().find((b) => b.classList.contains('active')) || jumps()[0]);
+      else mark(null);
+      measure();
+    }
+
+    return { render, update, shownTab, setView, getView: () => view };
+  }
+
+  root.OwlSheetView = { create, usesOfIn, costOf };
+})(typeof window !== 'undefined' ? window : globalThis);

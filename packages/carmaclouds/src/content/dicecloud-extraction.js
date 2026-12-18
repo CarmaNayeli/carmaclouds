@@ -1561,6 +1561,7 @@ export function parseForRollCloud(rawData) {
 
   // Parse spell slots: try properties first (attributeType === 'spellSlot'), then variable name fallbacks
   const spellSlots = {};
+  const slotRanks = {};
   debugLog('Parsing spell slots...');
   debugLog('Available slot variables:', Object.keys(variables).filter(k => k.toLowerCase().includes('slot')));
 
@@ -1571,10 +1572,14 @@ export function parseForRollCloud(rawData) {
     const level = numberOf(prop.spellSlotLevel) || prop.level || parseInt((prop.variableName || '').replace(/\D/g, ''), 10);
     if (prop.variableName === 'pactSlot' || (Array.isArray(prop.tags) && prop.tags.includes('pactSpellSlot'))) continue;
     if (level >= 1 && level <= 9) {
-      spellSlots[`level${level}`] = {
-        current: prop.value ?? prop.total ?? 0,
-        max: prop.total ?? prop.value ?? 0
-      };
+      const slots = { current: prop.value ?? prop.total ?? 0, max: prop.total ?? prop.value ?? 0 };
+      // The class's slots win over a feat's extra one (Fey Touched), and active over switched off.
+      const rank = [isValidProperty(prop) ? 1 : 0, /^slotLevel\d$/.test(prop.variableName || '') ? 1 : 0, slots.max];
+      const other = slotRanks[level];
+      const difference = other ? rank.map((r, i) => r - other[i]).find((d) => d !== 0) : 1;
+      if (!(difference > 0)) continue;
+      slotRanks[level] = rank;
+      spellSlots[`level${level}`] = slots;
     }
   }
 

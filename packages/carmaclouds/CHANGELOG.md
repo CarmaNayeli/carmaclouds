@@ -4,6 +4,30 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.21] - 2026-12-18
+
+The new sheet view is the standard in Owlbear Rodeo, followed by an audit of that sheet. The Owlbear panel updates by itself.
+
+### Changed
+- **Owlbear opens on the new sheet view**: the whole character on one sheet, with HP, initiative, spell DC and rests on top and tabs that jump to each section. The old tabs are in Settings > Sheet > "Use the old tabs".
+- Casting in Owlbear asks which slot to use, and the damage grows with it. Attack and damage buttons stay open between rolls. Saving throws show their ability and DC.
+- The Owlbear panel asks its questions inside the panel. Browsers may block pop-up questions in a page inside another site, which made HP, resources and rests do nothing.
+- Short rest rolls the hit dice where the table can see them, and spends the size you pick on multiclass characters.
+
+### Fixed
+- **Spell slots show and can be spent in Owlbear.** Synced slots were saved in a form the panel didn't read, so casting always said there were none left.
+- **Damage that DiceCloud keeps in a named roll shows its dice** on the Roll20, Owlbear and Foundry sheets (Fireball showed "fireballDamage"). It also scales with the slot.
+- Lay on Hands, a summon's HP and similar pools are on the sheet and can be spent, kept and rested.
+- A feat's extra spell slot (Fey Touched) is kept apart from the class's slots and no longer replaces them.
+- Spells and other actions with their own uses count them down in Owlbear, and actions take the resources they cost.
+- Death saves no longer show as switched-off spell slots, and armor class, speed and initiative no longer show twice.
+- Long spell lists and descriptions on the old tabs are no longer cut off.
+- Signing out clears the character from the Owlbear panel; losing the connection doesn't.
+
+### Added
+- Set temporary HP in Owlbear.
+- Items show their weight, value, description and attunement.
+
 ## [2.8.20] - 2026-12-18
 
 Owlbear Rodeo audit. The Owlbear panel updates by itself; only synced features need the new extension.

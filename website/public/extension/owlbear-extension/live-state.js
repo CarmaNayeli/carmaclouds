@@ -34,6 +34,19 @@
     return character;
   }
 
+  /** Syncs save slots as level1: { current, max }; give them the names used here. */
+  function normalizeSlots(character) {
+    const slots = character.spellSlots;
+    for (const n of slots ? LEVELS : []) {
+      const nested = slots[`level${n}`];
+      if (!nested || typeof nested !== 'object' || slots[`level${n}SpellSlotsMax`] !== undefined) continue;
+      const max = Math.max(0, Number(nested.max) || 0);
+      slots[`level${n}SpellSlotsMax`] = max;
+      slots[`level${n}SpellSlots`] = Math.max(0, Math.min(max, Number(nested.current ?? max) || 0));
+    }
+    return character;
+  }
+
   /** The values that change during play. Names repeat rarely; the first one wins. */
   function capture(character) {
     const slots = {};
@@ -75,6 +88,7 @@
     }
     if (Number.isFinite(state.tempHP)) character.temporaryHP = state.tempHP;
     if (state.deathSaves) character.deathSaves = { ...state.deathSaves };
+    if (state.pools) character.sheetPools = { ...state.pools };
     if (character.hitDice && Number.isFinite(state.hitDice)) {
       character.hitDice.current = clamp(state.hitDice, character.hitDice.max);
     }
@@ -106,22 +120,26 @@
     const id = idOf(character);
     if (!id || !userId) return character;
     normalizeUses(character);
+    // Saved before 2.8.21, which didn't see the slots: the rest of it still counts.
+    const earlierBase = fingerprint(character);
+    normalizeSlots(character);
     // Not part of the character's data: never sent or cached with it.
     Object.defineProperty(character, 'liveStateBase', {
       value: fingerprint(character), enumerable: false, configurable: true,
     });
     const key = keyFor(userId, id);
+    const fits = (record) => !!record && (record.base === character.liveStateBase || record.base === earlierBase);
     try {
       if (fresh) {
         storage.removeItem(key);
         return character;
       }
       let saved = JSON.parse(storage.getItem(key) || 'null');
-      if (saved && saved.base !== character.liveStateBase) {
+      if (saved && !fits(saved)) {
         storage.removeItem(key);
         saved = null;
       }
-      if (cloud?.base === character.liveStateBase && cloud.state && savedAt(cloud) > savedAt(saved)) {
+      if (fits(cloud) && cloud.state && savedAt(cloud) > savedAt(saved)) {
         saved = cloud;
         storage.setItem(key, JSON.stringify(cloud));
       }
@@ -142,6 +160,7 @@
     const state = capture(character);
     // Not in capture(): that is also the fingerprint, which must stay the same.
     if (character.deathSaves) state.deathSaves = character.deathSaves;
+    if (character.sheetPools) state.pools = character.sheetPools;
     const record = { base: character.liveStateBase, state, savedAt: now };
     try {
       storage.setItem(keyFor(userId, id), JSON.stringify(record));
@@ -194,18 +213,22 @@
   }
 
   /**
-   * The slot that pays for a spell: one of its own level, else Pact Magic, else the
-   * lowest higher level. Null when there is none left.
+   * The slots that can pay for a spell, best first: one of its own level, then
+   * Pact Magic, then higher levels. Empty when there are none left.
    */
-  function slotFor(character, level) {
+  function slotsFor(character, level) {
     const slots = character.spellSlots || {};
-    const at = (n) => ({ key: `level${n}SpellSlots`, level: n });
-    if (slots[at(level).key] > 0) return at(level);
+    const own = LEVELS.filter((n) => n >= level && slots[`level${n}SpellSlots`] > 0)
+      .map((n) => ({ key: `level${n}SpellSlots`, level: n, left: slots[`level${n}SpellSlots`] }));
     const pactLevel = Number(slots.pactMagicSlotLevel) || 1;
-    if (slots.pactMagicSlots > 0 && pactLevel >= level) return { key: 'pactMagicSlots', level: pactLevel, pact: true };
-    const higher = LEVELS.find((n) => n > level && slots[at(n).key] > 0);
-    return higher ? at(higher) : null;
+    if (slots.pactMagicSlots > 0 && pactLevel >= level) {
+      own.splice(own[0]?.level === level ? 1 : 0, 0, { key: 'pactMagicSlots', level: pactLevel, left: slots.pactMagicSlots, pact: true });
+    }
+    return own;
   }
+
+  /** The slot that pays for a spell unless the player picks another, or null. */
+  const slotFor = (character, level) => slotsFor(character, level)[0] || null;
 
   /** Refill what a rest refills. Returns the names of what came back. */
   function rest(character, kind) {
@@ -238,5 +261,5 @@
     return [...new Set(refilled)];
   }
 
-  root.OwlLiveState = { restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor };
+  root.OwlLiveState = { restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
 })(typeof window !== 'undefined' ? window : globalThis);

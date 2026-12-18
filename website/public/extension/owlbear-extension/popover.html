@@ -502,7 +502,7 @@
     }
 
     .collapsible-content {
-      max-height: 1000px;
+      max-height: 20000px;
       overflow: hidden;
       transition: max-height 0.3s ease;
     }
@@ -711,7 +711,7 @@
     }
 
     .feature-card.expanded .feature-details {
-      max-height: 1000px;
+      max-height: 20000px;
       margin-top: 8px;
     }
 
@@ -938,7 +938,7 @@
     }
 
     .spell-card.expanded .spell-details {
-      max-height: 1000px;
+      max-height: 20000px;
       margin-top: 8px;
     }
 
@@ -971,6 +971,34 @@
       }
     }
 
+
+    /* Dialogs: the theme's cards are see-through, so put one on a solid page colour. */
+    .cc-modal { background: linear-gradient(var(--theme-bg-card), var(--theme-bg-card)), var(--theme-bg-primary); }
+
+    /* Standard view: header and tabs stay on top, the sheet scrolls under them. */
+    body.sheet-mode .tab-button:not(.tab-jump):not([data-tab="settings"]) { display: none; }
+    body.sheet-mode .tab-content { max-height: none; overflow: visible; animation: none; }
+    body.sheet-mode .container { backdrop-filter: none; padding-top: 0; }
+    body.sheet-mode #branding-header { padding-top: 16px; }
+    body.sheet-mode #character-header,
+    body.sheet-mode .tabs-nav {
+      position: sticky;
+      z-index: 20;
+      margin-left: -16px;
+      margin-right: -16px;
+      padding-left: 16px;
+      padding-right: 16px;
+      background-image: linear-gradient(var(--theme-bg-secondary), var(--theme-bg-secondary)), var(--theme-bg-primary);
+    }
+    body.sheet-mode #character-header { top: 0; padding-top: 8px; padding-bottom: 4px; }
+    body.sheet-mode #character-header h1 { font-size: 17px; margin-bottom: 0; }
+    body.sheet-mode #character-header .subtitle { margin-bottom: 0; font-size: 12px; }
+    body.sheet-mode #character-header .character-header-text > div { margin-top: 4px !important; }
+    body.sheet-mode .character-portrait { width: 52px; height: 52px; }
+    body.sheet-mode .tabs-container { margin-top: 0; }
+    body.sheet-mode .tabs-nav { top: var(--sheet-header, 0); margin-bottom: 10px; }
+    body.sheet-mode .tab-button { padding: 8px 10px; }
+    body.sheet-mode #sheet-content .section-header { scroll-margin-top: var(--sheet-top, 120px); }
   </style>
 </head>
 <body>
@@ -1108,6 +1136,15 @@
           </div>
         </div>
 
+        <!-- Sheet layout -->
+        <div style="margin-top: 16px; padding: 16px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border);">
+          <div style="color: var(--theme-primary-light); font-weight: 600; margin-bottom: 8px; font-size: 14px;">Sheet</div>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+            <input type="checkbox" id="use-old-tabs">
+            Use the old tabs
+          </label>
+        </div>
+
         <!-- Theme selector -->
         <div style="margin-top: 16px; padding: 16px; background: var(--theme-bg-accent); border-radius: 8px; border: 1px solid var(--theme-border);">
           <div class="section-header collapsible" id="theme-section-header" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
@@ -1122,6 +1159,11 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Standard view: the whole sheet (sheet-view.js) -->
+      <div class="tab-content" id="tab-sheet">
+        <div id="sheet-content"></div>
       </div>
 
       <!-- Stats & Resources Tab -->
@@ -1186,6 +1228,8 @@
   <script src="./live-state.js"></script>
   <script src="./dice.js"></script>
   <script src="./room-chat.js"></script>
+  <script src="./dialogs.js"></script>
+  <script src="./sheet-view.js"></script>
 
   <!-- Load Owlbear SDK and Supabase Auth -->
   <script type="module">

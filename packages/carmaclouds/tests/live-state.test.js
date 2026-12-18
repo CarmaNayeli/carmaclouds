@@ -130,3 +130,25 @@ test('a cloud copy from before a level-up, or a fresh start, is not used', () =>
   assert.equal(live.restore(storage(), 'u', levelled, { cloud }).hitPoints.current, 45);
   assert.equal(live.restore(storage(), 'u', warlock(), { cloud, fresh: true }).hitPoints.current, 38);
 });
+
+test('slots saved as level1: { current, max } count, and older saved HP still fits', () => {
+  const s = storage();
+  const synced = () => warlock({ spellSlots: { level1: { current: 4, max: 4 }, level2: { current: 0, max: 0 } } });
+  const c = live.restore(s, 'u', synced());
+  assert.deepEqual([c.spellSlots.level1SpellSlots, c.spellSlots.level1SpellSlotsMax], [4, 4]);
+  c.hitPoints.current = 9; c.spellSlots.level1SpellSlots = 2; c.sheetPools = { lay: { left: 3, from: 5 } };
+  live.save(s, 'u', c);
+  const back = live.restore(s, 'u', synced());
+  assert.deepEqual([back.hitPoints.current, back.spellSlots.level1SpellSlots, back.sheetPools.lay.left], [9, 2, 3]);
+
+  // As 2.8.20 saved it: its fingerprint knew no slots.
+  const [key, text] = [...s.map][0];
+  const record = JSON.parse(text);
+  const base = JSON.parse(record.base);
+  base[3] = base[3].map(() => 0);
+  base[5].slots = {};
+  delete record.state.slots;
+  s.setItem(key, JSON.stringify({ ...record, base: JSON.stringify(base) }));
+  const old = live.restore(s, 'u', synced());
+  assert.deepEqual([old.hitPoints.current, old.spellSlots.level1SpellSlots], [9, 4]);
+});

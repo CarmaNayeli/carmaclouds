@@ -511,6 +511,9 @@
       });
     }
 
+    // Pools only the standard view has, such as Lay on Hands
+    globalThis.restSheetPools?.('short');
+
     // Save and rebuild sheet
     if (typeof saveCharacterData !== 'undefined') {
       saveCharacterData();
@@ -712,6 +715,9 @@
         }
       });
     }
+
+    // Pools only the standard view has, such as Lay on Hands
+    globalThis.restSheetPools?.('long');
 
     // Save and rebuild sheet
     if (typeof saveCharacterData !== 'undefined') {

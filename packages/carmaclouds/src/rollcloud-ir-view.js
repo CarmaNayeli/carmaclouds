@@ -27,8 +27,6 @@
 
   const sheet = () => (typeof characterData !== 'undefined' ? characterData : null);
   const sheetId = (data) => data && (data.id || data.dicecloud_character_id);
-  const isPact = (a) => a.variableName === 'pactSlot' || (a.tags || []).includes('pactSpellSlot');
-  const resourceFor = (data, a) => (data.resources || []).find((r) => (a.variableName && r.variableName === a.variableName) || r.name === a.name);
   const legacyEntry = (data, action) => {
     const list = action.kind === 'spell' ? data.spells : data.actions;
     return (list || []).find((x) => x.id === action.id) || (list || []).find((x) => x.name?.toLowerCase() === action.name.toLowerCase());
@@ -36,83 +34,29 @@
 
   // ---- current values: read from and write to characterData ----
 
-  function hitDicePools(ir) {
-    const size = (a) => parseInt(String(a.hitDiceSize || '').replace(/\D/g, ''), 10) || 0;
-    return ir.attributes.filter((a) => a.type === 'hitDice' && a.active && !/wildshape/i.test(a.variableName))
-      .sort((a, b) => size(b) - size(a));
-  }
-
-  function currentOf(data, ir, a) {
-    const slots = data.spellSlots || {};
-    if (a.type === 'spellSlot') {
-      if (isPact(a)) return slots.pactMagicSlots;
-      const n = a.spellSlotLevel;
-      return slots[`level${n}SpellSlots`] ?? slots[`level${n}`]?.current;
-    }
-    if (a.type === 'hitDice' && data.hitDice) {
-      // The legacy sheet keeps one total and spends the biggest dice first.
-      let used = Math.max(0, (data.hitDice.max ?? 0) - (data.hitDice.current ?? 0));
-      for (const pool of hitDicePools(ir)) {
-        const spent = Math.min(used, pool.total);
-        if (pool === a) return pool.total - spent;
-        used -= spent;
-      }
-      return undefined;
-    }
-    if (a.type === 'resource') {
-      const r = resourceFor(data, a);
-      if (r) return r.current;
-      return data.otherVariables?.[a.variableName];
-    }
-    return undefined;
+  /** Uses as the legacy sheet keeps them. */
+  function usesOf(action) {
+    const entry = legacyEntry(sheet(), action);
+    const max = Number(entry?.uses?.value ?? entry?.uses) || 0;
+    return max > 0 ? { current: entry.usesLeft ?? Math.max(0, max - (entry.usesUsed || 0)), max } : null;
   }
 
   /** The IR with this device's current values in it. */
-  function withLiveValues(ir, data) {
-    const live = { ...ir, attributes: ir.attributes.map((a) => ({ ...a })), actions: ir.actions.map((a) => ({ ...a })) };
-    for (const a of live.attributes) {
-      const current = currentOf(data, ir, a);
-      if (typeof current === 'number' && Number.isFinite(current)) {
-        a.value = current;
-        a.damage = a.total - current;
-      }
-    }
-    for (const action of live.actions) {
-      const entry = action.uses && legacyEntry(data, action);
-      const max = Number(entry?.uses?.value ?? entry?.uses) || 0;
-      if (entry && max > 0) {
-        const left = entry.usesLeft ?? Math.max(0, max - (entry.usesUsed || 0));
-        action.uses = { ...action.uses, current: left, max };
-      }
-    }
-    return live;
-  }
+  const withLiveValues = (ir, data) => window.CarmaCloudsCore.withLiveValues(ir, data, usesOf);
 
   function adjust(a, delta) {
     const data = sheet();
     if (!data || !shown) return;
-    const current = currentOf(data, shown.ir, a);
-    const next = Math.max(0, Math.min(a.total, (typeof current === 'number' ? current : a.total - a.damage) + delta));
-    if (a.type === 'spellSlot') {
-      data.spellSlots = data.spellSlots || {};
-      if (isPact(a)) data.spellSlots.pactMagicSlots = next;
-      else {
-        const n = a.spellSlotLevel;
-        data.spellSlots[`level${n}SpellSlots`] = next;
-        data.spellSlots[`level${n}SpellSlotsMax`] = data.spellSlots[`level${n}SpellSlotsMax`] ?? a.total;
-      }
-    } else if (a.type === 'hitDice' && data.hitDice) {
-      data.hitDice.current = Math.max(0, Math.min(data.hitDice.max ?? 0, (data.hitDice.current ?? 0) + (next - current)));
-    } else if (a.type === 'resource') {
-      const r = resourceFor(data, a);
-      if (r) r.current = next;
-      if (data.otherVariables && a.variableName in data.otherVariables) data.otherVariables[a.variableName] = next;
-    } else {
-      return;
-    }
+    window.CarmaCloudsCore.adjustPool(data, shown.ir, a.id, delta);
     if (typeof saveCharacterData === 'function') saveCharacterData();
     if (typeof buildSheet === 'function') buildSheet(data); // keeps the hidden legacy sheet in step
   }
+
+  /** The sheet's rests call this for what only this view has (Lay on Hands, a feat's slot). */
+  window.restSheetPools = (kind) => {
+    const data = sheet();
+    if (data && shown?.id === sheetId(data)) window.CarmaCloudsCore.restPools(data, shown.ir, kind, usesOf);
+  };
 
   // ---- doing things: the legacy sheet's own buttons ----
 

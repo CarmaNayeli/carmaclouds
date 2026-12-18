@@ -1,5 +1,6 @@
 (() => {
   // ../core/dist/ir/normalize.js
+  var NORMALIZE_VERSION = 2;
   var DND_ABILITIES = [
     "strength",
     "dexterity",
@@ -161,8 +162,8 @@ ${d}`;
     });
     return out.replace(/\s{2,}/g, " ").trim() || void 0;
   }
-  function metaStr(field, vars) {
-    const t = field && typeof field === "object" ? textOf(field) : field || void 0;
+  function metaStr(field2, vars) {
+    const t = field2 && typeof field2 === "object" ? textOf(field2) : field2 || void 0;
     return resolveInline(t, vars);
   }
   function buildVars(raw) {
@@ -245,6 +246,7 @@ ${d}`;
       plural: p.plural || void 0,
       quantity: p.quantity != null ? numOf(p.quantity) : 1,
       equipped: !!p.equipped,
+      attuned: p.attuned === true || void 0,
       weight: has(p.weight) ? numOf(p.weight) : void 0,
       value: has(p.value) ? numOf(p.value) : void 0,
       description: descOf(p),
@@ -311,11 +313,19 @@ ${d}`;
   function resolveDamageFormula(value, slotLevel) {
     if (!value)
       return "";
-    const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0));
+    const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0)).replace(/~criticalHit\b/gi, "0").replace(/\[([^[\]]+)\]\s*\[([^[\]]+)\]/g, (all, list, index) => {
+      const at = safeArith(index);
+      return at != null && list.split(",")[at - 1]?.trim() || all;
+    });
     const dice = [];
     let flat = 0;
     const symbolic = [];
-    for (const { sign, term } of splitTerms(s)) {
+    const flatten = (text, outer = 1) => splitTerms(text).flatMap((part) => {
+      const inner = unwrap(part.term);
+      const sign = outer * part.sign;
+      return inner !== part.term && splitTerms(inner).length > 1 && safeArith(inner) == null ? flatten(inner, sign) : [{ sign, term: part.term }];
+    });
+    for (const { sign, term } of flatten(s)) {
       const t = unwrap(term);
       const die = t.match(/^(.*?)d(\d+)$/i);
       if (die) {
@@ -342,11 +352,24 @@ ${d}`;
       out += `${out ? " " : ""}${sym}`;
     return out.replace(/^\+\s*/, "").trim() || s;
   }
-  function normalizeAction(p, damageByOwner, attackByParent, vars) {
+  function withRolls(formula, owner, rolls, depth = 0) {
+    if (depth > 5)
+      return formula;
+    return formula.replace(/(?:~target\.)?\b[a-zA-Z_]\w*\b(?![\w.(])/g, (name, at) => {
+      if (at > 0 && /[.#~]/.test(formula[at - 1]))
+        return name;
+      const named = rolls.get(name.replace("~target.", ""));
+      if (!named)
+        return name;
+      const roll = withRolls((named.find((r) => r.owners.has(owner)) ?? named[0]).formula, owner, rolls, depth + 1);
+      return roll === "" ? name : name === formula.trim() ? roll : `(${roll})`;
+    });
+  }
+  function normalizeAction(p, damageByOwner, attackByParent, vars, rolls) {
     const kind = p.type === "spell" ? "spell" : p.type === "feature" ? "feature" : "action";
     const spellLevel = p.type === "spell" ? numOf(p.level) : 0;
     const damage = (damageByOwner[p._id] ?? []).map((d) => {
-      const raw = String(d.amount?.value ?? d.amount?.calculation ?? "");
+      const raw = withRolls(String(d.amount?.value ?? d.amount?.calculation ?? ""), p._id, rolls);
       const out = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || void 0 };
       if (p.type === "spell" && spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw))
         out.scaling = raw;
@@ -440,11 +463,35 @@ ${d}`;
       if (ownerId && !excluded)
         (damageByOwner[ownerId] ?? (damageByOwner[ownerId] = [])).push(p);
     }
+    const rolls = /* @__PURE__ */ new Map();
+    for (const p of props) {
+      const formula = p.type === "roll" && p.variableName ? String(p.roll?.value ?? p.roll?.calculation ?? "") : "";
+      if (!formula)
+        continue;
+      const owners = new Set((p.ancestors ?? []).map((a) => a.id));
+      rolls.set(p.variableName, [...rolls.get(p.variableName) ?? [], { owners, formula }]);
+    }
     const vars = buildVars(raw);
-    const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars));
+    const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars, rolls));
     const haveAction = new Set(actions.filter((a) => a.active).map((a) => a.name.toLowerCase()));
-    const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars));
+    const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars, rolls));
     actions.push(...weaponActions);
+    const actionById = new Map(actions.map((a) => [a.id, a]));
+    for (const p of props) {
+      if (p.type !== "savingThrow" || !(numOf(p.dc) > 0))
+        continue;
+      const owner = [...p.ancestors ?? []].reverse().map((a) => actionById.get(a.id)).find(Boolean);
+      if (!owner || owner.save)
+        continue;
+      const ability = /^(strength|dexterity|constitution|intelligence|wisdom|charisma)/i.exec(p.stat ?? "")?.[1].toLowerCase();
+      owner.save = { dc: numOf(p.dc), ...ability ? { ability } : {} };
+    }
+    const spellLists = props.filter((p) => p.type === "spellList" && activeOf(p) && (has(p.dc) || has(p.attackRollBonus))).map((p) => ({
+      name: p.name ?? "",
+      dc: has(p.dc) ? numOf(p.dc) : void 0,
+      attack: has(p.attackRollBonus) ? numOf(p.attackRollBonus) : void 0,
+      spells: props.filter((s) => s.type === "spell" && activeOf(s) && (s.ancestors ?? []).some((a) => a.id === p._id)).length
+    })).sort((a, b) => b.spells - a.spells);
     const inventory = props.filter((p) => p.type === "item").map(normalizeItem);
     const conditions = props.filter((p) => p.type === "buff" || p.type === "toggle").map((p) => ({
       id: p._id,
@@ -470,6 +517,7 @@ ${d}`;
         byVar[a.variableName] = a;
     }
     return {
+      version: NORMALIZE_VERSION,
       id: creature._id ?? "",
       name: creature.name ?? "",
       portrait: creature.picture || creature.avatarPicture || void 0,
@@ -482,6 +530,7 @@ ${d}`;
       classes,
       features,
       defenses,
+      spellLists,
       byVar
     };
   }
@@ -585,6 +634,152 @@ ${d}`;
     return el;
   }
 
+  // ../core/dist/render/live.js
+  var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
+  var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
+  function isPool(a) {
+    if (!(a.total > 0))
+      return false;
+    if (a.type === "resource")
+      return !/^spell level$/i.test(a.name.trim());
+    if (a.type === "hitDice")
+      return true;
+    if (a.type === "spellSlot")
+      return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
+    return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
+  }
+  function mainSlot(ir, level) {
+    return ir.attributes.filter((a) => a.type === "spellSlot" && a.active && a.spellSlotLevel === level && !isPactSlot(a)).sort((a, b) => Number(/^slotLevel\d$/.test(b.variableName)) - Number(/^slotLevel\d$/.test(a.variableName)) || b.total - a.total)[0];
+  }
+  function hitDicePools(ir) {
+    const size = (a) => parseInt(String(a.hitDiceSize || "").replace(/\D/g, ""), 10) || 0;
+    return ir.attributes.filter((a) => a.type === "hitDice" && a.active && a.total > 0 && !/wildshape/i.test(a.variableName)).sort((a, b) => size(b) - size(a));
+  }
+  var resourceFor = (data, a) => (data.resources || []).find((r) => a.variableName && r.variableName === a.variableName) || (data.resources || []).find((r) => r.name === a.name);
+  function field(data, ir, a) {
+    const made = (current, set) => typeof current === "number" && Number.isFinite(current) ? { current, set } : null;
+    if (a.type === "spellSlot" && a.active) {
+      const slots = data.spellSlots;
+      if (!slots)
+        return null;
+      if (isPactSlot(a))
+        return made(slots.pactMagicSlots, (next) => {
+          slots.pactMagicSlots = next;
+        });
+      const n = a.spellSlotLevel;
+      if (mainSlot(ir, n)?.id !== a.id)
+        return null;
+      const nested = slots[`level${n}`];
+      return made(slots[`level${n}SpellSlots`] ?? nested?.current, (next) => {
+        slots[`level${n}SpellSlots`] = next;
+        slots[`level${n}SpellSlotsMax`] = slots[`level${n}SpellSlotsMax`] ?? a.total;
+        if (nested)
+          nested.current = next;
+      });
+    }
+    if (a.type === "hitDice" && data.hitDice) {
+      const dice = data.hitDice;
+      const max = dice.max ?? 0;
+      const pools = hitDicePools(ir);
+      let left = pools.map((pool2) => data.sheetPools?.[pool2.id]?.left ?? NaN);
+      if (left.reduce((sum, n) => sum + n, 0) !== (dice.current ?? 0)) {
+        let used = Math.max(0, max - (dice.current ?? 0));
+        left = pools.map((pool2) => {
+          const spent = Math.min(used, pool2.total);
+          used -= spent;
+          return pool2.total - spent;
+        });
+      }
+      const at = pools.findIndex((pool2) => pool2.id === a.id);
+      return made(left[at], (next) => {
+        dice.current = Math.max(0, Math.min(max, (dice.current ?? 0) + next - left[at]));
+        if (pools.length > 1)
+          pools.forEach((pool2, i) => keep(data, pool2.id, pool2.total - pool2.damage, i === at ? next : left[i]));
+      });
+    }
+    if (a.type === "resource") {
+      const r = resourceFor(data, a);
+      const others = data.otherVariables;
+      const inOthers = !!others && a.variableName in others;
+      return made(r ? r.current : others?.[a.variableName], (next) => {
+        if (r)
+          r.current = next;
+        if (inOthers)
+          others[a.variableName] = next;
+      });
+    }
+    return null;
+  }
+  function kept(data, id, from) {
+    const pool2 = data.sheetPools?.[id];
+    return pool2 && pool2.from === from && Number.isFinite(pool2.left) ? pool2.left : from;
+  }
+  function keep(data, id, from, left) {
+    data.sheetPools = { ...data.sheetPools, [id]: { left, from } };
+  }
+  function currentOf(data, ir, a) {
+    return field(data, ir, a)?.current ?? kept(data, a.id, a.total - a.damage);
+  }
+  function adjustPool(data, ir, id, delta) {
+    const a = ir.attributes.find((x) => x.id === id);
+    if (!a)
+      return 0;
+    const own = field(data, ir, a);
+    const next = Math.max(0, Math.min(a.total, (own?.current ?? currentOf(data, ir, a)) + delta));
+    if (own)
+      own.set(next);
+    else
+      keep(data, a.id, a.total - a.damage, next);
+    return next;
+  }
+  function usesNow(data, action, usesOf) {
+    if (!action.uses)
+      return null;
+    return usesOf(action) || { current: kept(data, action.id, action.uses.current), max: action.uses.max };
+  }
+  function keepUses(data, action, left) {
+    if (action.uses)
+      keep(data, action.id, action.uses.current, Math.max(0, Math.min(action.uses.max, left)));
+  }
+  function withLiveValues(ir, data, usesOf) {
+    return {
+      ...ir,
+      attributes: ir.attributes.map((a) => {
+        if (!isPool(a))
+          return a;
+        const value = currentOf(data, ir, a);
+        return { ...a, value, damage: a.total - value };
+      }),
+      actions: ir.actions.map((action) => {
+        const uses = usesNow(data, action, usesOf);
+        return uses ? { ...action, uses: { ...action.uses, ...uses } } : action;
+      })
+    };
+  }
+  var SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
+  var LONG = /^long[ _]?rest$/i;
+  function restPools(data, ir, kind, usesOf) {
+    const comesBack = (reset) => SHORT.test(reset || "") || kind === "long" && LONG.test(reset || "");
+    const filled = [];
+    for (const a of ir.attributes) {
+      if (!isPool(a) || !comesBack(a.reset) || field(data, ir, a) || currentOf(data, ir, a) >= a.total)
+        continue;
+      keep(data, a.id, a.total - a.damage, a.total);
+      if (a.active)
+        filled.push(a.name);
+    }
+    for (const action of ir.actions) {
+      if (!action.uses || !comesBack(action.uses.reset) || usesOf(action))
+        continue;
+      if (kept(data, action.id, action.uses.current) >= action.uses.max)
+        continue;
+      keep(data, action.id, action.uses.current, action.uses.max);
+      if (action.active)
+        filled.push(action.name);
+    }
+    return [...new Set(filled)];
+  }
+
   // ../core/dist/render/character.js
   var onHitText = (action) => action.damage.map((d) => d.type ? `${d.formula} ${d.type}` : d.formula).join(" + ");
   function actionChoices(action, opts) {
@@ -685,11 +880,16 @@ ${d}`;
     if (prof && prof.value)
       items.push(["Prof", signed(prof.value)]);
     const spellDC = pick("spellSaveDC", "spellSaveDc", "spellDifficultyClass", "spellDc");
+    const list = ir.spellLists?.find((l) => l.spells > 0);
     if (spellDC && spellDC.value)
       items.push(["Spell DC", String(spellDC.value)]);
+    else if (list?.dc)
+      items.push(["Spell DC", String(list.dc)]);
     const spellAtk = pick("spellAttack", "spellAttackBonus", "spellAttackMod", "spellAttackRoll");
     if (spellAtk && spellAtk.value)
       items.push(["Spell Atk", signed(spellAtk.value)]);
+    else if (list?.attack != null)
+      items.push(["Spell Atk", signed(list.attack)]);
     if (items.length === 0)
       return null;
     return h("div", { class: "cc-combat" }, ...items.map(([label, val]) => h("div", { class: "cc-stat" }, h("div", { class: "cc-stat-label", text: label }), h("div", { class: "cc-stat-value", text: val }))));
@@ -731,8 +931,7 @@ ${d}`;
     return h("div", {}, sectionHeader("Abilities"), grid);
   }
   function resourcesSection(ir, opts = {}) {
-    const isResourceLike = (a) => (a.type === "resource" || a.type === "spellSlot" || a.type === "hitDice") && a.total > 0;
-    const resources = ir.attributes.filter(isResourceLike);
+    const resources = ir.attributes.filter(isPool);
     if (resources.length === 0)
       return null;
     const rank = (a) => a.type === "hitDice" ? 0 : a.type === "spellSlot" ? 1 : 2;
@@ -756,7 +955,8 @@ ${d}`;
       "hitDice",
       "utility"
     ]);
-    const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0);
+    const inCombat = /* @__PURE__ */ new Set(["armorClass", "speed", "initiative", "proficiencyBonus"]);
+    const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName));
     if (custom.length === 0)
       return null;
     const list = h("div", { class: "cc-attr-list" });
@@ -799,6 +999,15 @@ ${d}`;
     long: "Long Action"
   };
   function detailRows(action) {
+    const rows = baseRows(action);
+    if (action.save)
+      rows.push(["Save", saveText(action)]);
+    for (const d of action.damage)
+      rows.push([/heal/i.test(d.type || "") ? "Healing" : "Damage", d.type ? `${d.formula} ${d.type}` : d.formula]);
+    return rows;
+  }
+  var saveText = (action) => action.save ? `${action.save.ability ? `${action.save.ability.slice(0, 3).toUpperCase()} ` : ""}DC ${action.save.dc}` : "";
+  function baseRows(action) {
     if (action.kind === "spell" && action.spell) {
       const rows2 = spellDetailRows(action.spell);
       if (rows2.length === 0) {
@@ -1014,10 +1223,25 @@ ${d}`;
       return null;
     const list = h("div", { class: "cc-item-list" });
     for (const item of ir.inventory) {
+      const rows = [];
+      if (item.weight)
+        rows.push(["Weight", `${item.weight} lb`]);
+      if (item.value)
+        rows.push(["Value", `${item.value} gp`]);
+      const text = (item.description || "").trim();
+      const details = rows.length || text ? h("div", { class: "cc-action-desc", style: "display:none;" }, rows.length ? h("div", { class: "cc-detail-grid" }, ...rows.map(([k, v]) => h("div", { class: "cc-detail-row" }, h("span", { class: "cc-detail-key", text: k }), h("span", { class: "cc-detail-val", text: v })))) : null, text ? h("div", { class: "cc-detail-desc", text }) : null) : null;
       list.appendChild(h("div", {
-        class: "cc-item" + (item.equipped ? " cc-equipped" : ""),
+        class: "cc-item cc-item-edit" + (item.equipped ? " cc-equipped" : ""),
         dataset: { name: item.name.toLowerCase(), equip: item.equipped ? "equipped" : "" }
-      }, item.equipped ? h("span", { class: "cc-equipped-dot", title: "Equipped" }) : null, h("span", { class: "cc-item-name", text: item.name }), item.quantity !== 1 ? h("span", { class: "cc-item-qty", text: `x${item.quantity}` }) : null));
+      }, h("div", {
+        class: "cc-item-row",
+        style: details ? "cursor: pointer;" : void 0,
+        title: details ? "Show details" : void 0,
+        onClick: () => {
+          if (details)
+            details.style.display = details.style.display === "none" ? "block" : "none";
+        }
+      }, item.equipped ? h("span", { class: "cc-equipped-dot", title: "Equipped" }) : null, h("span", { class: "cc-item-name", text: item.name }), item.attuned ? h("span", { class: "cc-action-tag", text: "Attuned" }) : null, item.quantity !== 1 ? h("span", { class: "cc-item-qty", text: `x${item.quantity}` }) : null), details));
     }
     const controls = filterControls(list, "Search inventory...", [
       { key: "equip", chips: [{ label: "Equipped", val: "equipped" }] }
@@ -1076,55 +1300,27 @@ ${d}`;
       return null;
     }
   }
-  function mountIRToggle(host, getCharId, target, opts = {}, getAuth, label = "IR view (beta)") {
-    const btn = h("button", { class: "cc-ir-toggle", text: label });
-    const panel = h("div", { class: "cc-ir-panel", style: "display:none; margin-top:8px;" });
-    let loaded = false;
-    let loads = 0;
-    const load = async () => {
-      const thisLoad = ++loads;
-      const id = getCharId();
-      if (!id) {
-        panel.replaceChildren(h("div", { class: "cc-empty", text: "No character loaded yet." }));
-        return;
-      }
-      loaded = true;
-      let auth = {};
-      try {
-        if (getAuth)
-          auth = await getAuth() || {};
-      } catch {
-        auth = {};
-      }
-      const next = h("div", {});
-      await mountCharacterIR(next, id, target, opts, auth);
-      if (thisLoad === loads)
-        panel.replaceChildren(next);
-    };
-    btn.addEventListener("click", async () => {
-      const open = panel.style.display === "none";
-      panel.style.display = open ? "block" : "none";
-      if (open && !loaded)
-        await load();
-    });
-    host.append(btn, panel);
-    return { panel, reload: () => {
-      loaded = false;
-      if (panel.style.display !== "none")
-        void load();
-    } };
-  }
 
   // src/owlbear-cc-core-entry.js
   window.CarmaCloudsCore = {
+    NORMALIZE_VERSION,
     normalize,
+    resolveDamageFormula,
     deriveDnd,
     renderCharacterSheet,
+    saveText,
     updateLiveValues,
     h,
     setChildren,
     mountCharacterIR,
     fetchCharacterIR,
-    mountIRToggle
+    adjustPool,
+    currentOf,
+    hitDicePools,
+    keepUses,
+    mainSlot,
+    restPools,
+    usesNow,
+    withLiveValues
   };
 })();

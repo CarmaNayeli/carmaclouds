@@ -85,6 +85,7 @@ export interface IRItem {
   plural?: string;
   quantity: number;
   equipped: boolean;
+  attuned?: boolean;
   weight?: number;
   value?: number;
   description?: string;
@@ -147,6 +148,8 @@ export interface IRAction {
   /** advantage: 1 or -1 from effects aimed at the attack (by tag); fail when one says it fails. */
   attack?: { bonus: number; advantage?: number; fail?: boolean };
   damage: IRDamage[];
+  /** The saving throw a target makes, e.g. { dc: 15, ability: 'dexterity' }. */
+  save?: { dc: number; ability?: string };
   spell?: IRSpellMeta;
   description?: string;
   tags: string[];
@@ -174,6 +177,15 @@ export interface IRFeature {
   description?: string;
 }
 
+/** One spell list: what it adds to spell attacks and the DC against it. */
+export interface IRSpellList {
+  name: string;
+  dc?: number;
+  attack?: number;
+  /** How many of the character's active spells are on it. */
+  spells: number;
+}
+
 /** Damage types the character resists, ignores or is vulnerable to. */
 export interface IRDefenses {
   resistances: string[];
@@ -189,6 +201,8 @@ export interface IRClassLevel {
 
 /** The normalized character. Generic first; D&D is a derived view on top. */
 export interface IRCharacter {
+  /** The NORMALIZE_VERSION of the normalize() that made it; absent before 2. */
+  version?: number;
   id: string;
   name: string;
   portrait?: string;
@@ -205,6 +219,8 @@ export interface IRCharacter {
   /** Features (optional: IRs stored before they were added have none). */
   features?: IRFeature[];
   defenses?: IRDefenses;
+  /** Spell lists with a DC or attack bonus, the one with the most spells first. */
+  spellLists?: IRSpellList[];
   /** variableName -> attribute, for fast lookup by adapters and the D&D view. */
   byVar: Record<string, IRAttribute>;
 }

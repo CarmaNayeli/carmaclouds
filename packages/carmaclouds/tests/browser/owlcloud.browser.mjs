@@ -77,14 +77,49 @@ function stubs() {
       ],
       features: [],
       resources: [{ name: 'Ki', current: 5, max: 5 }, { name: 'Rage', current: 3, max: 3, reset: 'longRest' }],
-      spellSlots: { level1SpellSlots: 4, level1SpellSlotsMax: 4, pactMagicSlots: 2, pactMagicSlotsMax: 2, pactMagicSlotLevel: 3 },
+      // As syncs save them.
+      spellSlots: { level1: { current: 4, max: 4 }, level2: { current: 0, max: 0 }, pactMagicSlots: 2, pactMagicSlotsMax: 2, pactMagicSlotLevel: 3 },
       inventory: [],
     },
   });
+  // DiceCloud's own data for Bram; Bea has none, so she shows on the old tabs.
+  const prop = (id, type, name, more = {}) => ({ _id: id, type, name, ancestors: [], ...more });
+  const attribute = (id, name, variableName, attributeType, total, more = {}) => prop(id, 'attribute', name, { variableName, attributeType, value: total, total, ...more });
+  const under = (id) => ({ parent: { id }, ancestors: [{ id }] });
+  const raw = {
+    creature: { _id: 'b1', name: 'Bram' }, variables: {},
+    properties: [
+      ...['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].map((a) => attribute(a, a, a, 'ability', 14)),
+      prop('dexSave', 'skill', 'Dexterity Save', { skillType: 'save', ability: 'dexterity', variableName: 'dexteritySave', value: 5 }),
+      prop('stealth', 'skill', 'Stealth', { skillType: 'skill', variableName: 'stealth', value: 6, proficiency: 1, advantage: 1 }),
+      attribute('hd8', 'd8 Hit Dice', 'd8HitDice', 'hitDice', 3, { hitDiceSize: 'd8' }),
+      attribute('hd10', 'd10 Hit Dice', 'd10HitDice', 'hitDice', 2, { hitDiceSize: 'd10' }),
+      attribute('slot1', 'Level 1', 'slotLevel1', 'spellSlot', 4, { spellSlotLevel: { value: 1 } }),
+      attribute('fey', 'Fey Touched', undefined, 'spellSlot', 1, { spellSlotLevel: { value: 1 }, reset: 'longRest' }),
+      attribute('pact', 'Pact Slots', 'pactSlot', 'spellSlot', 2, { spellSlotLevel: { value: 3 }, reset: 'shortRest' }),
+      attribute('dsave', 'Death Save Successes', 'deathSaveSuccesses', 'spellSlot', 3, { inactive: true }),
+      attribute('ki', 'Ki', 'ki', 'resource', 5, { reset: 'shortRest' }),
+      attribute('lay', 'Lay on Hands', 'layOnHands', 'healthBar', 25, { reset: 'longRest' }),
+      prop('list', 'spellList', 'Warlock Spells', { dc: { value: 15 }, attackRollBonus: { value: 7 } }),
+      prop('ball', 'spell', 'Fireball', { level: 1, parent: { id: 'list' }, ancestors: [{ id: 'list' }], description: { text: '<img src=x onerror="window.__xss = 1">' } }),
+      prop('ballRoll', 'roll', 'Fireball Damage', { ...under('ball'), variableName: 'fireballDamage', inactive: true, roll: { value: '(slotLevel + 2)d6' } }),
+      prop('ballSave', 'savingThrow', 'Dexterity Save', { ...under('ball'), stat: 'dexteritySave', dc: { value: 15 } }),
+      prop('ballDamage', 'damage', 'Damage', { ...under('ball'), amount: { value: 'fireballDamage' }, damageType: 'fire' }),
+      prop('misty', 'spell', 'Misty Step', { level: 2, parent: { id: 'list' }, ancestors: [{ id: 'list' }], castWithoutSpellSlots: true, uses: { value: 1 }, reset: 'longRest' }),
+      prop('axe', 'action', 'Axe', { attackRoll: { value: 7, advantage: 1 } }),
+      prop('axeDamage', 'damage', 'Damage', { ...under('axe'), amount: { value: '1d12 + 4' }, damageType: 'slashing' }),
+      prop('flurry', 'action', 'Flurry', { actionType: 'bonus', resources: { attributesConsumed: [{ variableName: 'ki', quantity: { value: 2 } }] } }),
+      prop('flash', 'action', 'Flash', { uses: { value: 1 }, reset: 'shortRest' }),
+      prop('dark', 'feature', 'Darkvision', { description: { text: 'See in the dark.' } }),
+      prop('rope', 'item', 'Rope', { quantity: 2, weight: 10, description: { text: 'Fifty feet.' } }),
+    ],
+  };
   const characters = [character('b1', 'Bram', 30, true), character('b2', 'Bea', 22, false)];
+  characters[0].raw_dicecloud_data = raw;
   window.fetch = async (url, options = {}) => {
     url = String(url);
     let body;
+    if (url.includes('clouds_character_ir')) return new Response(JSON.stringify(window.storedIR ? [{ ir: window.storedIR }] : []), { status: 200 });
     if (url.includes('/rpc/save_live_state')) {
       const { p_dicecloud_character_id: id, p_app: app, p_state: state } = JSON.parse(options.body);
       const saved = JSON.parse(sessionStorage.getItem(`cloud_${id}`) || '{}');
@@ -131,8 +166,22 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   const page = await browser.newPage();
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
-  let answers = [];
-  page.on('dialog', (d) => (d.type() === 'prompt' ? d.accept(answers.shift() ?? '0') : d.accept()));
+  page.on('dialog', (d) => { pageErrors.push(`browser dialog: ${d.message()}`); d.dismiss(); });
+
+  // Press a button in the panel's own dialog, with a number if it asks for one.
+  const answer = async (label, amount) => {
+    await page.waitForSelector('.cc-modal', { timeout: 3000 }).catch(async () => { throw new Error(`no dialog for ${label}: ${JSON.stringify(await page.evaluate(() => [window.__errors, window.notices.slice(-3)]))}`); });
+    await page.evaluate((x, n) => {
+      const input = document.querySelector('.cc-modal input');
+      if (n !== undefined) input.value = n;
+      [...document.querySelectorAll('.cc-modal button')].find((b) => b.textContent.startsWith(x)).click();
+    }, label, amount);
+    await wait(80);
+  };
+  const hp = async (label, amount) => {
+    await page.evaluate(() => { adjustHP(); });
+    await answer(label, amount);
+  };
 
   const state = () => page.evaluate(() => {
     // A top-level `let` in popover.js, so not on window.
@@ -150,13 +199,14 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.deepEqual(await state(), { name: 'Bram', hp: 30, slot1: 4, pact: 2, resources: [5, 3], flash: 1, hitDice: 5 });
 
   // Take damage, cast, spend slots, resources and a use.
-  answers = ['-12'];
-  await page.evaluate(() => adjustHP());
+  await hp('Take damage', 12);
   await page.evaluate(() => castSpell('Bless', 1));
-  answers = ['-2'];
-  await page.evaluate(() => adjustSpellSlot(3, true));
-  answers = ['-3', '-1'];
-  await page.evaluate(() => { adjustResource('Ki'); adjustResource('Rage'); });
+  await page.evaluate(() => { adjustSpellSlot(3, true); });
+  await answer('Use', 2);
+  await page.evaluate(() => { adjustResource('Ki'); });
+  await answer('Use', 3);
+  await page.evaluate(() => { adjustResource('Rage'); });
+  await answer('Use', 1);
   await page.evaluate(() => useAction('Flash'));
   const hurt = await state();
   assert.equal(hurt.hp, 18);
@@ -184,20 +234,20 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.deepEqual(await state(), hurt);
 
   // A short rest brings back short-rest things; a long rest brings back the rest.
-  answers = ['0'];
-  await page.evaluate(() => takeShortRest());
+  await page.evaluate(() => { takeShortRest(); });
+  await answer('Rest');
   const short = await state();
   assert.equal(short.hp, 18);
   assert.equal(short.flash, 1);
-  await page.evaluate(() => takeLongRest());
+  await page.evaluate(() => { takeLongRest(); });
+  await answer('Rest');
   const long = await state();
   assert.equal(long.hp, 30);
   assert.equal(long.slot1, 4);
   assert.deepEqual(long.resources, [5, 3]);
 
   // Levelling up in DiceCloud starts the character fresh.
-  answers = ['-5'];
-  await page.evaluate(() => adjustHP());
+  await hp('Take damage', 5);
   assert.equal((await state()).hp, 25);
   await page.evaluate(() => { localStorage.testLevel = 6; });
   await page.reload();
@@ -205,9 +255,9 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.equal((await state()).hp, 30);
 
   // So does "Fetch".
-  answers = ['-5'];
-  await page.evaluate(() => adjustHP());
-  await page.evaluate(() => handleFetchCharacter());
+  await hp('Take damage', 5);
+  await page.evaluate(() => { handleFetchCharacter(); });
+  await answer('Load it again');
   await wait(800);
   assert.equal((await state()).hp, 30);
 
@@ -250,11 +300,9 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
 
   // Temporary HP goes first; at 0 HP death saves are rolled and counted, and healing ends them.
   await page.evaluate(() => { currentCharacter.temporaryHP = 5; }); // eslint-disable-line no-undef
-  answers = ['-8'];
-  await page.evaluate(() => adjustHP());
+  await hp('Take damage', 8);
   assert.equal((await state()).hp, 27);
-  answers = ['-27'];
-  await page.evaluate(() => adjustHP());
+  await hp('Take damage', 27);
   assert.equal((await state()).hp, 0);
   await page.evaluate(() => { roller = OwlDice.createRoller(OBR, 'test'); }); // eslint-disable-line no-undef
   said = await click('stats-content', 'Roll Death Save');
@@ -266,10 +314,101 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.reload();
   await settle();
   assert.match(await page.evaluate(() => document.getElementById('stats-content').textContent.replace(/\s+/g, ' ')), /Successes 1 Failures 0/);
-  answers = ['4'];
-  await page.evaluate(() => adjustHP());
+  await hp('Heal', 4);
   assert.equal((await state()).hp, 4);
   assert.doesNotMatch(await page.evaluate(() => document.getElementById('stats-content').textContent), /Death Saves/);
+
+  // The standard view: one sheet, with the old tabs behind a setting.
+  await page.evaluate(() => { currentCharacter.temporaryHP = 0; takeLongRest(); }); // eslint-disable-line no-undef
+  await answer('Rest');
+  const sheetText = (selector) => page.evaluate((s) => [...document.querySelectorAll(`#sheet-content ${s}`)].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), selector);
+  const press = async (row, button) => {
+    await page.evaluate((name, text) => {
+      const el = [...document.querySelectorAll('#sheet-content .cc-action, #sheet-content .cc-resource')]
+        .find((e) => (e.querySelector('.cc-action-name, .cc-resource-name')?.textContent || '').startsWith(name));
+      [...el.querySelectorAll('button')].find((b) => b.textContent === text).click();
+    }, row, button);
+    await wait(80);
+  };
+  const resource = async (name) => (await sheetText('.cc-resource')).find((r) => r.startsWith(name))?.match(/(\d+) \/ (\d+)/).slice(1).map(Number);
+  assert.deepEqual(await page.evaluate(() => [document.body.classList.contains('sheet-mode'), document.querySelector('.tab-content.active').id]), [true, 'tab-sheet']);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tab-button')].filter((b) => b.offsetParent).map((b) => b.textContent)),
+    ['Settings', 'Play', 'Abilities', 'Skills', 'Resources', 'Actions', 'Spells', 'Features', 'Inventory']);
+  assert.ok((await sheetText('.cc-stat')).includes('Spell DC15'));
+  assert.deepEqual(await sheetText('.cc-item'), ['Ropex2Weight10 lbFifty feet.']);
+  assert.deepEqual(await page.evaluate(() => { const r = document.querySelector('#sheet-content .cc-item'); const c = document.querySelector('.container').getBoundingClientRect(); return [r.offsetHeight > 15, r.getBoundingClientRect().bottom < c.bottom]; }), [true, true]);
+  assert.ok(!(await sheetText('.cc-resource')).some((r) => /Death Save/.test(r)), 'death saves are no slots');
+
+  // Slots, a feat's own slot and Lay on Hands can all be spent; each is kept apart.
+  await press('Fey Touched', '−');
+  await press('Lay on Hands', '−');
+  assert.deepEqual([await resource('Fey'), await resource('Level 1'), await resource('Lay')], [[0, 1], [4, 4], [24, 25]]);
+
+  // Casting: the slot is picked, the damage grows with it, and the dialog stays for the roll.
+  await page.evaluate(() => { Math.random = () => 0.5; });
+  await press('Fireball', 'Cast');
+  assert.match(await page.evaluate(() => document.querySelector('.cc-modal').textContent), /DEX DC 15 save.*3d6 fire/);
+  await page.evaluate(() => { const s = document.querySelector('.cc-modal select'); s.value = '1'; s.dispatchEvent(new Event('change')); });
+  if (process.env.CC_SHOT) await page.screenshot({ path: `${process.env.CC_SHOT}/owl-cast.png` });
+  await answer('Cast');
+  said = await chat();
+  assert.equal(said.text, 'Casts Fireball (Level 1 Spell at level 3)');
+  assert.match(said.details, /Pact Magic slot used, 1 left[\s\S]*Save: DEX DC 15/);
+  await answer('5d6 fire');
+  assert.equal((await chat()).text, 'Fireball Fire Damage: 20');
+  await answer('Done');
+  assert.deepEqual([await resource('Pact'), (await state()).pact], [[1, 2], 1]);
+
+  // A spell with its own uses, and an action that costs ki.
+  await press('Misty Step', 'Cast');
+  await press('Misty Step', 'Cast');
+  assert.match((await page.evaluate(() => window.notices.at(-1))), /No uses of Misty Step left/);
+  await press('Flurry', 'Use');
+  assert.equal((await chat()).text, 'Uses Flurry (Ki: 3/5 left)');
+  await press('Axe', 'Roll');
+  await answer('Attack +7 (Adv)');
+  assert.equal((await chat()).text, 'Axe Attack (+7): 18');
+  await answer('Done');
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-skill').click());
+  await wait(80);
+  assert.match((await chat()).details, /Rolled with advantage/);
+
+  // All of it is there after reopening. Hit dice are spent by size; a rest brings the rest back.
+  await hp('Set temporary HP', 6);
+  await hp('Take damage', 16);
+  await page.reload();
+  await settle();
+  assert.deepEqual([(await state()).hp, await resource('Fey'), await resource('Lay'), await resource('Ki')], [20, [0, 1], [24, 25], [3, 5]]);
+  await page.evaluate(() => { Math.random = () => 0.5; takeShortRest(); });
+  await page.waitForSelector('.cc-modal');
+  await page.evaluate(() => { document.querySelectorAll('.cc-modal input')[1].value = '2'; }); // the d8s
+  await answer('Rest');
+  assert.deepEqual([(await state()).hp, await resource('d8'), await resource('d10'), await resource('Ki'), await resource('Lay')], [30, [1, 3], [2, 2], [5, 5], [24, 25]]);
+  await page.evaluate(() => { takeLongRest(); });
+  await answer('Rest');
+  assert.deepEqual([await resource('Fey'), await resource('Lay'), (await state()).hitDice], [[1, 1], [25, 25], 5]);
+  if (process.env.CC_SHOT) {
+    await page.screenshot({ path: `${process.env.CC_SHOT}/owl-sheet.png` });
+    await page.evaluate(() => [...document.querySelectorAll('.tab-jump')].find((b) => b.textContent === 'Spells').click());
+    await wait(200);
+    await page.screenshot({ path: `${process.env.CC_SHOT}/owl-spells.png` });
+  }
+
+  // The setting brings the tabs back, and it stays so.
+  await page.evaluate(() => document.getElementById('use-old-tabs').click());
+  assert.deepEqual(await page.evaluate(() => [document.body.classList.contains('sheet-mode'), document.querySelector('.tab-content.active').id]), [false, 'tab-stats']);
+  await page.reload();
+  await settle();
+  assert.equal(await page.evaluate(() => document.body.classList.contains('sheet-mode')), false);
+  await page.evaluate(() => document.getElementById('use-old-tabs').click());
+  assert.equal(await page.evaluate(() => document.body.classList.contains('sheet-mode')), true);
+
+  // A character DiceCloud's data is missing for shows on the old tabs.
+  await page.evaluate(() => switchToCharacter('b2'));
+  assert.equal(await page.evaluate(() => document.body.classList.contains('sheet-mode')), false);
+  await page.evaluate(() => switchToCharacter('b1'));
+  assert.equal(await page.evaluate(() => document.querySelector('.tab-content.active').id), 'tab-sheet');
+  assert.equal(await page.evaluate(() => window.__xss), undefined);
 
   // A spell with no slots of its own level left uses Pact Magic.
   await page.evaluate(() => { currentCharacter.spellSlots.level1SpellSlots = 0; }); // eslint-disable-line no-undef

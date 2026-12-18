@@ -272,3 +272,15 @@
 .cc-edit-grid > * { flex: 1; min-width: 0; }
 .cc-checks { display: flex; gap: 14px; }
 .cc-check { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+
+/* Owlbear's standard view */
+.cc-play { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.cc-stat-button { font: inherit; color: inherit; cursor: pointer; }
+.cc-stat-button:hover { background: var(--theme-bg-hover, rgba(255,255,255,0.12)); }
+.cc-rests .cc-btn { flex: 1; }
+.cc-modal { max-height: calc(100vh - 32px); overflow-y: auto; }
+.cc-modal select.cc-input { background: var(--bg-secondary, #23252b); color: var(--text-primary, #e0e0e0); }
+.cc-modal-number { font-size: 16px; text-align: center; margin: 4px 0; }
+.cc-modal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.cc-modal-row .cc-input { width: 80px; }
+.cc-modal-note { min-height: 16px; font-size: 12px; text-align: center; color: var(--theme-text-muted, #9ca3af); margin-bottom: 6px; }

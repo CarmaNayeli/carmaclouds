@@ -16,9 +16,13 @@ import type {
   IRFeature,
   IRItem,
   IRSkill,
+  IRSpellList,
   RawDiceCloud,
   ResetPeriod,
 } from './types';
+
+/** Goes up when normalize() reads something better, so a stored IR can be told apart. */
+export const NORMALIZE_VERSION = 2;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -264,6 +268,7 @@ function normalizeItem(p: any): IRItem {
     plural: p.plural || undefined,
     quantity: p.quantity != null ? numOf(p.quantity) : 1,
     equipped: !!p.equipped,
+    attuned: p.attuned === true || undefined,
     weight: has(p.weight) ? numOf(p.weight) : undefined,
     value: has(p.value) ? numOf(p.value) : undefined,
     description: descOf(p),
@@ -334,13 +339,27 @@ function unwrap(t: string): string {
  */
 export function resolveDamageFormula(value: string, slotLevel: number): string {
   if (!value) return '';
-  const s = value.replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0));
+  const s = value
+    .replace(/\bslot[lL]evel\b/gi, String(slotLevel || 0))
+    .replace(/~criticalHit\b/gi, '0')
+    // "[2, 3, 4][1]d8": DiceCloud's lists count from 1.
+    .replace(/\[([^[\]]+)\]\s*\[([^[\]]+)\]/g, (all, list: string, index: string) => {
+      const at = safeArith(index);
+      return (at != null && list.split(',')[at - 1]?.trim()) || all;
+    });
 
   const dice: string[] = [];
   let flat = 0;
   const symbolic: string[] = [];
 
-  for (const { sign, term } of splitTerms(s)) {
+  // "(2d6 + 3)" in brackets adds its own terms.
+  const flatten = (text: string, outer = 1): { sign: number; term: string }[] => splitTerms(text).flatMap((part) => {
+    const inner = unwrap(part.term);
+    const sign = outer * part.sign;
+    return inner !== part.term && splitTerms(inner).length > 1 && safeArith(inner) == null
+      ? flatten(inner, sign) : [{ sign, term: part.term }];
+  });
+  for (const { sign, term } of flatten(s)) {
     const t = unwrap(term);
     const die = t.match(/^(.*?)d(\d+)$/i);
     if (die) {
@@ -363,11 +382,28 @@ export function resolveDamageFormula(value: string, slotLevel: number): string {
   return out.replace(/^\+\s*/, '').trim() || s;
 }
 
+/**
+ * Damage often names a `roll` property of the same spell ("fireballDamage", where
+ * that roll is "(slotLevel)d6"). Put the roll's dice in its place. `~target.` in
+ * front means the same roll, kept on the target.
+ */
+function withRolls(formula: string, owner: string, rolls: Map<string, { owners: Set<string>; formula: string }[]>, depth = 0): string {
+  if (depth > 5) return formula;
+  return formula.replace(/(?:~target\.)?\b[a-zA-Z_]\w*\b(?![\w.(])/g, (name, at: number) => {
+    if (at > 0 && /[.#~]/.test(formula[at - 1])) return name;
+    const named = rolls.get(name.replace('~target.', ''));
+    if (!named) return name;
+    const roll = withRolls((named.find((r) => r.owners.has(owner)) ?? named[0]).formula, owner, rolls, depth + 1);
+    return roll === '' ? name : name === formula.trim() ? roll : `(${roll})`;
+  });
+}
+
 function normalizeAction(
   p: any,
   damageByOwner: Record<string, any[]>,
   attackByParent: Record<string, any[]>,
   vars: Record<string, number>,
+  rolls: Map<string, { owners: Set<string>; formula: string }[]>,
 ): IRAction {
   const kind: IRAction['kind'] =
     p.type === 'spell' ? 'spell' : p.type === 'feature' ? 'feature' : 'action';
@@ -377,7 +413,7 @@ function normalizeAction(
   const spellLevel = p.type === 'spell' ? numOf(p.level) : 0;
   const damage = (damageByOwner[p._id] ?? [])
     .map((d): IRDamage => {
-      const raw = String(d.amount?.value ?? d.amount?.calculation ?? '');
+      const raw = withRolls(String(d.amount?.value ?? d.amount?.calculation ?? ''), p._id, rolls);
       const out: IRDamage = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || undefined };
       // Keep the slot-parameterized form so consumers can re-resolve for upcasting.
       if (p.type === 'spell' && spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw)) out.scaling = raw;
@@ -492,8 +528,17 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     if (ownerId && !excluded) (damageByOwner[ownerId] ??= []).push(p);
   }
 
+  // Rolls that damage refers to by name. They're inactive until the spell is cast.
+  const rolls = new Map<string, { owners: Set<string>; formula: string }[]>();
+  for (const p of props) {
+    const formula = p.type === 'roll' && p.variableName ? String(p.roll?.value ?? p.roll?.calculation ?? '') : '';
+    if (!formula) continue;
+    const owners = new Set<string>((p.ancestors ?? []).map((a: any) => a.id));
+    rolls.set(p.variableName, [...(rolls.get(p.variableName) ?? []), { owners, formula }]);
+  }
+
   const vars = buildVars(raw);
-  const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars));
+  const actions = props.filter(isActionLike).map((p) => normalizeAction(p, damageByOwner, attackByParent, vars, rolls));
 
   // Equipped weapons: DiceCloud models a weapon's attack/damage as child
   // properties of the item, so they don't appear as actions on their own. Surface
@@ -504,8 +549,28 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     .filter((p) => p.type === 'item' && p.equipped &&
       ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0))
     .filter((p) => !haveAction.has((p.name ?? '').toLowerCase()))
-    .map((p) => normalizeAction({ ...p, type: 'action' }, damageByOwner, attackByParent, vars));
+    .map((p) => normalizeAction({ ...p, type: 'action' }, damageByOwner, attackByParent, vars, rolls));
   actions.push(...weaponActions);
+
+  // The save each one calls for: its savingThrow property, wherever it's nested.
+  const actionById = new Map(actions.map((a) => [a.id, a]));
+  for (const p of props) {
+    if (p.type !== 'savingThrow' || !(numOf(p.dc) > 0)) continue;
+    const owner = [...(p.ancestors ?? [])].reverse().map((a: any) => actionById.get(a.id)).find(Boolean);
+    if (!owner || owner.save) continue;
+    const ability = /^(strength|dexterity|constitution|intelligence|wisdom|charisma)/i.exec(p.stat ?? '')?.[1].toLowerCase();
+    owner.save = { dc: numOf(p.dc), ...(ability ? { ability } : {}) };
+  }
+
+  const spellLists = props
+    .filter((p) => p.type === 'spellList' && activeOf(p) && (has(p.dc) || has(p.attackRollBonus)))
+    .map((p): IRSpellList => ({
+      name: p.name ?? '',
+      dc: has(p.dc) ? numOf(p.dc) : undefined,
+      attack: has(p.attackRollBonus) ? numOf(p.attackRollBonus) : undefined,
+      spells: props.filter((s) => s.type === 'spell' && activeOf(s) && (s.ancestors ?? []).some((a: any) => a.id === p._id)).length,
+    }))
+    .sort((a, b) => b.spells - a.spells);
 
   const inventory = props
     .filter((p) => p.type === 'item')
@@ -549,6 +614,7 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
   }
 
   return {
+    version: NORMALIZE_VERSION,
     id: creature._id ?? '',
     name: creature.name ?? '',
     portrait: creature.picture || creature.avatarPicture || undefined,
@@ -561,6 +627,7 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     classes,
     features,
     defenses,
+    spellLists,
     byVar,
   };
 }

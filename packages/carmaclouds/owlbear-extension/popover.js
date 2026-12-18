@@ -29,6 +29,7 @@ function debugLog(...args) {
 let currentCharacter = null;
 let allCharacters = [];
 let isOwlbearReady = false;
+let sheetView = null; // the standard view, made below by sheet-view.js
 let rollMode = 'normal'; // 'advantage', 'normal', or 'disadvantage'
 
 // Dice+ integration
@@ -630,9 +631,6 @@ function initializeCollapsibleThemeSection() {
  */
 function initializeTabs() {
   const tabButtons = document.querySelectorAll('.tab-button');
-  const tabContents = document.querySelectorAll('.tab-content');
-  const brandingHeader = document.getElementById('branding-header');
-  const characterHeader = document.getElementById('character-header');
   const tabsNav = document.querySelector('.tabs-nav');
 
   // Add mouse wheel scrolling to tab navigation
@@ -643,30 +641,22 @@ function initializeTabs() {
     });
   }
 
-  tabButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      const tabName = button.getAttribute('data-tab');
+  tabButtons.forEach(button => button.addEventListener('click', () => {
+    tabPicked = true;
+    showTab(button.getAttribute('data-tab'));
+  }));
+}
 
-      // Remove active class from all tabs and contents
-      tabButtons.forEach(btn => btn.classList.remove('active'));
-      tabContents.forEach(content => content.classList.remove('active'));
+let tabPicked = false; // the player has chosen a tab since the panel opened
 
-      // Add active class to clicked tab and corresponding content
-      button.classList.add('active');
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-
-      // Toggle header based on tab
-      if (tabName === 'settings') {
-        brandingHeader.style.display = 'block';
-        characterHeader.style.display = 'none';
-      } else {
-        brandingHeader.style.display = 'none';
-        characterHeader.style.display = 'block';
-      }
-
-      debugLog(`Switched to tab: ${tabName}`);
-    });
-  });
+/** Show one tab. 'sheet' is the standard view, whose tabs sheet-view.js makes. */
+function showTab(tabName) {
+  document.querySelectorAll('.tab-button').forEach((button) => button.classList.toggle('active', button.dataset.tab === tabName));
+  document.querySelectorAll('.tab-content').forEach((content) => content.classList.toggle('active', content.id === `tab-${tabName}`));
+  const inSettings = tabName === 'settings';
+  document.getElementById('branding-header').style.display = inSettings ? 'block' : 'none';
+  document.getElementById('character-header').style.display = inSettings ? 'none' : 'block';
+  sheetView?.shownTab(tabName);
 }
 
 // Initialize tabs when DOM is ready
@@ -1110,9 +1100,10 @@ window.handleFetchCharacter = async function() {
 
   if (!fetchBtn || !statusDiv) return;
 
-  if (currentCharacter && !window.confirm(
-    'Load this character again from DiceCloud?\n\n' +
-    'HP, spell slots and used resources go back to what DiceCloud last synced.'
+  if (currentCharacter && !await OwlDialogs.confirm(
+    'Load this character again from DiceCloud?',
+    'HP, spell slots and used resources go back to what DiceCloud last synced.',
+    'Load it again',
   )) return;
 
   // Show loading state
@@ -1161,9 +1152,8 @@ window.handleUnsyncCharacter = async function() {
   if (!unsyncBtn || !statusDiv) return;
 
   // Confirm with user
-  if (!confirm(`Unsync ${currentCharacter.name} from this Owlbear session?\n\nThis will disconnect the character from this room. You can sync a different character afterwards.`)) {
-    return;
-  }
+  if (!await OwlDialogs.confirm(`Unsync ${currentCharacter.name}?`,
+    'This disconnects the character from this room. You can sync a different character afterwards.', 'Unsync')) return;
 
   // Show loading state
   unsyncBtn.disabled = true;
@@ -1437,7 +1427,7 @@ function spellcastingOf(raw, character) {
  * Turn a cloud row into the format the tabs display. Prefers owlcloud_parsed_data
  * (made for this), then foundcloud_parsed_data, then the raw DiceCloud data.
  */
-function buildCharacter(db) {
+function buildCharacter(db, stored = null) {
   let characterData;
 
   if (db.owlcloud_parsed_data && db.owlcloud_parsed_data.name) {
@@ -1493,6 +1483,8 @@ function buildCharacter(db) {
     characterData = parseRawDiceCloudData(db);
     debugLog('No parsed data available, parsed raw_dicecloud_data inline');
   }
+  characterData.ir = pickIR(stored, db.raw_dicecloud_data);
+  fixSlots(characterData);
   characterData.spellcasting = spellcastingOf(db.raw_dicecloud_data, characterData);
   // What another device saved during play. Not cached or sent with the character.
   Object.defineProperty(characterData, 'cloudLiveState', {
@@ -1515,6 +1507,7 @@ function displaySavedCharacter(character, options = {}) {
 
 /** Save the current character's HP, spell slots and resources. Call after every change. */
 function saveLiveState() {
+  sheetView.update();
   const record = OwlLiveState.save(localStorage, currentUser?.id, currentCharacter);
   if (record) queueCloudLiveState(currentCharacter.dicecloud_character_id || currentCharacter.id, record);
 }
@@ -1583,9 +1576,11 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     const cachedVersion = localStorage.getItem(versionKey);
 
     // Display cached data immediately for better UX
+    let cached = null;
     if (cachedChar) {
       try {
-        displaySavedCharacter(JSON.parse(cachedChar));
+        cached = JSON.parse(cachedChar);
+        displaySavedCharacter(cached);
       } catch (e) {
         console.warn('Failed to parse cached character:', e);
       }
@@ -1593,7 +1588,8 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
 
     // Prepare headers for conditional fetch
     const headers = await getAuthHeaders();
-    if (cachedVersion && !fresh) {
+    // Without the sheet, or with one read by an older version, get it all again.
+    if (cachedVersion && !fresh && isCurrentIR(cached?.ir)) {
       headers['If-None-Match'] = cachedVersion;
     }
 
@@ -1608,9 +1604,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     // Handle 304 Not Modified - character hasn't changed
     if (response.status === 304) {
       debugLog('Character unchanged, using cache');
-      if (cachedChar) {
-        await fetchAllCharacters(); // Still check for other characters
-      }
+      await fetchAllCharacters(); // Still check for other characters
       return true;
     }
 
@@ -1634,13 +1628,18 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     if (data.success && dbChar) {
       // If we got list-format data (no raw_dicecloud_data), fetch full data by character_id
       let fullDbChar = dbChar;
+      let stored = null;
       if (!dbChar.raw_dicecloud_data && dbChar.dicecloud_character_id) {
         debugLog('Fetching full character data for:', dbChar.dicecloud_character_id);
         try {
-          const fullResp = await fetch(
-            `${SUPABASE_URL}/functions/v1/characters?character_id=${encodeURIComponent(dbChar.dicecloud_character_id)}&fields=full`,
-            { headers: await getAuthHeaders() }
-          );
+          const [fullResp, ir] = await Promise.all([
+            fetch(
+              `${SUPABASE_URL}/functions/v1/characters?character_id=${encodeURIComponent(dbChar.dicecloud_character_id)}&fields=full`,
+              { headers: await getAuthHeaders() }
+            ),
+            storedIR(dbChar.dicecloud_character_id),
+          ]);
+          stored = ir;
           const fullData = await fullResp.json();
           if (fullData.success && fullData.character) fullDbChar = fullData.character;
         } catch (e) {
@@ -1651,15 +1650,13 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
       debugLog('Character data received:', fullDbChar);
 
       if (thisLoad !== loadCount) return true;
-      const characterData = buildCharacter(fullDbChar);
+      const characterData = buildCharacter(fullDbChar, stored);
 
       debugLog('Final character data for display:', characterData);
 
       // Update cache
-      localStorage.setItem(cacheKey, JSON.stringify(characterData));
-      if (etag) {
-        localStorage.setItem(versionKey, etag);
-      }
+      if (cacheCharacter(characterData) && etag) localStorage.setItem(versionKey, etag);
+      else localStorage.removeItem(versionKey);
 
       displaySavedCharacter(characterData, { fresh });
       await fetchAllCharacters();
@@ -1681,7 +1678,8 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
       stack: error.stack,
       name: error.name
     });
-    showNoCharacter();
+    // Offline, say: what's on screen is still good.
+    if (!currentCharacter) showNoCharacter();
   }
 }
 
@@ -1804,6 +1802,7 @@ window.switchToCharacter = async function(characterId) {
     actions: [],
     features: [],
     resources: [],
+    loading: true,
   };
   displayCharacter(partialChar);
 
@@ -1813,14 +1812,14 @@ window.switchToCharacter = async function(characterId) {
     // characterId is what counts; the other two are for the previous server version.
     const requestBody = { characterId, characterName: charName, supabaseUserId: currentUser.id };
 
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/characters`,
-      {
+    const [response, stored] = await Promise.all([
+      fetch(`${SUPABASE_URL}/functions/v1/characters`, {
         method: 'POST',
         headers: await getAuthHeaders(),
         body: JSON.stringify(requestBody)
-      }
-    );
+      }),
+      storedIR(characterId),
+    ]);
 
     const result = await response.json();
     if (thisLoad !== loadCount) return;
@@ -1828,10 +1827,8 @@ window.switchToCharacter = async function(characterId) {
     if (response.ok && result.success) {
       // Use the character data from the POST response directly (saves a second round trip)
       if (result.character) {
-        const characterData = buildCharacter(result.character);
-        // Update cache and display
-        const cacheKey = `owlcloud_char_${currentUser.id}`;
-        localStorage.setItem(cacheKey, JSON.stringify(characterData));
+        const characterData = buildCharacter(result.character, stored);
+        cacheCharacter(characterData);
         displaySavedCharacter(characterData);
         await fetchAllCharacters(); // Refresh list (background, non-blocking)
       } else {
@@ -1943,61 +1940,85 @@ function displayCharacter(character) {
   populateSpellsTab(character);
   populateInventoryTab(character);
 
-  // Rebuild (beta): additive system-agnostic IR view. Non-disruptive - injects a
-  // toggle + panel rendered from clouds_character_ir; the existing tabs are untouched.
-  renderIRPreview(character);
+  sheetView.render();
+  // Open on the character, not on Settings.
+  if (!tabPicked) showTab(document.body.classList.contains('sheet-mode') ? 'sheet' : 'stats');
 
   debugLog('Displaying character:', character.name);
 }
 
+// ============== The standard view ==============
+
 /**
- * Beta: fetch the system-agnostic IR for this character and render it via the
- * bundled core render layer (window.CarmaCloudsCore). Opt-in behind a toggle so
- * it can't disrupt the existing sheet. Silent no-op if anything is missing.
+ * The character as DiceCloud describes it. The one stored in the cloud also has
+ * what was changed on the Roll20 sheet; one stored by an older sync reads worse
+ * than DiceCloud's own data read here.
  */
-let irView = null;
-function renderIRPreview(character) {
+async function storedIR(characterId) {
   try {
-    const core = window.CarmaCloudsCore;
-    if (!core || !core.mountIRToggle) return;
-    if (irView) {
-      irView.reload(); // another character, or newer data
-      return;
-    }
-
-    const opts = {
-      onRoll: (label, modifier, mode) => rollD20(label, modifier, { own: mode?.advantage, fail: mode?.fail }),
-      onUse: (action) => {
-        if (action.kind === 'spell') return castSpell(action.name, action.spell?.level || 0);
-        if ((currentCharacter?.actions || []).some((a) => a.name === action.name && a.uses?.value !== undefined)) return useAction(action.name);
-        return addChatMessage(`Uses ${action.name}`, 'action', currentCharacter?.name);
-      },
-      onRollFormula: (label, formula, card) => {
-        const heals = /heal/i.test(card?.damageType || '');
-        return rollAndShow(label, formulaFor(currentCharacter || {}, formula).text, { type: heals ? 'healing' : 'damage' });
-      },
-    };
-
-    const host = document.createElement('div');
-    host.style.cssText = 'margin: 0 0 12px;';
-    characterSection.insertBefore(host, characterSection.firstChild);
-    irView = core.mountIRToggle(
-      host,
-      () => currentCharacter && (currentCharacter.id || currentCharacter.dicecloud_character_id),
-      { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY },
-      opts,
-      // Owner read: the popover is signed into the same account that synced the
-      // character, so its JWT satisfies owner-only RLS on clouds_character_ir.
-      async () => {
-        try {
-          const { data: { session } } = await supabase.auth.getSession();
-          return { accessToken: session?.access_token || null };
-        } catch { return {}; }
-      },
-    );
-  } catch (e) {
-    console.warn('IR preview failed (non-fatal):', e);
+    const { data: { session } } = await supabase.auth.getSession();
+    return await CarmaCloudsCore.fetchCharacterIR(characterId, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY }, { accessToken: session?.access_token || null });
+  } catch (error) {
+    console.warn('Could not get the stored sheet:', error);
+    return null;
   }
+}
+
+const isCurrentIR = (ir) => ir?.version >= CarmaCloudsCore.NORMALIZE_VERSION && Array.isArray(ir.attributes);
+
+function pickIR(stored, raw) {
+  if (isCurrentIR(stored)) return stored;
+  try {
+    if (Array.isArray(raw?.properties) || Array.isArray(raw?.creatureProperties)) return CarmaCloudsCore.normalize(raw);
+  } catch (error) {
+    console.warn('Could not read the DiceCloud data:', error);
+  }
+  return Array.isArray(stored?.attributes) && Array.isArray(stored.actions) ? stored : null;
+}
+
+/** Syncs before 2.8.21 could save a level's slots as 0 when a switched-off class had some, too. */
+function fixSlots(character) {
+  if (!character.ir) return;
+  character.spellSlots = character.spellSlots || {};
+  for (let level = 1; level <= 9; level++) {
+    const slot = CarmaCloudsCore.mainSlot(character.ir, level);
+    const saved = character.spellSlots[`level${level}`];
+    const max = character.spellSlots[`level${level}SpellSlotsMax`] ?? saved?.max ?? 0;
+    if (slot?.total > 0 && !(max > 0)) character.spellSlots[`level${level}`] = { current: slot.total - slot.damage, max: slot.total };
+  }
+}
+
+/** Keep the character for the next time the panel opens. */
+function cacheCharacter(character) {
+  try {
+    localStorage.setItem(`owlcloud_char_${currentUser.id}`, JSON.stringify(character));
+    return true;
+  } catch (error) {
+    console.warn('Could not keep this character on the device:', error);
+    return false;
+  }
+}
+
+sheetView = OwlSheetView.create({
+  getCharacter: () => currentCharacter,
+  save: () => saveLiveState(),
+  showTab,
+  rollD20: (...args) => rollD20(...args),
+  rollAndShow: (...args) => rollAndShow(...args),
+  canRoll: (formula) => !!OwlDice.parse(formula),
+  cast: (...args) => castFromSheet(...args),
+  say: (text, type, details) => addChatMessage(text, type, currentCharacter?.name, details || null),
+  notify: (text, variant) => notify(text, variant),
+  adjustHP: () => adjustHP(),
+  rollDeathSave: () => rollDeathSave(),
+  shortRest: () => takeShortRest(),
+  longRest: () => takeLongRest(),
+});
+
+const oldTabsBox = document.getElementById('use-old-tabs');
+if (oldTabsBox) {
+  oldTabsBox.checked = sheetView.getView() === 'tabs';
+  oldTabsBox.addEventListener('change', () => sheetView.setView(oldTabsBox.checked ? 'tabs' : 'sheet'));
 }
 
 /**
@@ -2904,6 +2925,13 @@ function populateInventoryTab(character) {
  * Show no character state
  */
 function showNoCharacter() {
+  // Nothing of the character that was here stays on screen.
+  currentCharacter = null;
+  for (const tab of ['stats', 'abilities', 'features', 'actions', 'spells', 'inventory']) {
+    document.getElementById(`${tab}-content`).innerHTML = '<div class="empty-state">No character to show</div>';
+  }
+  sheetView.render();
+  showTab('settings');
   characterSection.style.display = 'none';
   noCharacterSection.style.display = 'block';
   if (statusText) statusText.textContent = 'No character selected';
@@ -2942,7 +2970,7 @@ window.addEventListener('storage', (event) => {
 
 openChatWindowBtn.addEventListener('click', async () => {
   if (!isOwlbearReady) {
-    alert('Owlbear SDK not ready. Please wait a moment and try again.');
+    notify('Owlbear is not ready yet. Try again in a moment.', 'WARNING');
     return;
   }
 
@@ -3128,31 +3156,59 @@ function formulaFor(character, formula, slotLevel = 1) {
 
 // ============== Spell Casting ==============
 
-/** Cast a spell, spending a slot. */
+/** Take a slot for a spell. Gives what to say about it. */
+function spendSlot(character, slot) {
+  character.spellSlots[slot.key] -= 1;
+  return `${slot.pact ? 'Pact Magic' : `Level ${slot.level}`} slot used, ${character.spellSlots[slot.key]} left`;
+}
+
+async function announceCast(character, spellName, levelText, details) {
+  notify(`${character.name || 'Character'} casts ${spellName}`);
+  await addChatMessage(`Casts ${spellName} (${levelText})`, 'spell', character.name, details);
+}
+
+/** Cast from the old tabs, spending the slot that fits best. */
 window.castSpell = async function(spellName, level) {
-  if (!currentCharacter) return;
-  const spell = (currentCharacter.spells || []).find((s) => s.name === spellName);
+  const character = currentCharacter;
+  if (!character) return;
+  const spell = (character.spells || []).find((s) => s.name === spellName);
   const levelText = level === 0 ? 'Cantrip' : `Level ${level} Spell`;
   let details = levelText;
 
   if (level > 0 && !spell?.castWithoutSpellSlots) {
-    const slot = OwlLiveState.slotFor(currentCharacter, level);
+    const slot = OwlLiveState.slotFor(character, level);
     if (!slot) {
       notify(`No spell slots left for ${spellName}!`, 'ERROR');
       return;
     }
     if (slot.level > level && !slot.pact
-      && !window.confirm(`No level ${level} slots left.\n\nCast ${spellName} with a level ${slot.level} slot?`)) return;
+      && !await OwlDialogs.confirm(`Cast ${spellName}?`, `No level ${level} slots left. Use a level ${slot.level} slot?`, 'Cast')) return;
+    if (currentCharacter !== character) return;
 
-    currentCharacter.spellSlots[slot.key] -= 1;
+    details += `\n${spendSlot(character, slot)}`;
     saveLiveState();
-    populateStatsTab(currentCharacter);
-    details += `\n${slot.pact ? 'Pact Magic' : `Level ${slot.level}`} slot used, ${currentCharacter.spellSlots[slot.key]} left`;
+    populateStatsTab(character);
   }
-
-  notify(`${currentCharacter.name || 'Character'} casts ${spellName}`);
-  await addChatMessage(`Casts ${spellName} (${levelText})`, 'spell', currentCharacter.name, details);
+  await announceCast(character, spellName, levelText, details);
 };
+
+/** Cast from the sheet with the slot picked there (or none). Gives what it cost, or null. */
+async function castFromSheet(action, slot, costOf) {
+  const character = currentCharacter;
+  if (!character) return null;
+  const cost = costOf(character, action);
+  const problem = cost.problem || (slot && !(character.spellSlots?.[slot.key] > 0) ? 'No slots of that level left' : '');
+  if (problem) {
+    notify(problem, 'ERROR');
+    return problem;
+  }
+  const level = action.spell?.level || 0;
+  const levelText = level === 0 ? 'Cantrip' : slot && slot.level > level ? `Level ${level} Spell at level ${slot.level}` : `Level ${level} Spell`;
+  const taken = [slot && spendSlot(character, slot), cost.pay()].filter(Boolean).join(', ');
+  if (taken) saveLiveState();
+  await announceCast(character, action.name, levelText, [levelText, taken, CarmaCloudsCore.saveText(action) && `Save: ${CarmaCloudsCore.saveText(action)}`].filter(Boolean).join('\n'));
+  return taken || 'Cast';
+}
 
 // ============== HP & Resource Management ==============
 
@@ -3163,10 +3219,24 @@ window.adjustHP = async function() {
   const before = character.hitPoints || { current: 0, max: 0 };
   const temp = character.temporaryHP ? ` (+${character.temporaryHP} temporary)` : '';
 
-  const adjustment = prompt(`Current HP: ${before.current || 0}/${before.max || 0}${temp}\n\nEnter HP adjustment (negative for damage, positive for healing):`);
-  if (adjustment === null) return;
-  const amount = parseInt(adjustment);
-  if (!amount) return;
+  const answer = await OwlDialogs.amount('Hit Points', `${before.current || 0}/${before.max || 0}${temp}`, [
+    { id: 'damage', label: 'Take damage', kind: 'attack' },
+    { id: 'heal', label: 'Heal' },
+    { id: 'temp', label: 'Set temporary HP' },
+  ]);
+  if (!answer || currentCharacter !== character) return;
+
+  if (answer.choice === 'temp') {
+    character.temporaryHP = answer.amount;
+    saveLiveState();
+    populateStatsTab(character);
+    const text = `${character.name} has ${answer.amount} temporary HP`;
+    notify(text);
+    await addChatMessage(text, 'healing', character.name);
+    return;
+  }
+  if (!answer.amount) return;
+  const amount = answer.choice === 'damage' ? -answer.amount : answer.amount;
 
   const absorbed = OwlLiveState.changeHP(character, amount);
   saveLiveState();
@@ -3180,66 +3250,49 @@ window.adjustHP = async function() {
   await addChatMessage(message, amount > 0 ? 'healing' : 'damage', character.name);
 };
 
+/** Ask how many to use or get back. Gives the change, or null. */
+async function askChange(name, current, max) {
+  const answer = await OwlDialogs.amount(name, `${current}/${max} left`, [
+    { id: 'use', label: 'Use', kind: 'attack' },
+    { id: 'restore', label: 'Get back' },
+  ], { start: '1' });
+  if (!answer?.amount) return null;
+  return answer.choice === 'use' ? -answer.amount : answer.amount;
+}
+
 /**
  * Adjust spell slot count
  */
-window.adjustSpellSlot = function(level, isPactMagic = false) {
-  if (!currentCharacter || !currentCharacter.spellSlots) return;
+window.adjustSpellSlot = async function(level, isPactMagic = false) {
+  const character = currentCharacter;
+  if (!character?.spellSlots) return;
+  const key = isPactMagic ? 'pactMagicSlots' : `level${level}SpellSlots`;
+  const max = character.spellSlots[`${key}Max`] || 0;
+  const name = isPactMagic ? 'Pact Magic' : `Level ${level} Spell Slots`;
+  const change = await askChange(name, character.spellSlots[key] || 0, max);
+  if (change === null || currentCharacter !== character) return;
 
-  const slotKey = isPactMagic ? 'pactMagicSlots' : `level${level}SpellSlots`;
-  const maxKey = isPactMagic ? 'pactMagicSlotsMax' : `level${level}SpellSlotsMax`;
-  const current = currentCharacter.spellSlots[slotKey] || 0;
-  const max = currentCharacter.spellSlots[maxKey] || 0;
-
-  const slotName = isPactMagic ? `Pact Magic` : `Level ${level} Spell Slot`;
-  const adjustment = prompt(`${slotName}: ${current}/${max}\n\nEnter adjustment (negative to use, positive to restore):`);
-  if (adjustment === null) return;
-
-  const amount = parseInt(adjustment);
-  if (isNaN(amount)) return;
-
-  const newCount = Math.max(0, Math.min(max, current + amount));
-  currentCharacter.spellSlots[slotKey] = newCount;
+  character.spellSlots[key] = Math.max(0, Math.min(max, (character.spellSlots[key] || 0) + change));
   saveLiveState();
-
-  // Re-render stats tab
-  populateStatsTab(currentCharacter);
-
-  if (isOwlbearReady) {
-    const message = amount > 0 ? `Restored ${amount} ${slotName}` : `Used ${Math.abs(amount)} ${slotName}`;
-    OBR.notification.show(message, 'INFO');
-  }
+  populateStatsTab(character);
+  notify(`${name}: ${character.spellSlots[key]}/${max}`);
 };
 
 /**
  * Adjust class resource (like Channel Divinity, Ki Points, etc.)
  */
-window.adjustResource = function(resourceName) {
-  if (!currentCharacter || !currentCharacter.resources) return;
-
-  const resource = currentCharacter.resources.find(r => r.name === resourceName);
+window.adjustResource = async function(resourceName) {
+  const character = currentCharacter;
+  const resource = (character?.resources || []).find(r => r.name === resourceName);
   if (!resource) return;
-
-  const current = resource.current || 0;
   const max = resource.max || 0;
+  const change = await askChange(resourceName, resource.current || 0, max);
+  if (change === null || currentCharacter !== character) return;
 
-  const adjustment = prompt(`${resourceName}: ${current}/${max}\n\nEnter adjustment (negative to use, positive to restore):`);
-  if (adjustment === null) return;
-
-  const amount = parseInt(adjustment);
-  if (isNaN(amount)) return;
-
-  const newCount = Math.max(0, Math.min(max, current + amount));
-  resource.current = newCount;
+  resource.current = Math.max(0, Math.min(max, (resource.current || 0) + change));
   saveLiveState();
-
-  // Re-render stats tab
-  populateStatsTab(currentCharacter);
-
-  if (isOwlbearReady) {
-    const message = amount > 0 ? `Restored ${amount} ${resourceName}` : `Used ${Math.abs(amount)} ${resourceName}`;
-    OBR.notification.show(message, 'INFO');
-  }
+  populateStatsTab(character);
+  notify(`${resourceName}: ${resource.current}/${max}`);
 };
 
 /**
@@ -3360,101 +3413,98 @@ window.useAction = async function(actionName) {
 
 // ============== Rest System ==============
 
+/** The hit dice that can be spent: [{ id, size, left, max }], biggest first. */
+function hitDiceLeft(character) {
+  const { ir } = character;
+  const pools = ir ? CarmaCloudsCore.hitDicePools(ir).map((pool) => ({
+    id: pool.id,
+    size: parseInt(String(pool.hitDiceSize || '').replace(/\D/g, ''), 10) || 8,
+    left: CarmaCloudsCore.currentOf(character, ir, pool),
+    max: pool.total,
+  })) : [];
+  if (pools.length) return pools;
+  const dice = character.hitDice;
+  if (!dice?.max) return [];
+  // hitDice.type may be "d6" or "6"
+  return [{ id: null, size: parseInt(String(dice.type ?? '8').replace(/^d/i, ''), 10) || 8, left: dice.current || 0, max: dice.max }];
+}
+
+/** Ask for a short rest and the hit dice to spend. Gives [{ pool, count }], or null. */
+function askShortRest(character) {
+  const { h } = CarmaCloudsCore;
+  const pools = hitDiceLeft(character).filter((pool) => pool.left > 0);
+  return new Promise((resolve) => {
+    const inputs = pools.map((pool) => h('input', { class: 'cc-input cc-modal-number', type: 'number', min: '0', max: String(pool.left), step: '1', value: '0', 'aria-label': `d${pool.size} hit dice to spend` }));
+    const close = OwlDialogs.open('Take a Short Rest?', [
+      h('div', { class: 'cc-modal-sub', text: pools.length ? 'Some resources come back. Hit dice to spend:' : 'Some resources come back. No hit dice left to spend.' }),
+      ...pools.map((pool, i) => h('label', { class: 'cc-modal-row' }, h('span', { text: `d${pool.size} (${pool.left}/${pool.max} left)` }), inputs[i])),
+      h('div', { class: 'cc-modal-choices' }, h('button', {
+        class: 'cc-modal-choice cc-modal-use', text: 'Rest',
+        onClick: () => close(pools.map((pool, i) => ({ pool, count: Math.max(0, Math.min(pool.left, Math.trunc(Number(inputs[i].value)) || 0)) })).filter((x) => x.count)),
+      })),
+    ], { onClose: (value) => resolve(value || null) });
+  });
+}
+
+/** What both rests do for resources, and show afterwards. Gives the names of what came back. */
+function finishRest(character, kind) {
+  const refilled = OwlLiveState.rest(character, kind);
+  if (character.ir) refilled.push(...CarmaCloudsCore.restPools(character, character.ir, kind, OwlSheetView.usesOfIn(character)));
+  saveLiveState();
+  populateStatsTab(character);
+  populateActionsTab(character);
+  populateFeaturesTab(character);
+  return [...new Set(refilled)];
+}
+
 /**
  * Take a short rest
  */
 window.takeShortRest = async function() {
-  if (!currentCharacter) return;
+  const character = currentCharacter;
+  if (!character) return;
+  const spending = await askShortRest(character);
+  if (!spending) return;
 
-  const confirm = window.confirm(
-    'Take a Short Rest?\n\n' +
-    '• Spend Hit Dice to recover HP\n' +
-    '• Recover some class resources\n' +
-    '• Takes 1 hour'
-  );
-
-  if (!confirm) return;
-
-  // Allow spending hit dice
-  const hitDice = currentCharacter.hitDice;
-  if (hitDice && hitDice.current > 0) {
-    // hitDice.type may be "d6" or "6"; extract the numeric size for rolling.
-    const dieSize = parseInt(String(hitDice.type ?? '8').replace(/^d/i, ''), 10) || 8;
-    const dieLabel = `d${dieSize}`;
-    const spend = window.prompt(`You have ${hitDice.current}/${hitDice.max} Hit Dice (${dieLabel})\n\nHow many do you want to spend?`);
-    if (spend) {
-      const count = Math.min(parseInt(spend) || 0, hitDice.current);
-      if (count > 0) {
-        let totalHealing = 0;
-        for (let i = 0; i < count; i++) {
-          const roll = Math.floor(Math.random() * dieSize) + 1;
-          const conMod = currentCharacter.attributeMods?.constitution || 0;
-          totalHealing += Math.max(0, roll + conMod);
-        }
-
-        OwlLiveState.changeHP(currentCharacter, totalHealing);
-        currentCharacter.hitDice.current -= count;
-
-        if (isOwlbearReady) {
-          OBR.notification.show(`Short Rest: Spent ${count} Hit Dice, recovered ${totalHealing} HP`, 'SUCCESS');
-        }
-      }
-    }
+  const con = character.attributeMods?.constitution || 0;
+  for (const { pool, count } of spending) {
+    if (currentCharacter !== character) return;
+    const bonus = con * count;
+    const result = await rollAndShow(`${count} Hit ${count === 1 ? 'Die' : 'Dice'}`, `${count}d${pool.size}${bonus ? signedText(bonus) : ''}`, { type: 'healing' });
+    if (!result || currentCharacter !== character) return;
+    OwlLiveState.changeHP(character, Math.max(0, result.total));
+    if (pool.id) CarmaCloudsCore.adjustPool(character, character.ir, pool.id, -count);
+    else character.hitDice.current -= count;
+    saveLiveState();
   }
 
-  const refilled = OwlLiveState.rest(currentCharacter, 'short');
-  saveLiveState();
-  if (isOwlbearReady && refilled.length > 0) {
-    OBR.notification.show(`Short Rest: ${currentCharacter.name} recovered ${refilled.join(', ')}`, 'SUCCESS');
-  }
-
-  // Refresh tabs
-  populateStatsTab(currentCharacter);
-  populateActionsTab(currentCharacter);
-  populateFeaturesTab(currentCharacter);
+  const refilled = finishRest(character, 'short');
+  notify(`${character.name} takes a short rest${refilled.length ? ` and gets back ${refilled.join(', ')}` : ''}`, 'SUCCESS');
+  await addChatMessage('Takes a short rest', 'system', character.name, refilled.length ? `Got back: ${refilled.join(', ')}` : null);
 };
 
 /**
  * Take a long rest
  */
 window.takeLongRest = async function() {
-  if (!currentCharacter) return;
-
-  const confirm = window.confirm(
-    'Take a Long Rest?\n\n' +
-    '• Recover all HP\n' +
-    '• Recover all spell slots\n' +
-    '• Recover half of total Hit Dice\n' +
-    '• Recover all resources\n' +
-    '• Takes 8 hours'
-  );
-
-  if (!confirm) return;
+  const character = currentCharacter;
+  if (!character) return;
+  if (!await OwlDialogs.confirm('Take a Long Rest?', 'All HP, spell slots and resources come back, and half of the hit dice.', 'Rest')) return;
+  if (currentCharacter !== character) return;
 
   // Recover HP to max
-  if (currentCharacter.hitPoints) currentCharacter.hitPoints.current = currentCharacter.hitPoints.max || 0;
+  if (character.hitPoints) character.hitPoints.current = character.hitPoints.max || 0;
 
   // Recover hit dice (half of total)
-  if (currentCharacter.hitDice) {
-    const recovered = Math.max(1, Math.floor(currentCharacter.hitDice.max / 2));
-    currentCharacter.hitDice.current = Math.min(
-      currentCharacter.hitDice.max,
-      currentCharacter.hitDice.current + recovered
-    );
+  if (character.hitDice) {
+    const recovered = Math.max(1, Math.floor(character.hitDice.max / 2));
+    character.hitDice.current = Math.min(character.hitDice.max, character.hitDice.current + recovered);
   }
 
   // Recover spell slots, resources and limited uses; temporary HP ends
-  OwlLiveState.rest(currentCharacter, 'long');
-  saveLiveState();
-
-  if (isOwlbearReady) {
-    OBR.notification.show(`Long Rest: ${currentCharacter.name} is fully rested!`, 'SUCCESS');
-  }
-
-  // Refresh tabs
-  populateStatsTab(currentCharacter);
-  populateActionsTab(currentCharacter);
-  populateFeaturesTab(currentCharacter);
+  finishRest(character, 'long');
+  notify(`${character.name} is fully rested!`, 'SUCCESS');
+  await addChatMessage('Takes a long rest', 'system', character.name);
 };
 
 // ============== Collapsible Sections ==============

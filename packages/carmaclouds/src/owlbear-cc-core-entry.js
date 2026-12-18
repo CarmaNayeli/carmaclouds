@@ -5,10 +5,10 @@
  * from @carmaclouds/core directly. This IIFE bundle exposes the rebuild's IR +
  * render layer on window for popover.js to use.
  */
-import { normalize, deriveDnd } from '@carmaclouds/core/ir';
-import { renderCharacterSheet, updateLiveValues, h, setChildren, mountCharacterIR, fetchCharacterIR, mountIRToggle } from '@carmaclouds/core/render';
+import { NORMALIZE_VERSION, normalize, resolveDamageFormula, deriveDnd } from '@carmaclouds/core/ir';
+import { renderCharacterSheet, saveText, updateLiveValues, h, setChildren, mountCharacterIR, fetchCharacterIR, adjustPool, currentOf, hitDicePools, keepUses, mainSlot, restPools, usesNow, withLiveValues } from '@carmaclouds/core/render';
 
 window.CarmaCloudsCore = {
-  normalize, deriveDnd, renderCharacterSheet, updateLiveValues, h, setChildren,
-  mountCharacterIR, fetchCharacterIR, mountIRToggle,
+  NORMALIZE_VERSION, normalize, resolveDamageFormula, deriveDnd, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
+  mountCharacterIR, fetchCharacterIR, adjustPool, currentOf, hitDicePools, keepUses, mainSlot, restPools, usesNow, withLiveValues,
 };

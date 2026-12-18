@@ -98,3 +98,31 @@ test('advantage aimed at an attack reaches the standard sheet', () => {
   assert.deepEqual(attack('Net'), { bonus: 2 });
   assert.deepEqual(attack('Bow'), { bonus: 4, advantage: -1, fail: true });
 });
+
+test('damage that names a roll gets its dice, also when upcast', () => {
+  const under = { parent: { id: 'fb' }, ancestors: [{ id: 'fb' }] };
+  const ir = normalize({
+    creature: { _id: 'c1', name: 'Test' }, variables: {},
+    properties: [
+      { _id: 'list', type: 'spellList', name: 'Wizard Spells', dc: v(15), attackRollBonus: v(7) },
+      { _id: 'fb', type: 'spell', name: 'Fireball', level: 3, ancestors: [{ id: 'list' }] },
+      { _id: 'r', type: 'roll', name: 'Fireball Damage', variableName: 'fireballDamage', inactive: true, roll: { value: '(slotLevel + 5)d6' }, ...under },
+      { _id: 's', type: 'savingThrow', stat: 'dexteritySave', dc: v(15), ...under },
+      { _id: 'd', type: 'damage', amount: { value: '~target.fireballDamage' }, damageType: 'fire', ...under },
+      { _id: 'other', type: 'damage', amount: { value: 'unknownThing' }, damageType: 'cold', ...under },
+    ],
+  });
+  const [fire, cold] = ir.actions[0].damage;
+  assert.equal(fire.formula, '8d6');
+  assert.equal(resolveDamageFormula(fire.scaling, 5), '10d6');
+  assert.equal(cold.formula, 'unknownThing');
+  assert.deepEqual(ir.actions[0].save, { dc: 15, ability: 'dexterity' });
+  assert.deepEqual(ir.spellLists, [{ name: 'Wizard Spells', dc: 15, attack: 7, spells: 1 }]);
+  assert.ok(ir.version >= 2);
+});
+
+test('lists, critical hits and brackets in damage formulas', () => {
+  assert.equal(resolveDamageFormula('[2, 3, 4][slotLevel]d8', 2), '3d8');
+  assert.equal(resolveDamageFormula('(2 * (~criticalHit + 1))d8', 1), '2d8');
+  assert.equal(resolveDamageFormula('1d4 - (2d6 + 3)', 1), '1d4 + -2d6 - 3');
+});

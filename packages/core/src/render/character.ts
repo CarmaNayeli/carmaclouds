@@ -10,6 +10,7 @@
 import type { IRAction, IRAttribute, IRCharacter, IRSpellMeta } from '../ir/types';
 import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
+import { isPool } from './live';
 
 /** What effects do to a roll: advantage 1, disadvantage -1, automatic failure, notes. */
 export interface RollMode {
@@ -173,9 +174,12 @@ function combatStats(ir: IRCharacter): HTMLElement | null {
   if (prof && prof.value) items.push(['Prof', signed(prof.value)]);
   // Best-effort spellcasting summary (shown only when the sheet defines them).
   const spellDC = pick('spellSaveDC', 'spellSaveDc', 'spellDifficultyClass', 'spellDc');
+  const list = ir.spellLists?.find((l) => l.spells > 0);
   if (spellDC && spellDC.value) items.push(['Spell DC', String(spellDC.value)]);
+  else if (list?.dc) items.push(['Spell DC', String(list.dc)]);
   const spellAtk = pick('spellAttack', 'spellAttackBonus', 'spellAttackMod', 'spellAttackRoll');
   if (spellAtk && spellAtk.value) items.push(['Spell Atk', signed(spellAtk.value)]);
+  else if (list?.attack != null) items.push(['Spell Atk', signed(list.attack)]);
 
   if (items.length === 0) return null;
   return h('div', { class: 'cc-combat' },
@@ -244,9 +248,7 @@ function abilityGrid(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
 
 /** Resources: anything with a max + (usually) a reset - charges, slots, hit dice. */
 function resourcesSection(ir: IRCharacter, opts: RenderOpts = {}): HTMLElement | null {
-  const isResourceLike = (a: IRAttribute) =>
-    (a.type === 'resource' || a.type === 'spellSlot' || a.type === 'hitDice') && a.total > 0;
-  const resources = ir.attributes.filter(isResourceLike);
+  const resources = ir.attributes.filter(isPool);
   if (resources.length === 0) return null;
 
   // Order: hit dice, then spell slots ascending by level, then other resources.
@@ -288,7 +290,9 @@ function attributesSection(ir: IRCharacter): HTMLElement | null {
   ]);
   // Also drop zero-valued entries - on sparse sheets these are unset internals
   // (Speed 0, Size 0, Level 0) rather than meaningful custom stats.
-  const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0);
+  // The combat strip (or the host's own) has these.
+  const inCombat = new Set(['armorClass', 'speed', 'initiative', 'proficiencyBonus']);
+  const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName));
   if (custom.length === 0) return null;
 
   const list = h('div', { class: 'cc-attr-list' });
@@ -333,6 +337,17 @@ const TIMING_LABEL: Record<string, string> = {
  * show timing + consumed resources.
  */
 function detailRows(action: IRAction): [string, string][] {
+  const rows = baseRows(action);
+  if (action.save) rows.push(['Save', saveText(action)]);
+  for (const d of action.damage) rows.push([/heal/i.test(d.type || '') ? 'Healing' : 'Damage', d.type ? `${d.formula} ${d.type}` : d.formula]);
+  return rows;
+}
+
+/** "DEX DC 15" */
+export const saveText = (action: IRAction): string =>
+  (action.save ? `${action.save.ability ? `${action.save.ability.slice(0, 3).toUpperCase()} ` : ''}DC ${action.save.dc}` : '');
+
+function baseRows(action: IRAction): [string, string][] {
   if (action.kind === 'spell' && action.spell) {
     const rows = spellDetailRows(action.spell);
     if (rows.length === 0) {
@@ -608,14 +623,33 @@ function inventorySection(ir: IRCharacter): HTMLElement | null {
   if (ir.inventory.length === 0) return null;
   const list = h('div', { class: 'cc-item-list' });
   for (const item of ir.inventory) {
+    const rows: [string, string][] = [];
+    if (item.weight) rows.push(['Weight', `${item.weight} lb`]);
+    if (item.value) rows.push(['Value', `${item.value} gp`]);
+    const text = (item.description || '').trim();
+    const details = rows.length || text
+      ? h('div', { class: 'cc-action-desc', style: 'display:none;' },
+        rows.length ? h('div', { class: 'cc-detail-grid' }, ...rows.map(([k, v]) => h('div', { class: 'cc-detail-row' },
+          h('span', { class: 'cc-detail-key', text: k }),
+          h('span', { class: 'cc-detail-val', text: v })))) : null,
+        text ? h('div', { class: 'cc-detail-desc', text }) : null)
+      : null;
     list.appendChild(
       h('div', {
-          class: 'cc-item' + (item.equipped ? ' cc-equipped' : ''),
+          class: 'cc-item cc-item-edit' + (item.equipped ? ' cc-equipped' : ''),
           dataset: { name: item.name.toLowerCase(), equip: item.equipped ? 'equipped' : '' },
         },
-        item.equipped ? h('span', { class: 'cc-equipped-dot', title: 'Equipped' }) : null,
-        h('span', { class: 'cc-item-name', text: item.name }),
-        item.quantity !== 1 ? h('span', { class: 'cc-item-qty', text: `x${item.quantity}` }) : null),
+        h('div', {
+            class: 'cc-item-row',
+            style: details ? 'cursor: pointer;' : undefined,
+            title: details ? 'Show details' : undefined,
+            onClick: () => { if (details) details.style.display = details.style.display === 'none' ? 'block' : 'none'; },
+          },
+          item.equipped ? h('span', { class: 'cc-equipped-dot', title: 'Equipped' }) : null,
+          h('span', { class: 'cc-item-name', text: item.name }),
+          item.attuned ? h('span', { class: 'cc-action-tag', text: 'Attuned' }) : null,
+          item.quantity !== 1 ? h('span', { class: 'cc-item-qty', text: `x${item.quantity}` }) : null),
+        details),
     );
   }
   const controls = filterControls(list, 'Search inventory...', [

@@ -26,6 +26,8 @@ OwlCloud uses a **two-part architecture** to integrate DiceCloud with Owlbear Ro
 - `dice.js` - Reads formulas and rolls them, with Dice+ or without
 - `room-chat.js` - The room's shared messages
 - `live-state.js` - Keeps HP, slots and uses during play
+- `sheet-view.js` - The standard view: the whole sheet on one page
+- `dialogs.js` - Questions asked inside the panel
 - `icon.svg` - Extension icon
 
 ## Installation

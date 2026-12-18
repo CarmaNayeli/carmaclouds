@@ -4,7 +4,9 @@
  */
 export { h, setChildren } from './h';
 export type { HChild, HProps } from './h';
-export { renderCharacterSheet, updateLiveValues } from './character';
+export { renderCharacterSheet, saveText, updateLiveValues } from './character';
 export type { RenderOpts, RollCard, RollMode } from './character';
+export { adjustPool, currentOf, hitDicePools, isPool, keepUses, mainSlot, restPools, usesNow, withLiveValues } from './live';
+export type { LiveSheet, SheetPool, UsesOf } from './live';
 export { fetchCharacterIR, mountCharacterIR, mountIRToggle } from './mount';
 export type { IRTarget } from './mount';
