@@ -4,6 +4,21 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.26] - 2026-12-19
+
+An audit of what the sheets take from DiceCloud, checked against DiceCloud's own final values.
+
+### Fixed
+- **Armor class** was 1 or 2 on characters whose library has its own variable called armorClass. It is DiceCloud's armor class now, on Roll20, Owlbear Rodeo and Foundry.
+- **Items with the same name are all there**: a second purse of gold, arrows in two quivers or a spare weapon used to be left out. Foundry imports each of them too.
+- Carried weight on Roll20 matches DiceCloud: what isn't carried, or is in a bag of holding, doesn't count.
+- A speed of 0 shows as 0 and no longer as 30.
+- Foundry gets temporary hit points.
+- Two actions with the same name and different costs both show.
+- Uses that return at dawn or midnight come back with a long rest. Before, nothing on the sheets brought them back.
+- Resources and attributes that are switched off no longer show, and when several share a name the one in use does.
+- Damage that a toggle has switched off isn't rolled.
+
 ## [2.8.25] - 2026-12-19
 
 ### Fixed

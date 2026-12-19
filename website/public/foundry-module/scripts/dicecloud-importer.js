@@ -231,7 +231,7 @@ export class DiceCloudImporter {
         bonus: parsed.initiative ? parsed.initiative - dexMod : 0
       },
       movement: {
-        walk: parsed.speed || 30,
+        walk: parsed.speed ?? 30,
         fly: extracted.flySpeed || 0,
         swim: extracted.swimSpeed || 0,
         climb: extracted.climbSpeed || 0
@@ -665,12 +665,13 @@ export class DiceCloudImporter {
     // Get existing items from actor
     const existingItems = actor.items.filter(item => item.type === type);
 
-    // Create a map of existing items by name
-    const existingMap = new Map(existingItems.map(item => [item.name, item]));
+    // Existing items by name; several can share one, and each is matched once
+    const existingByName = new Map();
+    for (const item of existingItems) existingByName.set(item.name, [...(existingByName.get(item.name) || []), item]);
 
     // Add or update items
     for (const dcItem of diceCloudItems) {
-      const existingItem = existingMap.get(dcItem.name);
+      const existingItem = existingByName.get(dcItem.name)?.shift();
 
       if (existingItem) {
         // Update existing item

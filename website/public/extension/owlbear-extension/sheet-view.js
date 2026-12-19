@@ -109,7 +109,7 @@
         stat('HP', `${hp.current || 0}/${hp.max || 0}`, 'Damage, healing and temporary HP', sheet.adjustHP),
         character.temporaryHP > 0 ? stat('Temp HP', String(character.temporaryHP), 'Damage, healing and temporary HP', sheet.adjustHP) : null,
         stat('AC', String(character.armorClass || 10)),
-        stat('Speed', String(character.speed || 30)),
+        stat('Speed', String(character.speed ?? 30)),
         stat('Init', `${signed(initiative)}${mode.own > 0 ? ' Adv' : mode.own < 0 ? ' Dis' : ''}`, 'Roll initiative', () => sheet.rollD20('Initiative', initiative, mode)),
         stat('Prof', signed(character.proficiencyBonus || 2)),
         list?.dc ? stat('Spell DC', String(list.dc), allLists) : null,

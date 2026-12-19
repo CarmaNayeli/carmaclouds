@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { load } from './load.js';
 
 const {
-  normalize, comesBack, adjustPool, currentOf, hitDicePools, parseForRollCloud, applyPlay, capturePlay,
+  normalize, comesBack, adjustPool, currentOf, hitDicePools, parseForRollCloud, parseForFoundCloud, applyPlay, capturePlay, deriveDnd,
 } = await load('src/content/dicecloud-extraction.js', 'src/common/play-state.js', 'tests/core-entry.js');
 
 const v = (value) => ({ value, total: value });
@@ -106,4 +106,57 @@ test('spells\' own uses are saved, and Lay on Hands kept as a pool before carrie
   const moved = applyPlay(sheet, old);
   assert.equal(moved.resources.find((r) => r.id === 'loh').current, 9);
   assert.equal(moved.sheetPools.loh, undefined);
+});
+
+test('the sheets take what DiceCloud has: armor class, same-named items, carried weight, speed 0', () => {
+  const data = raw();
+  data.variables = { ...data.variables, armor: v(17), armorClass: { value: 2 }, speed: v(0), tempHP: v(6) };
+  data.properties.push(
+    attr('stat', { _id: 'ac', variableName: 'armor', name: 'Armor Class', value: 17, total: 17 }),
+    { _id: 'purse', type: 'container', name: 'Purse', carried: true, weight: 1 },
+    { _id: 'bag', type: 'container', name: 'Bag of Holding', carried: true, contentsWeightless: true, weight: 15 },
+    { _id: 'chest', type: 'container', name: 'Chest at home', weight: 25 },
+    { _id: 'g1', type: 'item', name: 'Gold piece', quantity: 20, weight: 0.02, ancestors: under('purse') },
+    { _id: 'g2', type: 'item', name: 'Gold piece', quantity: 2581, weight: 0.02, ancestors: under('bag') },
+    { _id: 'g3', type: 'item', name: 'Gold piece', quantity: 5, weight: 0.02, ancestors: under('chest') },
+    { _id: 'one', type: 'action', name: 'Flurry', resources: { attributesConsumed: [{ variableName: 'ki', quantity: { value: 1 } }] } },
+    { _id: 'two', type: 'action', name: 'Flurry', resources: { attributesConsumed: [{ variableName: 'ki', quantity: { value: 2 } }] } },
+  );
+  const sheet = parseForRollCloud(data);
+  assert.deepEqual([sheet.armorClass, sheet.speed], [17, 0]);
+  assert.deepEqual(sheet.inventory.filter((i) => i.name === 'Gold piece').map((i) => i.quantity), [20, 2581, 5]);
+  assert.deepEqual(sheet.inventory.filter((i) => i.uncounted).map((i) => i.id), ['chest', 'g2', 'g3']);
+  assert.equal(sheet.actions.filter((a) => a.name === 'Flurry').length, 2, 'the same action at another cost');
+  assert.equal(parseForFoundCloud(data).temporary_hp, 6);
+  // Kept as a stat, armorClass is the armor class.
+  data.properties.push(attr('stat', { _id: 'ac2', variableName: 'armorClass', name: 'AC', value: 19, total: 19 }));
+  data.variables.armorClass = v(19);
+  assert.equal(parseForRollCloud(data).armorClass, 19);
+});
+
+test('a variable shared by several attributes is read from the one in use', () => {
+  const data = raw();
+  data.properties.push(
+    attr('stat', { _id: 'dv1', name: 'Darkvision', variableName: 'darkvisionRange', value: 60, total: 60 }),
+    attr('stat', { _id: 'dv2', name: 'Darkvision', variableName: 'darkvisionRange', value: 30, total: 30, overridden: true }),
+    attr('stat', { _id: 'dv3', name: 'Darkvision', variableName: 'darkvisionRange', value: 120, total: 120, inactive: true }),
+    { _id: 'init', type: 'skill', skillType: 'check', name: 'Initiative', variableName: 'initiative', value: 4 },
+    attr('spellSlot', { _id: 's1', name: '1st', variableName: 'slotLevel1', spellSlotLevel: v(1), value: 3, total: 4, damage: 1 }),
+    attr('spellSlot', { _id: 's1b', name: 'Fey Touched', variableName: 'fey1', spellSlotLevel: v(1), value: 1, total: 1 }),
+    attr('spellSlot', { _id: 's1c', name: '1st', variableName: 'slotLevel1', spellSlotLevel: v(1), value: 0, total: 0, inactive: true }),
+    { _id: 'hit', type: 'action', name: 'Strike' },
+    { _id: 'hd1', type: 'damage', amount: { value: '1d8' }, damageType: 'slashing', inactive: true, ancestors: under('hit') },
+    { _id: 'hd2', type: 'damage', amount: { value: '2d6' }, damageType: 'fire', inactive: true, deactivatedByToggle: true, ancestors: under('hit') },
+  );
+  const ir = normalize(data);
+  assert.equal(ir.byVar.darkvisionRange.id, 'dv1');
+  const dnd = deriveDnd(ir);
+  assert.deepEqual([dnd.initiative, dnd.spellSlots[1]], [4, { current: 4, max: 5 }]);
+  assert.deepEqual(ir.actions.find((a) => a.id === 'hit').damage.map((d) => d.formula), ['1d8']);
+});
+
+test('what returns at dawn comes back with a long rest', () => {
+  assert.equal(comesBack('long', 'dawnTrigger', 'Staff'), true);
+  assert.equal(comesBack('short', 'dawnTrigger', 'Staff'), false);
+  assert.equal(comesBack('long', 'midnightTrigger', 'Staff'), true);
 });

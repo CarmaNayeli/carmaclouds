@@ -1,6 +1,6 @@
 (() => {
   // ../core/dist/ir/normalize.js
-  var NORMALIZE_VERSION = 3;
+  var NORMALIZE_VERSION = 4;
   var DND_ABILITIES = [
     "strength",
     "dexterity",
@@ -481,6 +481,8 @@ ${d}`;
       }
       if (!ownerId && p.parent?.id)
         ownerId = p.parent.id;
+      if (p.deactivatedByToggle && ownerId && !propById[ownerId]?.deactivatedByToggle)
+        continue;
       if (ownerId && !excluded)
         (damageByOwner[ownerId] ?? (damageByOwner[ownerId] = [])).push(p);
       if (anc.some((a) => DAMAGE_EXCLUDING_BRANCHES.has(propById[a.id]?.branchType)))
@@ -561,8 +563,10 @@ ${d}`;
     }
     const classes = props.filter((p) => p.type === "class").map((p) => ({ name: p.name ?? "", level: numOf(p.level) })).filter((c) => c.name);
     const byVar = {};
+    const rank = (a) => (a.active ? 2 : 0) + (propById[a.id]?.overridden ? 0 : 1);
     for (const a of attributes) {
-      if (a.variableName)
+      const other = byVar[a.variableName];
+      if (a.variableName && (!other || rank(a) >= rank(other)))
         byVar[a.variableName] = a;
     }
     return {
@@ -599,7 +603,7 @@ ${d}`;
     return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
   }
   var SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
-  var LONG = /^long[ _]?rest$/i;
+  var LONG = /^long[ _]?rest$|^(dawn|dusk|midnight|sunrise|sunset)/i;
   var SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
   var LONG_BY_NAME = /sorcery|\brages?\b|bardic inspiration|lay on hands|\bluck(y)?\b|arcane recovery|hit dice/i;
   function comesBack(kind, reset, name = "") {
@@ -642,8 +646,10 @@ ${d}`;
     const hitDice = ir.attributes.filter((a) => a.type === "hitDice").map((a) => ({ current: a.value, max: a.total, size: a.hitDiceSize }));
     const spellSlots = {};
     for (const a of ir.attributes) {
-      if (a.type === "spellSlot" && a.spellSlotLevel) {
-        spellSlots[a.spellSlotLevel] = pool(a);
+      if (a.type === "spellSlot" && a.spellSlotLevel && a.active && !isPactSlot(a)) {
+        const { current, max } = pool(a);
+        const other = spellSlots[a.spellSlotLevel] ?? { current: 0, max: 0 };
+        spellSlots[a.spellSlotLevel] = { current: other.current + current, max: other.max + max };
       }
     }
     const hp = pool(byVar["hitPoints"]);
@@ -655,9 +661,10 @@ ${d}`;
       hitDice,
       spellSlots,
       proficiencyBonus: valOf(byVar["proficiencyBonus"]),
-      armorClass: valOf(byVar["armorClass"]),
+      armorClass: valOf(byVar["armorClass"] || byVar["armor"]),
       speed: valOf(byVar["speed"]),
-      initiative: valOf(byVar["initiative"])
+      // DiceCloud keeps initiative as a check, among the skills.
+      initiative: byVar["initiative"]?.value ?? ir.skills.find((s) => s.variableName === "initiative" && s.active)?.value ?? 0
     };
   }
 
@@ -884,7 +891,7 @@ ${d}`;
     } }, dialog);
     document.body.appendChild(overlay);
   }
-  var RESET_LABEL = { shortRest: "SR", longRest: "LR" };
+  var RESET_LABEL = { shortRest: "SR", longRest: "LR", dawnTrigger: "Dawn", duskTrigger: "Dusk", midnightTrigger: "Midnight" };
   var signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
   function modeOf(source) {
     if (!source || !(source.advantage || source.fail || source.notes?.length))
@@ -930,7 +937,7 @@ ${d}`;
     const speed = pick("speed", "walkingSpeed");
     if (speed && speed.value)
       items.push(["Speed", String(speed.value)]);
-    const init = pick("initiative", "initiativeBonus", "initiativeMod");
+    const init = pick("initiative", "initiativeBonus", "initiativeMod") || ir.skills.find((s) => s.variableName === "initiative" && s.active);
     if (init)
       items.push(["Init", signed(init.value)]);
     const prof = pick("proficiencyBonus", "proficiency");
@@ -988,7 +995,7 @@ ${d}`;
     return h("div", {}, sectionHeader("Abilities"), grid);
   }
   function resourcesSection(ir, opts = {}) {
-    const resources = ir.attributes.filter(isPool);
+    const resources = ir.attributes.filter((a) => a.active && isPool(a));
     if (resources.length === 0)
       return null;
     const rank = (a) => a.type === "hitDice" ? 0 : a.type === "spellSlot" ? 1 : 2;
@@ -1013,7 +1020,7 @@ ${d}`;
       "utility"
     ]);
     const inCombat = /* @__PURE__ */ new Set(["armorClass", "speed", "initiative", "proficiencyBonus"]);
-    const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName));
+    const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName) && a.active && ir.byVar[a.variableName]?.id === a.id);
     if (custom.length === 0)
       return null;
     const list = h("div", { class: "cc-attr-list" });

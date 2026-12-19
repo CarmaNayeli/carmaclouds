@@ -195,7 +195,9 @@ function normalizeNameForDedupe(name) {
  */
 /** Same name, but not the same thing: what keeps two spells or actions apart. */
 const spellKind = (s) => JSON.stringify([s.level, s.castWithoutSpellSlots, s.uses, s.damage]);
-const actionKind = (a) => JSON.stringify([a.attackRoll, a.damage, a.moreDamage, a.uses]);
+const costsOf = (a) => [...(a.resources?.attributesConsumed || []), ...(a.resources?.itemsConsumed || [])]
+  .map((c) => [c.variableName || c.itemId || c.tag, numberOf(c.quantity)]);
+const actionKind = (a) => JSON.stringify([a.attackRoll, a.damage, a.moreDamage, a.uses, costsOf(a)]);
 
 function deduplicateByName(items, kindOf = () => '') {
   const seen = new Set();
@@ -959,7 +961,7 @@ export function parseCharacterData(apiData, characterId) {
  * Goes up when the parser reads something better, so a sheet made by an older one
  * is worked out again when it's opened (common/sheet-build.js).
  */
-export const PARSER_VERSION = 2;
+export const PARSER_VERSION = 3;
 
 export function parseForRollCloud(rawData) {
   if (!rawData || !rawData.creature || !rawData.variables || !rawData.properties) {
@@ -1189,6 +1191,12 @@ export function parseForRollCloud(rawData) {
       }
       return null;
     };
+
+    // `armor` is DiceCloud's armor class. A variable called armorClass is only
+    // that when the sheet keeps it as a stat; some libraries use it for a bonus.
+    const statNamed = (name) => properties.some((p) => p?.type === 'attribute' && p.variableName === name && isValidProperty(p));
+    const armor = numberOf(variables.armor);
+    if (armor && !statNamed('armorClass')) return armor;
 
     if (variables.armorClass?.total || variables.armorClass?.value) {
       return variables.armorClass.total || variables.armorClass.value;
@@ -1646,6 +1654,9 @@ export function parseForRollCloud(rawData) {
     }));
 
   // Parse inventory from properties (items, equipment, and containers, exclude inactive)
+  const weighsNothing = (item) => (item.type === 'container' && !item.carried)
+    || (item.ancestors || []).map((a) => byId.get(typeof a === 'object' ? a.id : a))
+      .some((c) => c?.type === 'container' && (!c.carried || c.contentsWeightless));
   const inventory = properties
     .filter(p => (p.type === 'item' || p.type === 'equipment' || p.type === 'container') && isValidProperty(p))
     .map(item => ({
@@ -1656,6 +1667,8 @@ export function parseForRollCloud(rawData) {
       value: item.value || 0,
       description: extractText(item.description),
       summary: extractText(item.summary),
+      // Not carried, or in something that carries it weightlessly (a bag of holding)
+      ...(weighsNothing(item) ? { uncounted: true } : {}),
       equipped: item.equipped || false,
       attuned: item.attuned || false,
       requiresAttunement: item.requiresAttunement || false
@@ -1760,12 +1773,13 @@ export function parseForRollCloud(rawData) {
     // DiceCloud calls it tempHP; some sheets temporaryHitPoints.
     temporaryHP: numberOf(variables.tempHP) ?? numberOf(variables.temporaryHitPoints) ?? 0,
     armorClass: calculateAC(),
-    speed: variables.speed?.total || variables.speed?.value || 30,
+    speed: numberOf(variables.speed) ?? 30,
     initiative: variables.initiative?.total || variables.initiative?.value || 0,
     proficiencyBonus: variables.proficiencyBonus?.total || variables.proficiencyBonus?.value || 0,
     spellSlots,
     resources: [...resources, ...barResources(ir)],
-    inventory: deduplicateByName(inventory),
+    // Same name is not the same item: two purses, arrows in two quivers.
+    inventory: inventory.filter((item, i) => inventory.findIndex((other) => other.id === item.id) === i),
     spells: deduplicateByName(aligned.spells, spellKind),
     actions: deduplicateByName(aligned.actions, actionKind),
     features: deduplicateByName(features),
@@ -2084,7 +2098,7 @@ export function parseForFoundCloud(rawData, characterId = null) {
 
     // Core stats
     armor_class: rollCloudData.armorClass || 10,
-    speed: rollCloudData.speed || 30,
+    speed: rollCloudData.speed ?? 30,
     initiative: rollCloudData.initiative || 0,
     proficiency_bonus: rollCloudData.proficiencyBonus || 2,
 
@@ -2111,7 +2125,7 @@ export function parseForFoundCloud(rawData, characterId = null) {
     inspiration: rollCloudData.inspiration || false,
 
     // Temporary HP
-    temporary_hp: rollCloudData.hitPoints?.temp || 0,
+    temporary_hp: rollCloudData.temporaryHP || 0,
 
     // Spells (keep full spell data)
     spells: rollCloudData.spells || [],

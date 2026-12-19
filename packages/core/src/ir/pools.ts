@@ -19,7 +19,8 @@ export function isPool(a: IRAttribute): boolean {
 }
 
 const SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
-const LONG = /^long[ _]?rest$/i;
+// Nothing on the sheets tells the time, so what returns at dawn comes with the night's rest.
+const LONG = /^long[ _]?rest$|^(dawn|dusk|midnight|sunrise|sunset)/i;
 // For sheets that don't say when a resource comes back (2014 rules).
 const SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
 const LONG_BY_NAME = /sorcery|\brages?\b|bardic inspiration|lay on hands|\bluck(y)?\b|arcane recovery|hit dice/i;

@@ -7,6 +7,7 @@
  * produce a sparse view and render from the generic IR instead.
  */
 import type { IRAttribute, IRCharacter } from '../types';
+import { isPactSlot } from '../pools';
 
 export const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -72,8 +73,11 @@ export function deriveDnd(ir: IRCharacter): Dnd5eView {
 
   const spellSlots: Record<number, PoolView> = {};
   for (const a of ir.attributes) {
-    if (a.type === 'spellSlot' && a.spellSlotLevel) {
-      spellSlots[a.spellSlotLevel] = pool(a);
+    if (a.type === 'spellSlot' && a.spellSlotLevel && a.active && !isPactSlot(a)) {
+      // A feat's extra slot adds to the class's.
+      const { current, max } = pool(a);
+      const other = spellSlots[a.spellSlotLevel] ?? { current: 0, max: 0 };
+      spellSlots[a.spellSlotLevel] = { current: other.current + current, max: other.max + max };
     }
   }
 
@@ -87,8 +91,9 @@ export function deriveDnd(ir: IRCharacter): Dnd5eView {
     hitDice,
     spellSlots,
     proficiencyBonus: valOf(byVar['proficiencyBonus']),
-    armorClass: valOf(byVar['armorClass']),
+    armorClass: valOf(byVar['armorClass'] || byVar['armor']),
     speed: valOf(byVar['speed']),
-    initiative: valOf(byVar['initiative']),
+    // DiceCloud keeps initiative as a check, among the skills.
+    initiative: byVar['initiative']?.value ?? ir.skills.find((s) => s.variableName === 'initiative' && s.active)?.value ?? 0,
   };
 }

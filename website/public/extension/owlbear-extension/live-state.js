@@ -176,7 +176,7 @@
   }
 
   const SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
-  const LONG = /^long[ _]?rest$/i;
+  const LONG = /^long[ _]?rest$|^(dawn|dusk|midnight|sunrise|sunset)/i;
   // For sheets that don't say when a resource comes back (2014 rules).
   const SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
 

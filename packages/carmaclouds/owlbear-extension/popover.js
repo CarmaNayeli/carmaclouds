@@ -1462,7 +1462,7 @@ function buildCharacter(db, stored = null) {
       hitPoints: fp.hit_points || { current: 0, max: 0 },
       temporaryHP: fp.temporary_hp || 0,
       armorClass: fp.armor_class || 10,
-      speed: fp.speed || 30,
+      speed: fp.speed ?? 30,
       initiative: fp.initiative || 0,
       proficiencyBonus: fp.proficiency_bonus || 2,
       attributes: attrs,
@@ -2201,7 +2201,7 @@ function populateStatsTab(character) {
   const hp = character.hitPoints || {};
   const tempHP = character.temporaryHP || 0;
   const ac = character.armorClass || 10;
-  const speed = character.speed || 30;
+  const speed = character.speed ?? 30;
   const initiative = character.initiative || 0;
   const proficiencyBonus = character.proficiencyBonus || Math.floor((character.level || 1) / 4) + 2;
 

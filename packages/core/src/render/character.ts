@@ -114,7 +114,7 @@ function openActionModal(action: IRAction, choices: ActionChoice[]): void {
   document.body.appendChild(overlay);
 }
 
-const RESET_LABEL: Record<string, string> = { shortRest: 'SR', longRest: 'LR' };
+const RESET_LABEL: Record<string, string> = { shortRest: 'SR', longRest: 'LR', dawnTrigger: 'Dawn', duskTrigger: 'Dusk', midnightTrigger: 'Midnight' };
 const signed = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
 
 /** A roll's mode, or undefined when nothing changes it. */
@@ -168,7 +168,8 @@ function combatStats(ir: IRCharacter): HTMLElement | null {
   if (ac && ac.value) items.push(['AC', String(ac.value)]);
   const speed = pick('speed', 'walkingSpeed');
   if (speed && speed.value) items.push(['Speed', String(speed.value)]);
-  const init = pick('initiative', 'initiativeBonus', 'initiativeMod');
+  // DiceCloud keeps initiative as a check, among the skills.
+  const init = pick('initiative', 'initiativeBonus', 'initiativeMod') || ir.skills.find((s) => s.variableName === 'initiative' && s.active);
   if (init) items.push(['Init', signed(init.value)]);
   const prof = pick('proficiencyBonus', 'proficiency');
   if (prof && prof.value) items.push(['Prof', signed(prof.value)]);
@@ -248,7 +249,8 @@ function abilityGrid(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
 
 /** Resources: anything with a max + (usually) a reset - charges, slots, hit dice. */
 function resourcesSection(ir: IRCharacter, opts: RenderOpts = {}): HTMLElement | null {
-  const resources = ir.attributes.filter(isPool);
+  // What is switched off (a wild shape's hit dice, unworn boots) isn't there to spend.
+  const resources = ir.attributes.filter((a) => a.active && isPool(a));
   if (resources.length === 0) return null;
 
   // Order: hit dice, then spell slots ascending by level, then other resources.
@@ -292,7 +294,9 @@ function attributesSection(ir: IRCharacter): HTMLElement | null {
   // (Speed 0, Size 0, Level 0) rather than meaningful custom stats.
   // The combat strip (or the host's own) has these.
   const inCombat = new Set(['armorClass', 'speed', 'initiative', 'proficiencyBonus']);
-  const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName));
+  const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName)
+    // Not switched off, and the one in use when several share a variable.
+    && a.active && ir.byVar[a.variableName]?.id === a.id);
   if (custom.length === 0) return null;
 
   const list = h('div', { class: 'cc-attr-list' });

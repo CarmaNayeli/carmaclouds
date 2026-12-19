@@ -121,7 +121,7 @@
       const attuned = items.filter((item) => item.attuned).length;
       // House rule: a table may let coins weigh nothing
       const rules = globalThis.HouseRules;
-      const weighs = (item) => !rules || rules.get(sheet, 'coinWeight') || !rules.isCoin(item);
+      const weighs = (item) => !item.uncounted && (!rules || rules.get(sheet, 'coinWeight') || !rules.isCoin(item));
       const weight = items.filter(weighs).reduce((sum, item) => sum + (Number(item.weight) || 0) * (Number(item.quantity) || 0), 0);
 
       const row = (item) => {

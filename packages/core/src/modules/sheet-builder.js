@@ -251,7 +251,7 @@
 
     // Layer 2: AC, Speed, Proficiency, Death Saves, Inspiration
     safeSet('char-ac', 'textContent', calculateTotalAC(data));
-    safeSet('char-speed', 'textContent', `${data.speed || 30} ft`);
+    safeSet('char-speed', 'textContent', `${data.speed ?? 30} ft`);
     safeSet('char-proficiency', 'textContent', `+${data.proficiencyBonus || 0}`);
 
     // Death Saves

@@ -22,7 +22,7 @@ import type {
 } from './types';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 3;
+export const NORMALIZE_VERSION = 4;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -555,6 +555,8 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
       if (isDamageOwner(node)) { ownerId = node._id; break; }
     }
     if (!ownerId && p.parent?.id) ownerId = p.parent.id;  // fall back to direct parent
+    // Damage a toggle has switched off, under an action that is still on.
+    if (p.deactivatedByToggle && ownerId && !propById[ownerId]?.deactivatedByToggle) continue;
     if (ownerId && !excluded) (damageByOwner[ownerId] ??= []).push(p);
     // Damage of an action inside this one (Eldritch Blast's beams, what Spirit
     // Guardians does each turn), for those without any of their own.
@@ -669,9 +671,13 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     .map((p): IRClassLevel => ({ name: p.name ?? '', level: numOf(p.level) }))
     .filter((c) => c.name);
 
+  // Several attributes can share a variable: the one DiceCloud uses is active and
+  // not overridden by another.
   const byVar: Record<string, IRAttribute> = {};
+  const rank = (a: IRAttribute) => (a.active ? 2 : 0) + (propById[a.id]?.overridden ? 0 : 1);
   for (const a of attributes) {
-    if (a.variableName) byVar[a.variableName] = a;
+    const other = byVar[a.variableName];
+    if (a.variableName && (!other || rank(a) >= rank(other))) byVar[a.variableName] = a;
   }
 
   return {
