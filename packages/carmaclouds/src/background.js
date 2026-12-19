@@ -209,6 +209,13 @@ let publishTimer = null;
 /** What Owlbear and Foundry get: the DiceCloud copy, with the sheet's changes in if it shares them. */
 const withSheetChanges = (raw, sheet) => (raw && sheet && sheet.shareChanges !== false ? patchedRaw(raw, sheet) : raw);
 
+/** Owlbear's copy also carries the table's house rules (core/src/modules/house-rules.js). */
+function withHouseRules(owl, sheet) {
+  if (!owl || typeof owl !== 'object') return owl;
+  const rules = sheet?.houseRules;
+  return rules && Object.keys(rules).length ? { ...owl, houseRules: { ...rules } } : owl;
+}
+
 function queuePublish(characterId) {
   pendingPublish.add(characterId);
   clearTimeout(publishTimer);
@@ -230,7 +237,7 @@ async function publishSheetChanges() {
         + `&dicecloud_character_id=eq.${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foundcloud_parsed_data: parseForFoundCloud(raw, id), owlcloud_parsed_data: parseForOwlCloud(raw, id) }),
+        body: JSON.stringify({ foundcloud_parsed_data: parseForFoundCloud(raw, id), owlcloud_parsed_data: withHouseRules(parseForOwlCloud(raw, id), entry.rollcloud) }),
       });
       if (!response.ok) console.warn('Could not send the sheet changes to Owlbear and Foundry:', response.status);
       await upsertCharacterIR(raw, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, authToken: token, ownerId: userId });
@@ -699,6 +706,7 @@ async function handleHouseRules(characterId, rules) {
     return stamped.characters;
   });
   if (record) queuePlay(characterId, record);
+  queuePublish(characterId); // Owlbear follows them too
   return { success: true, rules: kept };
 }
 
@@ -966,10 +974,12 @@ async function handleSyncToCarmaClouds(characterData) {
 
     // Changes made on the Roll20 sheet, here or (once read) on another device.
     let published = characterData.raw;
+    let sheetNow = null;
     try {
       if (characterData.id) await pullPlay(characterData.id);
       const entry = findCharacter(await updateCharacters(() => undefined), characterData.id);
-      published = withSheetChanges(characterData.raw, entry?.rollcloud);
+      sheetNow = entry?.rollcloud || null;
+      published = withSheetChanges(characterData.raw, sheetNow);
     } catch (e) {
       console.warn('Could not put the sheet changes in (non-fatal):', e);
     }
@@ -990,7 +1000,7 @@ async function handleSyncToCarmaClouds(characterData) {
       let parsed = null, owlParsed = null;
       try { parsed = parseForFoundCloud(published, characterData.id); }
       catch (e) { console.warn('parseForFoundCloud failed (non-fatal):', e); }
-      try { owlParsed = parseForOwlCloud(published, characterData.id); }
+      try { owlParsed = withHouseRules(parseForOwlCloud(published, characterData.id), sheetNow); }
       catch (e) { console.warn('parseForOwlCloud failed (non-fatal):', e); }
 
       const payload = {

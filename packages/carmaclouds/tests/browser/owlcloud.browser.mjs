@@ -387,6 +387,21 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.evaluate(() => { takeLongRest(); });
   await answer('Rest');
   assert.deepEqual([await resource('Fey'), await resource('Lay'), (await state()).hitDice], [[1, 1], [25, 25], 5]);
+  // The table's house rule from the Roll20 sheet: a long rest brings back every hit die.
+  await page.evaluate(() => { Math.random = () => 0.5; takeShortRest(); });
+  await page.waitForSelector('.cc-modal');
+  await page.evaluate(() => {
+    const inputs = document.querySelectorAll('.cc-modal input');
+    inputs[0].value = '2'; // the d10s
+    inputs[1].value = '2'; // the d8s
+  });
+  await answer('Rest');
+  assert.deepEqual([await resource('d8'), await resource('d10')], [[1, 3], [0, 2]]);
+  await page.evaluate(() => { currentCharacter.houseRules = { longRestHitDice: 'all' }; takeLongRest(); }); // eslint-disable-line no-undef
+  await page.waitForSelector('.cc-modal');
+  assert.match(await page.evaluate(() => document.querySelector('.cc-modal').textContent), /all of the hit dice/);
+  await answer('Rest');
+  assert.deepEqual([await resource('d8'), await resource('d10'), (await state()).hitDice], [[3, 3], [2, 2], 5]);
   if (process.env.CC_SHOT) {
     await page.screenshot({ path: `${process.env.CC_SHOT}/owl-sheet.png` });
     await page.evaluate(() => [...document.querySelectorAll('.tab-jump')].find((b) => b.textContent === 'Spells').click());

@@ -4,6 +4,12 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.25] - 2026-12-19
+
+### Fixed
+- Owlbear Rodeo follows the house rules set on the Roll20 sheet: they go with the character, and a long rest brings back every hit die when the table plays it that way. Owlbear doesn't count ammunition, carried weight or critical hit dice, so the other rules don't change anything there.
+- The Roll20 long rest says how many hit dice it brings back under the table's rule.
+
 ## [2.8.24] - 2026-12-19
 
 ### Added

@@ -47,6 +47,14 @@ const rawCharacter = (id, name, cls, hp) => ({
       _id: `${id}ad`, type: 'effect', operation: 'disadvantage', stats: ['stealth'],
       ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true,
     },
+    // For the house rules: ammunition, coins and spent hit dice
+    { _id: `${id}ar`, type: 'item', name: 'Arrows', quantity: 20, weight: 0.05 },
+    { _id: `${id}gp`, type: 'item', name: 'Gold Pieces', quantity: 100, weight: 0.02 },
+    {
+      _id: `${id}lb`, type: 'action', name: 'Longbow', actionType: 'action', attackRoll: { calculation: '5', value: 5 },
+      resources: { attributesConsumed: [], itemsConsumed: [{ _id: `${id}lbu`, itemId: `${id}ar`, itemName: 'Arrows', quantity: { value: 1 }, available: 20 }] },
+    },
+    { _id: `${id}hd`, type: 'attribute', attributeType: 'hitDice', variableName: 'd8HitDice', name: 'Hit Dice', hitDiceSize: 'd8', total: 5, value: 2, damage: 3 },
     { _id: `${id}ab`, type: 'action', name: 'Shield Bash', actionType: 'action', attackRoll: { calculation: '5', value: 5 }, ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true },
   ],
 });
@@ -314,6 +322,29 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   }, after), false, 'kept on this device');
   await sheet.evaluate(() => document.querySelector('#share-changes-setting').click());
   await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.armorClass === 17), { what: 'changes sent again when back on', timeout: 15000 });
+  // The rules as written first: the bow uses an arrow.
+  await sheet.evaluate(() => document.querySelector('#settings-close-btn').click());
+  await sheet.evaluate(() => {
+    window.sentRolls = [];
+    const send = window.sendToRoll20;
+    window.sendToRoll20 = (message) => { window.sentRolls.push(message); return send(message); };
+  });
+  const arrows = () => sheet.evaluate(() => characterData.inventory.find((i) => i.name === 'Arrows').quantity);
+  const carriedLb = () => sheet.evaluate(() => Number((document.querySelector('[data-list="inventory"] .cc-list-summary')?.textContent.match(/([\d.]+) lb/) || [])[1]));
+  const shoot = async () => {
+    await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action')]
+      .find((a) => /Longbow/.test(a.textContent)).querySelector('.cc-btn-do').click());
+    // An attack may ask what to roll: the attack.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await sheet.evaluate(() => {
+      const button = [...document.querySelectorAll('body > div button')].find((b) => /^(roll )?attack/i.test(b.textContent.trim()));
+      if (button) button.click();
+    });
+  };
+  assert.equal(await arrows(), 20);
+  await shoot();
+  await waitFor(async () => (await arrows()) === 19, { what: 'an arrow used' });
+  await sheet.evaluate(() => window.showSettingsModal());
   // House rules: their own tab, kept for this character on this device.
   await sheet.evaluate(() => document.querySelector('.settings-tab[data-tab="house"]').click());
   if (process.env.CC_SHOT) await sheet.screenshot({ path: `${process.env.CC_SHOT}/house-rules.png` });
@@ -330,6 +361,32 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   }, after);
   await waitFor(async () => (await storedRules()) === JSON.stringify({ ammo: false, crit: 'max' }), { what: 'house rules kept on this device' });
   assert.equal(await sheet.evaluate(() => window.HouseRules.get(characterData, 'crit')), 'max');
+  await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.houseRules?.crit === 'max'), { what: 'house rules sent for Owlbear', timeout: 15000 });
+  // And the sheet keeps to them: the bow leaves the arrows alone, and its attack carries the critical hit rule.
+  await sheet.evaluate(() => document.querySelector('#settings-close-btn').click());
+  await shoot();
+  await waitFor(() => sheet.evaluate(() => window.sentRolls.some((m) => /attack/i.test(m.name || '') && m.critRule === 'max')), { what: 'attack with the critical hit rule' });
+  assert.equal(await arrows(), 19, 'no arrow used with ammunition off');
+  // Coins weigh nothing, and a long rest brings back every hit die.
+  const weightBefore = await carriedLb();
+  await sheet.evaluate(() => window.showSettingsModal());
+  await sheet.evaluate(() => document.querySelector('.settings-tab[data-tab="house"]').click());
+  await sheet.evaluate(() => {
+    document.querySelector('.house-rule-setting[data-rule="coinWeight"]').click();
+    const rest = document.querySelector('.house-rule-setting[data-rule="longRestHitDice"]');
+    rest.value = 'all';
+    rest.dispatchEvent(new Event('change'));
+  });
+  await waitFor(async () => /longRestHitDice/.test(await storedRules()), { what: 'more house rules kept' });
+  await waitFor(async () => Math.abs(weightBefore - (await carriedLb()) - 2) < 0.11, { what: 'coins weigh nothing' });
+  await sheet.evaluate(() => window.takeLongRest());
+  await waitFor(() => sheet.evaluate(() => characterData.hitDice.current === characterData.hitDice.max), { what: 'every hit die back' });
+  await sheet.evaluate(() => {
+    document.querySelector('.house-rule-setting[data-rule="coinWeight"]').click();
+    const rest = document.querySelector('.house-rule-setting[data-rule="longRestHitDice"]');
+    rest.value = 'half';
+    rest.dispatchEvent(new Event('change'));
+  });
   await sheet.evaluate(() => document.querySelector('.house-rule-setting[data-rule="ammo"]').click());
   await sheet.evaluate(() => {
     const crit = document.querySelector('.house-rule-setting[data-rule="crit"]');
@@ -403,7 +460,7 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   const reopened = await open('src/popup-sheet.html');
   await waitFor(() => reopened.evaluate(() => /DiceCloud has changed Potion of Healing/.test(document.body.textContent)), { what: 'overwrite notification' });
   const counts = await reopened.evaluate(() => Object.fromEntries(characterData.inventory.map((i) => [i.name, i.quantity])));
-  assert.deepEqual(counts, { 'Potion of Healing': 9, Shield: 1, Rope: 5 });
+  assert.deepEqual(counts, { 'Potion of Healing': 9, Shield: 1, Arrows: 19, 'Gold Pieces': 100, Rope: 5 });
   assert.equal(await reopened.evaluate(() => document.getElementById('char-ac').textContent.trim()), '17');
   await reopened.close();
   await popup.bringToFront();

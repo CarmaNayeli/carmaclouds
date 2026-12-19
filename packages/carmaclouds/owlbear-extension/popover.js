@@ -3489,15 +3489,17 @@ window.takeShortRest = async function() {
 window.takeLongRest = async function() {
   const character = currentCharacter;
   if (!character) return;
-  if (!await OwlDialogs.confirm('Take a Long Rest?', 'All HP, spell slots and resources come back, and half of the hit dice.', 'Rest')) return;
+  // House rule from the Roll20 sheet's Settings: every hit die back
+  const allHitDice = character.houseRules?.longRestHitDice === 'all';
+  if (!await OwlDialogs.confirm('Take a Long Rest?', `All HP, spell slots and resources come back, and ${allHitDice ? 'all' : 'half'} of the hit dice.`, 'Rest')) return;
   if (currentCharacter !== character) return;
 
   // Recover HP to max
   if (character.hitPoints) character.hitPoints.current = character.hitPoints.max || 0;
 
-  // Recover hit dice (half of total)
+  // Recover hit dice: half of the total, or all by house rule
   if (character.hitDice) {
-    const recovered = Math.max(1, Math.floor(character.hitDice.max / 2));
+    const recovered = allHitDice ? character.hitDice.max : Math.max(1, Math.floor(character.hitDice.max / 2));
     character.hitDice.current = Math.min(character.hitDice.max, character.hitDice.current + recovered);
   }
 

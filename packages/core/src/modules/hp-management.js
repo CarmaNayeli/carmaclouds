@@ -478,7 +478,8 @@
       return;
     }
 
-    const confirmed = confirm('Take a Long Rest?\n\nThis will:\n- Fully restore HP\n- Restore all spell slots\n- Restore all class features\n- Restore half your hit dice (minimum 1)');
+    const allHitDice = globalThis.HouseRules?.get(characterData, 'longRestHitDice') === 'all';
+    const confirmed = confirm(`Take a Long Rest?\n\nThis will:\n- Fully restore HP\n- Restore all spell slots\n- Restore all class features\n- Restore ${allHitDice ? 'all your hit dice' : 'half your hit dice (minimum 1)'}`);
 
     if (!confirmed) return;
 
@@ -502,8 +503,7 @@
     debug.log(`Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
     // Restore hit dice: half of max, minimum 1, or all of them by house rule
-    const allBack = globalThis.HouseRules?.get(characterData, 'longRestHitDice') === 'all';
-    const hitDiceRestored = allBack ? characterData.hitDice.max : Math.max(1, Math.floor(characterData.hitDice.max / 2));
+    const hitDiceRestored = allHitDice ? characterData.hitDice.max : Math.max(1, Math.floor(characterData.hitDice.max / 2));
     const oldHitDice = characterData.hitDice.current;
     characterData.hitDice.current = Math.min(
       characterData.hitDice.current + hitDiceRestored,
