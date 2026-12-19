@@ -11,6 +11,8 @@ import {
 import { mergePlay, stampPlay } from './common/play-state.js';
 import { buildSheet, needsBuild, patchedRaw } from './common/sheet-build.js';
 import { editsOf } from './common/sheet-lists.js';
+import { editsKey } from './common/sheet-edits.js';
+import { choicesIn, keepChosen, noteEdit, seedChosen } from './common/choice-sync.js';
 import { applyOp } from './common/sheet-ops.js';
 import { upsertCharacterIR, upsertCharacterIRFromDndBeyond } from '@carmaclouds/core/ir';
 import { createClient } from '@supabase/supabase-js';
@@ -195,6 +197,20 @@ async function pullPlay(characterId) {
   } catch (error) {
     console.warn('Could not read HP and resources from the cloud:', error);
   }
+}
+
+/** What the player last chose on the Owlbear sheet (common/choice-sync.js): { chosen, sync }. */
+async function readOwlbearChoices(characterId) {
+  const { token, userId } = await getSupabaseAuth();
+  if (!token || !userId) return { success: false, error: 'Not signed in' };
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${userId}`
+    + `&dicecloud_character_id=eq.${encodeURIComponent(characterId)}`
+    + '&select=chosen:live_state->owlcloud->state->chosen,sync:live_state->owlcloud->state->sync', {
+    headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
+  });
+  if (!response.ok) return { success: false, error: `HTTP ${response.status}` };
+  const row = (await response.json())[0];
+  return { success: true, chosen: row?.chosen || [], sync: row?.sync || null };
 }
 
 // Owlbear Rodeo and Foundry read the character from the cloud row. These send
@@ -387,6 +403,13 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // The sheet changed something that came from DiceCloud (or added something).
   if (message.action === 'editSheet') {
     handleEditSheet(message.characterId, message.edit, message.sheet)
+      .then(sendResponse)
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
+  if (message.action === 'readOwlbearChoices') {
+    readOwlbearChoices(message.characterId)
       .then(sendResponse)
       .catch((error) => sendResponse({ success: false, error: error.message }));
     return true;
@@ -646,12 +669,21 @@ async function handleGetCharacterData(requestedCharacterId, { opening = false } 
 async function handleEditSheet(characterId, edit, sheet) {
   let result = null;
   let record = null;
+  let changed = true;
   await updateCharacters((characters) => {
     const entry = findCharacter(characters, characterId);
     if (!entry?.raw) throw new Error('This character has no DiceCloud data on this device');
     const current = sheet || entry.rollcloud;
-    const edits = applyOp(editsOf(current), entry.raw, edit);
-    const built = buildSheet(entry.raw, { ...current, edits }, entry.id);
+    const before = editsOf(current);
+    let next;
+    if (edit.op === 'adopt') {
+      next = adoptChoices(current, before, entry.raw, edit);
+      changed = editsKey(before) !== editsKey(next.edits);
+    } else {
+      const edits = applyOp(before, entry.raw, edit);
+      next = { ...current, edits, chosen: noteEdit(current.chosen, entry.raw, before, edits) };
+    }
+    const built = buildSheet(entry.raw, next, entry.id);
     const list = characters.map((c) => (c === entry ? { ...entry, rollcloud: built } : c));
     const stamped = stampPlay(characters, list, entry.id);
     record = stamped.record;
@@ -659,8 +691,24 @@ async function handleEditSheet(characterId, edit, sheet) {
     return stamped.characters;
   });
   if (record) queuePlay(characterId, record);
-  queuePublish(characterId);
+  if (changed) queuePublish(characterId);
   return { success: true, data: result.built, raw: result.raw };
+}
+
+/**
+ * The sheet with what the Owlbear sheet chose later, and the setting for it:
+ * { op: 'adopt', choices: [[op, id, on, time]], sync: [on, time] | null }
+ */
+function adoptChoices(current, before, raw, { choices = [], sync = null }) {
+  let edits = before;
+  for (const [op, id, on] of choices) {
+    const name = raw.properties.find((p) => p._id === id)?.name;
+    try {
+      edits = applyOp(edits, raw, { op, id, on, label: name });
+    } catch { /* not on this character any more */ }
+  }
+  const chosen = sync?.[0] ? seedChosen(current.chosen, choicesIn(before)) : current.chosen;
+  return { ...current, edits, chosen: keepChosen(chosen, choices), ...(sync ? { switchSync: sync } : {}) };
 }
 
 // Turn sharing the sheet's changes with Owlbear and Foundry on or off for one

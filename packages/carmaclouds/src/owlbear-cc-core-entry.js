@@ -8,10 +8,12 @@
 import { NORMALIZE_VERSION, normalize, resolveDamageFormula, deriveDnd } from '@carmaclouds/core/ir';
 import { applyEdits, emptyEdits } from './common/sheet-edits.js';
 import { applyOp } from './common/sheet-ops.js';
+import { describeChosen, keepChosen, latestSync, newerChosen, noteChosen, seedChosen, setSync } from './common/choice-sync.js';
 import { renderCharacterSheet, saveText, updateLiveValues, h, setChildren, mountCharacterIR, fetchCharacterIR, adjustPool, applyGains, comesBack, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues } from '@carmaclouds/core/render';
 
 window.CarmaCloudsCore = {
   applyEdits, applyOp, emptyEdits,
+  describeChosen, keepChosen, latestSync, newerChosen, noteChosen, seedChosen, setSync,
   NORMALIZE_VERSION, normalize, resolveDamageFormula, deriveDnd, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
   mountCharacterIR, fetchCharacterIR, adjustPool, applyGains, comesBack, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues,
 };

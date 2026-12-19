@@ -116,6 +116,10 @@ function fakeSupabase() {
         out = !!row;
       } else if (req.url.includes('clouds_characters') && req.method === 'GET' && req.url.includes('dicecloud_character_id=eq.')) {
         out = signedIn ? state.rows.filter((r) => req.url.includes(`dicecloud_character_id=eq.${r.dicecloud_character_id}&`)) : [];
+        if (req.url.includes('select=chosen:')) {
+          const owl = (r) => r.live_state?.owlcloud?.state;
+          out = out.map((r) => ({ chosen: owl(r)?.chosen ?? null, sync: owl(r)?.sync ?? null }));
+        }
       } else if (req.url.includes('clouds_characters?') && req.method === 'PATCH') {
         if (signedIn) state.published.push(JSON.parse(body));
       } else if (req.url.includes('clouds_characters') && req.method === 'GET') {
@@ -459,6 +463,42 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await tick('Bane');
   await tick('Barkskin');
   await waitFor(async () => (await ac()) === '17' && (await preparedText()) === 'Spells: 1 of 4 prepared', { what: 'both put back' });
+
+  // The same switches on the Owlbear sheet: only once the setting is on, in both directions.
+  const fromOwlbear = (changes) => { row.live_state = { ...row.live_state, owlcloud: { state: { ...row.live_state?.owlcloud?.state, ...changes } } }; };
+  const bark = `${row.dicecloud_character_id}tg`;
+  const later = () => Date.now() + 1000;
+  const roll20Lists = () => row.live_state?.rollcloud?.state?.lists;
+  const openTheme = () => sheet.evaluate(() => window.showSettingsModal());
+  const lookNow = async () => { await sheet.evaluate(() => { const now = Date.now; window.ahead = (window.ahead || 0) + 60000; Date.now = () => now() + window.ahead; window.dispatchEvent(new Event('focus')); Date.now = now; }); };
+  fromOwlbear({ chosen: [['switch', bark, true, later()]] });
+  await lookNow();
+  await wait(600);
+  assert.equal(await ac(), '17', 'off until it is turned on');
+  await openTheme();
+  await waitFor(() => sheet.evaluate(() => document.querySelector('#switch-sync-setting')), { what: 'the setting' });
+  assert.equal(await sheet.evaluate(() => document.querySelector('#switch-sync-setting').checked), false);
+  if (process.env.CC_SHOT) { await sheet.evaluate(() => document.querySelector('#switch-sync-setting').scrollIntoView({ block: 'center' })); await sheet.screenshot({ path: `${process.env.CC_SHOT}/switch-sync.png` }); }
+  await sheet.evaluate(() => document.querySelector('#switch-sync-setting').click());
+  await waitFor(async () => (await ac()) === '18', { what: 'the switch from Owlbear' });
+  await sheet.evaluate(() => document.querySelector('#settings-close-btn').click());
+  await waitFor(() => roll20Lists()?.switchSync?.[0] === true && roll20Lists().chosen.some((c) => c[1] === bark && c[2]), { what: 'the setting and the choice saved' });
+  await waitFor(() => Object.hasOwn(roll20Lists().edits.props, bark), { what: 'the patch saved' });
+  // Flipped here: later than Owlbear's, so it stays, and Owlbear can see it.
+  await wait(1100);
+  await tick('Barkskin');
+  await waitFor(async () => (await ac()) === '17', { what: 'the switch flipped here' });
+  await lookNow();
+  await waitFor(() => roll20Lists().chosen.some((c) => c[1] === bark && !c[2]), { what: 'the later choice saved' });
+  assert.equal(await ac(), '17');
+  // By itself within the interval, and turned off from Owlbear.
+  fromOwlbear({ chosen: [['prepare', `${row.dicecloud_character_id}bn`, true, later()]] });
+  await waitFor(async () => (await preparedText()) === 'Spells: 2 of 4 prepared', { what: 'a spell prepared on Owlbear', timeout: 12000 });
+  await tick('Bane');
+  await waitFor(async () => (await preparedText()) === 'Spells: 1 of 4 prepared', { what: 'the spell put back' });
+  fromOwlbear({ sync: [false, later()] });
+  await lookNow();
+  await waitFor(() => sheet.evaluate(() => window.getSwitchSync().on === false), { what: 'turned off from Owlbear', timeout: 12000 });
   assert.match(await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-action-note').textContent), /Ideals.*Ring every bell/);
 
   // Edit a spell in the dialog, add a language, then undo the spell.

@@ -58,6 +58,9 @@ export function listsOf(sheet) {
     ...(sheet?.shareChanges === false ? { share: false } : {}),
     // The table's house rules (core/src/modules/house-rules.js), where they differ
     ...(sheet?.houseRules && Object.keys(sheet.houseRules).length ? { houseRules: { ...sheet.houseRules } } : {}),
+    // Switches and prepared spells shared with the Owlbear sheet (choice-sync.js)
+    ...(sheet?.chosen?.length ? { chosen: sheet.chosen } : {}),
+    ...(sheet?.switchSync ? { switchSync: sheet.switchSync } : {}),
   };
 }
 
@@ -86,6 +89,8 @@ function withoutLists(sheet) {
   delete next.edits;
   delete next.shareChanges;
   delete next.houseRules;
+  delete next.chosen;
+  delete next.switchSync;
   return next;
 }
 
@@ -117,6 +122,8 @@ export function applyLists(sheet, saved) {
   if (lists.notes?.length) next.playerNotes = structuredClone(lists.notes);
   if (lists.share === false) next.shareChanges = false;
   if (lists.houseRules && typeof lists.houseRules === 'object' && Object.keys(lists.houseRules).length) next.houseRules = { ...lists.houseRules };
+  if (Array.isArray(lists.chosen) && lists.chosen.length) next.chosen = structuredClone(lists.chosen);
+  if (Array.isArray(lists.switchSync)) next.switchSync = [...lists.switchSync];
   const edits = lists.edits || emptyEdits();
   if (Object.keys(edits.props || {}).length || edits.added?.length) next.edits = structuredClone(edits);
   return next;

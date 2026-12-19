@@ -1509,6 +1509,10 @@ function displaySavedCharacter(character, options = {}) {
   });
   applyChoices(restored);
   displayCharacter(restored);
+  showSyncSetting();
+  // Not for a cached copy: saving now would outrank HP another device saved since.
+  if (options.cached) roll20CheckedAt = Date.now();
+  else checkRoll20();
   // A fresh start replaces what other devices saved, too.
   if (options.fresh) saveLiveState();
 }
@@ -1591,7 +1595,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
         try {
           setSource(cached, JSON.parse(localStorage.getItem(`owlcloud_source_${currentUser.id}`) || 'null'));
         } catch { /* shown without switches */ }
-        displaySavedCharacter(cached);
+        displaySavedCharacter(cached, { cached: true });
       } catch (e) {
         console.warn('Failed to parse cached character:', e);
       }
@@ -1615,6 +1619,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     // Handle 304 Not Modified - character hasn't changed
     if (response.status === 304) {
       debugLog('Character unchanged, using cache');
+      checkRoll20();
       await fetchAllCharacters(); // Still check for other characters
       return true;
     }
@@ -2053,10 +2058,8 @@ function applyChoices(character) {
   }
 }
 
-/** Flip a switch or prepare a spell (op 'switch' | 'prepare') on this sheet. */
-function chooseOnSheet(op, id, on) {
-  const character = currentCharacter;
-  if (!canChoose(character)) return;
+/** Put one choice among the character's. Returns whether it could be worked out. */
+function putChoice(character, op, id, on) {
   const others = (character.sheetChoices || []).filter(([o, i]) => !(o === op && i === id));
   const state = (ir) => (op === 'switch' ? !!ir?.conditions.find((c) => c.id === id)?.active : !!ir?.actions.find((a) => a.id === id)?.spell?.prepared);
   try {
@@ -2065,12 +2068,97 @@ function chooseOnSheet(op, id, on) {
     OwlLiveState.setChoices(character, state(without) === on ? others : [...others, [op, id, on]]);
   } catch (error) {
     console.warn('Could not work out that change:', error);
-    return;
+    return false;
   }
+  return true;
+}
+
+/** Flip a switch or prepare a spell (op 'switch' | 'prepare') on this sheet. */
+function chooseOnSheet(op, id, on) {
+  const character = currentCharacter;
+  if (!canChoose(character) || !putChoice(character, op, id, on)) return;
+  OwlLiveState.setSync(character, { chosen: CarmaCloudsCore.noteChosen(character.sheetChosen, op, id, on) });
   applyChoices(character);
   saveLiveState();
   sheetView.render();
 }
+
+// The same switches and prepared spells on the Roll20 sheet, if the character's
+// setting says so. Each sheet saves what was chosen on it; the later choice counts.
+const SYNC_MS = 8000;
+let checkingRoll20 = false;
+let roll20CheckedAt = 0;
+
+/** What the player last chose on the Roll20 sheet: { chosen, sync }, or null. */
+async function readRoll20Choices(id) {
+  const lists = 'live_state->rollcloud->state->lists';
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${encodeURIComponent(currentUser.id)}`
+    + `&dicecloud_character_id=eq.${encodeURIComponent(id)}&select=chosen:${lists}->chosen,sync:${lists}->switchSync`, { headers: await getAuthHeaders() });
+  return response.ok ? (await response.json())[0] || null : null;
+}
+
+async function checkRoll20() {
+  const character = currentCharacter;
+  const id = character?.dicecloud_character_id || character?.id;
+  if (checkingRoll20 || !currentUser || !id || !canChoose(character) || document.hidden) return;
+  checkingRoll20 = true;
+  roll20CheckedAt = Date.now();
+  try {
+    const theirs = await readRoll20Choices(id);
+    if (!theirs || currentCharacter !== character) return;
+    const core = CarmaCloudsCore;
+    const sync = core.latestSync(character.sheetSync, theirs.sync);
+    const turned = JSON.stringify(sync) !== JSON.stringify(character.sheetSync || null);
+    if (turned) useSync(character, sync);
+    const choices = sync?.[0] ? core.newerChosen(character.sheetChosen, theirs.chosen) : [];
+    if (!turned && !choices.length) return;
+    for (const [op, item, on] of choices) putChoice(character, op, item, on);
+    OwlLiveState.setSync(character, { chosen: core.keepChosen(character.sheetChosen, choices) });
+    if (choices.length) {
+      applyChoices(character);
+      displayCharacter(character);
+      const names = new Map(character.sheetSource.raw.properties.map((p) => [p._id, p.name]));
+      const said = core.describeChosen(choices, (item) => names.get(item));
+      if (said) notify(`From Roll20: ${said}`, 'INFO');
+    }
+    saveLiveState();
+  } catch (error) {
+    console.warn('Could not read the switches from Roll20:', error);
+  } finally {
+    checkingRoll20 = false;
+    // Switched character meanwhile: that one still needs its look.
+    if (currentCharacter && currentCharacter !== character) checkRoll20();
+  }
+}
+
+/** The setting as it now is. Choices from before times were kept count as the oldest. */
+function useSync(character, sync) {
+  OwlLiveState.setSync(character, {
+    sync, chosen: sync?.[0] ? CarmaCloudsCore.seedChosen(character.sheetChosen, character.sheetChoices || []) : character.sheetChosen,
+  });
+  showSyncSetting();
+}
+
+function showSyncSetting() {
+  const row = document.getElementById('switch-sync-row');
+  if (!row) return;
+  row.hidden = !canChoose(currentCharacter);
+  document.getElementById('switch-sync').checked = !!currentCharacter?.sheetSync?.[0];
+  document.getElementById('switch-sync-name').textContent = currentCharacter?.name || 'this character';
+}
+
+document.getElementById('switch-sync')?.addEventListener('change', (event) => {
+  if (!canChoose(currentCharacter)) return;
+  useSync(currentCharacter, CarmaCloudsCore.setSync(currentCharacter.sheetSync, event.target.checked));
+  saveLiveState();
+  checkRoll20();
+});
+
+// Turned off, it only looks when a character is shown or the panel comes to the front, in case it was turned on there.
+setInterval(() => { if (currentCharacter?.sheetSync?.[0]) checkRoll20(); }, SYNC_MS);
+const backToPanel = () => { if (Date.now() - roll20CheckedAt > SYNC_MS) checkRoll20(); };
+window.addEventListener('focus', backToPanel);
+document.addEventListener('visibilitychange', backToPanel);
 
 /** Syncs before 2.8.21 could save a level's slots as 0 when a switched-off class had some, too. */
 function fixSlots(character) {

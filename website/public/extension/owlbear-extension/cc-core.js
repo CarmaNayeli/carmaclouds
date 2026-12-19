@@ -1556,6 +1556,44 @@ ${d}`;
     throw new Error(`Unknown edit: ${op}`);
   }
 
+  // src/common/choice-sync.js
+  var MAX_CHOSEN = 150;
+  var OPS = ["switch", "prepare"];
+  var isChosen = (c) => Array.isArray(c) && c.length === 4 && OPS.includes(c[0]) && typeof c[1] === "string" && typeof c[2] === "boolean" && Number.isFinite(c[3]);
+  var clean = (chosen) => Array.isArray(chosen) ? chosen.filter(isChosen) : [];
+  var sameKey = (a, b) => a[0] === b[0] && a[1] === b[1];
+  function keepChosen(chosen, choices) {
+    let next = clean(chosen);
+    for (const c of clean(choices))
+      next = [...next.filter((other) => !sameKey(other, c)), c];
+    return next.sort((a, b) => a[3] - b[3]).slice(-MAX_CHOSEN);
+  }
+  function noteChosen(chosen, op, id, on, now = Date.now()) {
+    const before = clean(chosen).find((c) => sameKey(c, [op, id]));
+    return keepChosen(chosen, [[op, id, !!on, Math.max(now, (before?.[3] || 0) + 1)]]);
+  }
+  function seedChosen(chosen, choices) {
+    const known = clean(chosen);
+    return keepChosen(known, choices.map(([op, id, on]) => [op, id, !!on, 1]).filter((c) => !known.some((k) => sameKey(k, c))));
+  }
+  function newerChosen(mine, theirs) {
+    const known = clean(mine);
+    const floor = known.length >= MAX_CHOSEN ? Math.min(...known.map((c) => c[3])) : -1;
+    return clean(theirs).filter((c) => c[3] > floor && c[3] > (known.find((k) => sameKey(k, c))?.[3] ?? -1));
+  }
+  var isSetting = (s) => Array.isArray(s) && s.length === 2 && typeof s[0] === "boolean" && Number.isFinite(s[1]);
+  function latestSync(mine, theirs) {
+    if (!isSetting(theirs))
+      return isSetting(mine) ? mine : null;
+    return isSetting(mine) && mine[1] >= theirs[1] ? mine : theirs;
+  }
+  var setSync = (before, on, now = Date.now()) => [!!on, Math.max(now, (isSetting(before) ? before[1] : 0) + 1)];
+  function describeChosen(choices, nameOf) {
+    const words = { switch: ["off", "on"], prepare: ["not prepared", "prepared"] };
+    const said = choices.map(([op, id, on]) => [nameOf(id), words[op][Number(on)]]).filter(([name]) => name).map((x) => x.join(" "));
+    return said.slice(0, 4).join(", ") + (said.length > 4 ? ` and ${said.length - 4} more` : "");
+  }
+
   // ../core/dist/render/h.js
   function append(el, child) {
     if (child == null || child === false || child === true)
@@ -2362,6 +2400,13 @@ ${d}`;
     applyEdits,
     applyOp,
     emptyEdits,
+    describeChosen,
+    keepChosen,
+    latestSync,
+    newerChosen,
+    noteChosen,
+    seedChosen,
+    setSync,
     NORMALIZE_VERSION,
     normalize,
     resolveDamageFormula,

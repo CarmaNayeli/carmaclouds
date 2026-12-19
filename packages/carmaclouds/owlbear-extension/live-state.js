@@ -88,6 +88,33 @@
     Object.defineProperty(character, 'sheetChoices', { value: choices.filter((c) => Array.isArray(c) && c.length === 3), enumerable: false, configurable: true, writable: true });
   }
 
+  /**
+   * What the player last chose on this sheet and when, and whether the Roll20
+   * sheet keeps the same (common/choice-sync.js). Not part of the character's data.
+   */
+  function setSync(character, { chosen = character.sheetChosen, sync = character.sheetSync }) {
+    for (const [name, value] of [['sheetChosen', chosen || []], ['sheetSync', sync || null]]) {
+      Object.defineProperty(character, name, { value, enumerable: false, configurable: true, writable: true });
+    }
+  }
+
+  /**
+   * What DiceCloud itself says about the values used in play. The Roll20 sheet's
+   * changes (a switch that raises maximum HP) reach this sheet as new maximums;
+   * while this stays the same, what was saved still counts.
+   */
+  function diceCloudKey(raw, level) {
+    if (!Array.isArray(raw?.properties)) return null;
+    const text = JSON.stringify(raw.properties.filter((p) => !p.removed).map((p) => {
+      if (p.type === 'class' || p.type === 'classLevel') return [p._id, p.level];
+      if (p.type === 'attribute' && ['healthBar', 'hitDice', 'spellSlot', 'resource'].includes(p.attributeType)) return [p._id, p.total, p.value, p.damage];
+      return p.uses ? [p._id, p.uses.value ?? p.uses, p.usesUsed] : null;
+    }).filter(Boolean));
+    let hash = 5381;
+    for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+    return `${level}.${text.length}.${hash.toString(36)}`;
+  }
+
   const clamp = (value, max) => Math.max(0, Number.isFinite(max) ? Math.min(max, value) : value);
 
   function apply(character, state) {
@@ -98,6 +125,7 @@
     if (state.deathSaves) character.deathSaves = { ...state.deathSaves };
     if (state.pools) character.sheetPools = { ...state.pools };
     if (Array.isArray(state.choices)) setChoices(character, state.choices);
+    if (Array.isArray(state.chosen)) setSync(character, { chosen: state.chosen });
     if (character.hitDice && Number.isFinite(state.hitDice)) {
       character.hitDice.current = clamp(state.hitDice, character.hitDice.max);
     }
@@ -138,14 +166,19 @@
     Object.defineProperty(character, 'liveStateBase', {
       value: fingerprint(character), enumerable: false, configurable: true,
     });
+    const dc = diceCloudKey(character.sheetSource?.raw, character.level);
+    Object.defineProperty(character, 'liveStateKey', { value: dc, enumerable: false, configurable: true });
     const key = keyFor(userId, id);
-    const fits = (record) => !!record && (record.base === character.liveStateBase || record.base === earlierBase);
+    const fits = (record) => !!record && (record.base === character.liveStateBase || record.base === earlierBase || (!!dc && record.dc === dc));
     try {
+      let saved = JSON.parse(storage.getItem(key) || 'null');
+      // A setting, so it stays whatever happens to the rest.
+      const settings = [saved?.state?.sync, cloud?.state?.sync].filter(Array.isArray).sort((a, b) => b[1] - a[1]);
+      setSync(character, { chosen: [], sync: settings[0] });
       if (fresh) {
         storage.removeItem(key);
         return character;
       }
-      let saved = JSON.parse(storage.getItem(key) || 'null');
       if (saved && !fits(saved)) {
         storage.removeItem(key);
         saved = null;
@@ -173,7 +206,10 @@
     if (character.deathSaves) state.deathSaves = character.deathSaves;
     if (character.sheetPools) state.pools = character.sheetPools;
     if (character.sheetChoices?.length) state.choices = character.sheetChoices;
+    if (character.sheetChosen?.length) state.chosen = character.sheetChosen;
+    if (character.sheetSync) state.sync = character.sheetSync;
     const record = { base: character.liveStateBase, state, savedAt: now };
+    if (character.liveStateKey) record.dc = character.liveStateKey;
     try {
       storage.setItem(keyFor(userId, id), JSON.stringify(record));
     } catch (error) {
@@ -280,5 +316,5 @@
     return [...new Set(refilled)];
   }
 
-  root.OwlLiveState = { setChoices, restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
+  root.OwlLiveState = { setChoices, setSync, restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
 })(typeof window !== 'undefined' ? window : globalThis);

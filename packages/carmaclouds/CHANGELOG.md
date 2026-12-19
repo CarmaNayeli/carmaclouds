@@ -4,6 +4,14 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.29] - 2026-12-19
+
+### Added
+- **The same switches on Roll20 and Owlbear**: a setting on both sheets keeps switches and prepared spells the same in both places. It is off to begin with, is set for each character, and turning it on or off on one sheet does the same on the other. With it on, a change on either sheet reaches the other within about ten seconds, or when it is next opened. The latest change counts, and the sheet says what changed.
+
+### Fixed
+- **Owlbear keeps HP and slots when Roll20 changes a maximum**: a switch, an item or an edit on the Roll20 sheet that changed maximum HP or added uses could make the Owlbear sheet start over from DiceCloud's values. Now only a change in DiceCloud does that.
+
 ## [2.8.28] - 2026-12-19
 
 ### Added

@@ -144,6 +144,10 @@ function stubs() {
       sessionStorage.setItem(`cloud_${id}`, JSON.stringify({ ...saved, [app]: state }));
       return new Response('true', { status: 200 });
     }
+    if (url.includes('select=chosen:')) {
+      const lists = JSON.parse(sessionStorage.getItem(`cloud_${url.match(/character_id=eq\.(\w+)/)[1]}`) || 'null')?.rollcloud?.state?.lists;
+      return new Response(JSON.stringify([{ chosen: lists?.chosen ?? null, sync: lists?.switchSync ?? null }]), { status: 200 });
+    }
     if (options.method === 'POST') {
       const id = JSON.parse(options.body).characterId;
       body = { success: true, character: characters.find((c) => c.dicecloud_character_id === id) };
@@ -447,6 +451,48 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await tick('Shield');
   await wait(100);
   assert.deepEqual([await ac(), (await spellNames()).includes('Shield'), await page.evaluate(() => currentCharacter.sheetChoices.length)], [10, false, 0]); // eslint-disable-line no-undef
+
+  // The same switches on the Roll20 sheet: only once the setting is on, in both directions.
+  const fromRoll20 = (lists) => page.evaluate((l) => {
+    const cloud = JSON.parse(sessionStorage.getItem('cloud_b1'));
+    sessionStorage.setItem('cloud_b1', JSON.stringify({ ...cloud, rollcloud: { state: { lists: { ...cloud.rollcloud?.state?.lists, ...l } } } }));
+  }, lists);
+  const look = async () => { await page.evaluate(() => checkRoll20()); await wait(150); };
+  const syncBox = () => page.evaluate(() => [document.getElementById('switch-sync-row').hidden, document.getElementById('switch-sync').checked, document.getElementById('switch-sync-name').textContent]);
+  await fromRoll20({ chosen: [['switch', 'bark', true, Date.now() + 500]] });
+  await look();
+  assert.equal(await ac(), 10, 'off until it is turned on');
+  assert.deepEqual(await syncBox(), [false, false, 'Bram']);
+  await page.evaluate(() => document.getElementById('switch-sync').click());
+  await wait(200);
+  assert.equal(await ac(), 11);
+  assert.equal(await page.evaluate(() => window.notices.at(-1)), 'From Roll20: Barkskin on');
+  if (process.env.CC_SHOT) {
+    await page.evaluate(() => { document.querySelector('.tab-button[data-tab="settings"]').click(); document.getElementById('switch-sync-row').scrollIntoView({ block: 'center' }); });
+    await page.screenshot({ path: `${process.env.CC_SHOT}/owl-sync.png` });
+  }
+  // Flipped here: later than Roll20's, so it stays, and is there for Roll20 to take.
+  await wait(600);
+  await tick('Barkskin');
+  await look();
+  assert.equal(await ac(), 10);
+  await wait(2300);
+  const mine = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cloud_b1')).owlcloud.state);
+  assert.deepEqual([mine.sync[0], mine.chosen.find((c) => c[1] === 'bark')[2]], [true, false]);
+  // Kept over a reload, and taken by itself; then turned off from Roll20.
+  await page.reload();
+  await settle();
+  assert.deepEqual([(await syncBox())[1], await ac()], [true, 10]);
+  await fromRoll20({ chosen: [['switch', 'bark', true, Date.now()]] });
+  await wait(8500);
+  assert.equal(await ac(), 11);
+  await fromRoll20({ chosen: [['switch', 'bark', false, Date.now()]] });
+  await look();
+  assert.equal(await ac(), 10);
+  await fromRoll20({ switchSync: [false, Date.now()] });
+  await look();
+  assert.equal((await syncBox())[1], false);
+  assert.equal(await page.evaluate(() => currentCharacter.sheetChoices.length), 0); // eslint-disable-line no-undef
   await page.evaluate(() => { Math.random = () => 0.5; takeShortRest(); });
   await page.waitForSelector('.cc-modal');
   await page.evaluate(() => { document.querySelectorAll('.cc-modal input')[1].value = '2'; }); // the d8s

@@ -212,7 +212,10 @@
     copy = { id, raw, fresh: true };
     if (waiting > 1) {
       // More clicks to come: keep what's on screen, and build on this change.
-      now.edits = data.edits;
+      for (const name of ['edits', 'chosen', 'switchSync']) {
+        if (data[name] === undefined) delete now[name];
+        else now[name] = data[name];
+      }
       return;
     }
     // Don't lose a note being typed when its box is redrawn.
@@ -227,6 +230,48 @@
     if (typeof buildSheet === 'function') buildSheet(data);
     if (typeof saveCharacterData === 'function') saveCharacterData();
   }
+
+  // ---- switches and prepared spells, the same here and on the Owlbear sheet ----
+
+  const SYNC_MS = 8000;
+  let checked = { id: null, at: 0 };
+
+  /** Take what was chosen later on the Owlbear sheet, if the character's setting says so. */
+  async function checkOwlbear() {
+    const now = sheet();
+    const id = sheetId(now);
+    const core = window.CarmaCloudsCore;
+    // Only where the changes can be worked out, and not under the player's hands.
+    if (!id || copy?.id !== id || waiting || document.hidden) return;
+    checked = { id, at: Date.now() };
+    const theirs = await api.runtime.sendMessage({ action: 'readOwlbearChoices', characterId: id }).catch(() => null);
+    const mine = sheet();
+    if (!theirs?.success || sheetId(mine) !== id || waiting) return;
+    const sync = core.latestSync(mine.switchSync, theirs.sync);
+    const choices = sync?.[0] ? core.newerChosen(mine.chosen, theirs.chosen) : [];
+    if (!choices.length && JSON.stringify(sync) === JSON.stringify(mine.switchSync || null)) return;
+    const names = new Map(copy.raw.properties.map((p) => [p._id, p.name]));
+    if (!await edit({ op: 'adopt', choices, sync })) return;
+    const said = core.describeChosen(choices, (other) => names.get(other));
+    if (said && typeof showNotification === 'function') showNotification(`From Owlbear Rodeo: ${said}`, 'info');
+  }
+
+  // Turned off, it only looks when the sheet opens or comes to the front, in case it was turned on there.
+  setInterval(() => { if (sheet()?.switchSync?.[0] || checked.id !== sheetId(sheet())) checkOwlbear(); }, SYNC_MS);
+  const cameBack = () => { if (Date.now() - checked.at > SYNC_MS) checkOwlbear(); };
+  window.addEventListener('focus', cameBack);
+  document.addEventListener('visibilitychange', cameBack);
+
+  /** This character's setting: { name, on }, or null where switches can't be changed. */
+  window.getSwitchSync = () => {
+    const now = sheet();
+    return now && copy?.id === sheetId(now) ? { name: now.name || 'this character', on: !!now.switchSync?.[0] } : null;
+  };
+  window.setSwitchSync = async (on) => {
+    const saved = await edit({ op: 'adopt', choices: [], sync: window.CarmaCloudsCore.setSync(sheet()?.switchSync, on) });
+    if (saved && on) checkOwlbear();
+    return saved;
+  };
 
   /** Say so, once, when DiceCloud has overruled changes made here. */
   function tellOverwritten() {
@@ -297,6 +342,7 @@
       el.replaceChildren(root);
       if (shown?.id === id) window.scrollTo(0, scroll);
       shown = { id, key, ir, root, lists };
+      if (checked.id !== id) checkOwlbear();
     } finally {
       if (rendering === id) rendering = null;
       if (shown?.id === id && sheetId(sheet()) === id && viewKey(sheet()) !== shown.key) refresh();

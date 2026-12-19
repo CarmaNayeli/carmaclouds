@@ -385,6 +385,16 @@ function showSettingsModal() {
               For ${escapeHTML(window.getShareChanges().name)} only. On, equipment and edits made here show there too. Off, they see the character as DiceCloud has it.
             </p>
           </div>` : ''}
+          ${window.getSwitchSync?.() ? `
+          <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-top: 12px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="switch-sync-setting" style="width: 18px; height: 18px;" ${window.getSwitchSync().on ? 'checked' : ''}>
+              <span style="color: var(--text-primary); font-weight: bold;">Keep switches and prepared spells the same in Owlbear Rodeo</span>
+            </label>
+            <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
+              For ${escapeHTML(window.getSwitchSync().name)} only. On, flipping a switch or preparing a spell on either sheet changes the other too, within about ten seconds or when it is next opened. The latest change counts. This setting is shared with the Owlbear sheet.
+            </p>
+          </div>` : ''}
         </div>
         
         <!-- House Rules Tab -->
@@ -604,6 +614,14 @@ function showSettingsModal() {
     shareCheckbox.addEventListener('change', async (e) => {
       const want = e.target.checked;
       if (!(await window.setShareChanges(want))) e.target.checked = !want;
+    });
+  }
+
+  const syncCheckbox = modal.querySelector('#switch-sync-setting');
+  if (syncCheckbox) {
+    syncCheckbox.addEventListener('change', async (e) => {
+      const want = e.target.checked;
+      if (!(await window.setSwitchSync(want))) e.target.checked = !want;
     });
   }
 

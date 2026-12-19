@@ -152,3 +152,32 @@ test('slots saved as level1: { current, max } count, and older saved HP still fi
   const old = live.restore(s, 'u', synced());
   assert.deepEqual([old.hitPoints.current, old.spellSlots.level1SpellSlots], [9, 4]);
 });
+
+const withCopy = (changes, hp = 38, props = []) => {
+  const c = warlock(changes);
+  Object.defineProperty(c, 'sheetSource', { value: { raw: { properties: [{ _id: 'hp', type: 'attribute', attributeType: 'healthBar', total: hp, value: hp }, ...props] } } });
+  return c;
+};
+
+test('a maximum raised on the Roll20 sheet keeps what was saved; one raised in DiceCloud does not', () => {
+  const store = storage();
+  const c = live.restore(store, 'u', withCopy());
+  c.hitPoints.current = 9;
+  live.save(store, 'u', c);
+  const raised = () => ({ hitPoints: { current: 43, max: 43 } });
+  assert.equal(live.restore(store, 'u', withCopy(raised())).hitPoints.current, 9);
+  assert.equal(live.restore(store, 'u', withCopy(raised(), 43)).hitPoints.current, 43);
+});
+
+test('the Roll20 setting outlives a fresh start, the choices do not', () => {
+  const store = storage();
+  const c = live.restore(store, 'u', withCopy());
+  live.setSync(c, { chosen: [['switch', 'bark', true, 10]], sync: [true, 5] });
+  live.save(store, 'u', c);
+  const back = live.restore(store, 'u', withCopy());
+  assert.equal(JSON.stringify([back.sheetChosen, back.sheetSync]), '[[["switch","bark",true,10]],[true,5]]');
+  const fresh = live.restore(store, 'u', withCopy(), { fresh: true });
+  assert.equal(JSON.stringify([fresh.sheetChosen, fresh.sheetSync]), '[[],[true,5]]');
+  const elsewhere = live.restore(storage(), 'u', withCopy({ level: 6 }, 50), { cloud: { base: 'x', savedAt: 1, state: { sync: [false, 9] } } });
+  assert.equal(JSON.stringify(elsewhere.sheetSync), '[false,9]');
+});
