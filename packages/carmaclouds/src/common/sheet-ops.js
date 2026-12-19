@@ -4,6 +4,8 @@
  *
  *   { op: 'set', id, fields, label }   change fields; besides DiceCloud's own,
  *        description: 'text', attack: 5 | null, damage: { formula, type } | null
+ *   { op: 'switch', id, on, label }    flip one of DiceCloud's toggles
+ *   { op: 'prepare', id, on, label }   prepare a spell, or stop
  *   { op: 'remove', id, label }        take it off the sheet (and what sits under it)
  *   { op: 'undo', id }                 back to what DiceCloud says
  *   { op: 'add', prop, fields }        something new; fields as for 'set'
@@ -81,6 +83,15 @@ export function applyOp(edits, raw, request) {
   const prop = original(raw, next, request.id);
   if (!prop) throw new Error('That is no longer on this character');
   if (op === 'remove') return removeProp(next, prop, request.label);
+  if (op === 'switch') {
+    // Back as DiceCloud has it: nothing to keep.
+    if (!!request.on === !!prop.enabled && !next.added.includes(prop)) return undoProp(next, prop._id);
+    return setFields(next, prop, { enabled: !!request.on, disabled: !request.on }, request.label);
+  }
+  if (op === 'prepare') {
+    const prepared = !!request.on === !!prop.prepared ? prop.prepared ?? null : !!request.on;
+    return setFields(next, prop, { prepared }, request.label);
+  }
   if (op === 'set') {
     const fields = toDiceCloud(request.fields || {});
     if (Object.keys(fields).length) next = setFields(next, prop, fields, request.label);

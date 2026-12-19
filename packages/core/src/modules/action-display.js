@@ -452,6 +452,7 @@ function buildActionsDisplay(container, actions) {
           return;
         }
         
+        if (usedByChoice(action)) return;
         if (!payForAction(action)) return; // No uses or resources left
 
         // Announce the action with description AFTER decrements
@@ -522,6 +523,8 @@ function buildActionsDisplay(container, actions) {
             return;
           }
           
+          if (usedByChoice(action)) return;
+
           // A use and what it costs, once for an attack and its damage
           const paid = option.type !== 'attack' && paidAttack === (action.id || action.name);
           if (!paid && !payForAction(action)) return; // No uses or resources left
@@ -576,7 +579,8 @@ function buildActionsDisplay(container, actions) {
               weaponBonuses.filter((bonus) => bonus.on).forEach((bonus) => { damageFormula += `+${bonus.formula}`; });
             }
 
-            roll(`${action.name} ${rollType}`, damageFormula, null, null, { damageType: option.type === 'damage' ? action.damageType || '' : '' });
+            const forSelf = option.type !== 'damage' && window.ActionGains?.rollSelf(action, option.type, `${action.name} ${rollType}`, damageFormula);
+            if (!forSelf) roll(`${action.name} ${rollType}`, damageFormula, null, null, { damageType: option.type === 'damage' ? action.damageType || '' : '' });
             (action.moreDamage || []).forEach((extra) => {
               const kind = /heal/i.test(extra.damageType) ? 'Healing' : /temp/i.test(extra.damageType) ? 'Temp HP' : 'Damage';
               roll(`${action.name} ${kind}`, extra.damage, null, null, { damageType: kind === 'Damage' ? extra.damageType : '' });
@@ -605,6 +609,8 @@ function buildActionsDisplay(container, actions) {
         font-weight: bold;
       `;
       useBtn.addEventListener('click', () => {
+        if (usedByChoice(action)) return;
+
         // Special handling for Divine Spark
         if (action.name === 'Divine Spark') {
           // Find Channel Divinity resource from the resources array
@@ -1446,13 +1452,29 @@ function buildActionsDisplay(container, actions) {
 // An attack pays for the damage roll that follows it.
 let paidAttack = null;
 
-/** Take a use of the action and what it costs, or say what has run out and return false. */
-function payForAction(action) {
+/** An action with a choice (which spell slot to recover): ask, pay, announce and give it. */
+function usedByChoice(action) {
+  return !!window.ActionGains?.choose(action, (costs) => {
+    if (!payForAction(action, costs)) return false;
+    announceAction(action);
+    window.markActionEconomyUsed?.(action.actionType || 'action');
+    return true;
+  });
+}
+
+/**
+ * Take a use of the action and what it costs (`costs`: the action, or a copy with
+ * another cost), and give what it gives. Or say what has run out and return false.
+ */
+function payForAction(action, costs = action) {
   if (action.uses) {
     const total = action.uses.total || action.uses.value || action.uses;
     if ((action.usesLeft ?? total - (action.usesUsed || 0)) <= 0) return decrementActionUses(action); // says so
   }
-  return decrementActionResources(action) && decrementActionUses(action);
+  if (window.ActionGains?.short(action)) return false;
+  if (!decrementActionResources(costs) || !decrementActionUses(action)) return false;
+  window.ActionGains?.give(action);
+  return true;
 }
 
 function decrementActionUses(action) {

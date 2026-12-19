@@ -3136,8 +3136,12 @@ window.rollHealing = (spellName, formula) => rollAndShow(`${spellName} Healing`,
 window.rollDeathSave = async function() {
   const character = currentCharacter;
   if (!character) return;
-  const result = await rollAndShow('Death Save', '1d20', {
+  const own = character.ir?.deathSave || {};
+  const mode = modeFor(own.advantage);
+  if (own.notes?.length) notify(own.notes.join(' '));
+  const result = await rollAndShow('Death Save', { advantage: '2d20kh1', disadvantage: '2d20kl1', normal: '1d20' }[mode], {
     type: 'combat',
+    mode,
     // The player may have switched characters while the dice rolled.
     outcome: (total) => (currentCharacter === character ? OwlLiveState.deathSave(character, total) : ''),
   });
@@ -3207,7 +3211,13 @@ async function castFromSheet(action, slot, costOf) {
   const taken = [slot && spendSlot(character, slot), cost.pay()].filter(Boolean).join(', ');
   if (taken) saveLiveState();
   await announceCast(character, action.name, levelText, [levelText, taken, CarmaCloudsCore.saveText(action) && `Save: ${CarmaCloudsCore.saveText(action)}`].filter(Boolean).join('\n'));
-  return taken || 'Cast';
+  const given = await cost.give(rollAndShow, slot?.level || level);
+  if (given && currentCharacter === character) {
+    saveLiveState();
+    notify(`${action.name}: ${given}`, 'SUCCESS');
+    await addChatMessage(`${action.name}: ${given}`, 'healing', character.name);
+  }
+  return [taken || 'Cast', given].filter(Boolean).join(', ');
 }
 
 // ============== HP & Resource Management ==============

@@ -33,6 +33,8 @@
     async function write(message) {
       const messages = listOf(await OBR.room.getMetadata());
       if (messages.some((m) => m.id === message.id)) return true;
+      // Pushed out by newer ones, not lost: leave it out.
+      if (messages.length >= KEEP && messages.every((m) => m.timestamp > message.timestamp)) return true;
       const recent = messages.filter((m) => m.timestamp > Date.now() - KEEP_MS);
       await OBR.room.setMetadata({ [KEY]: [...recent, message].slice(-KEEP) });
       return false;

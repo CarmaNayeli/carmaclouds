@@ -78,6 +78,8 @@ export const samePlay = (a, b) => JSON.stringify(capturePlay(a)) === JSON.string
 /** A copy of the sheet with the saved values put in. */
 export function applyPlay(sheet, state) {
   const next = state.lists ? applyLists(sheet, state.lists) : structuredClone(sheet);
+  // Font of Magic makes slots above the maximum, but never this many.
+  const slotCount = (value, max) => limit(value, value > max + 10 ? max : undefined);
   const limit = (value, max) => Math.max(0, isNumber(max) ? Math.min(value, max) : value);
 
   if (next.hitPoints && isNumber(state.hp)) next.hitPoints.current = limit(state.hp, next.hitPoints.max);
@@ -91,7 +93,7 @@ export function applyPlay(sheet, state) {
     LEVELS.forEach((level, index) => {
       const max = slotMax(slots, level);
       if (!isNumber(state.slots?.[index]) || max === undefined) return;
-      slots[`level${level}SpellSlots`] = limit(state.slots[index], max);
+      slots[`level${level}SpellSlots`] = slotCount(state.slots[index], max);
       slots[`level${level}SpellSlotsMax`] = max;
     });
     if (isNumber(state.pact)) slots.pactMagicSlots = limit(state.pact, slots.pactMagicSlotsMax);

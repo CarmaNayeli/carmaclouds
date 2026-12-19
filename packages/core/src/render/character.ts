@@ -7,7 +7,7 @@
  * D&D or not - also gets generic Resources / Attributes / Actions sections, which
  * is where custom stats and charge-with-reset abilities finally show up.
  */
-import type { IRAction, IRAttribute, IRCharacter, IRSpellMeta } from '../ir/types';
+import type { IRAction, IRAttribute, IRCharacter, IRCondition, IRSpellMeta } from '../ir/types';
 import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
 import { isPool } from './live';
@@ -50,6 +50,10 @@ export interface RenderOpts {
   onEdit?: (kind: 'action' | 'spell' | 'feature', id: string) => void;
   /** Add a new action, spell or feature (a button under the section). */
   onAdd?: (kind: 'action' | 'spell' | 'feature') => void;
+  /** Flip one of DiceCloud's switches. Without it they aren't shown. */
+  onSwitch?: (toggle: IRCondition, on: boolean) => void;
+  /** Prepare a spell, or stop. Without it the unprepared ones can only be looked at. */
+  onPrepare?: (spell: IRAction, on: boolean) => void;
   /** Sections to leave out when the host shows them itself. */
   sections?: { header?: boolean; combat?: boolean; conditions?: boolean; inventory?: boolean; proficiencies?: boolean };
 }
@@ -118,7 +122,7 @@ const RESET_LABEL: Record<string, string> = { shortRest: 'SR', longRest: 'LR', d
 const signed = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
 
 /** A roll's mode, or undefined when nothing changes it. */
-function modeOf(source?: { advantage?: number; fail?: boolean; notes?: string[] }): RollMode | undefined {
+export function modeOf(source?: { advantage?: number; fail?: boolean; notes?: string[] }): RollMode | undefined {
   if (!source || !(source.advantage || source.fail || source.notes?.length)) return undefined;
   return { advantage: source.advantage || 0, fail: !!source.fail, notes: source.notes || [] };
 }
@@ -514,7 +518,10 @@ function actionsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
 /** Spells, grouped by level (Cantrips, Level 1, …) like the legacy sheet. */
 function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   const spells = ir.actions.filter((a) => a.kind === 'spell' && a.active);
-  if (spells.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Spells'), addButton('spell', opts)) : null;
+  if (spells.length === 0) {
+    const toPrepare = preparing(ir, opts);
+    return opts.onAdd || toPrepare ? h('div', {}, sectionHeader('Spells'), toPrepare, addButton('spell', opts)) : null;
+  }
 
   const byLevel = new Map<number, IRAction[]>();
   for (const s of spells) {
@@ -536,7 +543,7 @@ function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   // Already grouped by level, so just a name search (it also hides empty groups).
   const wrap = h('div', { class: 'cc-spell-groups' }, ...groups);
   const controls = filterControls(wrap, 'Search spells...');
-  return h('div', {}, sectionHeader('Spells'), controls, wrap, addButton('spell', opts));
+  return h('div', {}, sectionHeader('Spells'), preparing(ir, opts), controls, wrap, addButton('spell', opts));
 }
 
 /**
@@ -560,6 +567,76 @@ function conditionsSection(ir: IRCharacter): HTMLElement | null {
     );
   }
   return h('div', {}, sectionHeader('Active Effects'), list);
+}
+
+/** What was open stays open when a change draws the sheet again. */
+const opened = new Set<string>();
+
+function fold(key: string, label: string, body: () => HTMLElement): HTMLElement {
+  const box = h('div', { class: 'cc-fold' });
+  const show = () => box.replaceChildren(
+    h('button', {
+      class: 'cc-btn cc-btn-fold', text: opened.has(key) ? `Hide ${label}` : `Show ${label}`, 'aria-expanded': String(opened.has(key)),
+      onClick: () => {
+        if (!opened.delete(key)) opened.add(key);
+        show();
+      },
+    }),
+    ...(opened.has(key) ? [body()] : []));
+  show();
+  return box;
+}
+
+const switchRow = (name: string, on: boolean, title: string, extra: HTMLElement | null, change?: (on: boolean) => void) => {
+  const box = h('input', { type: 'checkbox', disabled: change ? undefined : true }) as HTMLInputElement;
+  box.checked = on;
+  box.addEventListener('change', () => change?.(box.checked));
+  return h('label', { class: 'cc-switch', title: title || undefined }, box, h('span', { class: 'cc-switch-name', text: name }), extra);
+};
+
+/** The switches DiceCloud gives the player (Hunter's Mark, Two Weapon Fighting). */
+function switchesSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
+  const list = (ir.conditions || []).filter((c) => c.isSwitch);
+  if (!list.length || !opts.onSwitch) return null;
+  return h('div', {}, sectionHeader('Switches'),
+    h('div', { class: 'cc-switch-list' }, ...list.map((c) => switchRow(c.name, c.active, (c.description || '').trim(), null, (on) => opts.onSwitch!(c, on)))));
+}
+
+/** How many spells are prepared, and the whole list to prepare from. */
+function preparing(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
+  const spells = ir.actions.filter((a) => a.kind === 'spell' && typeof a.spell?.prepared === 'boolean');
+  if (!spells.some((s) => !s.spell!.prepared) && !opts.onPrepare) return null;
+  const parts = (ir.spellLists || []).concat({ name: '', spells: 0 }).flatMap((list): HTMLElement[] => {
+    // Last, what is on a list without a DC, attack or maximum of its own.
+    const known = new Set((ir.spellLists || []).map((l) => l.id));
+    const own = spells.filter((s) => (list.id ? s.spell!.list === list.id : !known.has(s.spell!.list)))
+      .sort((a, b) => a.spell!.level - b.spell!.level || a.name.localeCompare(b.name));
+    if (!own.length) return [];
+    const waiting = own.filter((s) => !s.spell!.prepared).length;
+    const over = list.maxPrepared != null && (list.prepared ?? 0) > list.maxPrepared;
+    return [h('div', { class: 'cc-prepare' },
+      h('div', { class: `cc-prepare-count${over ? ' cc-over' : ''}`, text: `${list.name || 'Other spells'}: ${list.maxPrepared != null ? `${list.prepared} of ${list.maxPrepared} prepared` : `${waiting} not prepared`}` }),
+      fold(`${ir.id}:${list.id || ''}`, opts.onPrepare ? 'spells to prepare' : `${waiting} unprepared`, () => h('div', { class: 'cc-switch-list' },
+        ...own.filter((s) => opts.onPrepare || !s.spell!.prepared).map((s) => switchRow(
+          s.name, !!s.spell!.prepared, (s.description || '').trim().slice(0, 600),
+          h('span', { class: 'cc-action-tag', text: s.spell!.level === 0 ? 'Cantrip' : `L${s.spell!.level}` }),
+          opts.onPrepare ? (on) => opts.onPrepare!(s, on) : undefined)))))];
+  });
+  return parts.length ? h('div', { class: 'cc-prepares' }, ...parts) : null;
+}
+
+/** Notes written on the character in DiceCloud, to read. */
+function notesSection(ir: IRCharacter): HTMLElement | null {
+  const notes = ir.notes || [];
+  if (!notes.length) return null;
+  const list = h('div', { class: 'cc-action-list' }, ...notes.map((n) => {
+    const text = h('div', { class: 'cc-action-desc', style: 'display:none;', text: n.text });
+    return h('div', { class: 'cc-action cc-action-note', dataset: { name: n.name.toLowerCase() } },
+      h('div', { class: 'cc-action-row', style: 'cursor: pointer;', onClick: () => { text.style.display = text.style.display === 'none' ? 'block' : 'none'; } },
+        h('span', { class: 'cc-action-name', text: n.name })),
+      text);
+  }));
+  return h('div', {}, sectionHeader('DiceCloud Notes'), list);
 }
 
 /** Features, each opening to its description. */
@@ -685,11 +762,13 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
     abilityGrid(ir, opts),
     skillsSection(ir, opts),
     show.conditions ? conditionsSection(ir) : null,
+    switchesSection(ir, opts),
     resourcesSection(ir, opts),
     attributesSection(ir),
     actionsSection(ir, opts),
     spellsSection(ir, opts),
     featuresSection(ir, opts),
     show.proficiencies ? proficienciesSection(ir) : null,
-    show.inventory ? inventorySection(ir) : null);
+    show.inventory ? inventorySection(ir) : null,
+    notesSection(ir));
 }

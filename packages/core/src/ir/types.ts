@@ -48,6 +48,8 @@ export interface IRAttribute {
   spellSlotLevel?: number;
   /** Checks with this ability: 1 advantage, -1 disadvantage. */
   advantage?: number;
+  /** When something else applies to checks with this ability. */
+  notes?: string[];
   tags: string[];
   description?: string;
 }
@@ -115,6 +117,31 @@ export interface IRDamage {
    * slot level. `formula` is this resolved at the spell's base level.
    */
   scaling?: string;
+  /** Healing or temporary HP for the one using it. */
+  self?: boolean;
+}
+
+/** What using an action gives its user (a spell slot, sorcery points, temporary HP), or takes when negative. */
+export interface IRGain {
+  /** variableName of the pool, or 'hitPoints' / 'temporaryHP'. */
+  stat: string;
+  name: string;
+  /** Becomes `formula` instead of going up by it. */
+  set?: boolean;
+  /** "1", "-1", "2d12". */
+  formula: string;
+  /** With `slotLevel` still in it, as in IRDamage. */
+  scaling?: string;
+  /** Makes a spell slot of this level, also above the character's maximum (Font of Magic). */
+  makesSlot?: number;
+}
+
+/** One of the things an action can do, e.g. which spell slot comes back. */
+export interface IRChoice {
+  label: string;
+  gains: IRGain[];
+  /** What it costs when picked, when that differs. */
+  consumes?: IRConsumes[];
 }
 
 export interface IRSpellMeta {
@@ -130,6 +157,10 @@ export interface IRSpellMeta {
   materials?: string;
   /** Innate or item spells that don't use a spell slot. */
   castWithoutSpellSlots?: boolean;
+  /** On a list to prepare from: whether it is. 'always' needs no preparing. Absent elsewhere. */
+  prepared?: boolean | 'always';
+  /** The spell list it is on (its id). */
+  list?: string;
 }
 
 /** Anything that "does something": an action, a spell, or an activatable feature. */
@@ -148,6 +179,9 @@ export interface IRAction {
   /** advantage: 1 or -1 from effects aimed at the attack (by tag); fail when one says it fails. */
   attack?: { bonus: number; advantage?: number; fail?: boolean };
   damage: IRDamage[];
+  gains?: IRGain[];
+  /** The player picks one of these on each use. */
+  choices?: IRChoice[];
   /** The saving throw a target makes, e.g. { dc: 15, ability: 'dexterity' }. */
   save?: { dc: number; ability?: string };
   spell?: IRSpellMeta;
@@ -167,6 +201,15 @@ export interface IRCondition {
   kind: 'buff' | 'toggle' | (string & {});
   active: boolean;
   description?: string;
+  /** A toggle DiceCloud shows the player as a switch. */
+  isSwitch?: boolean;
+}
+
+/** A note written on the character in DiceCloud. */
+export interface IRNote {
+  id: string;
+  name: string;
+  text: string;
 }
 
 /** A feature: something the character has or can do, described in text. */
@@ -179,11 +222,15 @@ export interface IRFeature {
 
 /** One spell list: what it adds to spell attacks and the DC against it. */
 export interface IRSpellList {
+  id?: string;
   name: string;
   dc?: number;
   attack?: number;
   /** How many of the character's active spells are on it. */
   spells: number;
+  /** How many spells can be prepared, and how many are (cantrips and 'always' don't count). */
+  maxPrepared?: number;
+  prepared?: number;
 }
 
 /** Damage types the character resists, ignores or is vulnerable to. */
@@ -221,6 +268,9 @@ export interface IRCharacter {
   defenses?: IRDefenses;
   /** Spell lists with a DC or attack bonus, the one with the most spells first. */
   spellLists?: IRSpellList[];
+  notes?: IRNote[];
+  /** What the character's effects do to death saves. */
+  deathSave?: { advantage?: number; notes?: string[] };
   /** variableName -> attribute, for fast lookup by adapters and the D&D view. */
   byVar: Record<string, IRAttribute>;
 }

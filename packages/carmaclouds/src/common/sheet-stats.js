@@ -129,13 +129,13 @@ const DEFAULT_FIELD = { action: 'attackRoll', damage: 'amount', savingThrow: 'dc
 /** Effects that change how a roll is made rather than its number. */
 const ROLL_OPERATIONS = ['advantage', 'disadvantage', 'fail', 'conditional'];
 
-function tagsOf(p) {
+export function tagsOf(p) {
   if (!p.tags) return [];
   return [...p.tags, p.type === 'damage' && p.damageType === 'healing' ? '#healing' : `#${p.type}`,
     p.variableName, p.damageType, p.skillType, p.actionType, p.attributeType, p.reset].filter(Boolean);
 }
 
-function aimedAt(modifier, p, tags) {
+export function aimedAt(modifier, p, tags) {
   const has = (wanted) => wanted?.length > 0 && wanted.every((tag) => tags.includes(tag));
   if (modifier._id === p._id) return false;
   const extra = modifier.extraTags || [];
@@ -319,10 +319,10 @@ const sources = (props) => new Set(props.filter((p) => isActive(p) && [...MODIFI
 export function withStats(before, after) {
   const was = sources(before.properties);
   const is = sources(after.properties);
-  if (was.size === is.size && [...is].every((id) => was.has(id))) return after;
+  if (before.variables === after.variables && was.size === is.size && [...is].every((id) => was.has(id))) return after;
 
   const old = version(before.properties, before.variables);
-  const now = version(after.properties, before.variables);
+  const now = version(after.properties, after.variables);
   now.before = old;
 
   const names = new Set([...old.targets.keys(), ...now.targets.keys()].filter((key) => !key.includes('.')));

@@ -30,9 +30,9 @@ const rawCharacter = (id, name, cls, hp) => ({
     { _id: `${id}r`, type: 'folder', name: 'Race', tags: ['race'] },
     { _id: `${id}h`, type: 'attribute', attributeType: 'healthBar', variableName: 'hitPoints', name: 'Hit Points', value: hp, total: hp },
     { _id: `${id}s`, type: 'attribute', attributeType: 'spellSlot', name: '1st', variableName: 'slotLevel1', spellSlotLevel: { value: 1 }, value: 4, total: 4 },
-    { _id: `${id}sl`, type: 'spellList', name: 'Spells', ability: 'charisma', dc: { value: 14 }, attackRollBonus: { value: 6 } },
+    { _id: `${id}sl`, type: 'spellList', name: 'Spells', ability: 'charisma', dc: { value: 14 }, attackRollBonus: { value: 6 }, maxPrepared: { value: 4 } },
     {
-      _id: `${id}m`, type: 'spell', name: 'Magic Missile', level: 1, school: 'evocation', castingTime: 'action', range: '120 feet',
+      _id: `${id}m`, type: 'spell', name: 'Magic Missile', level: 1, prepared: true, school: 'evocation', castingTime: 'action', range: '120 feet',
       duration: 'Instantaneous', verbal: true, somatic: true, material: '', parent: { id: `${id}sl` }, ancestors: [{ id: `${id}sl` }],
       description: { text: 'Three darts.' },
     },
@@ -47,6 +47,30 @@ const rawCharacter = (id, name, cls, hp) => ({
       _id: `${id}ad`, type: 'effect', operation: 'disadvantage', stats: ['stealth'],
       ancestors: [{ id: `${id}a` }], inactive: true, deactivatedByAncestor: true,
     },
+    // What actions give, a switch, a spell to prepare and a note
+    { _id: `${id}sp`, type: 'attribute', attributeType: 'resource', variableName: 'sorceryPoints', name: 'Sorcery Points', value: 5, total: 5, reset: 'longRest' },
+    { _id: `${id}fm`, type: 'attribute', attributeType: 'spellSlot', variableName: 'fontOfMagic1', name: 'Made', spellSlotLevel: { value: 1 }, value: 0, total: 0 },
+    {
+      _id: `${id}ms`, type: 'action', name: 'Make Slot', actionType: 'bonus',
+      resources: { attributesConsumed: [{ _id: `${id}msc`, variableName: 'sorceryPoints', quantity: { calculation: '[2, 3][pick]', value: 3 } }] },
+    },
+    { _id: `${id}mb`, type: 'branch', branchType: 'index', condition: { calculation: 'pick', value: 2 }, inactive: true, deactivatedByAncestor: true, parent: { id: `${id}ms` }, ancestors: [{ id: `${id}ms` }] },
+    {
+      _id: `${id}mg`, type: 'adjustment', target: 'self', operation: 'increment', stat: 'fontOfMagic1', amount: { calculation: '-1', value: -1 },
+      inactive: true, deactivatedByAncestor: true, parent: { id: `${id}mb` }, ancestors: [{ id: `${id}ms` }, { id: `${id}mb` }],
+    },
+    { _id: `${id}sw`, type: 'action', name: 'Second Wind', actionType: 'bonus', uses: { calculation: '1', value: 1 }, usesUsed: 0, reset: 'shortRest' },
+    {
+      _id: `${id}sd`, type: 'damage', target: 'self', damageType: 'healing', amount: { calculation: '1d4 + 2', value: '1d4 + 2' },
+      inactive: true, deactivatedByAncestor: true, parent: { id: `${id}sw` }, ancestors: [{ id: `${id}sw` }],
+    },
+    { _id: `${id}tg`, type: 'toggle', name: 'Barkskin', showUI: true, disabled: true, deactivatedBySelf: true, inactive: true },
+    {
+      _id: `${id}te`, type: 'effect', operation: 'add', stats: ['armor'], amount: { calculation: '1', value: 1 },
+      inactive: true, deactivatedByToggle: true, deactivatingToggleId: `${id}tg`, parent: { id: `${id}tg` }, ancestors: [{ id: `${id}tg` }],
+    },
+    { _id: `${id}bn`, type: 'spell', name: 'Bane', level: 1, prepared: false, deactivatedBySelf: true, inactive: true, parent: { id: `${id}sl` }, ancestors: [{ id: `${id}sl` }] },
+    { _id: `${id}nt`, type: 'note', name: 'Ideals', summary: { text: 'Ring every bell.', value: 'Ring every bell.' } },
     // For the house rules: ammunition, coins and spent hit dice
     { _id: `${id}ar`, type: 'item', name: 'Arrows', quantity: 20, weight: 0.05 },
     { _id: `${id}gp`, type: 'item', name: 'Gold Pieces', quantity: 100, weight: 0.02 },
@@ -395,6 +419,47 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   });
   await waitFor(async () => (await storedRules()) === 'null', { what: 'house rules back to the rules as written' });
   await sheet.evaluate(() => document.querySelector('#settings-close-btn').click());
+
+  // An action puts what it gives on the sheet: a made slot (after asking which, with its own cost)...
+  const useAction = (name) => sheet.evaluate((n) => [...document.querySelectorAll('#ir-sheet-host .cc-action')]
+    .find((a) => a.textContent.startsWith(n)).querySelector('.cc-btn-do').click(), name);
+  assert.equal(await slotText(), '4', 'slots full after the rest');
+  await useAction('Make Slot');
+  const offered = await waitFor(() => sheet.evaluate(() => document.querySelector('.cc-modal .cc-modal-choice')?.textContent), { what: 'which slot to make' });
+  assert.equal(offered, 'Level 1 spell slot (4/4), costs 2 Sorcery Points');
+  await sheet.evaluate(() => document.querySelector('.cc-modal .cc-modal-choice').click());
+  await waitFor(async () => (await slotText()) === '5', { what: 'the made slot, above the maximum' });
+  assert.equal(await sheet.evaluate(() => characterData.resources.find((r) => r.name === 'Sorcery Points').current), 3);
+  await waitFor(() => sheet.evaluate(() => window.sentRolls.some((m) => /Make Slot.*Level 1 slots 5\/4/.test(m.message || ''))), { what: 'the made slot in chat' });
+  // ...and its own healing, rolled here and shown in chat.
+  await sheet.evaluate(() => { characterData.hitPoints.current = 10; });
+  await useAction('Second Wind');
+  const healed = await waitFor(() => sheet.evaluate(() => window.sentRolls.find((m) => /Second Wind Healing/.test(m.name || ''))), { what: 'the healing roll' });
+  assert.equal(await sheet.evaluate(() => characterData.hitPoints.current), 10 + Number(healed.prerolledResult));
+
+  // DiceCloud's switches, spells to prepare, and notes.
+  const tick = (name) => sheet.evaluate((n) => [...document.querySelectorAll('#ir-sheet-host .cc-switch')]
+    .find((row) => row.textContent.startsWith(n)).querySelector('input').click(), name);
+  await tick('Barkskin');
+  await waitFor(async () => (await ac()) === '18', { what: 'AC from the switch' });
+  const preparedText = () => sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-count').textContent);
+  assert.equal(await preparedText(), 'Spells: 1 of 4 prepared');
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-btn-fold').click());
+  await tick('Bane');
+  await waitFor(async () => (await preparedText()) === 'Spells: 2 of 4 prepared', { what: 'a prepared spell' });
+  assert.ok(await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].some((n) => n.textContent === 'Bane')));
+  assert.ok(await sheet.evaluate(() => !!document.querySelector('#ir-sheet-host .cc-prepare .cc-switch')), 'the list stays open');
+  if (process.env.CC_SHOT) {
+    await sheet.setViewport({ width: 560, height: 1500 });
+    await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-switch-list').scrollIntoView({ block: 'start' }));
+    await sheet.screenshot({ path: `${process.env.CC_SHOT}/switches.png` });
+    await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare').scrollIntoView({ block: 'start' }));
+    await sheet.screenshot({ path: `${process.env.CC_SHOT}/prepare.png` });
+  }
+  await tick('Bane');
+  await tick('Barkskin');
+  await waitFor(async () => (await ac()) === '17' && (await preparedText()) === 'Spells: 1 of 4 prepared', { what: 'both put back' });
+  assert.match(await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-action-note').textContent), /Ideals.*Ring every bell/);
 
   // Edit a spell in the dialog, add a language, then undo the spell.
   const spellNames = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].map((n) => n.textContent));

@@ -109,6 +109,19 @@ function stubs() {
       prop('axe', 'action', 'Axe', { attackRoll: { value: 7, advantage: 1 } }),
       prop('axeDamage', 'damage', 'Damage', { ...under('axe'), amount: { value: '1d12 + 4' }, damageType: 'slashing' }),
       prop('flurry', 'action', 'Flurry', { actionType: 'bonus', resources: { attributesConsumed: [{ variableName: 'ki', quantity: { value: 2 } }] } }),
+      // What actions give: a slot picked from a list, temporary HP, healing itself.
+      prop('recover', 'action', 'Recover', { uses: { value: 2 }, usesUsed: 0, reset: 'longRest' }),
+      prop('recoverPick', 'branch', '', { ...under('recover'), branchType: 'index', inactive: true, condition: { calculation: 'pick', value: 1 } }),
+      ...['slotLevel1', 'pactSlot'].map((stat, i) => prop(`recover${i}`, 'adjustment', '', {
+        parent: { id: 'recoverPick' }, ancestors: [{ id: 'recover' }, { id: 'recoverPick' }], order: i, inactive: true,
+        target: 'self', operation: 'increment', stat, amount: { value: -1 },
+      })),
+      prop('brace', 'action', 'Brace'),
+      prop('braceHP', 'adjustment', '', { ...under('brace'), inactive: true, target: 'self', operation: 'set', stat: 'tempHP', amount: { value: '2d6' } }),
+      prop('wind', 'action', 'Wind'),
+      prop('windHP', 'damage', '', { ...under('wind'), target: 'self', damageType: 'healing', amount: { value: '1d10 + 1' } }),
+      prop('lucky', 'effect', '', { operation: 'advantage', stats: ['deathSave'] }),
+      prop('ideal', 'note', 'Ideals', { summary: { text: 'Ring every bell.' } }),
       prop('flash', 'action', 'Flash', { uses: { value: 1 }, reset: 'shortRest' }),
       prop('dark', 'feature', 'Darkvision', { description: { text: 'See in the dark.' } }),
       prop('rope', 'item', 'Rope', { quantity: 2, weight: 10, description: { text: 'Fifty feet.' } }),
@@ -307,6 +320,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.evaluate(() => { roller = OwlDice.createRoller(OBR, 'test'); }); // eslint-disable-line no-undef
   said = await click('stats-content', 'Roll Death Save');
   assert.equal(said.text, 'Death Save: 11. Success (successes 1/3, failures 0/3)');
+  assert.match(said.details, /2d20kh1.*\n?.*advantage/, 'with the advantage an effect gives');
   if (process.env.CC_SHOT) {
     await page.evaluate(() => document.querySelector('.tab-button[data-tab="stats"]').click());
     await page.screenshot({ path: `${process.env.CC_SHOT}/owl-down.png` });
@@ -333,7 +347,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   const resource = async (name) => (await sheetText('.cc-resource')).find((r) => r.startsWith(name))?.match(/(\d+) \/ (\d+)/).slice(1).map(Number);
   assert.deepEqual(await page.evaluate(() => [document.body.classList.contains('sheet-mode'), document.querySelector('.tab-content.active').id]), [true, 'tab-sheet']);
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tab-button')].filter((b) => b.offsetParent).map((b) => b.textContent)),
-    ['Settings', 'Play', 'Abilities', 'Skills', 'Resources', 'Actions', 'Spells', 'Features', 'Inventory']);
+    ['Settings', 'Play', 'Abilities', 'Skills', 'Resources', 'Actions', 'Spells', 'Features', 'Inventory', 'Notes']);
   assert.ok((await sheetText('.cc-stat')).includes('Spell DC15'));
   assert.deepEqual(await sheetText('.cc-item'), ['Ropex2Weight10 lbFifty feet.']);
   assert.deepEqual(await page.evaluate(() => { const r = document.querySelector('#sheet-content .cc-item'); const c = document.querySelector('.container').getBoundingClientRect(); return [r.offsetHeight > 15, r.getBoundingClientRect().bottom < c.bottom]; }), [true, true]);
@@ -372,6 +386,23 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.evaluate(() => document.querySelector('#sheet-content .cc-skill').click());
   await wait(80);
   assert.match((await chat()).details, /Rolled with advantage/);
+
+  // What an action gives goes on the sheet.
+  await press('Recover', 'Use');
+  assert.match(await page.evaluate(() => document.querySelector('.cc-modal').textContent), /Level 1 spell slot \(4\/4\).*Level 3 spell slot \(1\/2\)/);
+  assert.equal(await page.evaluate(() => document.querySelector('.cc-modal-choice').disabled), true, 'nothing to recover there');
+  await answer('Level 3');
+  await wait(100);
+  assert.equal(await page.evaluate(() => window.notices.at(-1)), 'Recover: Level 3 slots 2/2');
+  await press('Brace', 'Use');
+  await wait(100);
+  assert.equal(await page.evaluate(() => currentCharacter.temporaryHP), 8); // eslint-disable-line no-undef
+  await page.evaluate(() => { currentCharacter.hitPoints.current = 20; currentCharacter.temporaryHP = 0; }); // eslint-disable-line no-undef
+  await press('Wind', 'Roll');
+  await wait(100);
+  assert.deepEqual([(await state()).hp, await page.evaluate(() => window.notices.at(-1))], [27, 'Wind: HP 27/30']);
+  await page.evaluate(() => { currentCharacter.hitPoints.current = 30; currentCharacter.spellSlots.pactMagicSlots = 1; }); // eslint-disable-line no-undef
+  assert.ok((await sheetText('.cc-action-note')).includes('IdealsRing every bell.'));
 
   // All of it is there after reopening. Hit dice are spent by size; a rest brings the rest back.
   await hp('Set temporary HP', 6);

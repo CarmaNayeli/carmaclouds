@@ -287,8 +287,14 @@ function showDeathSavesModal() {
 
   // Roll death save button
   document.getElementById('roll-death-save').addEventListener('click', () => {
-    // Roll 1d20 locally to determine outcome
-    const rollResult = Math.floor(Math.random() * 20) + 1;
+    // Roll 1d20 locally to determine outcome, twice with (dis)advantage: what the
+    // player picked for this roll, and what the character's effects give it.
+    const own = window.sheetIR?.()?.deathSave || {};
+    const notes = [];
+    const dice = applyAdvantageToFormula('1d20', notes, own);
+    const d20 = () => Math.floor(Math.random() * 20) + 1;
+    const rolls = /2d20/.test(dice) ? [d20(), d20()] : [d20()];
+    const rollResult = /kl1/.test(dice) ? Math.min(...rolls) : Math.max(...rolls);
     debug.log(`Death Save rolled: ${rollResult}`);
 
     // Determine outcome based on D&D 5e rules
@@ -334,7 +340,8 @@ function showDeathSavesModal() {
     showNotification(message);
 
     // Send roll result to Roll20 (show result in name since we rolled locally)
-    roll(`Death Save: ${rollResult}`, '1d20', rollResult);
+    const how = notes.filter((n) => /^\[(Adv|Dis)/.test(n)).map((n) => `, ${n.slice(1, -1).toLowerCase()}${rolls.length > 1 ? ` of ${rolls.join(' and ')}` : ''}`).join('');
+    executeRoll(`Death Save: ${rollResult}${how}`, '1d20', [], rollResult, { notes: own.notes || [] });
 
     // Rebuild sheet to show updated death saves
     buildSheet(characterData);

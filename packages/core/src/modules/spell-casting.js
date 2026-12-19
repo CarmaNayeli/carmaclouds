@@ -54,6 +54,7 @@
 
       // Mark action economy as used based on casting time
       if (!skipSlotConsumption) markCastingTime(spell);
+      if (!skipSlotConsumption) window.ActionGains?.give(spell, spell.level);
 
       if (!skipAnnouncement && typeof announceSpellCast === 'function') {
         announceSpellCast(spell, skipSlotConsumption ? 'concentration recast (no slot)' : (isFreeSpell ? `${spell.source ? `${spell.source} ` : ''}(no slot)` : null));
@@ -149,6 +150,7 @@
 
       payMetamagic(selectedMetamagic);
       markCastingTime(spell);
+      window.ActionGains?.give(spell, actualLevel);
 
       // Update selectedSlotLevel to actual level for formula resolution
       selectedSlotLevel = actualLevel;
@@ -318,6 +320,8 @@
         window.markActionEconomyUsed('action');
       }
     }
+
+    window.ActionGains?.give(spell, slot.level);
 
     let resourceText;
     let notificationText;

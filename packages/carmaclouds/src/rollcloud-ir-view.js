@@ -24,6 +24,7 @@
   let copy = null; // { id, raw }: the DiceCloud copy with the player's changes in
   const listState = new Map(); // character id -> which details are open
   let rendering = null;
+  let behind = null; // { id, key, ir }: for the legacy sheet, which doesn't show it
 
   const sheet = () => (typeof characterData !== 'undefined' ? characterData : null);
   const sheetId = (data) => data && (data.id || data.dicecloud_character_id);
@@ -51,6 +52,9 @@
     if (typeof saveCharacterData === 'function') saveCharacterData();
     if (typeof buildSheet === 'function') buildSheet(data); // keeps the hidden legacy sheet in step
   }
+
+  /** The character as DiceCloud describes it, without live values; null until it has loaded. */
+  window.sheetIR = () => (shown?.id === sheetId(sheet()) ? shown.ir : behind?.id === sheetId(sheet()) ? behind.ir : null);
 
   /** The sheet's rests call this for what only this view has (Lay on Hands, a feat's slot). */
   window.restSheetPools = (kind) => {
@@ -239,7 +243,15 @@
     const data = sheet();
     const id = sheetId(data);
     const core = window.CarmaCloudsCore;
-    if (view !== 'ir' || !data || !id || !core?.renderCharacterSheet) return;
+    if (!data || !id || !core?.renderCharacterSheet) return;
+    if (view !== 'ir') {
+      const key = viewKey(data);
+      if (behind?.id === id && behind.key === key) return;
+      behind = { id, key, ir: behind?.id === id ? behind.ir : null };
+      const ir = await irFor(id);
+      if (behind.id === id && behind.key === key) behind.ir = ir;
+      return;
+    }
     const el = host();
     const key = viewKey(data);
     if (shown?.id === id && shown.key === key) {
@@ -264,6 +276,8 @@
         ...(copy?.id === id ? {
           onEdit: (kind, entryId) => shown?.lists?.openEditor(kind, entryId),
           onAdd: (kind) => shown?.lists?.openEditor(kind, null),
+          onSwitch: (toggle, on) => edit({ op: 'switch', id: toggle.id, on, label: toggle.name }).then((saved) => { if (!saved) redraw(); }),
+          onPrepare: (spell, on) => edit({ op: 'prepare', id: spell.id, on, label: spell.name }).then((saved) => { if (!saved) redraw(); }),
         } : {}),
         onRoll: rollModifier,
         onRollFormula: (label, formula, card) => { if (typeof roll === 'function') roll(label, formula, null, null, card || null); },
@@ -289,6 +303,12 @@
     }
   }
 
+  /** Draw the sheet again as it is saved (a change that didn't go through). */
+  function redraw() {
+    if (shown) shown.key = null;
+    refresh();
+  }
+
   let queued = false;
   function refresh() {
     if (queued) return;
@@ -299,7 +319,7 @@
   function apply() {
     const ir = view === 'ir';
     document.body.classList.toggle('ir-mode', ir);
-    if (ir) refresh();
+    refresh();
   }
 
   /** Switch views from Settings. */

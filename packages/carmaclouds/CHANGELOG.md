@@ -4,6 +4,20 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.27] - 2026-12-19
+
+### Added
+- **Actions and spells give what they give**, on Roll20 and Owlbear Rodeo: spell slots, sorcery points, focus points, temporary HP, and healing for the one using them go on the sheet, and chat says what came of it. When an action can bring back one of several slots, the sheet asks which, with each one's own cost. Slots made with Font of Magic can go above the maximum until a long rest.
+- **Switches** on the Roll20 sheet: the toggles DiceCloud shows the player can be turned on and off, and the numbers follow.
+- **Preparing spells** on the Roll20 sheet: every list shows how many spells are prepared out of how many, and opens to tick or untick them. Owlbear shows the count and the unprepared spells to read.
+- **DiceCloud notes** (ideals, bonds, backstory and the like) show on the sheets, to read.
+- Advantage on death saves from a character's effects counts when they're rolled, and what only sometimes applies to an ability check is marked with a *.
+
+### Fixed
+- Recover Spell Slot (Harness Divine Power) on Roll20 only announced itself. It brings the slot back now.
+- Damage with a die that depends on the character, such as "2d(martial arts die)", gets its dice.
+- Owlbear's chat no longer posts an older message again after many quick ones.
+
 ## [2.8.26] - 2026-12-19
 
 An audit of what the sheets take from DiceCloud, checked against DiceCloud's own final values.

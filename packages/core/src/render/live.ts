@@ -4,7 +4,8 @@
  * sheets: they keep most values in their own fields, and what has no field there
  * (Lay on Hands, a feat's extra spell slot, a spell's uses) in `sheetPools`.
  */
-import type { IRAction, IRAttribute, IRCharacter } from '../ir/types';
+import type { IRAction, IRAttribute, IRCharacter, IRGain } from '../ir/types';
+import { resolveDamageFormula } from '../ir/normalize';
 import { comesBack, isPactSlot, isPool } from '../ir/pools';
 
 export { comesBack, isPactSlot, isPool };
@@ -19,6 +20,9 @@ export interface SheetPool {
 export interface LiveSheet {
   spellSlots?: Record<string, any>;
   hitDice?: { current?: number; max?: number };
+  hitPoints?: { current?: number; max?: number };
+  temporaryHP?: number;
+  deathSaves?: { successes?: number; failures?: number };
   resources?: { name?: string; variableName?: string; current?: number; max?: number }[];
   otherVariables?: Record<string, any>;
   sheetPools?: Record<string, SheetPool>;
@@ -112,14 +116,73 @@ export function currentOf(data: LiveSheet, ir: IRCharacter, a: IRAttribute): num
 }
 
 /** Change what is left of a pool by `delta`. Returns what is left. */
-export function adjustPool(data: LiveSheet, ir: IRCharacter, id: string, delta: number): number {
+export function adjustPool(data: LiveSheet, ir: IRCharacter, id: string, delta: number, over = false): number {
   const a = ir.attributes.find((x) => x.id === id);
   if (!a) return 0;
   const own = field(data, ir, a);
-  const next = Math.max(0, Math.min(a.total, (own?.current ?? currentOf(data, ir, a)) + delta));
+  const now = own?.current ?? currentOf(data, ir, a);
+  // Slots made with Font of Magic can be above the maximum until they're spent.
+  const next = Math.max(0, Math.min(Math.max(a.total, now, over ? now + delta : 0), now + delta));
   if (own) own.set(next);
   else keep(data, a.id, a.total - a.damage, next);
   return next;
+}
+
+/** Put healing on the sheet. Healing from 0 ends death saves. Returns what it came to. */
+export function healSelf(data: LiveSheet, amount: number): string {
+  const hp = data.hitPoints ?? (data.hitPoints = { current: 0, max: 0 });
+  const before = hp.current ?? 0;
+  hp.current = Math.max(0, Math.min(Math.max(hp.max ?? 0, before), before + amount));
+  if (before <= 0 && hp.current > 0 && data.deathSaves) data.deathSaves = { successes: 0, failures: 0 };
+  return `HP ${hp.current}/${hp.max ?? 0}`;
+}
+
+/** Temporary HP doesn't add up: the higher of old and new counts. */
+export function giveTempHP(data: LiveSheet, amount: number): string {
+  const before = data.temporaryHP || 0;
+  data.temporaryHP = Math.max(before, amount);
+  return amount < before ? `Kept ${before} temporary HP, more than ${amount}` : `${amount} temporary HP`;
+}
+
+const poolOf = (ir: IRCharacter, gain: IRGain): IRAttribute | undefined =>
+  (gain.makesSlot ? mainSlot(ir, gain.makesSlot) : ir.byVar[gain.stat]);
+
+/** The pool a use would take more from than there is, by name, or null. */
+export function shortOf(data: LiveSheet, ir: IRCharacter, gains: IRGain[] = []): string | null {
+  for (const gain of gains) {
+    const pool = !gain.set && Number(gain.formula) < 0 ? poolOf(ir, gain) : undefined;
+    if (pool && currentOf(data, ir, pool) < -Number(gain.formula)) return pool.name;
+  }
+  return null;
+}
+
+/**
+ * Put what a use gives its user on the sheet. `roll` rolls dice and shows them;
+ * null from it gives nothing. Returns what came of it, e.g. "Sorcery Points 5/5".
+ */
+export async function applyGains(
+  data: LiveSheet,
+  ir: IRCharacter,
+  gains: IRGain[],
+  { slotLevel = 0, roll }: { slotLevel?: number; roll: (label: string, formula: string) => Promise<number | null> | number | null },
+): Promise<string[]> {
+  const done: string[] = [];
+  for (const gain of gains) {
+    const formula = gain.scaling && slotLevel ? resolveDamageFormula(gain.scaling, slotLevel) : gain.formula;
+    const amount = /d/.test(formula) ? await roll(gain.name, formula) : Number(formula);
+    if (amount == null || !Number.isFinite(amount)) continue;
+    if (gain.stat === 'temporaryHP') { done.push(giveTempHP(data, amount)); continue; }
+    if (gain.stat === 'hitPoints') {
+      done.push(healSelf(data, gain.set ? amount - (data.hitPoints?.current ?? 0) : amount));
+      continue;
+    }
+    const pool = poolOf(ir, gain);
+    if (!pool) continue;
+    const before = currentOf(data, ir, pool);
+    const now = adjustPool(data, ir, pool.id, gain.set ? amount - before : amount, !!gain.makesSlot);
+    done.push(`${pool.type === 'spellSlot' && pool.spellSlotLevel ? `Level ${pool.spellSlotLevel} slots` : pool.name} ${now}/${pool.total}${now === before ? ' (already full)' : ''}`);
+  }
+  return done;
 }
 
 /** An action's uses now, or null when it has no limit. */

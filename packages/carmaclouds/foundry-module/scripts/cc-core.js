@@ -1,5 +1,20 @@
+// ../core/dist/ir/pools.js
+var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
+var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
+function isPool(a) {
+  if (!(a.total > 0))
+    return false;
+  if (a.type === "resource")
+    return !/^spell level$/i.test(a.name.trim());
+  if (a.type === "hitDice")
+    return true;
+  if (a.type === "spellSlot")
+    return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
+  return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
+}
+
 // ../core/dist/ir/normalize.js
-var NORMALIZE_VERSION = 4;
+var NORMALIZE_VERSION = 5;
 var DND_ABILITIES = [
   "strength",
   "dexterity",
@@ -379,10 +394,12 @@ function damageOf(props, spellLevel, vars, rolls) {
       let raw = withRolls(version, owners, rolls);
       if (vars.level)
         raw = raw.replace(/~target\.level\b/g, String(vars.level));
-      raw = raw.replace(/\bd\(([a-zA-Z_]\w*)\)/g, (all, name) => vars[name] > 0 ? `d${vars[name]}` : all);
+      raw = raw.replace(/(?<![a-zA-Z_])d\(([a-zA-Z_]\w*)\)/g, (all, name) => vars[name] > 0 ? `d${vars[name]}` : all);
       const damage = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || void 0 };
       if (spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw))
         damage.scaling = raw;
+      if (d.target === "self" && /heal|temp/i.test(d.damageType ?? ""))
+        damage.self = true;
       return damage;
     });
   });
@@ -434,6 +451,96 @@ function normalizeAction(p, damageByOwner, attackByParent, vars, rolls) {
     };
   }
   return action;
+}
+var TEMP_HP = /^(tempHP|temporaryHitPoints|temporaryHP)$/i;
+function gainsOf(action, raw, adjustments, tree, byVar, vars, rolls) {
+  const spellLevel = action.spell?.level ?? 0;
+  const hasSlots = (level) => Object.values(byVar).some((a) => a.type === "spellSlot" && a.active && a.total > 0 && a.spellSlotLevel === level);
+  const gainOf = (p) => {
+    const set = p.operation === "set";
+    let amount = String(p.amount?.value ?? p.amount?.calculation ?? "").trim();
+    if (!amount)
+      return null;
+    amount = withRolls(amount, new Set((p.ancestors ?? []).map((a) => a.id)), rolls).replace(/(?<![a-zA-Z_])d\(([a-zA-Z_]\w*)\)/g, (all, name) => vars[name] > 0 ? `d${vars[name]}` : all);
+    if (!set)
+      amount = /^-[^+-]+$/.test(amount) ? amount.slice(1).trim() : `-(${amount})`;
+    const formula = resolveDamageFormula(amount, spellLevel);
+    if (!/^[-+\s\dd]+$/.test(formula) || formula === "0")
+      return null;
+    const gain = { stat: p.stat, name: p.stat, formula };
+    if (set)
+      gain.set = true;
+    if (spellLevel > 0 && /\bslotLevel\b/i.test(amount))
+      gain.scaling = amount;
+    if (/^(hitPoints|hp)$/i.test(p.stat))
+      return { ...gain, stat: "hitPoints", name: "HP" };
+    if (TEMP_HP.test(p.stat))
+      return { ...gain, stat: "temporaryHP", name: "Temporary HP" };
+    const pool2 = byVar[p.stat];
+    if (!pool2?.active)
+      return null;
+    gain.name = pool2.type === "spellSlot" && pool2.spellSlotLevel ? `Level ${pool2.spellSlotLevel} spell slot` : pool2.name;
+    if (isPool(pool2))
+      return gain;
+    return pool2.type === "spellSlot" && hasSlots(pool2.spellSlotLevel) ? { ...gain, makesSlot: pool2.spellSlotLevel } : null;
+  };
+  const gains = [];
+  const picks = /* @__PURE__ */ new Map();
+  for (const p of adjustments) {
+    const path = (p.ancestors ?? []).map((a) => tree.byId[a.id]);
+    const inside = path.slice(path.findIndex((x) => x?._id === raw._id) + 1).filter(Boolean);
+    let applies = true;
+    let pick = null;
+    inside.forEach((x, i) => {
+      if (["buff", "trigger", "toggle", "action", "spell"].includes(x.type)) {
+        if (x.type !== "toggle" || !activeOf({ ...x, inactive: false, deactivatedByAncestor: false }))
+          applies = false;
+      }
+      if (x.type !== "branch" || x.branchType === "eachTarget")
+        return;
+      if (x.branchType === "if")
+        applies && (applies = !!x.condition?.value && x.condition.value !== "false" && !/[a-z]/i.test(String(x.condition.value).replace("true", "")));
+      else if (x.branchType === "index" || x.branchType === "choice")
+        pick = { branch: x, child: (inside[i + 1] ?? p)._id };
+      else
+        applies = false;
+    });
+    const gain = applies ? gainOf(p) : null;
+    if (!gain)
+      continue;
+    if (!pick) {
+      gains.push(gain);
+      continue;
+    }
+    const { branch, child } = pick;
+    if (!picks.has(branch._id))
+      picks.set(branch._id, { branch, options: /* @__PURE__ */ new Map() });
+    const { options } = picks.get(branch._id);
+    options.set(child, [...options.get(child) ?? [], gain]);
+  }
+  if (gains.length)
+    action.gains = gains;
+  const list = picks.size === 1 ? [...picks.values()][0] : null;
+  if (!list)
+    return;
+  const variable = /^[a-zA-Z_]\w*$/.exec(String(list.branch.condition?.calculation ?? "").trim())?.[0];
+  const highest = variable && byVar[variable]?.total > 0 ? byVar[variable].total : Infinity;
+  const choices = tree.childrenOf(list.branch._id).flatMap((child, i) => {
+    const given = list.options.get(child._id);
+    if (!given || i + 1 > highest)
+      return [];
+    const choice = { label: given.map((g) => g.name).join(", "), gains: given };
+    const consumed = raw.resources?.attributesConsumed;
+    if (variable && Array.isArray(consumed) && consumed.some((c) => new RegExp(`\\b${variable}\\b`).test(c.quantity?.calculation ?? ""))) {
+      choice.consumes = consumed.map((c) => {
+        const cost = Number(resolveDamageFormula(String(c.quantity?.calculation ?? "").replace(new RegExp(`\\b${variable}\\b`, "g"), String(i + 1)), 0));
+        return { variableName: c.variableName || void 0, propertyId: c._id || void 0, amount: Number.isFinite(cost) ? cost : numOf(c.quantity) };
+      });
+    }
+    return [choice];
+  });
+  if (choices.length)
+    action.choices = choices;
 }
 function isActionLike(p) {
   if (p.type === "action" || p.type === "spell")
@@ -536,20 +643,51 @@ function normalize(raw) {
       action.spell.castWithoutSpellSlots = true;
     }
   }
-  const spellLists = props.filter((p) => p.type === "spellList" && activeOf(p) && (has(p.dc) || has(p.attackRollBonus))).map((p) => ({
+  const listById = new Map(props.filter((p) => p.type === "spellList" && activeOf(p)).map((p) => [p._id, p]));
+  const maxPreparedOf = (list) => list && has(list.maxPrepared) ? numOf(list.maxPrepared) : 0;
+  for (const action of actions) {
+    const p = propById[action.id];
+    if (!action.spell || p?.type !== "spell" || p.deactivatedByAncestor || p.deactivatedByToggle)
+      continue;
+    const list = listById.get((p.ancestors ?? []).map((a) => a.id).reverse().find((id) => listById.has(id)));
+    if (!list)
+      continue;
+    action.spell.list = list._id;
+    if (p.alwaysPrepared)
+      action.spell.prepared = "always";
+    else if (!activeOf(p) || maxPreparedOf(list) > 0)
+      action.spell.prepared = !!p.prepared || activeOf(p);
+  }
+  const spellLists = props.filter((p) => p.type === "spellList" && activeOf(p) && (has(p.dc) || has(p.attackRollBonus) || maxPreparedOf(p) > 0)).map((p) => ({
+    id: p._id,
     name: p.name ?? "",
     dc: has(p.dc) ? numOf(p.dc) : void 0,
     attack: has(p.attackRollBonus) ? numOf(p.attackRollBonus) : void 0,
-    spells: props.filter((s) => s.type === "spell" && activeOf(s) && (s.ancestors ?? []).some((a) => a.id === p._id)).length
+    spells: props.filter((s) => s.type === "spell" && activeOf(s) && (s.ancestors ?? []).some((a) => a.id === p._id)).length,
+    ...maxPreparedOf(p) > 0 ? {
+      maxPrepared: maxPreparedOf(p),
+      prepared: actions.filter((a) => a.spell?.list === p._id && a.spell.level > 0 && a.spell.prepared === true && a.active).length
+    } : {}
   })).sort((a, b) => b.spells - a.spells);
   const inventory = props.filter((p) => p.type === "item").map(normalizeItem);
+  const isSwitch = (p) => {
+    if (p.type !== "toggle" || !p.showUI || !p.enabled && !p.disabled || p.deactivatedByAncestor || p.deactivatedByToggle)
+      return false;
+    const does = (x) => !["propertySlot", "folder", "spellList"].includes(x.type);
+    if (p.targetByTags || props.some((x) => (x.ancestors ?? []).some((a) => a.id === p._id) && does(x)))
+      return true;
+    const name = p.variableName && new RegExp(`"calculation":"[^"]*\\b${String(p.variableName).replace(/\W/g, "")}\\b`);
+    return !!name && props.some((x) => x !== p && does(x) && name.test(JSON.stringify(x)));
+  };
   const conditions = props.filter((p) => p.type === "buff" || p.type === "toggle").map((p) => ({
     id: p._id,
     name: p.name ?? "",
     kind: p.type,
     active: activeOf(p),
-    description: descOf(p)
+    description: descOf(p),
+    ...isSwitch(p) ? { isSwitch: true } : {}
   })).filter((c) => c.name);
+  const notes = props.filter((p) => p.type === "note" && activeOf(p) && descOf(p)?.trim()).map((p) => ({ id: p._id, name: p.name || "Note", text: descOf(p).trim() }));
   const features = props.filter((p) => p.type === "feature" && p.name).map((p) => ({ id: p._id, name: p.name, active: activeOf(p), description: descOf(p) }));
   const defenses = { resistances: [], immunities: [], vulnerabilities: [] };
   for (const p of props) {
@@ -568,6 +706,37 @@ function normalize(raw) {
     if (a.variableName && (!other || rank(a) >= rank(other)))
       byVar[a.variableName] = a;
   }
+  const effectsOn = (stat) => props.filter((p) => p.type === "effect" && !p.targetByTags && activeOf(p) && !p.deactivatedByToggle && (p.stats ?? []).includes(stat));
+  const notesOn = (stat) => effectsOn(stat).filter((e) => e.operation === "conditional").map((e) => (textOf(e.text) ?? "").trim()).filter(Boolean);
+  for (const ability of DND_ABILITIES) {
+    const list = byVar[ability] ? notesOn(ability) : [];
+    if (list.length)
+      byVar[ability].notes = list;
+  }
+  const count = (op) => effectsOn("deathSave").filter((e) => e.operation === op).length;
+  const deathSave = {
+    advantage: Math.sign(Math.sign(count("advantage")) - Math.sign(count("disadvantage"))) || void 0,
+    notes: notesOn("deathSave")
+  };
+  const given = {};
+  for (const p of props) {
+    if (p.type !== "adjustment" || !p.stat)
+      continue;
+    const ownerId = (p.ancestors ?? []).map((a) => a.id).reverse().find((id) => actionById.has(id));
+    const owner = ownerId && propById[ownerId];
+    if (!owner || p.target !== "self" && owner.target !== "self")
+      continue;
+    if (p.deactivatedByToggle && !owner.deactivatedByToggle)
+      continue;
+    (given[ownerId] ?? (given[ownerId] = [])).push(p);
+  }
+  const place = (p) => p.left ?? p.order ?? 0;
+  const tree = {
+    byId: propById,
+    childrenOf: (id) => props.filter((p) => (p.parentId ?? p.parent?.id) === id).sort((a, b) => place(a) - place(b))
+  };
+  for (const [id, list] of Object.entries(given))
+    gainsOf(actionById.get(id), propById[id], list, tree, byVar, vars, rolls);
   return {
     version: NORMALIZE_VERSION,
     id: creature._id ?? "",
@@ -583,23 +752,10 @@ function normalize(raw) {
     features,
     defenses,
     spellLists,
+    notes,
+    ...deathSave.advantage || deathSave.notes.length ? { deathSave } : {},
     byVar
   };
-}
-
-// ../core/dist/ir/pools.js
-var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
-var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
-function isPool(a) {
-  if (!(a.total > 0))
-    return false;
-  if (a.type === "resource")
-    return !/^spell level$/i.test(a.name.trim());
-  if (a.type === "hitDice")
-    return true;
-  if (a.type === "spellSlot")
-    return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
-  return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
 }
 
 // ../core/dist/ir/views/dnd5e.js
@@ -1063,8 +1219,10 @@ function actionsSection(ir, opts) {
 }
 function spellsSection(ir, opts) {
   const spells = ir.actions.filter((a) => a.kind === "spell" && a.active);
-  if (spells.length === 0)
-    return opts.onAdd ? h("div", {}, sectionHeader("Spells"), addButton("spell", opts)) : null;
+  if (spells.length === 0) {
+    const toPrepare = preparing(ir, opts);
+    return opts.onAdd || toPrepare ? h("div", {}, sectionHeader("Spells"), toPrepare, addButton("spell", opts)) : null;
+  }
   const byLevel = /* @__PURE__ */ new Map();
   for (const s of spells) {
     const lvl = s.spell?.level ?? 0;
@@ -1080,7 +1238,7 @@ function spellsSection(ir, opts) {
   }
   const wrap = h("div", { class: "cc-spell-groups" }, ...groups);
   const controls = filterControls(wrap, "Search spells...");
-  return h("div", {}, sectionHeader("Spells"), controls, wrap, addButton("spell", opts));
+  return h("div", {}, sectionHeader("Spells"), preparing(ir, opts), controls, wrap, addButton("spell", opts));
 }
 function conditionsSection(ir) {
   const active = (ir.conditions || []).filter((c) => c.active && c.kind === "buff");
@@ -1091,6 +1249,61 @@ function conditionsSection(ir) {
     list.appendChild(h("div", { class: "cc-condition", title: c.description || void 0 }, h("span", { class: "cc-condition-dot cc-on" }), h("span", { class: "cc-condition-name", text: c.name })));
   }
   return h("div", {}, sectionHeader("Active Effects"), list);
+}
+var opened = /* @__PURE__ */ new Set();
+function fold(key, label, body) {
+  const box = h("div", { class: "cc-fold" });
+  const show = () => box.replaceChildren(h("button", {
+    class: "cc-btn cc-btn-fold",
+    text: opened.has(key) ? `Hide ${label}` : `Show ${label}`,
+    "aria-expanded": String(opened.has(key)),
+    onClick: () => {
+      if (!opened.delete(key))
+        opened.add(key);
+      show();
+    }
+  }), ...opened.has(key) ? [body()] : []);
+  show();
+  return box;
+}
+var switchRow = (name, on, title, extra, change) => {
+  const box = h("input", { type: "checkbox", disabled: change ? void 0 : true });
+  box.checked = on;
+  box.addEventListener("change", () => change?.(box.checked));
+  return h("label", { class: "cc-switch", title: title || void 0 }, box, h("span", { class: "cc-switch-name", text: name }), extra);
+};
+function switchesSection(ir, opts) {
+  const list = (ir.conditions || []).filter((c) => c.isSwitch);
+  if (!list.length || !opts.onSwitch)
+    return null;
+  return h("div", {}, sectionHeader("Switches"), h("div", { class: "cc-switch-list" }, ...list.map((c) => switchRow(c.name, c.active, (c.description || "").trim(), null, (on) => opts.onSwitch(c, on)))));
+}
+function preparing(ir, opts) {
+  const spells = ir.actions.filter((a) => a.kind === "spell" && typeof a.spell?.prepared === "boolean");
+  if (!spells.some((s) => !s.spell.prepared) && !opts.onPrepare)
+    return null;
+  const parts = (ir.spellLists || []).concat({ name: "", spells: 0 }).flatMap((list) => {
+    const known = new Set((ir.spellLists || []).map((l) => l.id));
+    const own = spells.filter((s) => list.id ? s.spell.list === list.id : !known.has(s.spell.list)).sort((a, b) => a.spell.level - b.spell.level || a.name.localeCompare(b.name));
+    if (!own.length)
+      return [];
+    const waiting = own.filter((s) => !s.spell.prepared).length;
+    const over = list.maxPrepared != null && (list.prepared ?? 0) > list.maxPrepared;
+    return [h("div", { class: "cc-prepare" }, h("div", { class: `cc-prepare-count${over ? " cc-over" : ""}`, text: `${list.name || "Other spells"}: ${list.maxPrepared != null ? `${list.prepared} of ${list.maxPrepared} prepared` : `${waiting} not prepared`}` }), fold(`${ir.id}:${list.id || ""}`, opts.onPrepare ? "spells to prepare" : `${waiting} unprepared`, () => h("div", { class: "cc-switch-list" }, ...own.filter((s) => opts.onPrepare || !s.spell.prepared).map((s) => switchRow(s.name, !!s.spell.prepared, (s.description || "").trim().slice(0, 600), h("span", { class: "cc-action-tag", text: s.spell.level === 0 ? "Cantrip" : `L${s.spell.level}` }), opts.onPrepare ? (on) => opts.onPrepare(s, on) : void 0)))))];
+  });
+  return parts.length ? h("div", { class: "cc-prepares" }, ...parts) : null;
+}
+function notesSection(ir) {
+  const notes = ir.notes || [];
+  if (!notes.length)
+    return null;
+  const list = h("div", { class: "cc-action-list" }, ...notes.map((n) => {
+    const text = h("div", { class: "cc-action-desc", style: "display:none;", text: n.text });
+    return h("div", { class: "cc-action cc-action-note", dataset: { name: n.name.toLowerCase() } }, h("div", { class: "cc-action-row", style: "cursor: pointer;", onClick: () => {
+      text.style.display = text.style.display === "none" ? "block" : "none";
+    } }, h("span", { class: "cc-action-name", text: n.name })), text);
+  }));
+  return h("div", {}, sectionHeader("DiceCloud Notes"), list);
 }
 function featuresSection(ir, opts = {}) {
   const features = (ir.features || []).filter((f) => f.active);
@@ -1155,7 +1368,7 @@ function renderCharacterSheet(ir, opts = {}) {
   const classLine = (ir.classes || []).map((c) => c.level ? `${c.name} ${c.level}` : c.name).join(" / ");
   const header = h("div", { class: "cc-header" }, ir.portrait ? h("img", { class: "cc-portrait", src: ir.portrait, alt: ir.name }) : null, h("div", { class: "cc-title" }, h("div", { class: "cc-name", text: ir.name || "Unnamed" }), classLine ? h("div", { class: "cc-classes", text: classLine }) : null, h("span", { class: "cc-system", text: ir.systemHint })));
   const show = { header: true, combat: true, conditions: true, inventory: true, proficiencies: true, ...opts.sections };
-  return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null);
+  return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, switchesSection(ir, opts), resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null, notesSection(ir));
 }
 
 // ../core/dist/render/mount.js

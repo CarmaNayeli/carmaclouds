@@ -94,7 +94,9 @@
     }
     for (const key of SLOT_KEYS) {
       if (Number.isFinite(state.slots?.[key]) && character.spellSlots) {
-        character.spellSlots[key] = clamp(state.slots[key], character.spellSlots[`${key}Max`]);
+        // Font of Magic makes slots above the maximum, but never this many.
+        const max = character.spellSlots[`${key}Max`];
+        character.spellSlots[key] = clamp(state.slots[key], state.slots[key] > max + 10 ? max : undefined);
       }
     }
     const restore = (items, saved, write) => {
@@ -244,6 +246,7 @@
     const slots = character.spellSlots || {};
     for (const key of long ? SLOT_KEYS : ['pactMagicSlots']) {
       const max = slots[`${key}Max`];
+      if (long && slots[key] > max) slots[key] = max; // slots made with Font of Magic end
       if (max > 0 && (slots[key] || 0) < max) {
         slots[key] = max;
         if (key === 'pactMagicSlots') refilled.push('Pact Magic');

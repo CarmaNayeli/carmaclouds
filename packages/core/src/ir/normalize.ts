@@ -9,20 +9,24 @@ import type {
   IRAction,
   IRAttribute,
   IRCharacter,
+  IRChoice,
   IRClassLevel,
   IRCondition,
   IRConsumes,
   IRDamage,
   IRFeature,
+  IRGain,
   IRItem,
+  IRNote,
   IRSkill,
   IRSpellList,
   RawDiceCloud,
   ResetPeriod,
 } from './types';
+import { isPool } from './pools';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 4;
+export const NORMALIZE_VERSION = 5;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -425,10 +429,11 @@ function damageOf(props: any[], spellLevel: number, vars: Record<string, number>
       let raw = withRolls(version, owners, rolls);
       if (vars.level) raw = raw.replace(/~target\.level\b/g, String(vars.level));
       // A die whose size is a value of the character, such as a monk's.
-      raw = raw.replace(/\bd\(([a-zA-Z_]\w*)\)/g, (all, name) => (vars[name] > 0 ? `d${vars[name]}` : all));
+      raw = raw.replace(/(?<![a-zA-Z_])d\(([a-zA-Z_]\w*)\)/g, (all, name) => (vars[name] > 0 ? `d${vars[name]}` : all));
       const damage: IRDamage = { formula: resolveDamageFormula(raw, spellLevel), type: d.damageType || undefined };
       // Keep the slot-parameterized form so consumers can re-resolve for upcasting.
       if (spellLevel > 0 && /\bslot[lL]evel\b/i.test(raw)) damage.scaling = raw;
+      if (d.target === 'self' && /heal|temp/i.test(d.damageType ?? '')) damage.self = true;
       return damage;
     });
   });
@@ -499,6 +504,97 @@ function normalizeAction(
   }
 
   return action;
+}
+
+const TEMP_HP = /^(tempHP|temporaryHitPoints|temporaryHP)$/i;
+
+/**
+ * What using an action does to its user's own pools: DiceCloud's adjustments aimed
+ * at the user. Where they hang on a list to pick from (which slot to recover), each
+ * pick becomes a choice. Other variables are the library's own bookkeeping.
+ */
+function gainsOf(
+  action: IRAction,
+  raw: any,
+  adjustments: any[],
+  tree: { byId: Record<string, any>; childrenOf: (id: string) => any[] },
+  byVar: Record<string, IRAttribute>,
+  vars: Record<string, number>,
+  rolls: Rolls,
+): void {
+  const spellLevel = action.spell?.level ?? 0;
+  const hasSlots = (level?: number) => Object.values(byVar)
+    .some((a) => a.type === 'spellSlot' && a.active && a.total > 0 && a.spellSlotLevel === level);
+
+  const gainOf = (p: any): IRGain | null => {
+    const set = p.operation === 'set';
+    let amount = String(p.amount?.value ?? p.amount?.calculation ?? '').trim();
+    if (!amount) return null;
+    amount = withRolls(amount, new Set<string>((p.ancestors ?? []).map((a: any) => a.id)), rolls)
+      .replace(/(?<![a-zA-Z_])d\(([a-zA-Z_]\w*)\)/g, (all, name) => (vars[name] > 0 ? `d${vars[name]}` : all));
+    // DiceCloud adds an increment to what is spent, so giving back is negative.
+    if (!set) amount = /^-[^+-]+$/.test(amount) ? amount.slice(1).trim() : `-(${amount})`;
+    const formula = resolveDamageFormula(amount, spellLevel);
+    if (!/^[-+\s\dd]+$/.test(formula) || formula === '0') return null;
+    const gain: IRGain = { stat: p.stat, name: p.stat, formula };
+    if (set) gain.set = true;
+    if (spellLevel > 0 && /\bslotLevel\b/i.test(amount)) gain.scaling = amount;
+    if (/^(hitPoints|hp)$/i.test(p.stat)) return { ...gain, stat: 'hitPoints', name: 'HP' };
+    if (TEMP_HP.test(p.stat)) return { ...gain, stat: 'temporaryHP', name: 'Temporary HP' };
+    const pool = byVar[p.stat];
+    if (!pool?.active) return null;
+    gain.name = pool.type === 'spellSlot' && pool.spellSlotLevel ? `Level ${pool.spellSlotLevel} spell slot` : pool.name;
+    if (isPool(pool)) return gain;
+    // Font of Magic keeps the slots it makes apart, with a maximum of none.
+    return pool.type === 'spellSlot' && hasSlots(pool.spellSlotLevel) ? { ...gain, makesSlot: pool.spellSlotLevel } : null;
+  };
+
+  const gains: IRGain[] = [];
+  const picks = new Map<string, { branch: any; options: Map<string, IRGain[]> }>();
+  for (const p of adjustments) {
+    const path = (p.ancestors ?? []).map((a: any) => tree.byId[a.id]);
+    const inside = path.slice(path.findIndex((x: any) => x?._id === raw._id) + 1).filter(Boolean);
+    let applies = true;
+    let pick: { branch: any; child: string } | null = null;
+    inside.forEach((x: any, i: number) => {
+      if (['buff', 'trigger', 'toggle', 'action', 'spell'].includes(x.type)) {
+        // A toggle that is on changes nothing; what a buff or trigger does comes later.
+        if (x.type !== 'toggle' || !activeOf({ ...x, inactive: false, deactivatedByAncestor: false })) applies = false;
+      }
+      if (x.type !== 'branch' || x.branchType === 'eachTarget') return;
+      if (x.branchType === 'if') applies &&= !!x.condition?.value && x.condition.value !== 'false' && !/[a-z]/i.test(String(x.condition.value).replace('true', ''));
+      else if (x.branchType === 'index' || x.branchType === 'choice') pick = { branch: x, child: (inside[i + 1] ?? p)._id };
+      else applies = false; // needs an attack's or a save's result
+    });
+    const gain = applies ? gainOf(p) : null;
+    if (!gain) continue;
+    if (!pick) { gains.push(gain); continue; }
+    const { branch, child } = pick as { branch: any; child: string };
+    if (!picks.has(branch._id)) picks.set(branch._id, { branch, options: new Map() });
+    const { options } = picks.get(branch._id)!;
+    options.set(child, [...(options.get(child) ?? []), gain]);
+  }
+  if (gains.length) action.gains = gains;
+
+  // One list to pick from: the player's own pick on each use, with its cost.
+  const list = picks.size === 1 ? [...picks.values()][0] : null;
+  if (!list) return;
+  const variable = /^[a-zA-Z_]\w*$/.exec(String(list.branch.condition?.calculation ?? '').trim())?.[0];
+  const highest = variable && byVar[variable]?.total > 0 ? byVar[variable].total : Infinity;
+  const choices = tree.childrenOf(list.branch._id).flatMap((child, i): IRChoice[] => {
+    const given = list.options.get(child._id);
+    if (!given || i + 1 > highest) return [];
+    const choice: IRChoice = { label: given.map((g) => g.name).join(', '), gains: given };
+    const consumed = raw.resources?.attributesConsumed;
+    if (variable && Array.isArray(consumed) && consumed.some((c: any) => new RegExp(`\\b${variable}\\b`).test(c.quantity?.calculation ?? ''))) {
+      choice.consumes = consumed.map((c: any): IRConsumes => {
+        const cost = Number(resolveDamageFormula(String(c.quantity?.calculation ?? '').replace(new RegExp(`\\b${variable}\\b`, 'g'), String(i + 1)), 0));
+        return { variableName: c.variableName || undefined, propertyId: c._id || undefined, amount: Number.isFinite(cost) ? cost : numOf(c.quantity) };
+      });
+    }
+    return [choice];
+  });
+  if (choices.length) action.choices = choices;
 }
 
 /** Whether a property should appear in `actions` (things that do something). */
@@ -625,19 +721,47 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     }
   }
 
+  // Spells to prepare: unprepared ones are off only for that reason.
+  const listById = new Map(props.filter((p) => p.type === 'spellList' && activeOf(p)).map((p) => [p._id, p]));
+  const maxPreparedOf = (list: any) => (list && has(list.maxPrepared) ? numOf(list.maxPrepared) : 0);
+  for (const action of actions) {
+    const p = propById[action.id];
+    if (!action.spell || p?.type !== 'spell' || p.deactivatedByAncestor || p.deactivatedByToggle) continue;
+    const list = listById.get((p.ancestors ?? []).map((a: any) => a.id).reverse().find((id: string) => listById.has(id)));
+    if (!list) continue;
+    action.spell.list = list._id;
+    if (p.alwaysPrepared) action.spell.prepared = 'always';
+    else if (!activeOf(p) || maxPreparedOf(list) > 0) action.spell.prepared = !!p.prepared || activeOf(p);
+  }
+
   const spellLists = props
-    .filter((p) => p.type === 'spellList' && activeOf(p) && (has(p.dc) || has(p.attackRollBonus)))
+    .filter((p) => p.type === 'spellList' && activeOf(p) && (has(p.dc) || has(p.attackRollBonus) || maxPreparedOf(p) > 0))
     .map((p): IRSpellList => ({
+      id: p._id,
       name: p.name ?? '',
       dc: has(p.dc) ? numOf(p.dc) : undefined,
       attack: has(p.attackRollBonus) ? numOf(p.attackRollBonus) : undefined,
       spells: props.filter((s) => s.type === 'spell' && activeOf(s) && (s.ancestors ?? []).some((a: any) => a.id === p._id)).length,
+      ...(maxPreparedOf(p) > 0 ? {
+        maxPrepared: maxPreparedOf(p),
+        prepared: actions.filter((a) => a.spell?.list === p._id && a.spell!.level > 0 && a.spell!.prepared === true && a.active).length,
+      } : {}),
     }))
     .sort((a, b) => b.spells - a.spells);
 
   const inventory = props
     .filter((p) => p.type === 'item')
     .map(normalizeItem);
+
+  // Toggles DiceCloud shows as switches. Not the ones that only choose what its
+  // library offers when a character is put together ("Load Cleric Spells").
+  const isSwitch = (p: any): boolean => {
+    if (p.type !== 'toggle' || !p.showUI || (!p.enabled && !p.disabled) || p.deactivatedByAncestor || p.deactivatedByToggle) return false;
+    const does = (x: any) => !['propertySlot', 'folder', 'spellList'].includes(x.type);
+    if (p.targetByTags || props.some((x) => (x.ancestors ?? []).some((a: any) => a.id === p._id) && does(x))) return true;
+    const name = p.variableName && new RegExp(`"calculation":"[^"]*\\b${String(p.variableName).replace(/\W/g, '')}\\b`);
+    return !!name && props.some((x) => x !== p && does(x) && name.test(JSON.stringify(x)));
+  };
 
   // Buffs + toggles: the character's activatable conditions/effects.
   const conditions: IRCondition[] = props
@@ -648,8 +772,13 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
       kind: p.type,
       active: activeOf(p),
       description: descOf(p),
+      ...(isSwitch(p) ? { isSwitch: true } : {}),
     }))
     .filter((c) => c.name);
+
+  const notes: IRNote[] = props
+    .filter((p) => p.type === 'note' && activeOf(p) && descOf(p)?.trim())
+    .map((p): IRNote => ({ id: p._id, name: p.name || 'Note', text: descOf(p)!.trim() }));
 
   // Features: what the character can do or has, as text (Darkvision, Sneak Attack...).
   const features: IRFeature[] = props
@@ -680,6 +809,37 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     if (a.variableName && (!other || rank(a) >= rank(other))) byVar[a.variableName] = a;
   }
 
+  // DiceCloud puts notes on skills and saves itself, but not on ability checks or
+  // (as its death save is switched off until it's needed) on death saves.
+  const effectsOn = (stat: string) => props.filter((p) => p.type === 'effect' && !p.targetByTags && activeOf(p) && !p.deactivatedByToggle && (p.stats ?? []).includes(stat));
+  const notesOn = (stat: string) => effectsOn(stat).filter((e) => e.operation === 'conditional').map((e) => (textOf(e.text) ?? '').trim()).filter(Boolean);
+  for (const ability of DND_ABILITIES) {
+    const list = byVar[ability] ? notesOn(ability) : [];
+    if (list.length) byVar[ability].notes = list;
+  }
+  const count = (op: string) => effectsOn('deathSave').filter((e) => e.operation === op).length;
+  const deathSave = {
+    advantage: Math.sign(Math.sign(count('advantage')) - Math.sign(count('disadvantage'))) || undefined,
+    notes: notesOn('deathSave'),
+  };
+
+  // What each one gives its user.
+  const given: Record<string, any[]> = {};
+  for (const p of props) {
+    if (p.type !== 'adjustment' || !p.stat) continue;
+    const ownerId = (p.ancestors ?? []).map((a: any) => a.id).reverse().find((id: string) => actionById.has(id));
+    const owner = ownerId && propById[ownerId];
+    if (!owner || (p.target !== 'self' && owner.target !== 'self')) continue;
+    if (p.deactivatedByToggle && !owner.deactivatedByToggle) continue;
+    (given[ownerId] ??= []).push(p);
+  }
+  const place = (p: any) => p.left ?? p.order ?? 0;
+  const tree = {
+    byId: propById,
+    childrenOf: (id: string) => props.filter((p) => (p.parentId ?? p.parent?.id) === id).sort((a, b) => place(a) - place(b)),
+  };
+  for (const [id, list] of Object.entries(given)) gainsOf(actionById.get(id)!, propById[id], list, tree, byVar, vars, rolls);
+
   return {
     version: NORMALIZE_VERSION,
     id: creature._id ?? '',
@@ -695,6 +855,8 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     features,
     defenses,
     spellLists,
+    notes,
+    ...(deathSave.advantage || deathSave.notes.length ? { deathSave } : {}),
     byVar,
   };
 }

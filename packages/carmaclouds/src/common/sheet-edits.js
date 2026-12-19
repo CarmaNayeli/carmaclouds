@@ -14,10 +14,11 @@
  * dropped and reported, so DiceCloud's newer word stands.
  *
  * Equipping or unequipping an item switches what sits under it on or off the way
- * DiceCloud does, and sheet-stats.js works out what that does to the numbers.
+ * DiceCloud does, flipping a toggle does the same for what it governs, and
+ * sheet-stats.js works out what that does to the numbers.
  * Pure functions, no browser APIs.
  */
-import { withStats } from './sheet-stats.js';
+import { aimedAt, evaluate, isActive, tagsOf, withStats } from './sheet-stats.js';
 
 export const emptyEdits = () => ({ props: {}, added: [] });
 
@@ -48,8 +49,8 @@ const toggledOff = (p) => p.type === 'toggle' && !p.enabled && !!p.condition && 
 const blocks = (p) => !!p && (p.disabled || p.deactivatedBySelf || p.deactivatedByToggle || toggledOff(p)
   || ['action', 'spell', 'trigger'].includes(p.type) || (p.type === 'item' && !worn(p)));
 
-/** Put an item's equipped state through to what sits under it, as DiceCloud would. */
-function cascadeEquip(props, byId, itemIds) {
+/** Put a changed state (an item's, a toggle's) through to what sits under it, as DiceCloud would. */
+function cascade(props, byId, itemIds) {
   for (const d of props) {
     const ids = ancestorIds(d);
     if (!ids.some((id) => itemIds.has(id))) continue;
@@ -66,6 +67,65 @@ function cascadeEquip(props, byId, itemIds) {
   }
 }
 
+/** On: switched on, or by its condition when the player hasn't chosen. */
+const isOn = (toggle) => !toggle.disabled && (!!toggle.enabled || !!toggle.condition?.value);
+
+/**
+ * Put flipped toggles through: to what is under each one, or what it aims at by
+ * tag, then to toggles whose condition reads it. DiceCloud notes on each property
+ * which toggle switched it off. Returns the ids whose surroundings need a look.
+ */
+function flipToggles(patched, byId, flipped) {
+  const { properties: props } = patched;
+  const touched = new Set();
+  let waiting = [...flipped];
+  const before = patched.variables || {};
+  for (let round = 0; waiting.length && round < 5; round += 1) {
+    const variables = { ...patched.variables };
+    for (const toggle of waiting) {
+      const on = isOn(toggle);
+      if (on) delete toggle.deactivatedBySelf;
+      else toggle.deactivatedBySelf = true;
+      toggle.inactive = !isActive({ ...toggle, inactive: false });
+      if (toggle.variableName) variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
+      touched.add(toggle._id);
+      const governs = (p) => (toggle.targetByTags ? aimedAt(toggle, p, tagsOf(p)) : ancestorIds(p).includes(toggle._id));
+      for (const p of props) {
+        if (p === toggle) continue;
+        if (!on && governs(p) && !p.deactivatedByToggle) {
+          Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: toggle._id, inactive: true });
+          touched.add(p._id);
+        } else if (on && p.deactivatingToggleId === toggle._id) {
+          delete p.deactivatedByToggle;
+          delete p.deactivatingToggleId;
+          // Another one may still keep it off.
+          const other = props.find((t) => t.type === 'toggle' && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle
+            && (t.targetByTags ? aimedAt(t, p, tagsOf(p)) : ancestorIds(p).includes(t._id)));
+          if (other) Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
+          p.inactive = !isActive({ ...p, inactive: false });
+          touched.add(p._id);
+        }
+      }
+    }
+    const look = (from) => (name) => {
+      const v = from?.[name.split('.')[0]];
+      const n = Number(v && typeof v === 'object' ? v.total ?? v.value : v);
+      return Number.isFinite(n) ? n : 0;
+    };
+    waiting = props.filter((t) => {
+      if (t.type !== 'toggle' || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t)) return false;
+      const was = evaluate(t.condition.calculation, look(patched.variables));
+      const is = evaluate(t.condition.calculation, look(variables));
+      // Only where we read it the way DiceCloud did.
+      if (was === null || is === null || !!was !== !!t.condition.value || !!is === !!was) return false;
+      t.condition = { ...t.condition, value: !!is };
+      return true;
+    });
+    patched.variables = variables;
+  }
+  return touched;
+}
+
 /**
  * The DiceCloud copy with the edits in.
  * Returns { raw, edits (the ones that still apply), overwritten: [labels] }.
@@ -78,6 +138,7 @@ export function applyEdits(raw, edits) {
   const kept = { props: {}, added: structuredClone(edits.added || []) };
   const overwritten = [];
   const equipChanged = new Set();
+  const flipped = [];
   const removed = new Set();
 
   for (const [id, edit] of Object.entries(edits.props || {})) {
@@ -94,8 +155,15 @@ export function applyEdits(raw, edits) {
     }
     kept.props[id] = edit;
     const before = p.type === 'item' && worn(p);
+    const wasOn = p.type === 'toggle' && isOn(p);
     for (const [field, value] of Object.entries(edit.set || {})) p[field] = value;
     if (p.type === 'item' && before !== worn(p)) equipChanged.add(id);
+    if (wasOn !== (p.type === 'toggle' && isOn(p))) flipped.push(p);
+    if (p.type === 'spell' && 'prepared' in (edit.set || {})) {
+      if (p.prepared || p.alwaysPrepared) delete p.deactivatedBySelf;
+      else p.deactivatedBySelf = true;
+      p.inactive = !isActive({ ...p, inactive: false });
+    }
     if (edit.removed) removed.add(id);
   }
 
@@ -103,7 +171,8 @@ export function applyEdits(raw, edits) {
     props.push(structuredClone(added));
     byId.set(added._id, props[props.length - 1]);
   }
-  if (equipChanged.size) cascadeEquip(props, byId, equipChanged);
+  if (equipChanged.size) cascade(props, byId, equipChanged);
+  if (flipped.length) cascade(props, byId, flipToggles(patched, byId, flipped));
   if (removed.size) {
     patched.properties = props.filter((p) => !removed.has(p._id) && !ancestorIds(p).some((id) => removed.has(id)));
   }

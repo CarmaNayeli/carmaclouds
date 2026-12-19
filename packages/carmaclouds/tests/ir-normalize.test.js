@@ -117,7 +117,7 @@ test('damage that names a roll gets its dice, also when upcast', () => {
   assert.equal(resolveDamageFormula(fire.scaling, 5), '10d6');
   assert.equal(cold.formula, 'unknownThing');
   assert.deepEqual(ir.actions[0].save, { dc: 15, ability: 'dexterity' });
-  assert.deepEqual(ir.spellLists, [{ name: 'Wizard Spells', dc: 15, attack: 7, spells: 1 }]);
+  assert.deepEqual(ir.spellLists, [{ id: 'list', name: 'Wizard Spells', dc: 15, attack: 7, spells: 1 }]);
   assert.ok(ir.version >= 2);
 });
 

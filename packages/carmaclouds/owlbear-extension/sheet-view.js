@@ -16,7 +16,7 @@
 
   const VIEW_KEY = 'owlcloud-sheet-view';
   const ABILITIES = { STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma' };
-  const TAB_NAMES = { 'Proficiencies & Defenses': 'Proficiencies', 'Active Effects': 'Effects' };
+  const TAB_NAMES = { 'Proficiencies & Defenses': 'Proficiencies', 'Active Effects': 'Effects', 'DiceCloud Notes': 'Notes' };
   const signed = (n) => `${n >= 0 ? '+' : ''}${n}`;
 
   const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -37,16 +37,20 @@
   /**
    * What using an action takes: one of its uses and the resources it names. Gives
    * { problem } when something has run out, else { pay } which takes it and says
-   * what is left.
+   * what is left, and give(roll, slotLevel) which puts what it gives the character
+   * on the sheet and says what that was. `choice` is one of the action's choices.
    */
-  function costOf(character, action) {
+  function costOf(character, action, choice = null) {
     const core = root.CarmaCloudsCore;
     const { ir } = character;
     const usesOf = usesOfIn(character);
     const uses = core.usesNow(character, action, usesOf);
     if (uses && uses.current <= 0) return { problem: `No uses of ${action.name} left` };
+    const gains = [...(action.gains || []), ...(choice?.gains || [])];
+    const missing = core.shortOf(character, ir, gains);
+    if (missing) return { problem: `Not enough ${missing} for ${action.name}` };
     const spends = [];
-    for (const c of action.consumes || []) {
+    for (const c of choice?.consumes || action.consumes || []) {
       const pool = c.amount > 0 && ir.attributes.find((a) => a.variableName === c.variableName && a.active && a.total > 0);
       if (!pool) continue;
       if (core.currentOf(character, ir, pool) < c.amount) return { problem: `Not enough ${pool.name} for ${action.name}` };
@@ -66,6 +70,14 @@
           left.push(`${pool.name}: ${core.adjustPool(character, ir, pool.id, -amount)}/${pool.total} left`);
         }
         return left.join(', ');
+      },
+      async give(roll, slotLevel = 0) {
+        if (!gains.length) return '';
+        const done = await core.applyGains(character, ir, gains, {
+          slotLevel,
+          roll: async (what, formula) => (await roll(`${action.name} ${what}`, formula, { type: 'healing' }))?.total ?? null,
+        });
+        return done.join(', ');
       },
     };
   }
@@ -120,7 +132,7 @@
         parts.push(h('div', { class: 'cc-combat cc-death-saves' },
           stat('Successes', `${successes}/3`),
           stat('Failures', `${failures}/3`),
-          successes < 3 && failures < 3 ? h('button', { class: 'cc-btn cc-btn-attack', text: 'Roll Death Save', onClick: sheet.rollDeathSave }) : null));
+          successes < 3 && failures < 3 ? h('button', { class: 'cc-btn cc-btn-attack', text: `Roll Death Save${ir.deathSave?.advantage > 0 ? ' (Adv)' : ir.deathSave?.advantage < 0 ? ' (Dis)' : ''}`, title: (ir.deathSave?.notes || []).join('\n') || undefined, onClick: sheet.rollDeathSave }) : null));
       }
       parts.push(h('div', { class: 'cc-form-buttons cc-rests' },
         h('button', { class: 'cc-btn', text: 'Short Rest', onClick: sheet.shortRest }),
@@ -130,14 +142,47 @@
 
     // ---- using things ----
 
+    /** Which of the action's choices (which slot to recover), or null. */
+    function pickChoice(character, action) {
+      const { h, mainSlot, currentOf } = core();
+      const { ir } = character;
+      return new Promise((resolve) => {
+        const close = root.OwlDialogs.open(action.name, [h('div', { class: 'cc-modal-choices' }, ...action.choices.map((choice) => {
+          const [gain] = choice.gains;
+          const pool = gain.makesSlot ? mainSlot(ir, gain.makesSlot) : ir.byVar[gain.stat];
+          const now = pool ? currentOf(character, ir, pool) : 0;
+          const price = (choice.consumes || []).map((c) => `${c.amount} ${ir.byVar[c.variableName]?.name || ''}`.trim()).join(', ');
+          return h('button', {
+            class: 'cc-modal-choice cc-modal-use',
+            text: `${choice.label}${pool ? ` (${now}/${pool.total})` : ''}${price ? `, costs ${price}` : ''}`,
+            // Nothing to gain from a full pool.
+            disabled: pool && !gain.makesSlot && !gain.set && now >= pool.total ? true : undefined,
+            onClick: () => close(choice),
+          });
+        }))], { onClose: (choice) => resolve(choice || null) });
+      });
+    }
+
     async function use(character, action) {
-      const cost = costOf(character, action);
+      const choice = action.choices ? await pickChoice(character, action) : null;
+      if (action.choices && (!choice || sheet.getCharacter() !== character)) return false;
+      const cost = costOf(character, action, choice);
       if (cost.problem) { sheet.notify(cost.problem, 'ERROR'); return false; }
       const left = cost.pay();
       if (left) sheet.save();
       sheet.notify(`${character.name} uses ${action.name}${left ? ` (${left})` : ''}`);
       await sheet.say(`Uses ${action.name}${left ? ` (${left})` : ''}`, 'action', action.description);
+      const given = await cost.give(sheet.rollAndShow);
+      if (given) await gave(character, action, given);
       return true;
+    }
+
+    /** Save and show what an action gave. */
+    async function gave(character, action, text) {
+      if (sheet.getCharacter() !== character) return;
+      sheet.save();
+      sheet.notify(`${action.name}: ${text}`, 'SUCCESS');
+      await sheet.say(`${action.name}: ${text}`, 'healing');
     }
 
     /** Everything an action or spell does, in one dialog that stays open between rolls. */
@@ -151,7 +196,7 @@
       const still = () => sheet.getCharacter() === character;
       const damage = action.damage || [];
       const uses = core().usesNow(character, action, usesOfIn(character));
-      const hasCost = !!uses || (action.consumes || []).some((c) => c.amount > 0);
+      const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0);
 
       // One thing to do: do it.
       if (spell && !needsSlot && !action.attack && !damage.length) return sheet.cast(action, null, costOf);
@@ -162,10 +207,12 @@
       function attack() {
         return sheet.rollD20(`${action.name} Attack`, action.attack.bonus, { own: action.attack.advantage, fail: action.attack.fail, type: 'action' });
       }
-      function hurt(d, formula) {
+      async function hurt(d, formula) {
         const heals = /heal/i.test(d.type || '');
         const what = heals ? 'Healing' : d.type ? `${d.type[0].toUpperCase()}${d.type.slice(1)} Damage` : 'Damage';
-        return sheet.rollAndShow(`${action.name} ${what}`, formula, { type: heals ? 'healing' : 'damage' });
+        const result = await sheet.rollAndShow(`${action.name} ${what}`, formula, { type: heals ? 'healing' : 'damage' });
+        if (!result || !d.self || !still()) return;
+        await gave(character, action, heals ? core().healSelf(character, result.total) : core().giveTempHP(character, result.total));
       }
 
       let level = slots[0]?.level ?? spell?.level ?? 0;

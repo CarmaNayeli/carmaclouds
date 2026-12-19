@@ -171,6 +171,19 @@
 }
 .cc-chip-active { background: var(--theme-primary, #8B5CF6); color: #fff; border-color: transparent; }
 
+/* switches and spells to prepare */
+.cc-switch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 10px; }
+.cc-switch { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 12px; cursor: pointer; }
+.cc-switch input { flex: none; margin: 0; cursor: inherit; }
+.cc-switch-name { min-width: 0; overflow-wrap: anywhere; }
+.cc-prepares { margin-bottom: 8px; }
+.cc-prepare { margin-bottom: 6px; }
+.cc-prepare-count { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.cc-prepare-count.cc-over { color: #f39c12; }
+.cc-btn-fold { margin-bottom: 4px; }
+.cc-action-note .cc-action-desc { white-space: pre-line; }
+.cc-modal-choice:disabled { opacity: 0.5; cursor: default; }
+
 /* action modal (cast / attack / damage chooser) */
 .cc-modal-overlay {
   position: fixed; inset: 0; z-index: 10000; padding: 16px;

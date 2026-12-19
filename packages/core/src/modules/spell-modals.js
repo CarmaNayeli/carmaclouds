@@ -509,7 +509,11 @@
               `${spell.name} - Temp HP` :
               `${spell.name} - Damage (${option.damageType || ''})`);
           const formula = formulaAt(option, selectedSlotLevel);
-          if (!castThen(() => roll(label, option.type === 'damage' ? addDamageBonuses(formula) : formula))) return;
+          const rollIt = () => {
+            if (option.type === 'damage') roll(label, addDamageBonuses(formula));
+            else if (!window.ActionGains?.rollSelf(spell, option.type, label, formula)) roll(label, formula);
+          };
+          if (!castThen(rollIt)) return;
           // Other rolls of the same spell (Ice Storm's cold) may follow
           if (options.filter(o => ['damage', 'healing', 'temphp'].includes(o.type)).length > 1) disable(btn);
           else overlay.remove();
