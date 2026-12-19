@@ -59,13 +59,20 @@ function addWeaponDice(formula, extra) {
   return die && extra > 0 ? `${formula}+${extra}d${die[1]}` : formula;
 }
 
+/** House rule: the damage dice at their maximum, plus a roll of them. "2d6+3" -> "2d6+12+3". */
+export function maxPlusDice(formula) {
+  return (formula || '').replace(/(\d*)d(\d+)/gi, (_, count, sides) => `${count}d${sides}+${(Number(count) || 1) * Number(sides)}`);
+}
+
 /**
- * Double the dice if this damage follows a critical hit, and add the dice from
+ * More dice if this damage follows a critical hit: doubled, or by house rule
+ * (pending.critRule 'max') at their maximum plus a roll. Then the dice from
  * Brutal Critical and the like. Returns the roll to make.
  */
 export function applyPendingCrit(roll, pending, now = Date.now()) {
   if (!pending || now - pending.timestamp >= CRIT_LASTS_MS || !isDamageRoll(roll)) return roll;
-  return { ...roll, name: `CRITICAL HIT! ${roll.name}`, formula: addWeaponDice(doubleDice(roll.formula), pending.extraDice) };
+  const more = pending.critRule === 'max' ? maxPlusDice(roll.formula) : doubleDice(roll.formula);
+  return { ...roll, name: `CRITICAL HIT! ${roll.name}`, formula: addWeaponDice(more, pending.extraDice) };
 }
 
 /** Text that can't break out of a Roll20 template field or start a roll of its own. */

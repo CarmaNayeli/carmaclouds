@@ -119,7 +119,10 @@
         .filter((item) => f.show === 'all' || (f.show === 'equipped' && item.equipped) || (f.show === 'attuned' && item.attuned))
         .sort((a, b) => (b.equipped - a.equipped) || (a.name || '').localeCompare(b.name || ''));
       const attuned = items.filter((item) => item.attuned).length;
-      const weight = items.reduce((sum, item) => sum + (Number(item.weight) || 0) * (Number(item.quantity) || 0), 0);
+      // House rule: a table may let coins weigh nothing
+      const rules = globalThis.HouseRules;
+      const weighs = (item) => !rules || rules.get(sheet, 'coinWeight') || !rules.isCoin(item);
+      const weight = items.filter(weighs).reduce((sum, item) => sum + (Number(item.weight) || 0) * (Number(item.quantity) || 0), 0);
 
       const row = (item) => {
         const id = item.id;

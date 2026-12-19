@@ -23,6 +23,15 @@
 
   // ===== HELPER FUNCTIONS =====
 
+  /** A critical hit's damage dice: doubled, or by house rule at their maximum plus a roll. */
+  function critDamage(formula) {
+    const max = globalThis.HouseRules?.get(characterData, 'crit') === 'max';
+    return String(formula).replace(/(\d*)d(\d+)/gi, (_, count, sides) => {
+      const n = Number(count) || 1;
+      return max ? `${n}d${sides} + ${n * Number(sides)}` : `${n * 2}d${sides}`;
+    });
+  }
+
   /**
    * Create a theme-aware modal
    */
@@ -440,7 +449,7 @@
 
         <label style="display: flex; align-items: center; margin: 10px 0; cursor: pointer;">
           <input type="checkbox" id="critCheckbox" style="margin-right: 10px; width: 18px; height: 18px;">
-          <span>Critical Hit (double damage dice)</span>
+          <span>Critical Hit (${globalThis.HouseRules?.get(characterData, 'crit') === 'max' ? 'maximum damage dice, plus a roll' : 'double damage dice'})</span>
         </label>
 
         <label style="display: flex; align-items: center; margin: 10px 0; cursor: pointer;">
@@ -498,16 +507,16 @@
         damageFormula += ` + 1d8`;
       }
 
-      // Apply critical hit doubling
+      // A critical hit: the dice doubled, or by house rule at their maximum plus a roll
       if (critCheckbox.checked) {
-        damageFormula = `(${damageFormula}) * 2`;
+        damageFormula = critDamage(damageFormula);
       }
 
       // Update confirm button
       let buttonText = '';
       let modifiers = [];
 
-      if (damageFormula.includes('* 2')) {
+      if (critCheckbox.checked) {
         buttonText += `${baseDice}d8`;
         modifiers.push('(CRIT)');
       } else {
@@ -554,9 +563,9 @@
         damageFormula += ` + 1d8`;
       }
 
-      // Apply critical hit doubling
+      // A critical hit: the dice doubled, or by house rule at their maximum plus a roll
       if (critCheckbox.checked) {
-        damageFormula = `(${damageFormula}) * 2`;
+        damageFormula = critDamage(damageFormula);
       }
 
       // Consume the spell slot

@@ -4,6 +4,19 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.24] - 2026-12-19
+
+### Added
+- **House rules** on the Roll20 sheet: a new tab in Settings, for each character and saved with it. Each starts as the rules are written:
+  - Track ammunition: off, attacks leave arrows and bolts alone.
+  - Use up costly spell components: off, spells keep their diamonds and the like.
+  - Coins have weight: off, coins don't count toward what the character carries.
+  - Critical hits: the damage dice twice, or their maximum plus a roll.
+  - Hit dice back on a long rest: half of them, or all.
+
+### Fixed
+- Divine Smite's critical hit doubles the dice, as the rules say, and no longer doubles the total.
+
 ## [2.8.23] - 2026-12-19
 
 ### Fixed

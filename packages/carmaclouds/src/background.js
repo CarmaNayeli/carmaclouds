@@ -393,6 +393,13 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.action === 'setHouseRules') {
+    handleHouseRules(message.characterId, message.rules)
+      .then(sendResponse)
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.action === 'getCharacterData') {
     debugLog('Getting character data for Roll20...');
     handleGetCharacterData(message.characterId, { opening: message.opening === true })
@@ -669,6 +676,30 @@ async function handleShareChanges(characterId, share) {
   if (record) queuePlay(characterId, record);
   queuePublish(characterId);
   return { success: true, share: sheet.shareChanges !== false };
+}
+
+// The table's house rules for one character (core/src/modules/house-rules.js).
+// Kept on the sheet, only where they differ from the rules as written, and they
+// go to other devices with the edits.
+async function handleHouseRules(characterId, rules) {
+  const kept = {};
+  for (const [key, value] of Object.entries(rules || {})) {
+    if (/^[a-zA-Z]{1,32}$/.test(key) && (typeof value === 'boolean' || (typeof value === 'string' && value.length <= 32))) kept[key] = value;
+  }
+  let record = null;
+  await updateCharacters((characters) => {
+    const entry = findCharacter(characters, characterId);
+    if (!entry?.rollcloud) throw new Error('This character has no sheet on this device');
+    const sheet = { ...entry.rollcloud };
+    if (Object.keys(kept).length) sheet.houseRules = kept;
+    else delete sheet.houseRules;
+    const list = characters.map((c) => (c === entry ? { ...entry, rollcloud: sheet } : c));
+    const stamped = stampPlay(characters, list, entry.id);
+    record = stamped.record;
+    return stamped.characters;
+  });
+  if (record) queuePlay(characterId, record);
+  return { success: true, rules: kept };
 }
 
 // Save a sheet, or a full character, to this device.

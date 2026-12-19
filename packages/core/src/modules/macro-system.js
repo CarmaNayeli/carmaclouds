@@ -198,6 +198,9 @@ function showSettingsModal() {
     document.body.removeChild(existingModal);
   }
   
+  // This character's house rules, when the sheet can keep them
+  const houseRules = window.HouseRules && typeof window.setHouseRules === 'function' ? window.getHouseRules?.() : null;
+
   const modal = document.createElement('div');
   modal.id = 'settings-modal';
   modal.style.cssText = `
@@ -262,6 +265,16 @@ function showSettingsModal() {
           color: var(--text-secondary);
           transition: all 0.2s;
         ">Theme</button>
+        ${houseRules ? `<button class="settings-tab" data-tab="house" style="
+          flex: 1;
+          padding: 12px;
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          font-weight: bold;
+          color: var(--text-secondary);
+          transition: all 0.2s;
+        ">House Rules</button>` : ''}
         <button class="settings-tab" data-tab="macros" style="
           flex: 1;
           padding: 12px;
@@ -374,6 +387,30 @@ function showSettingsModal() {
           </div>` : ''}
         </div>
         
+        <!-- House Rules Tab -->
+        ${houseRules ? `
+        <div id="house-tab-content" class="settings-tab-content" style="display: none;">
+          <p style="margin: 0 0 15px 0; color: var(--text-secondary); font-size: 0.9em;">
+            For ${escapeHTML(houseRules.name)} only, and saved with the character. Each one starts as the rules are written; change what your table plays differently.
+          </p>
+          ${window.HouseRules.RULES.map((rule) => `
+          <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-bottom: 12px;">
+            ${rule.choices ? `
+            <label style="display: flex; flex-direction: column; gap: 6px;">
+              <span style="color: var(--text-primary); font-weight: bold;">${escapeHTML(rule.label)}</span>
+              <select class="house-rule-setting" data-rule="${rule.key}" style="padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary);">
+                ${rule.choices.map(([value, text]) => `<option value="${value}" ${houseRules.rules[rule.key] === value ? 'selected' : ''}>${escapeHTML(text)}</option>`).join('')}
+              </select>
+            </label>
+            <p style="margin: 8px 0 0 0; color: var(--text-secondary); font-size: 0.85em;">${escapeHTML(rule.help)}</p>` : `
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" class="house-rule-setting" data-rule="${rule.key}" style="width: 18px; height: 18px;" ${houseRules.rules[rule.key] ? 'checked' : ''}>
+              <span style="color: var(--text-primary); font-weight: bold;">${escapeHTML(rule.label)}</span>
+            </label>
+            <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">${escapeHTML(rule.help)}</p>`}
+          </div>`).join('')}
+        </div>` : ''}
+
         <!-- Macros Tab -->
         <div id="macros-tab-content" class="settings-tab-content" style="display: none;">
           <!-- Setting: Show gear buttons on spells -->
@@ -538,6 +575,22 @@ function showSettingsModal() {
       rebuildSpells();
     });
   }
+
+  // House rules: save them all together; put the control back if that fails
+  const houseInputs = [...modal.querySelectorAll('.house-rule-setting')];
+  const houseValues = () => Object.fromEntries(houseInputs.map((input) => [input.dataset.rule, input.type === 'checkbox' ? input.checked : input.value]));
+  houseInputs.forEach((input) => {
+    input.addEventListener('change', async () => {
+      const before = window.getHouseRules?.()?.rules || {};
+      if (await window.setHouseRules(houseValues())) {
+        if (typeof buildSheet === 'function') buildSheet(characterData); // coin weight shows on the inventory
+        return;
+      }
+      const old = before[input.dataset.rule];
+      if (input.type === 'checkbox') input.checked = !!old;
+      else input.value = old;
+    });
+  });
 
   const trackerCheckbox = modal.querySelector('#initiative-tracker-setting');
   if (trackerCheckbox) {

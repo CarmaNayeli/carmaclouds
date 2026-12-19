@@ -192,8 +192,10 @@
     header.appendChild(metaSection);
     card.appendChild(header);
 
-    // Weight
-    if (item.weight && item.weight > 0) {
+    // Weight (coins weigh nothing at tables that say so)
+    const rules = globalThis.HouseRules;
+    const weightless = rules && !rules.get(characterData, 'coinWeight') && rules.isCoin(item);
+    if (item.weight && item.weight > 0 && !weightless) {
       const weightDiv = document.createElement('div');
       const totalWeight = item.weight * item.quantity;
       weightDiv.textContent = `${totalWeight} lb${totalWeight !== 1 ? 's' : ''}`;

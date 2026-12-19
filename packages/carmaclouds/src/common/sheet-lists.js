@@ -56,6 +56,8 @@ export function listsOf(sheet) {
     notes: sheet?.playerNotes || [],
     // Off: Owlbear Rodeo and Foundry get the character as DiceCloud has it.
     ...(sheet?.shareChanges === false ? { share: false } : {}),
+    // The table's house rules (core/src/modules/house-rules.js), where they differ
+    ...(sheet?.houseRules && Object.keys(sheet.houseRules).length ? { houseRules: { ...sheet.houseRules } } : {}),
   };
 }
 
@@ -83,6 +85,7 @@ function withoutLists(sheet) {
   delete next.playerNotes;
   delete next.edits;
   delete next.shareChanges;
+  delete next.houseRules;
   return next;
 }
 
@@ -113,6 +116,7 @@ export function applyLists(sheet, saved) {
 
   if (lists.notes?.length) next.playerNotes = structuredClone(lists.notes);
   if (lists.share === false) next.shareChanges = false;
+  if (lists.houseRules && typeof lists.houseRules === 'object' && Object.keys(lists.houseRules).length) next.houseRules = { ...lists.houseRules };
   const edits = lists.edits || emptyEdits();
   if (Object.keys(edits.props || {}).length || edits.added?.length) next.edits = structuredClone(edits);
   return next;

@@ -676,6 +676,7 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null, mode = 
   if (/attack/i.test(name)) {
     messageData.critMinimum = RollRules.critMinimumFor(characterData, name);
     messageData.critExtraDice = RollRules.critExtraDice(characterData, name);
+    messageData.critRule = globalThis.HouseRules?.get(characterData, 'crit') || 'double';
   }
 
   if (prerolledResult !== null) {

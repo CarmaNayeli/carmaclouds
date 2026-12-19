@@ -333,6 +333,29 @@
     return true;
   };
 
+  /** This character's house rules: { name, rules } with every rule's value, or null. */
+  window.getHouseRules = () => {
+    const now = sheet();
+    const rules = window.HouseRules;
+    if (!now || !rules) return null;
+    return { name: now.name || 'this character', rules: Object.fromEntries(rules.RULES.map((r) => [r.key, rules.get(now, r.key)])) };
+  };
+  window.setHouseRules = async (values) => {
+    const now = sheet();
+    const id = sheetId(now);
+    if (!id || !window.HouseRules) return false;
+    const response = await api.runtime.sendMessage({ action: 'setHouseRules', characterId: id, rules: window.HouseRules.changed(values) });
+    if (!response?.success) {
+      if (typeof showNotification === 'function') showNotification(`Could not save that setting: ${response?.error || 'no answer'}`, 'error');
+      return false;
+    }
+    if (sheetId(sheet()) === id) {
+      if (Object.keys(response.rules || {}).length) now.houseRules = response.rules;
+      else delete now.houseRules;
+    }
+    return true;
+  };
+
   // Follow the legacy sheet: a rebuild or a save means new values, or a new character.
   function follow(name) {
     const original = window[name];

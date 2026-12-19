@@ -314,6 +314,29 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   }, after), false, 'kept on this device');
   await sheet.evaluate(() => document.querySelector('#share-changes-setting').click());
   await waitFor(() => state.published.some((p) => p.owlcloud_parsed_data?.armorClass === 17), { what: 'changes sent again when back on', timeout: 15000 });
+  // House rules: their own tab, kept for this character on this device.
+  await sheet.evaluate(() => document.querySelector('.settings-tab[data-tab="house"]').click());
+  if (process.env.CC_SHOT) await sheet.screenshot({ path: `${process.env.CC_SHOT}/house-rules.png` });
+  assert.equal(await sheet.evaluate(() => document.querySelector('.house-rule-setting[data-rule="ammo"]').checked), true, 'ammunition tracked to begin with');
+  await sheet.evaluate(() => {
+    document.querySelector('.house-rule-setting[data-rule="ammo"]').click();
+    const crit = document.querySelector('.house-rule-setting[data-rule="crit"]');
+    crit.value = 'max';
+    crit.dispatchEvent(new Event('change'));
+  });
+  const storedRules = () => sw.evaluate(async (id) => {
+    const { carmaclouds_characters: list } = await chrome.storage.local.get('carmaclouds_characters');
+    return JSON.stringify(list.find((c) => c.id === id).rollcloud.houseRules || null);
+  }, after);
+  await waitFor(async () => (await storedRules()) === JSON.stringify({ ammo: false, crit: 'max' }), { what: 'house rules kept on this device' });
+  assert.equal(await sheet.evaluate(() => window.HouseRules.get(characterData, 'crit')), 'max');
+  await sheet.evaluate(() => document.querySelector('.house-rule-setting[data-rule="ammo"]').click());
+  await sheet.evaluate(() => {
+    const crit = document.querySelector('.house-rule-setting[data-rule="crit"]');
+    crit.value = 'double';
+    crit.dispatchEvent(new Event('change'));
+  });
+  await waitFor(async () => (await storedRules()) === 'null', { what: 'house rules back to the rules as written' });
   await sheet.evaluate(() => document.querySelector('#settings-close-btn').click());
 
   // Edit a spell in the dialog, add a language, then undo the spell.

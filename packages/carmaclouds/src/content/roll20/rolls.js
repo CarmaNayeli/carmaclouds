@@ -72,7 +72,7 @@ function observeNextRollResult(rollData) {
         debug.log(`Critical hit (${d20}): the next damage roll gets double dice`);
         browserAPI.storage.local.set({
           criticalHitPending: {
-            timestamp: Date.now(), attackName: rollData.name, critRoll: d20, extraDice: rollData.critExtraDice || 0,
+            timestamp: Date.now(), attackName: rollData.name, critRoll: d20, extraDice: rollData.critExtraDice || 0, critRule: rollData.critRule || 'double',
           }
         });
       }

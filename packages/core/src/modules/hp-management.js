@@ -501,8 +501,9 @@
     // It must be granted by the DM, so we don't touch it here
     debug.log(`Inspiration status unchanged (${characterData.inspiration ? 'active' : 'none'})`);
 
-    // Restore hit dice (half of max, minimum 1)
-    const hitDiceRestored = Math.max(1, Math.floor(characterData.hitDice.max / 2));
+    // Restore hit dice: half of max, minimum 1, or all of them by house rule
+    const allBack = globalThis.HouseRules?.get(characterData, 'longRestHitDice') === 'all';
+    const hitDiceRestored = allBack ? characterData.hitDice.max : Math.max(1, Math.floor(characterData.hitDice.max / 2));
     const oldHitDice = characterData.hitDice.current;
     characterData.hitDice.current = Math.min(
       characterData.hitDice.current + hitDiceRestored,

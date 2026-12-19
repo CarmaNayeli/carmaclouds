@@ -373,6 +373,10 @@
 
   /** What an action uses up from the inventory (arrows, a component): [{ item, quantity }]. */
   function itemCostsOf(action) {
+    // House rules: a table may not count ammunition, or costly components
+    const spell = (characterData.spells || []).some((s) => s === action || (s.id && s.id === action?.id));
+    const rule = globalThis.HouseRules?.get;
+    if (rule && !rule(characterData, spell ? 'components' : 'ammo')) return [];
     return (action?.resources?.itemsConsumed || [])
       .map((use) => ({ quantity: Number(use.quantity?.value ?? use.quantity) || 0, item: use.itemId && (characterData.inventory || []).find((i) => i.id === use.itemId) }))
       .filter((use) => use.quantity > 0 && use.item);
