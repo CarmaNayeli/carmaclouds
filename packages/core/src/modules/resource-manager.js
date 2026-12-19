@@ -268,16 +268,19 @@
       .filter((cost) => cost.quantity > 0)
       .map((cost) => ({ ...cost, resource: resourceForCost(cost) }))
       .filter((cost) => cost.resource);
-    if (costs.length === 0) return true;
+    const items = itemCostsOf(action);
+    if (costs.length === 0 && items.length === 0) return true;
 
     // All of it has to be there before any is spent
-    for (const { resource, quantity } of costs) {
-      if (resource.current < quantity) {
-        if (typeof showNotification !== 'undefined') {
-          showNotification(`Not enough ${resource.name}! Need ${quantity}, have ${resource.current}`, 'error');
-        }
-        return false;
+    const short = [
+      ...costs.map(({ resource, quantity }) => ({ name: resource.name, quantity, have: resource.current })),
+      ...items.map(({ item, quantity }) => ({ name: item.name, quantity, have: Number(item.quantity) || 0 })),
+    ].find((need) => need.have < need.quantity);
+    if (short) {
+      if (typeof showNotification !== 'undefined') {
+        showNotification(`Not enough ${short.name}! Need ${short.quantity}, have ${short.have}`, 'error');
       }
+      return false;
     }
     for (const { resource, quantity } of costs) {
       spendResource(resource, quantity);
@@ -285,6 +288,7 @@
         showNotification(`Used ${action.name}! (${resource.current}/${resource.max} ${resource.name} left)`);
       }
     }
+    for (const { item, quantity } of items) spendItem(item, quantity);
 
     if (typeof saveCharacterData !== 'undefined') {
       saveCharacterData();
@@ -301,13 +305,91 @@
     if (found) return found;
     if (cost.variableName === 'kiPoints' || /ki point/i.test(cost.name)) return getKiPointsResource();
     if (cost.variableName === 'sorceryPoints' || /sorcery point/i.test(cost.name)) return getSorceryPointsResource();
+    const pool = poolForCost(cost.variableName);
+    if (pool) return pool;
     debug.log(`Resource not found: ${cost.variableName || cost.name}`);
     return null;
+  }
+
+  /**
+   * What a cost names that isn't a resource on the sheet, shaped like one with its
+   * own set(): Pact Magic slots, hit dice of one size, other values formulas read.
+   */
+  function poolForCost(name) {
+    if (!name || !characterData) return null;
+    const slots = characterData.spellSlots || {};
+    const others = characterData.otherVariables || {};
+    const num = (v) => Number(v) || 0;
+    const mirror = (value) => { if (typeof others[name] === 'number') others[name] = value; };
+
+    const pact = /^pact(Slot|MagicSlots?)$/i.test(name);
+    if (pact && (slots.pactMagicSlots !== undefined || others.pactMagicSlots !== undefined)) {
+      return {
+        name: 'Pact Magic slots',
+        current: num(slots.pactMagicSlots ?? others.pactMagicSlots),
+        max: num(slots.pactMagicSlotsMax ?? others.pactMagicSlotsMax),
+        set(value) {
+          if (slots.pactMagicSlots !== undefined) slots.pactMagicSlots = value;
+          if (others.pactMagicSlots !== undefined) others.pactMagicSlots = value;
+          mirror(value);
+        },
+      };
+    }
+
+    const size = name.match(/^d(\d+)HitDice$/i);
+    if (size) {
+      const die = `d${size[1]}`;
+      const shown = globalThis.sheetHitDice?.()?.find((d) => d.die === die);
+      const dice = characterData.hitDice || {};
+      const kept = (dice.pools || []).find((p) => p.type === die);
+      const whole = !shown && !kept && dice.type === die ? dice : null;
+      const from = shown ? shown.left : num((kept || whole || {}).current ?? others[name]);
+      if (shown || kept || whole || typeof others[name] === 'number') {
+        return {
+          name: `${die} Hit Dice`,
+          current: from,
+          max: num((kept || whole || {}).max ?? others[`${name}Max`] ?? from),
+          set(value) {
+            const spent = from - value;
+            if (shown) {
+              for (let i = 0; i < spent; i++) shown.spend();
+            } else if (kept) {
+              kept.current = value;
+              if (typeof dice.current === 'number') dice.current = Math.max(0, dice.current - spent);
+            } else if (whole) {
+              whole.current = value;
+            }
+            mirror(value);
+          },
+        };
+      }
+    }
+
+    if (typeof others[name] === 'number') {
+      return { name, current: others[name], max: num(others[`${name}Max`] ?? others[name]), set: mirror };
+    }
+    return null;
+  }
+
+  /** What an action uses up from the inventory (arrows, a component): [{ item, quantity }]. */
+  function itemCostsOf(action) {
+    return (action?.resources?.itemsConsumed || [])
+      .map((use) => ({ quantity: Number(use.quantity?.value ?? use.quantity) || 0, item: use.itemId && (characterData.inventory || []).find((i) => i.id === use.itemId) }))
+      .filter((use) => use.quantity > 0 && use.item);
+  }
+
+  function spendItem(item, quantity) {
+    const left = Math.max(0, (Number(item.quantity) || 0) - quantity);
+    // The Roll20 view keeps item counts as the player's changes, so they survive a DiceCloud sync.
+    if (typeof globalThis.setItemQuantity === 'function') globalThis.setItemQuantity(item.id, left, item.name);
+    else item.quantity = left;
+    if (typeof showNotification !== 'undefined') showNotification(`Used ${quantity} ${item.name} (${left} left)`);
   }
 
   /** Set what is left of a resource, also where formulas read it. */
   function setResource(resource, value) {
     resource.current = Math.max(0, value);
+    if (typeof resource.set === 'function') { resource.set(resource.current); return; }
     const name = resource.variableName || resource.varName;
     if (name && characterData.otherVariables && name in characterData.otherVariables) {
       characterData.otherVariables[name] = resource.current;

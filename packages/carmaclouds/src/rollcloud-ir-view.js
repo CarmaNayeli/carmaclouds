@@ -70,6 +70,16 @@
     }));
   };
 
+  /** An action used up items (arrows): kept as the player's change, like a count typed in. */
+  window.setItemQuantity = async (id, quantity, label) => {
+    const item = (sheet()?.inventory || []).find((i) => i.id === id);
+    const before = item?.quantity;
+    if (item) item.quantity = quantity;
+    const saved = await edit({ op: 'set', id, fields: { quantity }, label });
+    if (!saved && item) item.quantity = before;
+    return saved;
+  };
+
   // ---- doing things: the legacy sheet's own buttons ----
 
   function legacyCard(action) {

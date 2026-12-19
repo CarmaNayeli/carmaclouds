@@ -4,6 +4,13 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.23] - 2026-12-19
+
+### Fixed
+- Roll20 spends the rest of what actions cost: a Pact Magic slot, hit dice of the size named, other values the character's formulas read (superiority dice and the like), and items an action uses up, such as arrows. Item counts change as if typed in on the sheet, so they stay through a DiceCloud sync. Nothing is spent unless all of the cost is there.
+
+## [2.8.22] - 2026-12-18
+
 An audit of both sheets, Roll20 and Owlbear Rodeo, before testing them with real characters.
 
 ### Fixed
