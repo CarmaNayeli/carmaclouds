@@ -80,6 +80,14 @@
     ]);
   }
 
+  /**
+   * The player's own switches and prepared spells here: [['switch' | 'prepare', id, on]].
+   * Not part of the character's data, so never cached or sent with it.
+   */
+  function setChoices(character, choices) {
+    Object.defineProperty(character, 'sheetChoices', { value: choices.filter((c) => Array.isArray(c) && c.length === 3), enumerable: false, configurable: true, writable: true });
+  }
+
   const clamp = (value, max) => Math.max(0, Number.isFinite(max) ? Math.min(max, value) : value);
 
   function apply(character, state) {
@@ -89,6 +97,7 @@
     if (Number.isFinite(state.tempHP)) character.temporaryHP = state.tempHP;
     if (state.deathSaves) character.deathSaves = { ...state.deathSaves };
     if (state.pools) character.sheetPools = { ...state.pools };
+    if (Array.isArray(state.choices)) setChoices(character, state.choices);
     if (character.hitDice && Number.isFinite(state.hitDice)) {
       character.hitDice.current = clamp(state.hitDice, character.hitDice.max);
     }
@@ -163,6 +172,7 @@
     // Not in capture(): that is also the fingerprint, which must stay the same.
     if (character.deathSaves) state.deathSaves = character.deathSaves;
     if (character.sheetPools) state.pools = character.sheetPools;
+    if (character.sheetChoices?.length) state.choices = character.sheetChoices;
     const record = { base: character.liveStateBase, state, savedAt: now };
     try {
       storage.setItem(keyFor(userId, id), JSON.stringify(record));
@@ -270,5 +280,5 @@
     return [...new Set(refilled)];
   }
 
-  root.OwlLiveState = { restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
+  root.OwlLiveState = { setChoices, restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
 })(typeof window !== 'undefined' ? window : globalThis);

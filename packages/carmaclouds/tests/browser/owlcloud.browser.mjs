@@ -64,7 +64,7 @@ function stubs() {
     live_state: JSON.parse(sessionStorage.getItem(`cloud_${id}`) || 'null'),
     owlcloud_parsed_data: {
       name, level: Number(localStorage.testLevel || 5), race: 'Elf', class: 'Warlock',
-      hitPoints: { current: hp, max: hp }, hitDice: { current: 5, max: 5, type: 'd8' },
+      hitPoints: { current: hp, max: hp }, hitDice: { current: 5, max: 5, type: 'd8' }, armorClass: 10,
       attributes: {}, attributeMods: { constitution: 1, charisma: 4 }, savingThrows: {}, skills: {}, proficiencyBonus: 3,
       spells: [
         { name: 'Bless', level: 1 },
@@ -87,7 +87,7 @@ function stubs() {
   const attribute = (id, name, variableName, attributeType, total, more = {}) => prop(id, 'attribute', name, { variableName, attributeType, value: total, total, ...more });
   const under = (id) => ({ parent: { id }, ancestors: [{ id }] });
   const raw = {
-    creature: { _id: 'b1', name: 'Bram' }, variables: {},
+    creature: { _id: 'b1', name: 'Bram' }, variables: { armor: { value: 10, total: 10 } },
     properties: [
       ...['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].map((a) => attribute(a, a, a, 'ability', 14)),
       prop('dexSave', 'skill', 'Dexterity Save', { skillType: 'save', ability: 'dexterity', variableName: 'dexteritySave', value: 5 }),
@@ -120,6 +120,11 @@ function stubs() {
       prop('braceHP', 'adjustment', '', { ...under('brace'), inactive: true, target: 'self', operation: 'set', stat: 'tempHP', amount: { value: '2d6' } }),
       prop('wind', 'action', 'Wind'),
       prop('windHP', 'damage', '', { ...under('wind'), target: 'self', damageType: 'healing', amount: { value: '1d10 + 1' } }),
+      // A switch and a spell to prepare.
+      attribute('armor', 'Armor', 'armor', 'stat', 10, { baseValue: { calculation: '10', value: 10 } }),
+      prop('bark', 'toggle', 'Barkskin', { showUI: true, disabled: true, deactivatedBySelf: true, inactive: true }),
+      prop('barkAC', 'effect', '', { ...under('bark'), operation: 'add', stats: ['armor'], amount: { calculation: '1', value: 1 }, inactive: true, deactivatedByToggle: true, deactivatingToggleId: 'bark' }),
+      prop('shield', 'spell', 'Shield', { level: 1, prepared: false, deactivatedBySelf: true, inactive: true, parent: { id: 'list' }, ancestors: [{ id: 'list' }] }),
       prop('lucky', 'effect', '', { operation: 'advantage', stats: ['deathSave'] }),
       prop('ideal', 'note', 'Ideals', { summary: { text: 'Ring every bell.' } }),
       prop('flash', 'action', 'Flash', { uses: { value: 1 }, reset: 'shortRest' }),
@@ -347,7 +352,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   const resource = async (name) => (await sheetText('.cc-resource')).find((r) => r.startsWith(name))?.match(/(\d+) \/ (\d+)/).slice(1).map(Number);
   assert.deepEqual(await page.evaluate(() => [document.body.classList.contains('sheet-mode'), document.querySelector('.tab-content.active').id]), [true, 'tab-sheet']);
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tab-button')].filter((b) => b.offsetParent).map((b) => b.textContent)),
-    ['Settings', 'Play', 'Abilities', 'Skills', 'Resources', 'Actions', 'Spells', 'Features', 'Inventory', 'Notes']);
+    ['Settings', 'Play', 'Abilities', 'Skills', 'Switches', 'Resources', 'Actions', 'Spells', 'Features', 'Inventory', 'Notes']);
   assert.ok((await sheetText('.cc-stat')).includes('Spell DC15'));
   assert.deepEqual(await sheetText('.cc-item'), ['Ropex2Weight10 lbFifty feet.']);
   assert.deepEqual(await page.evaluate(() => { const r = document.querySelector('#sheet-content .cc-item'); const c = document.querySelector('.container').getBoundingClientRect(); return [r.offsetHeight > 15, r.getBoundingClientRect().bottom < c.bottom]; }), [true, true]);
@@ -403,6 +408,30 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.deepEqual([(await state()).hp, await page.evaluate(() => window.notices.at(-1))], [27, 'Wind: HP 27/30']);
   await page.evaluate(() => { currentCharacter.hitPoints.current = 30; currentCharacter.spellSlots.pactMagicSlots = 1; }); // eslint-disable-line no-undef
   assert.ok((await sheetText('.cc-action-note')).includes('IdealsRing every bell.'));
+  // The old tabs' Use does the same.
+  await page.evaluate(() => { currentCharacter.temporaryHP = 0; return useAction('Brace'); }); // eslint-disable-line no-undef
+  assert.equal(await page.evaluate(() => currentCharacter.temporaryHP), 8); // eslint-disable-line no-undef
+  await page.evaluate(() => { currentCharacter.temporaryHP = 0; }); // eslint-disable-line no-undef
+
+  // Switches and spells to prepare, flipped here; armor class follows.
+  const tick = (name) => page.evaluate((n) => [...document.querySelectorAll('#sheet-content .cc-switch')]
+    .find((r) => r.textContent.startsWith(n)).querySelector('input').click(), name);
+  const ac = () => page.evaluate(() => currentCharacter.armorClass); // eslint-disable-line no-undef
+  const spellNames = () => sheetText('.cc-action-spell .cc-action-name');
+  assert.equal(await ac(), 10);
+  assert.ok(!(await spellNames()).includes('Shield'));
+  await tick('Barkskin');
+  await wait(100);
+  assert.equal(await ac(), 11);
+  assert.ok((await sheetText('.cc-stat')).includes('AC11'));
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-btn-fold').click());
+  await tick('Shield');
+  await wait(100);
+  assert.ok((await spellNames()).includes('Shield'));
+  if (process.env.CC_SHOT) {
+    await page.evaluate(() => document.querySelector('#sheet-content .cc-switch-list').scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: `${process.env.CC_SHOT}/owl-switches.png` });
+  }
 
   // All of it is there after reopening. Hit dice are spent by size; a rest brings the rest back.
   await hp('Set temporary HP', 6);
@@ -410,6 +439,14 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.reload();
   await settle();
   assert.deepEqual([(await state()).hp, await resource('Fey'), await resource('Lay'), await resource('Ki')], [20, [0, 1], [24, 25], [3, 5]]);
+  // The switch and the prepared spell are kept, and go back as DiceCloud has them.
+  assert.deepEqual([await ac(), (await spellNames()).includes('Shield')], [11, true]);
+  await tick('Barkskin');
+  await wait(100);
+  await page.evaluate(() => { if (!document.querySelector('#sheet-content .cc-prepare .cc-switch')) document.querySelector('#sheet-content .cc-btn-fold').click(); });
+  await tick('Shield');
+  await wait(100);
+  assert.deepEqual([await ac(), (await spellNames()).includes('Shield'), await page.evaluate(() => currentCharacter.sheetChoices.length)], [10, false, 0]); // eslint-disable-line no-undef
   await page.evaluate(() => { Math.random = () => 0.5; takeShortRest(); });
   await page.waitForSelector('.cc-modal');
   await page.evaluate(() => { document.querySelectorAll('.cc-modal input')[1].value = '2'; }); // the d8s

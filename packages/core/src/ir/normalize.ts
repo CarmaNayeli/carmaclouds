@@ -731,7 +731,8 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     if (!list) continue;
     action.spell.list = list._id;
     if (p.alwaysPrepared) action.spell.prepared = 'always';
-    else if (!activeOf(p) || maxPreparedOf(list) > 0) action.spell.prepared = !!p.prepared || activeOf(p);
+    // `preparable`: the player prepared it on the sheet; it stays among those to prepare.
+    else if (!activeOf(p) || maxPreparedOf(list) > 0 || p.preparable) action.spell.prepared = !!p.prepared || activeOf(p);
   }
 
   const spellLists = props

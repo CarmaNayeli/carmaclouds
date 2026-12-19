@@ -340,8 +340,12 @@
         onRoll: (label, modifier, mode) => sheet.rollD20(
           label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITIES[m]).replace(/ (check|save)$/, (m) => ` ${m[1].toUpperCase()}${m.slice(2)}`),
           modifier, { own: mode?.advantage, fail: mode?.fail },
-        ),
+        ) && (mode?.notes?.length ? sheet.notify(mode.notes.join(' ')) : null),
         onAct: act,
+        ...(sheet.canChoose(character) ? {
+          onSwitch: (toggle, on) => sheet.choose('switch', toggle.id, on),
+          onPrepare: (spell, on) => sheet.choose('prepare', spell.id, on),
+        } : {}),
         onAdjust: (attribute, delta) => {
           core().adjustPool(character, character.ir, attribute.id, delta);
           sheet.save();
@@ -381,7 +385,10 @@
       measure();
     }
 
-    return { render, update, shownTab, setView, getView: () => view };
+    /** Use an action as the sheet does (the old tabs call this). */
+    const useAction = (action) => use(sheet.getCharacter(), action);
+
+    return { render, update, shownTab, setView, getView: () => view, useAction };
   }
 
   root.OwlSheetView = { create, usesOfIn, costOf };

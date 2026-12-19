@@ -1484,6 +1484,12 @@ function buildCharacter(db, stored = null) {
     debugLog('No parsed data available, parsed raw_dicecloud_data inline');
   }
   characterData.ir = pickIR(stored, db.raw_dicecloud_data);
+  // What the sheet is worked out from again when the player flips a switch here.
+  const rollcloud = db.live_state?.rollcloud?.state?.lists;
+  setSource(characterData, {
+    raw: db.raw_dicecloud_data,
+    edits: rollcloud && rollcloud.share !== false ? rollcloud.edits || null : null,
+  });
   fixSlots(characterData);
   characterData.spellcasting = spellcastingOf(db.raw_dicecloud_data, characterData);
   // What another device saved during play. Not cached or sent with the character.
@@ -1498,9 +1504,11 @@ function buildCharacter(db, stored = null) {
  * `fresh` starts over from DiceCloud's values.
  */
 function displaySavedCharacter(character, options = {}) {
-  displayCharacter(OwlLiveState.restore(localStorage, currentUser?.id, character, {
+  const restored = OwlLiveState.restore(localStorage, currentUser?.id, character, {
     ...options, cloud: character?.cloudLiveState,
-  }));
+  });
+  applyChoices(restored);
+  displayCharacter(restored);
   // A fresh start replaces what other devices saved, too.
   if (options.fresh) saveLiveState();
 }
@@ -1580,6 +1588,9 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     if (cachedChar) {
       try {
         cached = JSON.parse(cachedChar);
+        try {
+          setSource(cached, JSON.parse(localStorage.getItem(`owlcloud_source_${currentUser.id}`) || 'null'));
+        } catch { /* shown without switches */ }
         displaySavedCharacter(cached);
       } catch (e) {
         console.warn('Failed to parse cached character:', e);
@@ -1976,6 +1987,91 @@ function pickIR(stored, raw) {
   return Array.isArray(stored?.attributes) && Array.isArray(stored.actions) ? stored : null;
 }
 
+// ============== Switches and prepared spells ==============
+
+/** DiceCloud's copy and the Roll20 sheet's changes to it. Not part of the character's data. */
+function setSource(character, source) {
+  const ok = Array.isArray(source?.raw?.properties);
+  Object.defineProperty(character, 'sheetSource', { value: ok ? source : null, enumerable: false, configurable: true, writable: true });
+}
+
+const canChoose = (character) => !!character?.sheetSource && !!character.ir;
+
+const numberOf = (v) => {
+  const n = v && typeof v === 'object' ? v.total ?? v.value : v;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+};
+
+/** The patched DiceCloud copy for these choices: { ir, before, after, kept }, or null. */
+function workOut(source, choices) {
+  const core = CarmaCloudsCore;
+  const start = source.edits || core.emptyEdits();
+  let edits = structuredClone(start);
+  const kept = [];
+  for (const [op, id, on] of choices) {
+    try {
+      edits = core.applyOp(edits, source.raw, { op, id, on, label: id });
+      kept.push([op, id, on]);
+    } catch { /* no longer on the character */ }
+  }
+  const after = core.applyEdits(source.raw, edits).raw;
+  return { ir: core.normalize(after), before: core.applyEdits(source.raw, start).raw, after, kept };
+}
+
+/**
+ * The sheet with the player's switches and prepared spells from here in: the IR
+ * worked out again, and armor class, speed, initiative and maximum HP moved by
+ * as much as the changes move them.
+ */
+function applyChoices(character) {
+  if (!character) return;
+  const base = character.sheetBase || {
+    ir: character.ir, armorClass: character.armorClass, speed: character.speed, initiative: character.initiative, hpMax: character.hitPoints?.max,
+  };
+  Object.defineProperty(character, 'sheetBase', { value: base, enumerable: false, configurable: true });
+  Object.assign(character, { ir: base.ir, armorClass: base.armorClass, speed: base.speed, initiative: base.initiative });
+  if (character.hitPoints && base.hpMax != null) character.hitPoints.max = base.hpMax;
+  const choices = character.sheetChoices || [];
+  if (!choices.length || !character.sheetSource) return;
+  try {
+    const { ir, before, after, kept } = workOut(character.sheetSource, choices);
+    OwlLiveState.setChoices(character, kept);
+    const change = (...names) => {
+      const name = names.find((n) => numberOf(before.variables?.[n]) !== null);
+      return name ? (numberOf(after.variables?.[name]) ?? 0) - numberOf(before.variables[name]) : 0;
+    };
+    character.ir = ir;
+    character.armorClass = (Number(base.armorClass) || 10) + change('armor', 'armorClass');
+    character.speed = (base.speed ?? 30) + change('speed');
+    character.initiative = (Number(base.initiative) || 0) + change('initiative');
+    if (character.hitPoints && base.hpMax != null) {
+      character.hitPoints.max = Math.max(1, base.hpMax + change('hitPoints'));
+      character.hitPoints.current = Math.min(character.hitPoints.current, character.hitPoints.max);
+    }
+  } catch (error) {
+    console.warn('Could not put the switches in:', error);
+  }
+}
+
+/** Flip a switch or prepare a spell (op 'switch' | 'prepare') on this sheet. */
+function chooseOnSheet(op, id, on) {
+  const character = currentCharacter;
+  if (!canChoose(character)) return;
+  const others = (character.sheetChoices || []).filter(([o, i]) => !(o === op && i === id));
+  const state = (ir) => (op === 'switch' ? !!ir?.conditions.find((c) => c.id === id)?.active : !!ir?.actions.find((a) => a.id === id)?.spell?.prepared);
+  try {
+    // Back to what the sheet says without it: nothing to keep.
+    const without = workOut(character.sheetSource, others).ir;
+    OwlLiveState.setChoices(character, state(without) === on ? others : [...others, [op, id, on]]);
+  } catch (error) {
+    console.warn('Could not work out that change:', error);
+    return;
+  }
+  applyChoices(character);
+  saveLiveState();
+  sheetView.render();
+}
+
 /** Syncs before 2.8.21 could save a level's slots as 0 when a switched-off class had some, too. */
 function fixSlots(character) {
   if (!character.ir) return;
@@ -1992,6 +2088,13 @@ function fixSlots(character) {
 function cacheCharacter(character) {
   try {
     localStorage.setItem(`owlcloud_char_${currentUser.id}`, JSON.stringify(character));
+    // Kept apart: a big character's copy may not fit, and the rest still should.
+    try {
+      if (character.sheetSource) localStorage.setItem(`owlcloud_source_${currentUser.id}`, JSON.stringify(character.sheetSource));
+      else localStorage.removeItem(`owlcloud_source_${currentUser.id}`);
+    } catch {
+      localStorage.removeItem(`owlcloud_source_${currentUser.id}`);
+    }
     return true;
   } catch (error) {
     console.warn('Could not keep this character on the device:', error);
@@ -2007,6 +2110,8 @@ sheetView = OwlSheetView.create({
   rollAndShow: (...args) => rollAndShow(...args),
   canRoll: (formula) => !!OwlDice.parse(formula),
   cast: (...args) => castFromSheet(...args),
+  canChoose,
+  choose: (...args) => chooseOnSheet(...args),
   say: (text, type, details) => addChatMessage(text, type, currentCharacter?.name, details || null),
   notify: (text, variant) => notify(text, variant),
   adjustHP: () => adjustHP(),
@@ -2596,7 +2701,8 @@ function populateActionsTab(character) {
       }
 
       // Add Use button if action has uses
-      const useButtonHtml = (uses && uses.value !== undefined) ?
+      const gives = irActionNamed(character, action.name, false);
+      const useButtonHtml = ((uses && uses.value !== undefined) || gives?.gains || gives?.choices) ?
         `<button class="rest-btn" style="margin-top: 8px; width: 100%;" onclick="event.stopPropagation(); useAction(${jsArg(action.name || 'Action')})">Use</button>` : '';
 
       const hasRollAction = hasAttack || hasDamage;
@@ -3129,8 +3235,43 @@ window.rollSavingThrow = (abilityName, modifier, own = 0) => rollD20(`${abilityN
 window.rollSkillCheck = (skillName, bonus, own = 0, fail = 0) => rollD20(skillName, bonus, { own, fail });
 window.rollInitiative = (bonus) => rollD20('Initiative', bonus);
 window.rollAttackOnly = (actionName, bonus, own = 0, fail = 0) => rollD20(`${actionName} Attack`, bonus, { own, fail, type: 'action' });
-window.rollDamageOnly = (actionName, formula) => rollAndShow(`${actionName} Damage`, formula, { type: 'damage' });
-window.rollHealing = (spellName, formula) => rollAndShow(`${spellName} Healing`, formula, { type: 'healing' });
+window.rollDamageOnly = (actionName, formula) => rollForSelf(actionName, formula, 'damage');
+window.rollHealing = (spellName, formula) => rollForSelf(spellName, formula, 'healing');
+
+/** The action or spell of this name as DiceCloud describes it, or null. */
+const irActionNamed = (character, name, spell) => (character?.ir?.actions || [])
+  .find((a) => a.active && a.name === name && (spell === undefined || (a.kind === 'spell') === spell)) || null;
+
+/** A damage or healing roll from the old tabs; healing or temporary HP for the character itself goes on. */
+async function rollForSelf(name, formula, type) {
+  const character = currentCharacter;
+  const self = irActionNamed(character, name)?.damage.find((d) => d.self);
+  const heals = self && /heal/i.test(self.type || '');
+  const result = await rollAndShow(`${name} ${self ? (heals ? 'Healing' : 'Temp HP') : type === 'healing' ? 'Healing' : 'Damage'}`, formula, { type: self ? 'healing' : type });
+  if (!result || !self || currentCharacter !== character) return result;
+  const now = heals ? CarmaCloudsCore.healSelf(character, result.total) : CarmaCloudsCore.giveTempHP(character, result.total);
+  await tellGiven(character, name, now);
+  return result;
+}
+
+/** Save and show what an action or spell gave. */
+async function tellGiven(character, name, text) {
+  if (!text || currentCharacter !== character) return;
+  saveLiveState();
+  populateStatsTab(character);
+  notify(`${name}: ${text}`, 'SUCCESS');
+  await addChatMessage(`${name}: ${text}`, 'healing', character.name);
+}
+
+/** What a spell cast from the old tabs gives the character. */
+async function giveForSpell(character, spellName, slotLevel) {
+  const spell = irActionNamed(character, spellName, true);
+  if (!spell?.gains) return;
+  const done = await CarmaCloudsCore.applyGains(character, character.ir, spell.gains, {
+    slotLevel, roll: async (what, formula) => (await rollAndShow(`${spellName} ${what}`, formula, { type: 'healing' }))?.total ?? null,
+  });
+  await tellGiven(character, spellName, done.join(', '));
+}
 
 /** Roll a death save and count it. */
 window.rollDeathSave = async function() {
@@ -3178,6 +3319,7 @@ window.castSpell = async function(spellName, level) {
   const spell = (character.spells || []).find((s) => s.name === spellName);
   const levelText = level === 0 ? 'Cantrip' : `Level ${level} Spell`;
   let details = levelText;
+  let slotLevel = level;
 
   if (level > 0 && !spell?.castWithoutSpellSlots) {
     const slot = OwlLiveState.slotFor(character, level);
@@ -3190,10 +3332,12 @@ window.castSpell = async function(spellName, level) {
     if (currentCharacter !== character) return;
 
     details += `\n${spendSlot(character, slot)}`;
+    slotLevel = slot.level;
     saveLiveState();
     populateStatsTab(character);
   }
   await announceCast(character, spellName, levelText, details);
+  await giveForSpell(character, spellName, slotLevel);
 };
 
 /** Cast from the sheet with the slot picked there (or none). Gives what it cost, or null. */
@@ -3383,6 +3527,14 @@ window.useFeatureWithUses = async function(featureName) {
  */
 window.useAction = async function(actionName) {
   if (!currentCharacter || !currentCharacter.actions) return;
+  // As the sheet does it: costs, and what it gives.
+  const fromSheet = irActionNamed(currentCharacter, actionName, false);
+  if (fromSheet) {
+    const character = currentCharacter;
+    await sheetView.useAction(fromSheet);
+    if (currentCharacter === character) populateActionsTab(character);
+    return;
+  }
 
   // Find the action by name
   const action = currentCharacter.actions.find(a => a.name === actionName);

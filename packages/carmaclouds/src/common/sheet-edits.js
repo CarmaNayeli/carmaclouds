@@ -160,6 +160,7 @@ export function applyEdits(raw, edits) {
     if (p.type === 'item' && before !== worn(p)) equipChanged.add(id);
     if (wasOn !== (p.type === 'toggle' && isOn(p))) flipped.push(p);
     if (p.type === 'spell' && 'prepared' in (edit.set || {})) {
+      p.preparable = true;
       if (p.prepared || p.alwaysPrepared) delete p.deactivatedBySelf;
       else p.deactivatedBySelf = true;
       p.inactive = !isActive({ ...p, inactive: false });

@@ -297,7 +297,7 @@ function attributesSection(ir: IRCharacter): HTMLElement | null {
   // Also drop zero-valued entries - on sparse sheets these are unset internals
   // (Speed 0, Size 0, Level 0) rather than meaningful custom stats.
   // The combat strip (or the host's own) has these.
-  const inCombat = new Set(['armorClass', 'speed', 'initiative', 'proficiencyBonus']);
+  const inCombat = new Set(['armorClass', 'armor', 'speed', 'initiative', 'proficiencyBonus']);
   const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName)
     // Not switched off, and the one in use when several share a variable.
     && a.active && ir.byVar[a.variableName]?.id === a.id);

@@ -4,6 +4,17 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.28] - 2026-12-19
+
+### Added
+- **Switches and preparing spells on Owlbear Rodeo**: the toggles DiceCloud shows the player can be flipped, and spells prepared or unprepared, on the Owlbear sheet as on Roll20. Armor class, speed, initiative and the rest follow. They are kept with the character's play state, so another device sees them too, and they build on the changes made on the Roll20 sheet.
+- Owlbear's old tabs apply what actions and spells give (slots, sorcery points, temporary HP, healing yourself), as the standard view does.
+- On Owlbear, rolling an ability check with an "only when..." note shows the note.
+
+### Fixed
+- A spell prepared from a list without a maximum stays on the list to unprepare it again.
+- Armor class no longer also shows as a custom attribute.
+
 ## [2.8.27] - 2026-12-19
 
 ### Added

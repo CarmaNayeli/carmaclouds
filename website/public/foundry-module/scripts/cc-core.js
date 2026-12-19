@@ -655,7 +655,7 @@ function normalize(raw) {
     action.spell.list = list._id;
     if (p.alwaysPrepared)
       action.spell.prepared = "always";
-    else if (!activeOf(p) || maxPreparedOf(list) > 0)
+    else if (!activeOf(p) || maxPreparedOf(list) > 0 || p.preparable)
       action.spell.prepared = !!p.prepared || activeOf(p);
   }
   const spellLists = props.filter((p) => p.type === "spellList" && activeOf(p) && (has(p.dc) || has(p.attackRollBonus) || maxPreparedOf(p) > 0)).map((p) => ({
@@ -1035,7 +1035,7 @@ function attributesSection(ir) {
     "hitDice",
     "utility"
   ]);
-  const inCombat = /* @__PURE__ */ new Set(["armorClass", "speed", "initiative", "proficiencyBonus"]);
+  const inCombat = /* @__PURE__ */ new Set(["armorClass", "armor", "speed", "initiative", "proficiencyBonus"]);
   const custom = ir.attributes.filter((a) => !hidden.has(a.type) && a.variableName && a.value !== 0 && !inCombat.has(a.variableName) && a.active && ir.byVar[a.variableName]?.id === a.id);
   if (custom.length === 0)
     return null;
