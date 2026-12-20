@@ -1,144 +1,190 @@
 /**
- * DiceCloud Character Importer (Supabase Version)
- * Maps character data from Supabase rollcloud_characters table to Foundry VTT actors
+ * DiceCloud Character Importer
+ * Makes a Foundry character from a character in the CarmaClouds cloud, and brings
+ * it up to date on later imports.
+ *
+ * What changes during play (HP, slots, uses, what's equipped, notes) stays as it
+ * is in Foundry, unless DiceCloud's own value changed since the last import or
+ * the "Replace what changed in Foundry" setting is on.
  */
+import { actionItem, featureItem, inventoryItem, isCoin, itemChanges, periodOf, spellItem, systemFeatures, toHtml } from './foundry-items.js';
+import { irOf } from './stored-ir.js';
+
+const NO_PICTURE = 'icons/svg/mystery-man.svg';
+const INVENTORY = ['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container', 'backpack'];
+
+// DiceCloud's names for proficiencies, as Foundry knows them.
+const LANGUAGES = {
+  'common sign language': 'sign', "thieves' cant": 'cant', 'thieves cant': 'cant', 'thieves’ cant': 'cant', 'deep speech': 'deep',
+  ...Object.fromEntries(['common', 'draconic', 'dwarvish', 'elvish', 'giant', 'gnomish', 'goblin', 'halfling', 'orc', 'aarakocra', 'abyssal',
+    'celestial', 'druidic', 'gith', 'gnoll', 'infernal', 'primordial', 'aquan', 'auran', 'ignan', 'terran', 'sylvan', 'undercommon'].map((l) => [l, l])),
+};
+const ARMOR = { 'light armor': 'lgt', light: 'lgt', 'medium armor': 'med', medium: 'med', 'heavy armor': 'hvy', heavy: 'hvy', shield: 'shl', shields: 'shl' };
+const WEAPONS = { 'simple weapons': 'sim', 'simple weapon': 'sim', simple: 'sim', 'martial weapons': 'mar', 'martial weapon': 'mar', martial: 'mar' };
+const TOOLS = [
+  [/thie(f|ves)/, 'thief', 'dex'], [/disguise/, 'disg', 'cha'], [/forgery/, 'forg', 'dex'], [/herbalis/, 'herb', 'int'], [/navigat/, 'navg', 'wis'], [/poison/, 'pois', 'int'],
+  [/alchemi/, 'alchemist', 'int'], [/brewer/, 'brewer', 'int'], [/calligraph/, 'calligrapher', 'dex'], [/carpenter/, 'carpenter', 'str'], [/cartograph/, 'cartographer', 'wis'],
+  [/cobbler/, 'cobbler', 'dex'], [/cook/, 'cook', 'wis'], [/glassblow/, 'glassblower', 'int'], [/jewel/, 'jeweler', 'int'], [/leather/, 'leatherworker', 'dex'], [/mason/, 'mason', 'str'],
+  [/painter/, 'painter', 'wis'], [/potter/, 'potter', 'int'], [/smith/, 'smith', 'str'], [/tinker/, 'tinker', 'dex'], [/weaver/, 'weaver', 'dex'], [/wood\s?carv/, 'woodcarver', 'dex'],
+  [/bagpipe/, 'bagpipes', 'cha'], [/drum/, 'drum', 'cha'], [/dulcimer/, 'dulcimer', 'cha'], [/pan\s?flute/, 'panflute', 'cha'], [/flute/, 'flute', 'cha'], [/horn/, 'horn', 'cha'],
+  [/lute/, 'lute', 'cha'], [/lyre/, 'lyre', 'cha'], [/shawm/, 'shawm', 'cha'], [/viol/, 'viol', 'cha'], [/dragonchess/, 'chess', 'wis'], [/\bcards?\b/, 'card', 'wis'], [/\bdice\b/, 'dice', 'wis'],
+];
+const DAMAGE = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
+const CONDITIONS = ['blinded', 'charmed', 'deafened', 'diseased', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
+
+// DiceCloud's skills, as Foundry knows them.
+const SKILLS = {
+  acrobatics: 'acr',
+  animalHandling: 'ani',
+  arcana: 'arc',
+  athletics: 'ath',
+  deception: 'dec',
+  history: 'his',
+  insight: 'ins',
+  intimidation: 'itm',
+  investigation: 'inv',
+  medicine: 'med',
+  nature: 'nat',
+  perception: 'prc',
+  performance: 'prf',
+  persuasion: 'per',
+  religion: 'rel',
+  sleightOfHand: 'slt',
+  stealth: 'ste',
+  survival: 'sur'
+};
+const ABILITY_KEYS = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
+
+/** Names Foundry knows as its own ids, the rest as text: { value, custom }. */
+function trait(names, known) {
+  const value = [];
+  const custom = [];
+  for (const name of names) {
+    const id = Array.isArray(known) ? known.find((k) => k === name.trim().toLowerCase()) : known[name.trim().toLowerCase()];
+    if (!id) custom.push(name.trim());
+    else if (!value.includes(id)) value.push(id);
+  }
+  return { value, custom: custom.join('; ') };
+}
+
+const textOf = (value) => (typeof value === 'string' ? value : value?.text || value?.value || '');
 
 export class DiceCloudImporter {
-  constructor(bridge) {
+  constructor(bridge, loadCore = () => import('./cc-core.js')) {
     this.bridge = bridge; // SupabaseBridge instance
+    this.loadCore = loadCore;
   }
 
   /**
-   * Import a character from Supabase
+   * Import a character, or bring the one that's here up to date.
    * @param {string} diceCloudId - DiceCloud character ID
+   * @param {{spells?: boolean, items?: boolean, features?: boolean}} what - Instead of the import settings
    * @returns {Promise<Actor>}
    */
-  async importCharacter(diceCloudId) {
-    console.log(`FoundCloud | Importing character ${diceCloudId}...`);
-
-    try {
-      // Get character data from Supabase
-      const supabaseData = await this.bridge.getCharacter(diceCloudId);
-      if (!supabaseData) {
-        throw new Error('Character not found in Supabase');
-      }
-
-      console.log('FoundCloud | Character data received from Supabase:', supabaseData.character_name);
-
-      // Check if character already exists in Foundry
-      const existingActor = game.actors.find(a =>
-        a.getFlag('foundcloud', 'diceCloudId') === diceCloudId
-      );
-
-      if (existingActor) {
-        // Update existing actor
-        console.log(`FoundCloud | Updating existing actor: ${existingActor.name}`);
-        await this.updateActor(existingActor, supabaseData);
-        return existingActor;
-      } else {
-        // Create new actor
-        console.log('FoundCloud | Creating new actor...');
-        return await this.createActor(supabaseData);
-      }
-
-    } catch (error) {
-      console.error('FoundCloud | Failed to import character:', error);
-      throw error;
-    }
+  async importCharacter(diceCloudId, what = {}) {
+    const row = await this.bridge.getCharacter(diceCloudId);
+    if (!row) throw new Error('Character not found in the cloud');
+    const actor = game.actors.find((a) => a.getFlag('foundcloud', 'diceCloudId') === diceCloudId);
+    return actor ? this.updateActor(actor, row, what) : this.createActor(row, what);
   }
 
-  /**
-   * Create a new Foundry actor from Supabase data
-   * @param {object} supabaseData - Character data from rollcloud_characters table
-   * @returns {Promise<Actor>}
-   */
-  async createActor(supabaseData) {
-    const actorData = this.mapSupabaseToFoundryActor(supabaseData);
+  /** The character as DiceCloud describes it (the IR), or null when the row has no DiceCloud data. */
+  async readIR(sb) {
+    const raw = sb.foundcloud_parsed_data?.raw_dicecloud_data;
+    if (!raw?.properties?.length) return null;
+    const { normalize } = await this.loadCore();
+    return normalize(raw);
+  }
 
-    // Create the actor
-    const actor = await Actor.create(actorData);
+  /** What we keep with the actor: whose it is, its description, and what DiceCloud said this time. */
+  async flagsFor(sb, ir) {
+    const parsed = sb.foundcloud_parsed_data || {};
+    const core = ir && await this.loadCore();
+    return {
+      diceCloudId: sb.dicecloud_character_id,
+      supabaseId: sb.id,
+      className: parsed.class || sb.class || 'Unknown',
+      lastSync: Date.now(),
+      supabaseUpdatedAt: sb.updated_at || null,
+      // As text, so Foundry doesn't look for changes inside it on every update.
+      ...(ir ? { ir: JSON.stringify(ir), dc: JSON.stringify({ play: core.diceCloudPlay(ir, parsed), fields: this.ownFields(sb, ir) }) } : {}),
+    };
+  }
 
-    // Set the FoundCloud custom sheet
-    await actor.setFlag('core', 'sheetClass', 'foundcloud.FoundCloudSheetSimple');
+  /** Fields people also change in Foundry. */
+  ownFields(sb, ir) {
+    const { img, system } = this.mapSupabaseToFoundryActor(sb, ir);
+    const { details } = system;
+    return {
+      img, biography: details.biography.value, currency: system.currency, xp: details.xp.value, inspiration: system.attributes.inspiration,
+      race: details.race, background: details.background, alignment: details.alignment,
+    };
+  }
 
-    // Set flags
-    await actor.setFlag('foundcloud', 'diceCloudId', supabaseData.dicecloud_character_id);
-    await actor.setFlag('foundcloud', 'supabaseId', supabaseData.id);
-    await actor.setFlag('foundcloud', 'lastSync', Date.now());
-    const pd = supabaseData.foundcloud_parsed_data || {};
-    await actor.setFlag('foundcloud', 'className', pd.class || supabaseData.class || 'Unknown');
-
-    // Create class Item(s) so D&D 5e system calculates proficiency, hit dice, etc.
-    const parsedData = supabaseData.foundcloud_parsed_data || {};
-    await this.syncClassItems(actor, parsedData, supabaseData);
-
-    // Import items if enabled (using foundcloud_parsed_data)
-    if (parsedData && Object.keys(parsedData).length > 0) {
-      if (game.settings.get('foundcloud', 'importFeatures')) {
-        await this.syncItems(actor, parsedData, 'feat');
-      }
-      if (game.settings.get('foundcloud', 'importSpells')) {
-        await this.syncItems(actor, parsedData, 'spell');
-      }
-      if (game.settings.get('foundcloud', 'importItems')) {
-        await this.syncItems(actor, parsedData, 'equipment');
-      }
+  async createActor(sb, what) {
+    const ir = await this.readIR(sb);
+    const data = this.mapSupabaseToFoundryActor(sb, ir);
+    data.flags = { core: { sheetClass: 'foundcloud.FoundCloudSheetSimple' }, foundcloud: { ...await this.flagsFor(sb, ir), pools: '{}' } };
+    const actor = await Actor.create(data);
+    if (!actor) throw new Error('Foundry did not create the character');
+    await this.syncClassItems(actor, sb, ir);
+    if (ir) {
+      await this.syncItems(actor, sb, ir, what, true);
+      const core = await this.loadCore();
+      await this.applyPlay(actor, core, ir, core.diceCloudPlay(ir, sb.foundcloud_parsed_data));
     }
-
-    console.log(`FoundCloud | Created actor: ${actor.name}`);
     return actor;
   }
 
-  /**
-   * Update an existing Foundry actor with Supabase data
-   * @param {Actor} actor - Foundry actor
-   * @param {object} supabaseData - Character data from Supabase
-   * @returns {Promise<Actor>}
-   */
-  async updateActor(actor, supabaseData) {
-    const overrideExisting = game.settings.get('foundcloud', 'overrideExisting');
-    const actorData = this.mapSupabaseToFoundryActor(supabaseData);
+  async updateActor(actor, sb, what) {
+    const replace = !!game.settings.get('foundcloud', 'overrideExisting');
+    const ir = await this.readIR(sb);
+    const core = ir && await this.loadCore();
+    const before = irOf(actor);
+    let was = {};
+    try { was = JSON.parse(actor.getFlag('foundcloud', 'dc') || '{}'); } catch { /* from an older version */ }
+    const now = ir && before ? core.actorPlay(actor, before) : null;
 
-    // Update actor data
-    await actor.update({
-      name: actorData.name,
-      img: actorData.img,
-      system: actorData.system
-    });
+    const data = this.mapSupabaseToFoundryActor(sb, ir);
+    const { system } = data;
+    const dice = this.ownFields(sb, ir);
+    // Leave what DiceCloud says the same about as last time, and never replace
+    // something with nothing.
+    const leave = (key, empty) => !replace && (was.fields ? JSON.stringify(was.fields[key]) === JSON.stringify(dice[key]) : empty);
+    if (leave('img', dice.img === NO_PICTURE)) delete data.img;
+    if (leave('biography', !dice.biography)) delete system.details.biography;
+    if (leave('currency', false)) delete system.currency;
+    if (leave('xp', !dice.xp)) delete system.details.xp;
+    // Foundry's own species and background items are there by now, perhaps.
+    for (const key of ['race', 'background', 'alignment']) if (leave(key, !dice[key])) delete system.details[key];
+    if (leave('inspiration', false)) delete system.attributes.inspiration;
 
-    // Update class Items
-    const parsedData = supabaseData.foundcloud_parsed_data || {};
-    await this.syncClassItems(actor, parsedData, supabaseData);
-
-    // Update items if enabled (using foundcloud_parsed_data)
-    if (parsedData && Object.keys(parsedData).length > 0) {
-      if (game.settings.get('foundcloud', 'importFeatures')) {
-        await this.syncItems(actor, parsedData, 'feat');
-      }
-      if (game.settings.get('foundcloud', 'importSpells')) {
-        await this.syncItems(actor, parsedData, 'spell');
-      }
-      if (game.settings.get('foundcloud', 'importItems')) {
-        await this.syncItems(actor, parsedData, 'equipment');
-      }
+    await actor.update({ name: data.name, ...(data.img ? { img: data.img } : {}), system, 'flags.foundcloud': { ...await this.flagsFor(sb, ir), pools: '{}' } });
+    await this.syncClassItems(actor, sb, ir);
+    if (ir) {
+      await this.syncItems(actor, sb, ir, what, replace);
+      const fresh = core.diceCloudPlay(ir, sb.foundcloud_parsed_data);
+      await this.applyPlay(actor, core, ir, replace ? fresh : core.keepPlayed(now, was.play, fresh));
     }
-
-    // Update sync timestamp
-    await actor.setFlag('foundcloud', 'lastSync', Date.now());
-    await actor.setFlag('foundcloud', 'supabaseUpdatedAt', supabaseData.updated_at);
-
-    console.log(`FoundCloud | Updated actor: ${actor.name}`);
     return actor;
+  }
+
+  /** Put current values (HP, slots, hit dice, uses) on the actor. */
+  async applyPlay(actor, core, ir, play) {
+    const { actor: update, items } = core.actorUpdates(actor, ir, play);
+    await actor.update(update);
+    if (items.length) await actor.updateEmbeddedDocuments('Item', items);
   }
 
   /**
    * Map Supabase data to Foundry actor structure
-   * @param {object} sb - Supabase rollcloud_characters row
+   * @param {object} sb - clouds_characters row
+   * @param {object|null} ir - The same character as readIR gives it, for what the row doesn't say exactly
    * @returns {object} Foundry actor data
    */
-  mapSupabaseToFoundryActor(sb) {
+  mapSupabaseToFoundryActor(sb, ir = null) {
     const parsed = sb.foundcloud_parsed_data || {};
-    return {
+    const data = {
       name: sb.character_name || 'Unnamed Character',
       type: 'character',
       img: parsed.raw_dicecloud_data?.picture || parsed.raw_dicecloud_data?.creature?.picture || 'icons/svg/mystery-man.svg',
@@ -153,6 +199,63 @@ export class DiceCloudImporter {
         resources: this.mapResourcesFromSupabase(sb)
       }
     };
+    if (ir) this.addFromIR(data.system, sb, ir);
+    return data;
+  }
+
+  /** What DiceCloud says exactly and the row doesn't: proficiency, bonuses, languages, tools, defenses. */
+  addFromIR(system, sb, ir) {
+    const parsed = sb.foundcloud_parsed_data || {};
+    const level = ir.classes.reduce((sum, c) => sum + c.level, 0) || parsed.level || 1;
+    // What Foundry adds for being proficient, at this level.
+    const prof = Math.floor((level + 7) / 4);
+    const find = (variableName) => ir.skills.find((s) => s.active && s.variableName === variableName);
+    const mod = (key) => Math.floor((system.abilities[key].value - 10) / 2);
+    const times = (p) => (p >= 2 ? 2 : p >= 1 ? 1 : p > 0 ? 0.5 : 0);
+    // Anything on top (a magic item's bonus) as the skill's own bonus.
+    const extra = (skill, own) => { const n = skill.value - own; return n ? String(n) : ''; };
+
+    for (const [name, key] of [['strength', 'str'], ['dexterity', 'dex'], ['constitution', 'con'], ['intelligence', 'int'], ['wisdom', 'wis'], ['charisma', 'cha']]) {
+      const save = find(`${name}Save`);
+      if (!save) continue;
+      const proficient = Number(save.proficiency >= 1);
+      system.abilities[key].proficient = proficient;
+      system.abilities[key].bonuses = { save: extra(save, mod(key) + proficient * prof) };
+    }
+    for (const [name, key] of Object.entries(SKILLS)) {
+      const skill = find(name);
+      if (!skill) continue;
+      const value = times(skill.proficiency);
+      const ability = ABILITY_KEYS[skill.ability] || this.getSkillAbility(key);
+      Object.assign(system.skills[key], { value, ability, bonuses: { check: extra(skill, mod(ability) + Math.floor(value * prof)) } });
+    }
+
+    const named = (type) => ir.skills.filter((s) => s.active && s.skillType === type && s.proficiency > 0).map((s) => s.name);
+    system.traits.languages = trait(named('language'), LANGUAGES);
+    system.traits.armorProf = trait(named('armor'), ARMOR);
+    system.traits.weaponProf = trait(named('weapon'), WEAPONS);
+    const tools = {};
+    for (const skill of ir.skills.filter((s) => s.active && s.skillType === 'tool' && s.proficiency > 0)) {
+      const [, key, ability] = TOOLS.find(([words]) => words.test(skill.name.toLowerCase())) || [];
+      if (key) tools[key] = { value: times(skill.proficiency), ability: ABILITY_KEYS[skill.ability] || ability };
+    }
+    if (Object.keys(tools).length) system.tools = tools;
+
+    const { resistances = [], immunities = [], vulnerabilities = [] } = ir.defenses || {};
+    system.traits.dr = trait(resistances, DAMAGE);
+    system.traits.dv = trait(vulnerabilities, DAMAGE);
+    const isCondition = (name) => CONDITIONS.includes(name.trim().toLowerCase());
+    system.traits.di = trait(immunities.filter((i) => !isCondition(i)), DAMAGE);
+    system.traits.ci = trait(immunities.filter(isCondition), CONDITIONS);
+
+    const caster = [...ir.classes].sort((a, b) => b.level - a.level).map((c) => this.getSpellcastingConfig(c.name)).find(Boolean);
+    if (caster) system.attributes.spellcasting = caster.ability;
+    const initiative = find('initiative');
+    if (initiative?.advantage) system.attributes.init.roll = { mode: initiative.advantage };
+    if (ir.deathSave?.advantage) system.attributes.death.roll = { mode: ir.deathSave.advantage };
+
+    const notes = (ir.notes || []).map((n) => `<h2>${toHtml(n.name).replace(/<\/?p>/g, '')}</h2>${toHtml(n.text)}`);
+    system.details.biography.value += notes.join('');
   }
 
   /**
@@ -240,14 +343,9 @@ export class DiceCloudImporter {
         success: parsed.death_saves?.successes || 0,
         failure: parsed.death_saves?.failures || 0
       },
-      inspiration: parsed.inspiration || false,
-      hd: {
-        value: parsed.level || 1,
-        max: parsed.level || 1,
-        denomination: this.getHitDieDenomination(parsed.class || sb.class)
-      }
+      inspiration: !!parsed.inspiration
     };
-    
+
     return attributes;
   }
 
@@ -343,7 +441,7 @@ export class DiceCloudImporter {
     const parsed = sb.foundcloud_parsed_data || {};
     const details = {
       biography: {
-        value: parsed.raw_dicecloud_data?.description || '',
+        value: toHtml(textOf(parsed.raw_dicecloud_data?.description)),
         public: ''
       },
       alignment: parsed.alignment || sb.alignment || '',
@@ -352,8 +450,7 @@ export class DiceCloudImporter {
       level: parsed.level || sb.level || 1,
       xp: {
         value: parsed.raw_dicecloud_data?.experiencePoints || 0
-      },
-      species: parsed.race || sb.race || ''
+      }
     };
     return details;
   }
@@ -430,27 +527,6 @@ export class DiceCloudImporter {
     const skills = {};
     const skillData = parsed.skills || {};
 
-    // Map from DiceCloud full names to Foundry abbreviations
-    const skillNameToAbbr = {
-      'acrobatics': 'acr',
-      'animalHandling': 'ani',
-      'arcana': 'arc',
-      'athletics': 'ath',
-      'deception': 'dec',
-      'history': 'his',
-      'insight': 'ins',
-      'intimidation': 'itm',
-      'investigation': 'inv',
-      'medicine': 'med',
-      'nature': 'nat',
-      'perception': 'prc',
-      'performance': 'prf',
-      'persuasion': 'per',
-      'religion': 'rel',
-      'sleightOfHand': 'slt',
-      'stealth': 'ste',
-      'survival': 'sur'
-    };
 
     // Determine skill proficiency by comparing total to base ability mod
     const attrs = parsed.attributes || {};
@@ -463,7 +539,7 @@ export class DiceCloudImporter {
       ste: 'dexterity', sur: 'wisdom'
     };
 
-    for (const [fullName, abbr] of Object.entries(skillNameToAbbr)) {
+    for (const [fullName, abbr] of Object.entries(SKILLS)) {
       const total = skillData[fullName] ?? skillData[abbr] ?? -Infinity; // not listed: not proficient
       const abilityName = abilityForSkill[abbr];
       const abilityVal = attrs[abilityName] || 10;
@@ -511,6 +587,7 @@ export class DiceCloudImporter {
     const parsed = sb.foundcloud_parsed_data || {};
     const spells = {};
     const spellSlots = parsed.spell_slots || {};
+    const hasSlots = Object.values(spellSlots).some((slot) => (slot?.max ?? slot) > 0);
 
     for (let i = 1; i <= 9; i++) {
       const levelKey = `level${i}`;
@@ -521,7 +598,7 @@ export class DiceCloudImporter {
         max: slot.max || 0,
         // Foundry works the maximum out from class levels, which are a guess for
         // multiclass characters, so give it DiceCloud's number.
-        override: slot.max || null
+        override: slot.max || (hasSlots ? 0 : null)
       };
     }
 
@@ -558,8 +635,9 @@ export class DiceCloudImporter {
       resourcesMap[slots[index]] = {
         value: res.current || res.value || 0,
         max: res.max || res.total || 0,
-        sr: res.reset === 'shortRest' || res.reset === 'short',
-        lr: res.reset === 'longRest' || res.reset === 'long',
+        // A long rest brings back what comes at dawn, too.
+        sr: periodOf(res.reset) === 'sr',
+        lr: !!periodOf(res.reset),
         label: res.name || res.label || `Resource ${index + 1}`
       };
     });
@@ -567,466 +645,117 @@ export class DiceCloudImporter {
     return resourcesMap;
   }
 
+  /** The character's classes: [{ name, level, die, spent }]. */
+  classesOf(sb, ir) {
+    const parsed = sb.foundcloud_parsed_data || {};
+    const total = parsed.level || sb.level || 1;
+    const names = String(parsed.class || sb.class || 'Unknown').split(/\s*\/\s*/).filter(Boolean);
+    // DiceCloud lists the levels of each class. Without them, share them out.
+    const classes = ir?.classes.filter((c) => c.level > 0).length
+      ? ir.classes.filter((c) => c.level > 0).map(({ name, level }) => ({ name, level }))
+      : names.map((name, i) => ({ name, level: Math.floor(total / names.length) + (i === 0 ? total % names.length : 0) }));
+    const dice = (ir?.attributes || []).filter((a) => a.type === 'hitDice' && a.active && a.total > 0)
+      .map((a) => ({ size: parseInt(String(a.hitDiceSize || '').replace(/\D/g, ''), 10) || 0, left: a.total }));
+    const take = (c, pool) => { c.die = pool.size; pool.left -= c.level; };
+    const usual = (c) => this.getHitDieDenomination(c.name);
+    for (const c of classes) {
+      const pool = dice.find((d) => d.size === usual(c) && d.left >= c.level);
+      if (pool) take(c, pool);
+    }
+    for (const c of classes.filter((x) => !x.die)) {
+      const pool = dice.find((d) => d.size && d.left >= c.level);
+      if (pool) take(c, pool);
+      else c.die = usual(c);
+    }
+    return classes;
+  }
+
   /**
    * Create or update class Items on the actor
    * D&D 5e derives level, proficiency, hit dice from class Items
-   * @param {Actor} actor - Foundry actor
-   * @param {object} parsedData - foundcloud_parsed_data from Supabase
-   * @param {object} supabaseData - full Supabase row
    */
-  async syncClassItems(actor, parsedData, supabaseData) {
-    const className = parsedData.class || supabaseData.class || 'Unknown';
-    const totalLevel = parsedData.level || supabaseData.level || 1;
-
-    // Parse class string (may be "Fighter / Wizard" for multiclass)
-    const classParts = className.split(/\s*\/\s*/);
-
-    // Remove existing class items to avoid duplicates on re-sync
-    const existingClasses = actor.items.filter(i => i.type === 'class');
-    if (existingClasses.length > 0) {
-      await actor.deleteEmbeddedDocuments('Item', existingClasses.map(i => i.id));
-    }
-
-    if (classParts.length === 1) {
-      // Single class: assign all levels
-      const className = classParts[0].trim();
-      const classData = {
-        name: className,
-        type: 'class',
-        system: {
-          levels: totalLevel,
-          hitDice: `d${this.getHitDieDenomination(className)}`,
-          hitDiceUsed: 0
-        }
+  async syncClassItems(actor, sb, ir) {
+    const has = systemFeatures();
+    const existing = [...actor.items].filter((i) => i.type === 'class');
+    const create = [];
+    const update = [];
+    for (const { name, level, die } of this.classesOf(sb, ir)) {
+      const spellcasting = this.getSpellcastingConfig(name);
+      const system = {
+        levels: level,
+        ...(has.classDice ? { hd: { denomination: `d${die}` } } : { hitDice: `d${die}` }),
+        ...(spellcasting ? { spellcasting } : {}),
       };
-
-      // Add spellcasting configuration if this is a spellcasting class
-      const spellcastingConfig = this.getSpellcastingConfig(className);
-      if (spellcastingConfig) {
-        classData.system.spellcasting = spellcastingConfig;
-      }
-
-      await actor.createEmbeddedDocuments('Item', [classData]);
-    } else {
-      // Multiclass: split levels evenly as best guess (DiceCloud doesn't tell us per-class levels easily)
-      // First class gets the majority of levels
-      const levelsPerClass = Math.floor(totalLevel / classParts.length);
-      const remainder = totalLevel % classParts.length;
-
-      const classItems = classParts.map((cls, index) => {
-        const className = cls.trim();
-        const classData = {
-          name: className,
-          type: 'class',
-          system: {
-            levels: levelsPerClass + (index === 0 ? remainder : 0),
-            hitDice: `d${this.getHitDieDenomination(className)}`,
-            hitDiceUsed: 0
-          }
-        };
-
-        // Add spellcasting configuration if this is a spellcasting class
-        const spellcastingConfig = this.getSpellcastingConfig(className);
-        if (spellcastingConfig) {
-          classData.system.spellcasting = spellcastingConfig;
-        }
-
-        return classData;
-      });
-
-      await actor.createEmbeddedDocuments('Item', classItems);
+      const at = existing.findIndex((i) => i.name.toLowerCase() === name.toLowerCase());
+      if (at >= 0) update.push({ _id: existing.splice(at, 1)[0].id, system });
+      else create.push({ name, type: 'class', system, flags: { foundcloud: { id: `class-${name.toLowerCase()}` } } });
     }
-
-    console.log(`FoundCloud | Created class items for ${className} (level ${totalLevel})`);
+    // A class DiceCloud doesn't have: dropped there, or renamed.
+    if (existing.length) await actor.deleteEmbeddedDocuments('Item', existing.map((i) => i.id));
+    if (update.length) await actor.updateEmbeddedDocuments('Item', update);
+    if (create.length) await actor.createEmbeddedDocuments('Item', create);
   }
 
   /**
-   * Sync items (spells, equipment, features) from parsed DiceCloud data
-   * @param {Actor} actor - Foundry actor
-   * @param {object} parsedData - foundcloud_parsed_data from Supabase
-   * @param {string} type - Item type
+   * Everything DiceCloud lists, as Foundry items: [[kind, data]], where kind is
+   * 'feat', 'spell' or 'equipment'.
    */
-  async syncItems(actor, parsedData, type) {
-    console.log(`FoundCloud | Syncing ${type} items for ${actor.name}...`);
-
-    // Get items from parsed data based on type
-    let diceCloudItems = [];
-    if (type === 'feat') {
-      // Features come from actions array
-      diceCloudItems = parsedData.actions || [];
-    } else if (type === 'spell') {
-      // Spells come from spells array
-      diceCloudItems = parsedData.spells || [];
-    } else if (type === 'equipment') {
-      // Equipment comes from inventory array
-      diceCloudItems = parsedData.inventory || [];
+  itemsFor(sb, ir, { spells = true, items = true, features = true } = {}) {
+    const has = systemFeatures();
+    const resources = {};
+    const { resources: own = [] } = sb.foundcloud_parsed_data || {};
+    own.slice(0, 3).forEach((r, i) => { if (r.variableName) resources[r.variableName] = ['primary', 'secondary', 'tertiary'][i]; });
+    const list = [];
+    if (features) {
+      const texts = new Map((ir.features || []).filter((f) => f.active).map((f) => [f.name.toLowerCase(), f]));
+      for (const a of ir.actions.filter((x) => x.active && x.kind !== 'spell' && x.name)) {
+        // The feature an action belongs to often has the text.
+        const feature = texts.get(a.name.toLowerCase());
+        texts.delete(a.name.toLowerCase());
+        list.push(['feat', actionItem({ ...a, description: a.description || feature?.description }, has, resources)]);
+      }
+      for (const feature of texts.values()) if (feature.name) list.push(['feat', featureItem(feature)]);
     }
-
-    // Get existing items from actor
-    const existingItems = actor.items.filter(item => item.type === type);
-
-    // Existing items by name; several can share one, and each is matched once
-    const existingByName = new Map();
-    for (const item of existingItems) existingByName.set(item.name, [...(existingByName.get(item.name) || []), item]);
-
-    // Add or update items
-    for (const dcItem of diceCloudItems) {
-      const existingItem = existingByName.get(dcItem.name)?.shift();
-
-      if (existingItem) {
-        // Update existing item
-        const changes = { 'system.description.value': dcItem.description || '' };
-        // Earlier versions imported spells and attacks without their damage.
-        if (type !== 'equipment' && existingItem.system?.damage?.parts?.length === 0) {
-          const { damage, actionType, attackBonus } = this.mapToFoundryItem(dcItem, type).system;
-          if (damage.parts.length > 0) {
-            changes['system.damage.parts'] = damage.parts;
-            changes['system.actionType'] = actionType;
-            if (attackBonus !== undefined) changes['system.attackBonus'] = attackBonus;
-          }
-        }
-        await existingItem.update(changes);
-      } else {
-        // Create new item
-        const itemData = this.mapToFoundryItem(dcItem, type);
-        await actor.createEmbeddedDocuments('Item', [itemData]);
+    if (spells) {
+      for (const s of ir.actions.filter((x) => x.kind === 'spell' && x.name && (x.active || x.spell?.prepared === false))) {
+        list.push(['spell', spellItem(s, has, resources)]);
       }
     }
-
-    console.log(`FoundCloud | Synced ${diceCloudItems.length} ${type} items`);
+    // Coins are the actor's currency.
+    if (items) for (const item of ir.inventory.filter((x) => x.name && !isCoin(x))) list.push(['equipment', inventoryItem(item, has)]);
+    return list;
   }
 
-  /**
-   * Map DiceCloud item to Foundry item
-   * @param {object} dcItem - DiceCloud item
-   * @param {string} type - Item type
-   * @returns {object}
-   */
-  mapToFoundryItem(dcItem, type) {
-    const baseItem = {
-      name: dcItem.name || 'Unnamed Item',
-      type: type,
-      img: dcItem.image || this.getDefaultIcon(type),
-      system: {
-        description: {
-          value: dcItem.description || '',
-          chat: '',
-          unidentified: ''
-        },
-        source: 'DiceCloud'
+  async syncItems(actor, sb, ir, what, replace) {
+    const setting = (name) => game.settings.get('foundcloud', name);
+    const wanted = {
+      spells: what.spells ?? setting('importSpells'), items: what.items ?? setting('importItems'), features: what.features ?? setting('importFeatures'),
+    };
+    const kindOf = (item) => (INVENTORY.includes(item.type) ? 'equipment' : item.type);
+    const left = new Set([...actor.items].filter((i) => i.type !== 'class'));
+    const create = [];
+    const update = [];
+    const list = this.itemsFor(sb, ir, wanted);
+    const found = new Map();
+    // By DiceCloud's id first; older imports only have the name.
+    const look = (test) => {
+      for (const entry of list) {
+        if (found.has(entry)) continue;
+        const item = [...left].find((i) => test(i, entry));
+        if (item) { found.set(entry, item); left.delete(item); }
       }
     };
-
-    // Map type-specific fields
-    if (type === 'spell') {
-      return this.mapSpellItem(dcItem, baseItem);
-    } else if (type === 'feat') {
-      return this.mapFeatItem(dcItem, baseItem);
-    } else if (type === 'equipment' || type === 'weapon' || type === 'consumable') {
-      return this.mapEquipmentItem(dcItem, baseItem);
+    look((i, [, data]) => i.flags?.foundcloud?.id === data.flags.foundcloud.id);
+    look((i, [kind, data]) => !i.flags?.foundcloud?.id && kindOf(i) === kind && i.name === data.name);
+    for (const entry of list) {
+      const item = found.get(entry);
+      if (item) update.push(itemChanges(item, entry[1], replace));
+      else create.push(entry[1]);
     }
-
-    return baseItem;
-  }
-
-  /**
-   * Map DiceCloud spell to Foundry spell Item
-   */
-  mapSpellItem(dcSpell, baseItem) {
-    const components = this.parseComponents(dcSpell.components);
-    baseItem.system = {
-      ...baseItem.system,
-      level: dcSpell.level || 0,
-      school: this.mapSchool(dcSpell.school),
-      components: {
-        vocal: components.vocal,
-        somatic: components.somatic,
-        material: components.material,
-        ritual: dcSpell.ritual || false,
-        concentration: dcSpell.concentration || false
-      },
-      materials: {
-        value: dcSpell.materials || components.materials,
-        consumed: false,
-        cost: 0,
-        supply: 0
-      },
-      activation: {
-        type: this.mapActivationType(dcSpell.castingTime),
-        cost: 1,
-        condition: ''
-      },
-      duration: {
-        value: this.parseDuration(dcSpell.duration),
-        units: this.parseDurationUnits(dcSpell.duration)
-      },
-      target: {
-        value: dcSpell.targets || 1,
-        width: null,
-        units: dcSpell.targetType || '',
-        type: this.mapTargetType(dcSpell.range)
-      },
-      range: {
-        value: this.parseRange(dcSpell.range),
-        long: null,
-        units: this.parseRangeUnits(dcSpell.range)
-      },
-      uses: {
-        value: null,
-        max: '',
-        per: null,
-        recovery: ''
-      },
-      actionType: dcSpell.spellType === 'healing' ? 'heal' : this.mapActionType(dcSpell.attackRoll, dcSpell.savingThrow),
-      damage: {
-        parts: this.getDamageParts(dcSpell),
-        versatile: ''
-      },
-      save: {
-        ability: this.parseSaveAbility(dcSpell.savingThrow),
-        dc: null,
-        scaling: 'spell'
-      },
-      scaling: {
-        mode: dcSpell.higherLevels ? 'level' : 'none',
-        formula: ''
-      },
-      prepared: dcSpell.prepared !== false
-    };
-    return baseItem;
-  }
-
-  /**
-   * Map DiceCloud action/feature to Foundry feat Item
-   */
-  mapFeatItem(dcFeat, baseItem) {
-    const uses = this.parseUses(dcFeat);
-    baseItem.system = {
-      ...baseItem.system,
-      activation: {
-        type: this.mapActivationType(dcFeat.actionType),
-        cost: 1,
-        condition: ''
-      },
-      duration: {
-        value: null,
-        units: ''
-      },
-      target: {
-        value: null,
-        width: null,
-        units: '',
-        type: ''
-      },
-      range: {
-        value: this.parseRange(dcFeat.range),
-        long: null,
-        units: this.parseRangeUnits(dcFeat.range)
-      },
-      uses: {
-        value: uses.value,
-        max: uses.max,
-        per: uses.per,
-        recovery: ''
-      },
-      actionType: this.mapActionType(dcFeat.attackRoll, dcFeat.savingThrow),
-      attackBonus: this.parseAttackBonus(dcFeat.attackRoll),
-      damage: {
-        parts: this.getDamageParts(dcFeat),
-        versatile: ''
-      },
-      save: {
-        ability: this.parseSaveAbility(dcFeat.savingThrow),
-        dc: null,
-        scaling: 'spell'
-      }
-    };
-    return baseItem;
-  }
-
-  /**
-   * Map DiceCloud equipment to Foundry equipment Item
-   */
-  mapEquipmentItem(dcItem, baseItem) {
-    baseItem.system = {
-      ...baseItem.system,
-      quantity: dcItem.quantity || 1,
-      weight: dcItem.weight || 0,
-      price: {
-        value: dcItem.value || dcItem.cost || 0,
-        denomination: 'gp'
-      },
-      equipped: dcItem.equipped || false,
-      rarity: dcItem.rarity || '',
-      identified: true,
-      attuned: dcItem.attuned || false,
-      attunement: dcItem.requiresAttunement ? 1 : 0
-    };
-
-    // If it has attack/damage, add those fields
-    if (dcItem.attackRoll || dcItem.damage) {
-      baseItem.type = 'weapon';
-      baseItem.system.activation = {
-        type: 'action',
-        cost: 1,
-        condition: ''
-      };
-      baseItem.system.actionType = this.mapActionType(dcItem.attackRoll, null);
-      baseItem.system.attackBonus = this.parseAttackBonus(dcItem.attackRoll);
-      baseItem.system.damage = {
-        parts: this.getDamageParts(dcItem),
-        versatile: ''
-      };
-      baseItem.system.range = {
-        value: this.parseRange(dcItem.range),
-        long: null,
-        units: this.parseRangeUnits(dcItem.range)
-      };
-    }
-
-    return baseItem;
-  }
-
-  // Helper methods for mapping
-
-  getDefaultIcon(type) {
-    const icons = {
-      spell: 'icons/svg/book.svg',
-      feat: 'icons/svg/upgrade.svg',
-      weapon: 'icons/svg/sword.svg',
-      equipment: 'icons/svg/item-bag.svg',
-      consumable: 'icons/svg/pill.svg'
-    };
-    return icons[type] || 'icons/svg/item-bag.svg';
-  }
-
-  mapSchool(school) {
-    const schoolMap = {
-      'abjuration': 'abj',
-      'conjuration': 'con',
-      'divination': 'div',
-      'enchantment': 'enc',
-      'evocation': 'evo',
-      'illusion': 'ill',
-      'necromancy': 'nec',
-      'transmutation': 'trs'
-    };
-    if (!school) return 'evo';
-    const lower = school.toLowerCase();
-    return schoolMap[lower] || lower.substring(0, 3);
-  }
-
-  mapActivationType(castingTime) {
-    if (!castingTime) return 'action';
-    const lower = String(castingTime).toLowerCase();
-    if (lower.includes('bonus')) return 'bonus';
-    if (lower.includes('reaction')) return 'reaction';
-    if (lower.includes('minute')) return 'minute';
-    if (lower.includes('hour')) return 'hour';
-    return 'action';
-  }
-
-  mapActionType(attackRoll, savingThrow) {
-    if (savingThrow) return 'save';
-    if (!attackRoll) return 'util';
-    const lower = String(attackRoll).toLowerCase();
-    if (lower.includes('melee spell')) return 'msak';
-    if (lower.includes('spell')) return 'rsak';
-    if (lower.includes('ranged')) return 'rwak';
-    if (lower.includes('melee')) return 'mwak';
-    return 'other';
-  }
-
-  mapTargetType(range) {
-    if (!range) return 'creature';
-    const lower = String(range).toLowerCase();
-    if (lower.includes('self')) return 'self';
-    if (lower.includes('cone')) return 'cone';
-    if (lower.includes('line')) return 'line';
-    if (lower.includes('radius') || lower.includes('sphere')) return 'radius';
-    if (lower.includes('cube')) return 'cube';
-    return 'creature';
-  }
-
-  parseRange(range) {
-    if (!range) return null;
-    const match = String(range).match(/(\d+)/);
-    return match ? parseInt(match[1]) : null;
-  }
-
-  parseRangeUnits(range) {
-    if (!range) return 'ft';
-    const lower = String(range).toLowerCase();
-    if (lower.includes('self')) return 'self';
-    if (lower.includes('touch')) return 'touch';
-    if (lower.includes('mile')) return 'mi';
-    if (lower.includes('km')) return 'km';
-    return 'ft';
-  }
-
-  parseDuration(duration) {
-    if (!duration) return null;
-    const match = String(duration).match(/(\d+)/);
-    return match ? parseInt(match[1]) : null;
-  }
-
-  parseDurationUnits(duration) {
-    if (!duration) return 'inst';
-    const lower = String(duration).toLowerCase();
-    if (lower.includes('instant')) return 'inst';
-    if (lower.includes('round')) return 'round';
-    if (lower.includes('minute')) return 'minute';
-    if (lower.includes('hour')) return 'hour';
-    if (lower.includes('day')) return 'day';
-    return 'inst';
-  }
-
-  parseSaveAbility(savingThrow) {
-    if (!savingThrow) return '';
-    const lower = String(savingThrow).toLowerCase();
-    if (lower.includes('str')) return 'str';
-    if (lower.includes('dex')) return 'dex';
-    if (lower.includes('con')) return 'con';
-    if (lower.includes('int')) return 'int';
-    if (lower.includes('wis')) return 'wis';
-    if (lower.includes('cha')) return 'cha';
-    return '';
-  }
-
-  parseAttackBonus(attackRoll) {
-    if (/^\s*[+-]?\d+\s*$/.test(attackRoll)) return Number(attackRoll); // just the bonus
-    const match = /([+-])\s*(\d+)(?!\d*d)/i.exec(attackRoll || '');
-    return match ? Number(match[1] + match[2]) : 0;
-  }
-
-  /**
-   * Damage of a spell or action, as Foundry's [formula, type] pairs.
-   * Spells list each roll; actions have one formula and its type.
-   */
-  getDamageParts({ damageRolls, damage, damageType }) {
-    const rolls = damageRolls?.length ? damageRolls : [{ formula: damage, type: damageType }];
-    return rolls
-      .filter((roll) => /\d/.test(roll.formula ?? ''))
-      .map((roll) => [String(roll.formula).trim(), String(roll.type || '').toLowerCase()]);
-  }
-
-  /** "V, S, M (a pinch of sand)" */
-  parseComponents(components) {
-    const text = typeof components === 'string' ? components : '';
-    const letters = text.replace(/\(.*\)/s, '').toUpperCase();
-    return {
-      vocal: letters.includes('V'),
-      somatic: letters.includes('S'),
-      material: letters.includes('M'),
-      materials: /\((.*)\)/s.exec(text)?.[1] || ''
-    };
-  }
-
-  /** DiceCloud gives a number of uses, or a computed field, next to how many are used. */
-  parseUses({ uses, usesUsed, reset }) {
-    const max = Number(typeof uses === 'object' ? uses?.value ?? uses?.max ?? uses?.total : uses) || 0;
-    if (max <= 0) return { value: null, max: '', per: '' };
-    const per = { shortRest: 'sr', longRest: 'lr' }[reset] || 'charges';
-    return { value: Math.max(0, max - (Number(usesUsed) || 0)), max: String(max), per };
+    const kinds = { feat: wanted.features, spell: wanted.spells, equipment: wanted.items };
+    const gone = [...left].filter((i) => i.flags?.foundcloud?.id && kinds[kindOf(i)]);
+    if (gone.length) await actor.deleteEmbeddedDocuments('Item', gone.map((i) => i.id));
+    if (update.length) await actor.updateEmbeddedDocuments('Item', update);
+    if (create.length) await actor.createEmbeddedDocuments('Item', create);
   }
 }

@@ -123,17 +123,18 @@ class FoundCloud {
   /**
    * Import a character from DiceCloud
    * @param {string} characterId - DiceCloud character ID
+   * @param {object} what - Which of spells, items and features to bring, instead of the settings
    */
-  async importCharacter(characterId) {
+  async importCharacter(characterId, what = {}) {
     if (!this.initialized) {
       ui.notifications.error('FoundCloud: Module not initialized');
       return;
     }
 
     try {
-      const actor = await this.importer.importCharacter(characterId);
+      const actor = await this.importer.importCharacter(characterId, what);
       if (actor) {
-        ui.notifications.info(`FoundCloud: Successfully imported ${actor.name}`);
+        if (this.settings.get('showImportNotifications')) ui.notifications.info(`FoundCloud: ${actor.name} is up to date with DiceCloud`);
         return actor;
       }
     } catch (error) {
@@ -203,7 +204,8 @@ Hooks.once('init', async () => {
   // Preload handlebars templates
   await preloadTemplates([
     'modules/foundcloud/templates/foundcloud-sheet.hbs',
-    'modules/foundcloud/templates/foundcloud-sheet-simple.hbs'
+    'modules/foundcloud/templates/foundcloud-sheet-simple.hbs',
+    'modules/foundcloud/templates/foundcloud-sheet-view.hbs'
   ]);
 
   console.log('FoundCloud | Templates preloaded');
@@ -224,7 +226,6 @@ Hooks.once('ready', async () => {
     ui.notifications.error('FoundCloud: Failed to connect to Supabase. Check console for details.');
   } else {
     console.log('FoundCloud | Supabase connected successfully');
-    ui.notifications.info('FoundCloud: Ready to import characters from DiceCloud!');
   }
 });
 
@@ -428,14 +429,15 @@ Hooks.once('ready', () => {
       }
 
       listContainer.innerHTML = '';
+      const esc = FoundCloudUI.escape;
       characters.forEach(char => {
         const item = document.createElement('div');
         item.className = 'foundcloud-character-item';
         item.dataset.characterId = char.dicecloud_character_id;
         item.innerHTML = `
-          <div class="foundcloud-char-name">${char.character_name}</div>
+          <div class="foundcloud-char-name">${esc(char.character_name)}</div>
           <div style="display: flex; align-items: center; gap: 8px;">
-            <div class="foundcloud-char-details">Level ${char.level || 1} ${char.class || char.character_class || 'Unknown'}${char.race ? ' \u2022 ' + char.race : ''}</div>
+            <div class="foundcloud-char-details">Level ${Number(char.level) || 1} ${esc(char.class || char.character_class || 'Unknown')}${char.race ? ' \u2022 ' + esc(char.race) : ''}</div>
             <button class="foundcloud-import-btn foundcloud-download-btn" title="Import to Foundry">
               <i class="fas fa-download"></i>
             </button>
@@ -462,7 +464,11 @@ Hooks.once('ready', () => {
             importBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
             try {
               const actor = await game.foundcloud.importCharacter(charId);
-              if (actor) {
+              if (!actor) {
+                // importCharacter has said what went wrong.
+                importBtn.disabled = false;
+                importBtn.innerHTML = '<i class="fas fa-download"></i>';
+              } else {
                 importBtn.innerHTML = '<i class="fas fa-check"></i> Imported!';
                 setTimeout(() => {
                   actor.sheet.render(true);
@@ -525,31 +531,23 @@ Hooks.once('ready', () => {
   });
 });
 
-/**
- * Hook: Get Actor Sheet Header Buttons
- * Add sync button to character sheets
- */
+/** The buttons in the window header of an imported character's sheet, whichever sheet that is. */
+function headerButtons(actor) {
+  const diceCloudId = actor?.type === 'character' && actor.isOwner && actor.getFlag('foundcloud', 'diceCloudId');
+  if (!diceCloudId) return [];
+  return [
+    { label: 'Sync with DiceCloud', name: 'foundcloud-sync', icon: 'fas fa-sync', run: () => game.foundcloud.importCharacter(diceCloudId) },
+    { label: 'Sync sheets', name: 'foundcloud-sync-sheets', icon: 'fas fa-exchange-alt', run: () => game.foundcloud.playSync?.sync(actor) },
+  ];
+}
+
 Hooks.on('getActorSheetHeaderButtons', (sheet, buttons) => {
-  if (sheet.actor.type !== 'character') return;
+  buttons.unshift(...headerButtons(sheet.actor).map(({ label, name, icon, run }) => ({ label, class: name, icon, onclick: run })));
+});
 
-  // Check if this actor was imported from DiceCloud
-  const diceCloudId = sheet.actor.getFlag('foundcloud', 'diceCloudId');
-  if (!diceCloudId) return;
-
-  buttons.unshift({
-    label: 'Sync with DiceCloud',
-    class: 'foundcloud-sync',
-    icon: 'fas fa-sync',
-    onclick: async () => {
-      await game.foundcloud.importCharacter(diceCloudId);
-      ui.notifications.info('Character synced with DiceCloud');
-    }
-  }, {
-    label: 'Sync sheets',
-    class: 'foundcloud-sync-sheets',
-    icon: 'fas fa-exchange-alt',
-    onclick: () => game.foundcloud.playSync?.sync(sheet.actor)
-  });
+// Newer versions of the dnd5e system have their own sheets in Foundry's new kind of window.
+Hooks.on('getHeaderControlsActorSheetV2', (sheet, controls) => {
+  controls.push(...headerButtons(sheet.actor ?? sheet.document).map(({ label, name, icon, run }) => ({ label, action: name, icon, onClick: run })));
 });
 
 // Export for use in other modules

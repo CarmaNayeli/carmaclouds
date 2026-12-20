@@ -243,7 +243,7 @@
       <div class="section-content">
         <div id="actions-filters" style="margin-bottom: 15px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-            <input type="text" id="actions-search" placeholder="Search actions..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
+            <input type="text" id="actions-search" value="{{search.actions}}" placeholder="Search actions..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="filter-btn active" data-filter="all" data-type="action-type">All</button>
@@ -292,7 +292,7 @@
       <div class="section-content">
         <div id="spells-filters" style="margin-bottom: 15px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-            <input type="text" id="spells-search" placeholder="Search spells..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
+            <input type="text" id="spells-search" value="{{search.spells}}" placeholder="Search spells..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="filter-btn active" data-filter="all" data-type="spell-level">All Levels</button>
@@ -354,7 +354,7 @@
       <div class="section-content">
         <div id="inventory-filters" style="margin-bottom: 15px;">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
-            <input type="text" id="inventory-search" placeholder="Search inventory..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
+            <input type="text" id="inventory-search" value="{{search.inventory}}" placeholder="Search inventory..." style="flex: 1; min-width: 200px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary);">
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="filter-btn" data-filter="all" data-type="inventory-filter">All Items</button>

@@ -9,6 +9,8 @@
  * is signed in to the account the character belongs to.
  */
 
+import { irOf } from './stored-ir.js';
+
 const SAVE_DELAY_MS = 2000;
 const LOOK_MS = 10000;
 
@@ -38,7 +40,7 @@ export class PlaySync {
     for (const hook of ['createItem', 'updateItem', 'deleteItem']) {
       Hooks.on(hook, (item) => this.changed(item.parent));
     }
-    Hooks.on('renderActorSheet', (sheet) => this.look(sheet.actor));
+    for (const hook of ['renderActorSheet', 'renderActorSheetV2']) Hooks.on(hook, (sheet) => this.look(sheet.actor));
     setInterval(() => {
       if (document.hidden) return;
       for (const actor of game.actors) if (actor.sheet?.rendered) this.look(actor);
@@ -57,7 +59,7 @@ export class PlaySync {
 
   async playNow(actor) {
     const core = await this.loadCore();
-    return core.foundryPlay(actor, actor.getFlag('foundcloud', 'syncedAt') || 0);
+    return core.actorPlay(actor, irOf(actor), actor.getFlag('foundcloud', 'syncedAt') || 0);
   }
 
   async save(actor, savedAt = Date.now()) {
@@ -93,7 +95,7 @@ export class PlaySync {
   async take(actor, play, at) {
     if (play) {
       const core = await this.loadCore();
-      const { actor: update, items } = core.foundryUpdates(actor, play);
+      const { actor: update, items } = core.actorUpdates(actor, irOf(actor), play);
       await actor.update(update);
       if (items.length) await actor.updateEmbeddedDocuments('Item', items);
     }
@@ -112,7 +114,7 @@ export class PlaySync {
     const core = await this.loadCore();
     await core.syncSheets({
       app: 'foundcloud', name: actor.name, h: core.h, notify,
-      playNow: () => core.foundryPlay(actor, actor.getFlag('foundcloud', 'syncedAt') || 0),
+      playNow: () => core.actorPlay(actor, irOf(actor), actor.getFlag('foundcloud', 'syncedAt') || 0),
       read: () => this.bridge.readLiveState(id),
       share: (shared) => this.bridge.saveLiveState(id, 'shared', shared),
       take: (from, at) => this.take(actor, from, at),

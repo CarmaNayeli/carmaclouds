@@ -17,6 +17,7 @@ export async function load(...modules) {
   buildSync({
     stdin: { contents: modules.map((m) => `export * from './${m}';`).join('\n'), resolveDir: path.join(here, '..') },
     bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'warning',
+    external: ['*/cc-core.js'], // the Foundry module's own bundle; tests give its scripts the source instead
     alias: {
       '@carmaclouds/core/ir': path.join(here, '../../core/src/ir/index.ts'),
       '@carmaclouds/core/render': path.join(here, '../../core/src/render/index.ts'),

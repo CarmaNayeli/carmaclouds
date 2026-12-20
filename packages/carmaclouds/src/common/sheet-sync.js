@@ -256,8 +256,11 @@ export function writePlay(sheet, ir, uses, play) {
 const RESOURCES = ['primary', 'secondary', 'tertiary'];
 const classesOf = (actor) => [...(actor.items || [])].filter((i) => i.type === 'class' && num(i.system?.levels) > 0);
 /** Newer versions of the system keep a class's spent hit dice in hd.spent. */
-const diceSpent = (item) => num(item.system.hd?.spent ?? item.system.hitDiceUsed);
+export const diceSpent = (item) => num(item.system.hd?.spent ?? item.system.hitDiceUsed);
 const featsWithUses = (actor) => [...(actor.items || [])].filter((i) => i.type === 'feat' && Number(i.system?.uses?.max) > 0);
+
+/** The DiceCloud action a feature was imported from; older imports only have its name. */
+export const foundryUseId = (item) => item.flags?.foundcloud?.id || `foundry-${item.id}`;
 
 /** What a Foundry actor has now. It has no switches, and only three resources. */
 export function foundryPlay(actor, synced = 0) {
@@ -275,7 +278,7 @@ export function foundryPlay(actor, synced = 0) {
       ...RESOURCES.filter((key) => num(resources[key]?.max) > 0 && resources[key].label)
         .map((key) => [`foundry-${key}`, resources[key].label, num(resources[key].value), resources[key].max]),
     ],
-    uses: featsWithUses(actor).map((i) => [`foundry-${i.id}`, i.name, num(i.system.uses.value), Number(i.system.uses.max)]),
+    uses: featsWithUses(actor).map((i) => [foundryUseId(i), i.name, num(i.system.uses.value), Number(i.system.uses.max)]),
     choices: null,
     synced: synced || 0,
   };
@@ -302,11 +305,11 @@ export function foundryUpdates(actor, play) {
     for (const item of classesOf(actor)) {
       const here = Math.min(spent, item.system.levels);
       spent -= here;
-      if (here !== diceSpent(item)) items.push({ _id: item.id, [item.system.hd?.spent !== undefined ? 'system.hd.spent' : 'system.hitDiceUsed']: here });
+      if (here !== diceSpent(item)) items.push({ _id: item.id, [item.system.hd ? 'system.hd.spent' : 'system.hitDiceUsed']: here });
     }
   }
   for (const item of featsWithUses(actor)) {
-    const [, , left, max] = next.uses.find(([id]) => id === `foundry-${item.id}`);
+    const [, , left, max] = next.uses.find(([id]) => id === foundryUseId(item));
     if (left === num(item.system.uses.value)) continue;
     items.push({ _id: item.id, ...('spent' in item.system.uses ? { 'system.uses.spent': max - left } : { 'system.uses.value': left }) });
   }

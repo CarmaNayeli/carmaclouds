@@ -4,6 +4,21 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.31] - 2026-12-20
+
+### Added
+- **The standard sheet in Foundry**: FoundCloud's sheet now shows the same view as Roll20 and Owlbear Rodeo: every action, spell, feature, resource, proficiency and note DiceCloud has, with casting at a chosen slot level, uses and resources that are spent and come back on rests, death saves that count, and healing or temporary HP from actions put on the character. Rolls go to Foundry's chat, initiative goes to the combat tracker, and the Sync button sees all of it, also the pools Foundry has no field for (such as a fourth resource). The old layout is a setting ("Use the old sheet layout"). Characters imported before get the new view the first time their owner opens them while signed in.
+- **Imports for every version of the D&D system**: attacks, saving throws, damage and healing become the system's own activities in version 4 and 5, so Foundry's own buttons roll them; spells are prepared and items weighed the way each version expects. Each class gets its own levels and hit dice, and saves and skills get the bonuses that items give. Languages, tools, armor and weapon proficiencies, resistances and immunities, DiceCloud's features and notes now come along too.
+
+### Fixed
+- **Syncing with DiceCloud keeps what happened in play**: HP, slots, uses, coins, equipped items, notes and the picture stay as they are in Foundry unless they changed in DiceCloud as well. The "Replace what changed in Foundry" setting (it was "Override existing data", which did nothing) takes everything from DiceCloud. Items gone from DiceCloud are removed instead of staying forever; items added in Foundry stay.
+- Hit dice used in DiceCloud are used in Foundry too, instead of all coming back on import.
+- The old layouts: filters and searches work (and typing no longer loses the cursor), saves and skills show proficiency and expertise, the Use button works, attack and damage buttons work with version 4 and 5 of the system, Pact Magic slots show, a speed of 0 shows as 0, death saves count, and advantage applies to checks, saves and skills.
+- Choices in the import window no longer change the import settings for the whole world.
+- A token picture set by hand is no longer replaced each time the sheet opens, and nothing is uploaded when you aren't signed in.
+- Character names and other text from DiceCloud are always shown as text in Foundry's windows.
+- Settings that did nothing (auto-sync on combat turn, auto-detect extension, debug mode) are gone, and the theme switch is remembered.
+
 ## [2.8.30] - 2026-12-20
 
 ### Added

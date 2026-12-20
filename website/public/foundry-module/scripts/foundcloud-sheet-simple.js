@@ -1,14 +1,26 @@
 import { PortraitUploader } from './portrait-uploader.js';
+import { itemFacts, rollActor, rollItem, saveTotal } from './item-facts.js';
+import { StandardView } from './standard-view.js';
+import { irOf } from './stored-ir.js';
 
 // Foundry v13 moved these classes; the old global names go away in v15.
 const DialogV1 = foundry.appv1?.api?.Dialog ?? Dialog;
 const ActorSheetV1 = foundry.appv1?.sheets?.ActorSheet ?? ActorSheet;
 
 /**
- * FoundCloud Simplified Character Sheet
- * Standalone sheet matching RollCloud structure with orange theme
- * Extends base ActorSheet only (no D&D 5e dependencies)
+ * FoundCloud's character sheet. Shows the standard view (standard-view.js), the
+ * same as on Roll20 and Owlbear Rodeo. The old layout below it is for the "Use
+ * the old sheet layout" setting, and for characters that haven't been synced with
+ * DiceCloud since the standard view came.
  */
+const OLD_TEMPLATE = 'modules/foundcloud/templates/foundcloud-sheet-simple.hbs';
+const VIEW_TEMPLATE = 'modules/foundcloud/templates/foundcloud-sheet-view.hbs';
+
+// The old layout's filter buttons, and what they filter.
+const FILTERS = {
+  'spell-level': 'spellLevel', 'spell-category': 'spellCategory', 'spell-casting-time': 'spellCastingTime',
+  'action-type': 'actionType', 'action-category': 'actionCategory', 'inventory-filter': 'inventoryFilter'
+};
 
 export class FoundCloudSheetSimple extends ActorSheetV1 {
   constructor(...args) {
@@ -44,8 +56,8 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
       inventory: ''
     };
 
-    // Theme preference
-    this.theme = 'dark';
+    this.theme = game.settings.get('foundcloud', 'theme');
+    this.view = null; // the standard view
   }
 
   /** @override */
@@ -62,12 +74,47 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
 
   /** @override */
   get template() {
-    return 'modules/foundcloud/templates/foundcloud-sheet-simple.hbs';
+    return this.isStandard ? VIEW_TEMPLATE : OLD_TEMPLATE;
+  }
+
+  get isStandard() {
+    return !game.settings.get('foundcloud', 'oldLayout') && !!irOf(this.actor);
+  }
+
+  /** @override An open standard view only gets its new values, so searches and open details stay. */
+  async _render(force, options) {
+    const name = this.actor.name;
+    if (this.rendered && this.view?.el.isConnected && this.isStandard && this.shownName === name && this.shownEditable === this.isEditable) {
+      this.view.refresh();
+      if (force) (this.bringToTop ?? this.bringToFront)?.call(this);
+      return;
+    }
+    await this._storeIR();
+    if (this.isStandard) this.core = await import('./cc-core.js');
+    await super._render(force, options);
+    this.shownName = name;
+    this.shownEditable = this.isEditable;
+  }
+
+  /** Characters imported before the standard view came don't have what it shows. Their owner can get it. */
+  async _storeIR() {
+    const id = this.actor.getFlag('foundcloud', 'diceCloudId');
+    if (this.looked || !id || irOf(this.actor) || !this.actor.isOwner) return;
+    this.looked = true;
+    try {
+      const { bridge, importer } = game.foundcloud || {};
+      if (!bridge?.isConnected() || !await bridge.isAuthenticated()) return;
+      const ir = await importer.readIR(await bridge.getCharacter(id));
+      if (ir) await this.actor.update({ 'flags.foundcloud.ir': JSON.stringify(ir) }, { render: false });
+    } catch (error) {
+      console.warn('FoundCloud | Could not get the standard view, showing the old layout:', error);
+    }
   }
 
   /** @override */
   async getData(options) {
     const context = await super.getData(options);
+    if (this.isStandard) return Object.assign(context, { theme: this.theme });
     const actor = this.actor;
     const system = actor.system;
 
@@ -96,14 +143,14 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
       // Character info
       characterClass: this._getClassString(system),
       characterLevel: system.details?.level || 1,
-      characterRace: system.details?.race || system.details?.species || 'Unknown',
+      characterRace: system.details?.race?.name || system.details?.race || 'Unknown',
 
       // Hit Dice
       hitDice: this._getHitDiceString(system),
 
       // Core stats
       armorClass: system.attributes?.ac?.value || 10,
-      speed: system.attributes?.movement?.walk || 30,
+      speed: system.attributes?.movement?.walk ?? 30,
       proficiencyBonus: system.attributes?.prof || 2,
       initiative: this._getInitiativeBonus(system),
 
@@ -145,7 +192,8 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
       actions: this._prepareActions(actor).filter(action => this._filterAction(action)),
 
       // Inventory
-      inventory: this._prepareInventory(actor),
+      inventory: this._prepareInventory(actor).filter(item => this._filterInventory(item)),
+      search: this.searchTerms,
 
       // Conditions list for dropdown
       conditionsList: this._getConditionsList(),
@@ -168,8 +216,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
    */
   _getClassString(system) {
     // Try class Items first (D&D 5e populates system.classes from embedded Items)
-    const classes = system.classes || {};
-    const classNames = Object.values(classes).map(c => c.name || c.identifier).filter(Boolean);
+    const classNames = this.actor.items.filter(i => i.type === 'class').map(c => c.name);
     if (classNames.length > 0) return classNames.join(' / ');
 
     // Fallback: check actor flags for imported class name
@@ -183,20 +230,11 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
    * Get hit dice string
    */
   _getHitDiceString(system) {
-    const classes = system.classes || {};
-    let totalDice = 0;
-    let totalMax = 0;
-    let diceType = 'd8';
-
-    for (const cls of Object.values(classes)) {
-      const levels = cls.levels || cls.system?.levels || 0;
-      const hitDice = cls.hitDice || cls.system?.hitDice || 'd8';
-      totalMax += levels;
-      diceType = hitDice;
-    }
-
-    totalDice = system.attributes?.hd?.value || totalMax;
-    return `${totalDice}/${totalMax} ${diceType}`;
+    const classes = this.actor.items.filter(i => i.type === 'class');
+    const max = classes.reduce((sum, c) => sum + (c.system.levels || 0), 0);
+    const spent = classes.reduce((sum, c) => sum + (c.system.hd?.spent ?? c.system.hitDiceUsed ?? 0), 0);
+    const dice = [...new Set(classes.map(c => c.system.hd?.denomination ?? c.system.hitDice))];
+    return `${max - spent}/${max} ${dice.join(', ')}`;
   }
 
   /**
@@ -223,7 +261,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
   _getInitiativeBonus(system) {
     const dex = parseInt(system.abilities?.dex?.mod) || 0;
     const bonus = parseInt(system.attributes?.init?.bonus) || 0;
-    const total = dex + bonus;
+    const total = system.attributes?.init?.total ?? dex + bonus;
     // Format: "+3", "-2", or "+0" (not "+00")
     if (total === 0) return '+0';
     return total > 0 ? `+${total}` : `${total}`;
@@ -246,7 +284,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     for (const [key, name] of Object.entries(abilityNames)) {
       const ability = system.abilities?.[key] || {};
       const value = ability.value || 10;
-      const mod = ability.mod || Math.floor((value - 10) / 2);
+      const mod = ability.mod ?? Math.floor((value - 10) / 2);
       
       abilities.push({
         key,
@@ -274,19 +312,10 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
       cha: 'CHA'
     };
 
-    const profBonus = system.attributes?.prof || 2;
-
     for (const [key, abbr] of Object.entries(abilityNames)) {
       const ability = system.abilities?.[key] || {};
-      const save = ability.save || {};
-      const proficient = save.proficient || 0;
-      const abilityMod = ability.mod || 0;
-
-      // D&D 5e stores total at save.value, but compute if missing
-      let saveMod = save.value || save.total;
-      if (saveMod === undefined) {
-        saveMod = abilityMod + (proficient > 0 ? profBonus : 0);
-      }
+      const proficient = ability.proficient || 0;
+      const saveMod = saveTotal(ability);
 
       saves.push({
         key,
@@ -327,7 +356,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
 
     for (const [key, info] of Object.entries(skillList)) {
       const skill = system.skills?.[key] || {};
-      const proficient = skill.proficient || 0;
+      const proficient = skill.value || 0;
       const mod = skill.total || 0;
 
       skills.push({
@@ -386,6 +415,9 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
         isEmpty: max === 0
       });
     }
+    if (spells.pact?.max > 0) {
+      slots.push({ level: 'pact', levelLabel: 'Pact Magic', current: spells.pact.value || 0, max: spells.pact.max, isEmpty: false });
+    }
 
     return slots;
   }
@@ -408,50 +440,24 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
 
     for (const spell of spellItems) {
       const system = spell.system;
+      const facts = itemFacts(spell);
       spells.push({
         id: spell.id,
         name: spell.name,
         level: system.level || 0,
         school: system.school || '',
-        concentration: system.components?.concentration || false,
-        ritual: system.components?.ritual || false,
-        category: this._determineSpellCategory(system),
-        castingTime: this._determineCastingTime(system),
+        concentration: facts.concentration,
+        ritual: facts.ritual,
+        category: facts.category,
+        castingTime: facts.actionType === 'free' ? 'action' : facts.actionType,
         description: system.description?.value || '',
-        hasAttack: !!system.actionType && system.actionType !== 'save',
-        hasDamage: system.damage?.parts?.length > 0,
-        damage: this._formatDamage(system.damage)
+        hasAttack: facts.hasAttack,
+        hasDamage: facts.hasDamage,
+        damage: facts.damage
       });
     }
 
     return spells;
-  }
-
-  /**
-   * Determine spell category
-   */
-  _determineSpellCategory(system) {
-    if (system.actionType === 'heal') return 'healing';
-    if (system.damage?.parts?.length > 0) return 'damage';
-    return 'utility';
-  }
-
-  /**
-   * Determine casting time
-   */
-  _determineCastingTime(system) {
-    const activation = system.activation?.type;
-    if (activation === 'bonus') return 'bonus';
-    if (activation === 'reaction') return 'reaction';
-    return 'action';
-  }
-
-  /**
-   * Format damage
-   */
-  _formatDamage(damage) {
-    if (!damage || !damage.parts || damage.parts.length === 0) return '';
-    return damage.parts.map(p => p[0]).join(' + ');
   }
 
   /**
@@ -465,44 +471,21 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     );
 
     for (const item of actionItems) {
-      const system = item.system;
-
-      // Determine activation type, default to 'action' if not set
-      const activationType = system.activation?.type || 'action';
-
+      const facts = itemFacts(item);
       actions.push({
         id: item.id,
         name: item.name,
-        actionType: this._getActionType(activationType),
-        category: this._determineActionCategory(system),
-        description: system.description?.value || '',
-        hasAttack: !!system.actionType && system.actionType !== 'save',
-        hasDamage: system.damage?.parts?.length > 0,
-        attackBonus: system.attackBonus ? `+${system.attackBonus}` : '',
-        damage: this._formatDamage(system.damage)
+        actionType: facts.actionType,
+        category: facts.category,
+        description: item.system.description?.value || '',
+        hasAttack: facts.hasAttack,
+        hasDamage: facts.hasDamage,
+        attackBonus: facts.attackBonus,
+        damage: facts.damage
       });
     }
 
     return actions;
-  }
-
-  /**
-   * Get action type
-   */
-  _getActionType(activationType) {
-    if (activationType === 'bonus') return 'bonus';
-    if (activationType === 'reaction') return 'reaction';
-    if (activationType === 'none') return 'free';
-    return 'action';
-  }
-
-  /**
-   * Determine action category
-   */
-  _determineActionCategory(system) {
-    if (system.actionType === 'heal') return 'healing';
-    if (system.damage?.parts?.length > 0) return 'damage';
-    return 'utility';
   }
 
   /**
@@ -554,6 +537,14 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     return true;
   }
 
+  _filterInventory(item) {
+    const { inventoryFilter } = this.filters;
+    if (inventoryFilter === 'equipped' && !item.equipped) return false;
+    if (inventoryFilter === 'attuned' && !item.attuned) return false;
+    if (inventoryFilter === 'container' && !item.isContainer) return false;
+    return item.name.toLowerCase().includes(this.searchTerms.inventory);
+  }
+
   /**
    * Prepare inventory
    */
@@ -568,11 +559,11 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
       inventory.push({
         id: item.id,
         name: item.name,
-        quantity: system.quantity || 1,
-        weight: system.weight || 0,
+        quantity: system.quantity ?? 1,
+        weight: itemFacts(item).weight,
         equipped: system.equipped || false,
-        attuned: system.attunement === 2,
-        requiresAttunement: system.attunement === 1
+        attuned: itemFacts(item).attuned,
+        isContainer: ['container', 'backpack'].includes(item.type)
       });
     }
 
@@ -603,38 +594,22 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
   }
 
   /** @override */
-  async activateListeners(html) {
+  activateListeners(html) {
     super.activateListeners(html);
 
-    // Rebuild (beta): additive system-agnostic IR view. Dynamic import so a
-    // missing/failed bundle can never break the sheet; guarded against dupes.
-    try {
-      const diceCloudId = this.actor.getFlag('foundcloud', 'diceCloudId');
-      const root = html?.[0];
-      if (diceCloudId && root && !root.querySelector('#ir-sheet-host')) {
-        const core = await import('./cc-core.js').catch(() => null);
-        if (core?.mountIRToggle) {
-          const host = document.createElement('div');
-          host.id = 'ir-sheet-host';
-          host.style.cssText = 'margin: 8px;';
-          root.insertBefore(host, root.firstChild);
-          // Read the IR with the logged-in owner's session (same as the other
-          // adapters). The Foundry bridge holds the Supabase session, so its JWT
-          // satisfies owner-only RLS on clouds_character_ir.
-          core.mountIRToggle(host, () => diceCloudId, {
-            url: 'https://luiesmfjdcmpywavvfqm.supabase.co',
-            anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1aWVzbWZqZGNtcHl3YXZ2ZnFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4ODYxNDksImV4cCI6MjA4NTQ2MjE0OX0.oqjHFf2HhCLcanh0HVryoQH7iSV7E9dHHZJdYehxZ0U',
-          }, {}, async () => {
-            try {
-              const s = await game.foundcloud?.bridge?.getSession?.();
-              return { accessToken: s?.access_token || null };
-            } catch { return {}; }
-          });
-        }
-      }
-    } catch (e) {
-      console.warn('FoundCloud | IR view failed (non-fatal):', e);
+    if (this.isStandard) {
+      const host = html[0]?.querySelector('.foundcloud-view-host') ?? html.find('.foundcloud-view-host')[0];
+      this.view ??= new StandardView(this.actor, this.core, { onColor: (color) => this._setPlayerColor(color) });
+      this.view.refresh();
+      host.append(this.view.el);
+      if (this.isEditable) this._ensureTokenSetup(this.actor.getFlag('foundcloud', 'playerColor') || '#3ea895');
+      return;
     }
+    // As the last time: what was searched and filtered.
+    for (const [type, key] of Object.entries(FILTERS)) {
+      html.find(`.filter-btn[data-type="${type}"]`).each((_, el) => { el.classList.toggle('active', el.dataset.filter === this.filters[key]); });
+    }
+    html.find('.status-condition-badge, .condition-badge').css('text-transform', 'capitalize');
 
     if (!this.isEditable) return;
 
@@ -643,7 +618,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     html.find('#char-portrait').css('border-color', playerColor);
 
     // Ensure token uses portrait and colored ring (must complete before drag)
-    await this._ensureTokenSetup(playerColor);
+    this._ensureTokenSetup(playerColor);
 
     // Theme toggle
     html.find('.theme-btn').click(this._onThemeToggle.bind(this));
@@ -713,6 +688,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     // Actions
     html.find('.attack-btn').click(this._onAttackRoll.bind(this));
     html.find('.damage-btn').click(this._onDamageRoll.bind(this));
+    html.find('.use-btn').click(this._onCastSpell.bind(this));
     html.find('.action-header').click(this._onToggleActionDescription.bind(this));
 
     // Filters
@@ -727,6 +703,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
   _onThemeToggle(event) {
     event.preventDefault();
     this.theme = event.currentTarget.dataset.theme;
+    game.settings.set('foundcloud', 'theme', this.theme);
 
     // Update the form's data-theme attribute immediately for CSS
     const form = this.element.find('form');
@@ -741,9 +718,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
 
   _onOpenSettings(event) {
     event.preventDefault();
-    // Open Foundry module settings for foundcloud
-    const settingsApp = new SettingsConfig();
-    settingsApp.render(true);
+    game.settings.sheet.render(true);
   }
 
   _onCloseSheet(event) {
@@ -751,76 +726,51 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     this.close();
   }
 
-  async _onPlayerColorChange(event) {
+  _onPlayerColorChange(event) {
     event.preventDefault();
-    const color = event.target.value;
-    await this.actor.setFlag('foundcloud', 'playerColor', color);
-
-    // Update portrait border color immediately
-    const portrait = this.element.find('#char-portrait');
-    if (portrait.length) {
-      portrait.css('border-color', color);
-    }
-
-    // Generate new cropped portrait with new color and upload to Supabase
-    try {
-      const croppedUrl = await PortraitUploader.processAndUploadPortrait(this.actor, color);
-
-      // Store cropped URL as flag
-      await this.actor.setFlag('foundcloud', 'croppedPortraitUrl', croppedUrl);
-
-      // Update actor prototype token to use cropped portrait and colored ring
-      const updates = {
-        'prototypeToken.texture.src': croppedUrl,
-        'prototypeToken.ring.subject.scale': 1.0,
-        'prototypeToken.ring.colors.ring': color
-      };
-
-      await this.actor.update(updates);
-
-      // Re-render sheet to show new portrait
-      this.render(false);
-    } catch (error) {
-      console.error('Failed to update portrait:', error);
-      // Fallback: just update ring color
-      await this.actor.update({
-        'prototypeToken.ring.subject.scale': 1.0,
-        'prototypeToken.ring.colors.ring': color
-      });
-    }
+    return this._setPlayerColor(event.target.value);
   }
 
-  /**
-   * Ensure token is configured to use cropped Supabase portrait and colored ring
-   */
+  /** The portrait's border and the token's ring in the player's color. */
+  async _setPlayerColor(color) {
+    await this.actor.setFlag('foundcloud', 'playerColor', color);
+    await this._makeToken(color);
+    this.view = null;
+    this.render(false);
+  }
+
+  /** The token gets the portrait and the ring once. After that it's the player's to change. */
   async _ensureTokenSetup(color) {
-    // Check if we have a cropped portrait, if not generate one
-    let croppedUrl = this.actor.getFlag('foundcloud', 'croppedPortraitUrl');
+    const { actor } = this;
+    if (this.tokenChecked || !actor.isOwner || !actor.getFlag('foundcloud', 'diceCloudId')) return;
+    this.tokenChecked = true;
+    const made = actor.getFlag('foundcloud', 'tokenFrom') ?? (actor.getFlag('foundcloud', 'croppedPortraitUrl') ? actor.img : null);
+    if (made === actor.img || !actor.img || actor.img.startsWith('icons/svg/')) return;
+    await this._makeToken(color);
+  }
 
-    if (!croppedUrl && this.actor.img) {
-      // Generate cropped portrait on first load
-      try {
-        croppedUrl = await PortraitUploader.processAndUploadPortrait(this.actor, color);
-        await this.actor.setFlag('foundcloud', 'croppedPortraitUrl', croppedUrl);
-      } catch (error) {
-        console.error('Failed to generate cropped portrait:', error);
-        croppedUrl = this.actor.img; // Fallback to original
-      }
+  async _makeToken(color) {
+    const { actor } = this;
+    const own = [undefined, null, '', 'icons/svg/mystery-man.svg', actor.img, actor.getFlag('foundcloud', 'croppedPortraitUrl'), actor.getFlag('foundcloud', 'tokenFrom')];
+    const update = {
+      'flags.foundcloud.tokenFrom': actor.img,
+      'prototypeToken.ring.subject.scale': 1.0,
+      'prototypeToken.ring.colors.ring': color
+    };
+    let url = null;
+    try {
+      // Kept in the cloud account, so it needs to be signed in to it.
+      if (await game.foundcloud?.bridge?.isAuthenticated()) url = await PortraitUploader.processAndUploadPortrait(actor, color);
+    } catch (error) {
+      console.warn('FoundCloud | Could not make the round portrait, using the picture as it is:', error);
     }
-
-    const portraitUrl = croppedUrl || this.actor.img;
-
-    // Only update if needed
-    const needsUpdate =
-      this.actor.prototypeToken?.texture?.src !== portraitUrl ||
-      this.actor.prototypeToken?.ring?.colors?.ring !== color;
-
-    if (needsUpdate) {
-      await this.actor.update({
-        'prototypeToken.texture.src': portraitUrl,
-        'prototypeToken.ring.subject.scale': 1.0,
-        'prototypeToken.ring.colors.ring': color
-      }, { diff: false, render: false });
+    if (url) update['flags.foundcloud.croppedPortraitUrl'] = url;
+    // A token picture somebody chose stays.
+    if (own.includes(actor.prototypeToken?.texture?.src)) update['prototypeToken.texture.src'] = url || actor.img;
+    try {
+      await actor.update(update);
+    } catch (error) {
+      console.warn('FoundCloud | Could not change the token:', error);
     }
   }
 
@@ -970,11 +920,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
 
   async _onDeathSaveRoll(event) {
     event.preventDefault();
-    const roll = await new Roll('1d20').evaluate({ async: true });
-    await roll.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: 'Death Saving Throw'
-    });
+    await this.actor.rollDeathSave(this._getRollOptions());
   }
 
   async _onToggleInspiration(event) {
@@ -987,7 +933,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     event.preventDefault();
     const ability = event.currentTarget.dataset.ability;
     try {
-      await this.actor.rollAbilityCheck({ ability });
+      await rollActor(this.actor, 'check', ability, this._getRollOptions());
     } catch (error) {
       console.error("Error rolling ability check:", error);
       ui.notifications.error(`Failed to roll ${ability.toUpperCase()} ability check.`);
@@ -998,7 +944,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     event.preventDefault();
     const ability = event.currentTarget.dataset.ability;
     try {
-      await this.actor.rollSavingThrow({ ability });
+      await rollActor(this.actor, 'save', ability, this._getRollOptions());
     } catch (error) {
       console.error("Error rolling saving throw:", error);
       ui.notifications.error(`Failed to roll ${ability.toUpperCase()} saving throw.`);
@@ -1009,7 +955,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     event.preventDefault();
     const skill = event.currentTarget.dataset.skill;
     try {
-      await this.actor.rollSkill({ skill });
+      await rollActor(this.actor, 'skill', skill, this._getRollOptions());
     } catch (error) {
       console.error("Error rolling skill:", error);
       ui.notifications.error("Failed to roll skill check.");
@@ -1018,18 +964,19 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
 
   async _onUseSpellSlot(event) {
     event.preventDefault();
-    const level = parseInt(event.currentTarget.dataset.level);
-    const current = this.actor.system.spells[`spell${level}`].value;
-    if (current > 0) {
-      await this.actor.update({ [`system.spells.spell${level}.value`]: current - 1 });
-    }
+    await this._changeSlot(event.currentTarget.dataset.level, -1);
   }
 
   async _onRestoreSpellSlot(event) {
     event.preventDefault();
-    const level = parseInt(event.currentTarget.dataset.level);
-    const max = this.actor.system.spells[`spell${level}`].max;
-    await this.actor.update({ [`system.spells.spell${level}.value`]: max });
+    await this._changeSlot(event.currentTarget.dataset.level, 1);
+  }
+
+  async _changeSlot(level, change) {
+    const key = level === 'pact' ? 'pact' : `spell${level}`;
+    const { value = 0, max = 0 } = this.actor.system.spells[key] || {};
+    const next = Math.max(0, Math.min(Math.max(max, value), value + change));
+    if (next !== value) await this.actor.update({ [`system.spells.${key}.value`]: next });
   }
 
   _onUseResource(event) {
@@ -1044,8 +991,8 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
   _onRestoreResource(event) {
     event.preventDefault();
     const resourceId = event.currentTarget.dataset.resourceId;
-    const max = this.actor.system.resources[resourceId].max;
-    this.actor.update({ [`system.resources.${resourceId}.value`]: max });
+    const { value = 0, max = 0 } = this.actor.system.resources[resourceId];
+    if (value < max) this.actor.update({ [`system.resources.${resourceId}.value`]: value + 1 });
   }
 
   async _onCastSpell(event) {
@@ -1081,7 +1028,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     const item = this.actor.items.get(itemId);
     if (item) {
       try {
-        await item.rollAttack(this._getRollOptions());
+        await rollItem(item, 'attack', this._getRollOptions());
       } catch (error) {
         console.error("Error rolling attack:", error);
         ui.notifications.error(`Failed to roll attack for ${item.name}.`);
@@ -1095,7 +1042,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     const item = this.actor.items.get(itemId);
     if (item) {
       try {
-        await item.rollDamage();
+        await rollItem(item, 'damage');
       } catch (error) {
         console.error("Error rolling damage:", error);
         ui.notifications.error(`Failed to roll damage for ${item.name}.`);
@@ -1113,35 +1060,36 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
   _onFilterClick(event) {
     event.preventDefault();
     const button = event.currentTarget;
-    const filterType = button.dataset.type;
+    const filterType = FILTERS[button.dataset.type];
     const filterValue = button.dataset.filter;
 
     // Update filter state
     this.filters[filterType] = filterValue;
 
-    // Update button states
-    const container = button.closest('div');
-    container.querySelectorAll('.filter-btn').forEach(btn => {
-      if (btn.dataset.type === filterType) {
-        btn.classList.toggle('active', btn.dataset.filter === filterValue);
-      }
-    });
-
     this.render(false);
   }
 
   _onActionsSearch(event) {
-    this.searchTerms.actions = event.target.value.toLowerCase();
-    this.render(false);
+    this._search('actions', event);
   }
 
   _onSpellsSearch(event) {
-    this.searchTerms.spells = event.target.value.toLowerCase();
-    this.render(false);
+    this._search('spells', event);
   }
 
   _onInventorySearch(event) {
-    this.searchTerms.inventory = event.target.value.toLowerCase();
-    this.render(false);
+    this._search('inventory', event);
+  }
+
+  /** Draw the list again a moment after typing stops, and go on typing. */
+  _search(list, event) {
+    this.searchTerms[list] = event.target.value.toLowerCase();
+    clearTimeout(this.searching);
+    this.searching = setTimeout(async () => {
+      await this._render(false);
+      const input = this.element.find(`#${list}-search`)[0];
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    }, 250);
   }
 }

@@ -12,6 +12,15 @@ function isPool(a) {
     return (a.spellSlotLevel ?? 0) > 0 || isPactSlot(a);
   return a.type === "healthBar" && a.active && !HIT_POINTS.test(a.variableName) && !/^slot level/i.test(a.name.trim());
 }
+var SHORT = /^short[ _]?rest$|^shortOrLongRest$/i;
+var LONG = /^long[ _]?rest$|^(dawn|dusk|midnight|sunrise|sunset)/i;
+var SHORT_BY_NAME = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
+var LONG_BY_NAME = /sorcery|\brages?\b|bardic inspiration|lay on hands|\bluck(y)?\b|arcane recovery|hit dice/i;
+function comesBack(kind, reset, name = "") {
+  if (reset)
+    return SHORT.test(reset) || kind === "long" && LONG.test(reset);
+  return SHORT_BY_NAME.test(name) || kind === "long" && LONG_BY_NAME.test(name);
+}
 
 // ../core/dist/ir/normalize.js
 var NORMALIZE_VERSION = 5;
@@ -151,10 +160,10 @@ function evalArith(s) {
           return Math.abs(args[0]);
       }
     }
-    const num2 = /^\d+(\.\d+)?/.exec(s.slice(i));
-    if (num2) {
-      i += num2[0].length;
-      return parseFloat(num2[0]);
+    const num3 = /^\d+(\.\d+)?/.exec(s.slice(i));
+    if (num3) {
+      i += num3[0].length;
+      return parseFloat(num3[0]);
     }
     throw new Error("parse");
   }
@@ -176,8 +185,8 @@ function resolveInline(text, vars) {
   });
   return out.replace(/\s{2,}/g, " ").trim() || void 0;
 }
-function metaStr(field, vars) {
-  const t = field && typeof field === "object" ? textOf(field) : field || void 0;
+function metaStr(field2, vars) {
+  const t = field2 && typeof field2 === "object" ? textOf(field2) : field2 || void 0;
   return resolveInline(t, vars);
 }
 function buildVars(raw) {
@@ -331,7 +340,7 @@ function resolveDamageFormula(value, slotLevel) {
     const at = safeArith(index);
     return at != null && list.split(",")[at - 1]?.trim() || all;
   });
-  const dice = [];
+  const dice2 = [];
   let flat = 0;
   const symbolic = [];
   const flatten = (text, outer = 1) => splitTerms(text).flatMap((part) => {
@@ -348,18 +357,18 @@ function resolveDamageFormula(value, slotLevel) {
       if (n != null) {
         const count = Math.max(0, Math.trunc(Math.abs(n)));
         if (count > 0)
-          dice.push(`${sign < 0 ? "-" : ""}${count}d${die[2]}`);
+          dice2.push(`${sign < 0 ? "-" : ""}${count}d${die[2]}`);
         continue;
       }
     }
-    const num2 = safeArith(t);
-    if (num2 != null) {
-      flat += sign * num2;
+    const num3 = safeArith(t);
+    if (num3 != null) {
+      flat += sign * num3;
       continue;
     }
     symbolic.push(`${sign < 0 ? "- " : "+ "}${term}`);
   }
-  let out = dice.join(" + ");
+  let out = dice2.join(" + ");
   if (flat)
     out += `${out ? flat > 0 ? " + " : " - " : flat < 0 ? "-" : ""}${Math.abs(flat)}`;
   for (const sym of symbolic)
@@ -698,7 +707,7 @@ function normalize(raw) {
       if (t && !list.includes(t))
         list.push(t);
   }
-  const classes = props.filter((p) => p.type === "class").map((p) => ({ name: p.name ?? "", level: numOf(p.level) })).filter((c) => c.name);
+  const classes2 = props.filter((p) => p.type === "class").map((p) => ({ name: p.name ?? "", level: numOf(p.level) })).filter((c) => c.name);
   const byVar = {};
   const rank = (a) => (a.active ? 2 : 0) + (propById[a.id]?.overridden ? 0 : 1);
   for (const a of attributes) {
@@ -748,7 +757,7 @@ function normalize(raw) {
     actions,
     inventory,
     conditions,
-    classes,
+    classes: classes2,
     features,
     defenses,
     spellLists,
@@ -858,6 +867,183 @@ function setChildren(el, ...children) {
   el.replaceChildren();
   append(el, children);
   return el;
+}
+
+// ../core/dist/render/live.js
+function mainSlot(ir, level) {
+  return ir.attributes.filter((a) => a.type === "spellSlot" && a.active && a.spellSlotLevel === level && !isPactSlot(a)).sort((a, b) => Number(/^slotLevel\d$/.test(b.variableName)) - Number(/^slotLevel\d$/.test(a.variableName)) || b.total - a.total)[0];
+}
+function hitDicePools(ir) {
+  const size = (a) => parseInt(String(a.hitDiceSize || "").replace(/\D/g, ""), 10) || 0;
+  return ir.attributes.filter((a) => a.type === "hitDice" && a.active && a.total > 0 && !/wildshape/i.test(a.variableName)).sort((a, b) => size(b) - size(a));
+}
+var resourceFor = (data, a) => (data.resources || []).find((r) => a.variableName && r.variableName === a.variableName) || (a.type === "resource" ? (data.resources || []).find((r) => r.name === a.name) : void 0);
+function field(data, ir, a) {
+  const made = (current, set) => typeof current === "number" && Number.isFinite(current) ? { current, set } : null;
+  if (a.type === "spellSlot" && a.active) {
+    const slots = data.spellSlots;
+    if (!slots)
+      return null;
+    if (isPactSlot(a))
+      return made(slots.pactMagicSlots, (next) => {
+        slots.pactMagicSlots = next;
+      });
+    const n = a.spellSlotLevel;
+    if (mainSlot(ir, n)?.id !== a.id)
+      return null;
+    const nested = slots[`level${n}`];
+    return made(slots[`level${n}SpellSlots`] ?? nested?.current, (next) => {
+      slots[`level${n}SpellSlots`] = next;
+      slots[`level${n}SpellSlotsMax`] = slots[`level${n}SpellSlotsMax`] ?? a.total;
+      if (nested)
+        nested.current = next;
+    });
+  }
+  if (a.type === "hitDice" && data.hitDice) {
+    const dice2 = data.hitDice;
+    const max = dice2.max ?? 0;
+    const pools = hitDicePools(ir);
+    const left = pools.map((pool2) => kept(data, pool2.id, pool2.total - pool2.damage));
+    let change = (dice2.current ?? 0) - left.reduce((sum, n) => sum + n, 0);
+    pools.forEach((pool2, i) => {
+      const step = Math.max(-left[i], Math.min(pool2.total - left[i], change));
+      left[i] += step;
+      change -= step;
+    });
+    const at = pools.findIndex((pool2) => pool2.id === a.id);
+    return made(left[at], (next) => {
+      dice2.current = Math.max(0, Math.min(max, (dice2.current ?? 0) + next - left[at]));
+      if (pools.length > 1)
+        pools.forEach((pool2, i) => keep(data, pool2.id, pool2.total - pool2.damage, i === at ? next : left[i]));
+    });
+  }
+  if (a.type === "resource" || a.type === "healthBar") {
+    const r = resourceFor(data, a);
+    if (!r && a.type === "healthBar")
+      return null;
+    const others = data.otherVariables;
+    const inOthers = !!others && a.variableName in others;
+    return made(r ? r.current : others?.[a.variableName], (next) => {
+      if (r)
+        r.current = next;
+      if (inOthers)
+        others[a.variableName] = next;
+    });
+  }
+  return null;
+}
+function kept(data, id, from) {
+  const pool2 = data.sheetPools?.[id];
+  return pool2 && pool2.from === from && Number.isFinite(pool2.left) ? pool2.left : from;
+}
+function keep(data, id, from, left) {
+  data.sheetPools = { ...data.sheetPools, [id]: { left, from } };
+}
+function currentOf(data, ir, a) {
+  return field(data, ir, a)?.current ?? kept(data, a.id, a.total - a.damage);
+}
+function adjustPool(data, ir, id, delta, over = false) {
+  const a = ir.attributes.find((x) => x.id === id);
+  if (!a)
+    return 0;
+  const own = field(data, ir, a);
+  const now = own?.current ?? currentOf(data, ir, a);
+  const next = Math.max(0, Math.min(Math.max(a.total, now, over ? now + delta : 0), now + delta));
+  if (own)
+    own.set(next);
+  else
+    keep(data, a.id, a.total - a.damage, next);
+  return next;
+}
+function healSelf(data, amount) {
+  const hp = data.hitPoints ?? (data.hitPoints = { current: 0, max: 0 });
+  const before = hp.current ?? 0;
+  hp.current = Math.max(0, Math.min(Math.max(hp.max ?? 0, before), before + amount));
+  if (before <= 0 && hp.current > 0 && data.deathSaves)
+    data.deathSaves = { successes: 0, failures: 0 };
+  return `HP ${hp.current}/${hp.max ?? 0}`;
+}
+function giveTempHP(data, amount) {
+  const before = data.temporaryHP || 0;
+  data.temporaryHP = Math.max(before, amount);
+  return amount < before ? `Kept ${before} temporary HP, more than ${amount}` : `${amount} temporary HP`;
+}
+var poolOf = (ir, gain) => gain.makesSlot ? mainSlot(ir, gain.makesSlot) : ir.byVar[gain.stat];
+function shortOf(data, ir, gains = []) {
+  for (const gain of gains) {
+    const pool2 = !gain.set && Number(gain.formula) < 0 ? poolOf(ir, gain) : void 0;
+    if (pool2 && currentOf(data, ir, pool2) < -Number(gain.formula))
+      return pool2.name;
+  }
+  return null;
+}
+async function applyGains(data, ir, gains, { slotLevel = 0, roll }) {
+  const done = [];
+  for (const gain of gains) {
+    const formula = gain.scaling && slotLevel ? resolveDamageFormula(gain.scaling, slotLevel) : gain.formula;
+    const amount = /d/.test(formula) ? await roll(gain.name, formula) : Number(formula);
+    if (amount == null || !Number.isFinite(amount))
+      continue;
+    if (gain.stat === "temporaryHP") {
+      done.push(giveTempHP(data, amount));
+      continue;
+    }
+    if (gain.stat === "hitPoints") {
+      done.push(healSelf(data, gain.set ? amount - (data.hitPoints?.current ?? 0) : amount));
+      continue;
+    }
+    const pool2 = poolOf(ir, gain);
+    if (!pool2)
+      continue;
+    const before = currentOf(data, ir, pool2);
+    const now = adjustPool(data, ir, pool2.id, gain.set ? amount - before : amount, !!gain.makesSlot);
+    done.push(`${pool2.type === "spellSlot" && pool2.spellSlotLevel ? `Level ${pool2.spellSlotLevel} slots` : pool2.name} ${now}/${pool2.total}${now === before ? " (already full)" : ""}`);
+  }
+  return done;
+}
+function usesNow(data, action, usesOf) {
+  if (!action.uses)
+    return null;
+  return usesOf(action) || { current: kept(data, action.id, action.uses.current), max: action.uses.max };
+}
+function keepUses(data, action, left) {
+  if (action.uses)
+    keep(data, action.id, action.uses.current, Math.max(0, Math.min(action.uses.max, left)));
+}
+function withLiveValues(ir, data, usesOf) {
+  return {
+    ...ir,
+    attributes: ir.attributes.map((a) => {
+      if (!isPool(a))
+        return a;
+      const value = currentOf(data, ir, a);
+      return { ...a, value, damage: a.total - value };
+    }),
+    actions: ir.actions.map((action) => {
+      const uses = usesNow(data, action, usesOf);
+      return uses ? { ...action, uses: { ...action.uses, ...uses } } : action;
+    })
+  };
+}
+function restPools(data, ir, kind, usesOf) {
+  const filled = [];
+  for (const a of ir.attributes) {
+    if (!isPool(a) || !comesBack(kind, a.reset, a.name) || field(data, ir, a) || currentOf(data, ir, a) >= a.total)
+      continue;
+    keep(data, a.id, a.total - a.damage, a.total);
+    if (a.active)
+      filled.push(a.name);
+  }
+  for (const action of ir.actions) {
+    if (!action.uses || !comesBack(kind, action.uses.reset, action.name) || usesOf(action))
+      continue;
+    if (kept(data, action.id, action.uses.current) >= action.uses.max)
+      continue;
+    keep(data, action.id, action.uses.current, action.uses.max);
+    if (action.active)
+      filled.push(action.name);
+  }
+  return [...new Set(filled)];
 }
 
 // ../core/dist/render/character.js
@@ -1334,6 +1520,27 @@ function proficienciesSection(ir) {
     return null;
   return h("div", {}, sectionHeader("Proficiencies & Defenses"), h("div", { class: "cc-detail-grid" }, ...shown.map(([k, items]) => h("div", { class: "cc-detail-row" }, h("span", { class: "cc-detail-key", text: k }), h("span", { class: "cc-detail-val", text: items.join(", ") })))));
 }
+function updateLiveValues(root, ir) {
+  const attrs = new Map(ir.attributes.map((a) => [a.id, a]));
+  for (const row of Array.from(root.querySelectorAll(".cc-resource[data-attr-id]"))) {
+    const a = attrs.get(row.dataset.attrId || "");
+    if (!a)
+      continue;
+    const current = row.querySelector(".cc-pool-current");
+    const max = row.querySelector(".cc-pool-max");
+    if (current)
+      current.textContent = String(a.total - a.damage);
+    if (max)
+      max.textContent = String(a.total);
+  }
+  const actions = new Map(ir.actions.map((a) => [a.id, a]));
+  for (const row of Array.from(root.querySelectorAll(".cc-action[data-id]"))) {
+    const uses = actions.get(row.dataset.id || "")?.uses;
+    const current = row.querySelector(".cc-action-uses .cc-pool-current");
+    if (uses && current)
+      current.textContent = String(uses.current);
+  }
+}
 function inventorySection(ir) {
   if (ir.inventory.length === 0)
     return null;
@@ -1371,94 +1578,1105 @@ function renderCharacterSheet(ir, opts = {}) {
   return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, switchesSection(ir, opts), resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null, notesSection(ir));
 }
 
-// ../core/dist/render/mount.js
-async function fetchCharacterIR(charId, target, auth = {}) {
-  if (auth.shareToken) {
-    const res2 = await fetch(`${target.url}/rest/v1/rpc/get_character_ir`, {
-      method: "POST",
-      headers: {
-        apikey: target.anonKey,
-        Authorization: `Bearer ${target.anonKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ p_dicecloud_character_id: charId, p_share_token: auth.shareToken })
+// owlbear-extension/live-state.js
+(function(root) {
+  "use strict";
+  const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const SLOT_KEYS = [...LEVELS.map((n) => `level${n}SpellSlots`), "pactMagicSlots"];
+  const keyFor = (userId, characterId) => `owlcloud_state_${userId}_${characterId}`;
+  const idOf = (character) => character && (character.dicecloud_character_id || character.id);
+  function normalizeUses(character) {
+    for (const item of [...character.actions || [], ...character.features || []]) {
+      if (!item || item.uses == null || item.uses === 0)
+        continue;
+      const uses = typeof item.uses === "object" ? item.uses : { value: item.uses };
+      const max = Number(uses.max ?? uses.value);
+      if (!Number.isFinite(max) || max <= 0)
+        continue;
+      const left = uses.current ?? (uses.max !== void 0 ? uses.value : max - (Number(item.usesUsed) || 0));
+      item.uses = { ...uses, value: Math.max(0, Math.min(max, Number(left) || 0)), max };
+    }
+    return character;
+  }
+  function normalizeSlots(character) {
+    const slots = character.spellSlots;
+    for (const n of slots ? LEVELS : []) {
+      const nested = slots[`level${n}`];
+      if (!nested || typeof nested !== "object" || slots[`level${n}SpellSlotsMax`] !== void 0)
+        continue;
+      const max = Math.max(0, Number(nested.max) || 0);
+      slots[`level${n}SpellSlotsMax`] = max;
+      slots[`level${n}SpellSlots`] = Math.max(0, Math.min(max, Number(nested.current ?? max) || 0));
+    }
+    return character;
+  }
+  function capture(character) {
+    const slots = {};
+    for (const key of SLOT_KEYS) {
+      if (character.spellSlots?.[key] !== void 0)
+        slots[key] = character.spellSlots[key];
+    }
+    const byName = (items, read) => {
+      const out = [];
+      for (const item of items || []) {
+        const value = read(item);
+        if (value !== void 0 && !out.some(([name]) => name === item.name))
+          out.push([item.name, value]);
+      }
+      return out;
+    };
+    return {
+      hp: character.hitPoints?.current,
+      tempHP: character.temporaryHP || 0,
+      hitDice: character.hitDice?.current,
+      slots,
+      resources: byName(character.resources, (r) => r.current),
+      actions: byName(character.actions, (a) => a.uses?.value),
+      features: byName(character.features, (f) => f.uses?.value)
+    };
+  }
+  function fingerprint(character) {
+    const maxSlots = SLOT_KEYS.map((key) => character.spellSlots?.[`${key}Max`] || 0);
+    return JSON.stringify([
+      character.level,
+      character.hitPoints?.max,
+      character.hitDice?.max,
+      maxSlots,
+      (character.resources || []).map((r) => r.max),
+      capture(character)
+    ]);
+  }
+  function setChoices(character, choices) {
+    Object.defineProperty(character, "sheetChoices", { value: choices.filter((c) => Array.isArray(c) && c.length === 3), enumerable: false, configurable: true, writable: true });
+  }
+  function setSync(character, { chosen = character.sheetChosen, sync = character.sheetSync, synced = character.sheetSynced, savedAt: savedAt2 = character.liveSavedAt }) {
+    for (const [name, value] of [["sheetChosen", chosen || []], ["sheetSync", sync || null], ["sheetSynced", synced || 0], ["liveSavedAt", savedAt2 || 0]]) {
+      Object.defineProperty(character, name, { value, enumerable: false, configurable: true, writable: true });
+    }
+  }
+  function diceCloudKey(raw, level) {
+    if (!Array.isArray(raw?.properties))
+      return null;
+    const text = JSON.stringify(raw.properties.filter((p) => !p.removed).map((p) => {
+      if (p.type === "class" || p.type === "classLevel")
+        return [p._id, p.level];
+      if (p.type === "attribute" && ["healthBar", "hitDice", "spellSlot", "resource"].includes(p.attributeType))
+        return [p._id, p.total, p.value, p.damage];
+      return p.uses ? [p._id, p.uses.value ?? p.uses, p.usesUsed] : null;
+    }).filter(Boolean));
+    let hash = 5381;
+    for (let i = 0; i < text.length; i += 1)
+      hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+    return `${level}.${text.length}.${hash.toString(36)}`;
+  }
+  const clamp = (value, max) => Math.max(0, Number.isFinite(max) ? Math.min(max, value) : value);
+  function apply(character, state2) {
+    if (character.hitPoints && Number.isFinite(state2.hp)) {
+      character.hitPoints.current = clamp(state2.hp, character.hitPoints.max);
+    }
+    if (Number.isFinite(state2.tempHP))
+      character.temporaryHP = state2.tempHP;
+    if (state2.deathSaves)
+      character.deathSaves = { ...state2.deathSaves };
+    if (state2.pools)
+      character.sheetPools = { ...state2.pools };
+    if (Array.isArray(state2.choices))
+      setChoices(character, state2.choices);
+    if (Array.isArray(state2.chosen))
+      setSync(character, { chosen: state2.chosen });
+    if (character.hitDice && Number.isFinite(state2.hitDice)) {
+      character.hitDice.current = clamp(state2.hitDice, character.hitDice.max);
+    }
+    for (const key of SLOT_KEYS) {
+      if (Number.isFinite(state2.slots?.[key]) && character.spellSlots) {
+        const max = character.spellSlots[`${key}Max`];
+        character.spellSlots[key] = clamp(state2.slots[key], state2.slots[key] > max + 10 ? max : void 0);
+      }
+    }
+    const restore2 = (items, saved, write) => {
+      for (const [name, value] of saved || []) {
+        const item = (items || []).find((i) => i.name === name);
+        if (item && Number.isFinite(value))
+          write(item, value);
+      }
+    };
+    restore2(character.resources, state2.resources, (r, v) => {
+      r.current = clamp(v, r.max);
     });
-    if (!res2.ok)
-      return null;
-    return await res2.json().catch(() => null) ?? null;
-  }
-  const bearer = auth.accessToken || target.anonKey;
-  const res = await fetch(`${target.url}/rest/v1/clouds_character_ir?dicecloud_character_id=eq.${encodeURIComponent(charId)}&select=ir`, { headers: { apikey: target.anonKey, Authorization: `Bearer ${bearer}` } });
-  if (!res.ok)
-    return null;
-  const rows = await res.json().catch(() => []);
-  return rows?.[0]?.ir ?? null;
-}
-async function mountCharacterIR(container, charId, target, opts = {}, auth = {}) {
-  try {
-    const ir = await fetchCharacterIR(charId, target, auth);
-    if (!ir) {
-      container.replaceChildren(h("div", {
-        class: "cc-empty",
-        style: "padding: 10px; font-size: 12px; opacity: 0.7;",
-        text: "No IR stored yet - re-sync this character from DiceCloud."
-      }));
-      return null;
+    for (const list of ["actions", "features"]) {
+      restore2(character[list], state2[list], (i, v) => {
+        if (i.uses)
+          i.uses.value = clamp(v, i.uses.max);
+      });
     }
-    container.replaceChildren(renderCharacterSheet(ir, opts));
-    return ir;
-  } catch (e) {
-    container.replaceChildren(h("div", {
-      class: "cc-empty",
-      style: "padding: 10px; font-size: 12px; opacity: 0.7;",
-      text: "Failed to load IR view."
-    }));
-    return null;
   }
-}
-function mountIRToggle(host, getCharId, target, opts = {}, getAuth, label = "IR view (beta)") {
-  const btn = h("button", { class: "cc-ir-toggle", text: label });
-  const panel = h("div", { class: "cc-ir-panel", style: "display:none; margin-top:8px;" });
-  let loaded = false;
-  let loads = 0;
-  const load = async () => {
-    const thisLoad = ++loads;
-    const id = getCharId();
-    if (!id) {
-      panel.replaceChildren(h("div", { class: "cc-empty", text: "No character loaded yet." }));
-      return;
-    }
-    loaded = true;
-    let auth = {};
+  const savedAt = (record) => Number(record?.savedAt) || 0;
+  function restore(storage, userId, character, { fresh = false, cloud = null } = {}) {
+    const id = idOf(character);
+    if (!id || !userId)
+      return character;
+    normalizeUses(character);
+    const earlierBase = fingerprint(character);
+    normalizeSlots(character);
+    Object.defineProperty(character, "liveStateBase", {
+      value: fingerprint(character),
+      enumerable: false,
+      configurable: true
+    });
+    const dc = diceCloudKey(character.sheetSource?.raw, character.level);
+    Object.defineProperty(character, "liveStateKey", { value: dc, enumerable: false, configurable: true });
+    const key = keyFor(userId, id);
+    const fits = (record) => !!record && (record.base === character.liveStateBase || record.base === earlierBase || !!dc && record.dc === dc);
     try {
-      if (getAuth)
-        auth = await getAuth() || {};
-    } catch {
-      auth = {};
+      let saved = JSON.parse(storage.getItem(key) || "null");
+      const settings = [saved?.state?.sync, cloud?.state?.sync].filter(Array.isArray).sort((a, b) => b[1] - a[1]);
+      const synced = Math.max(...[saved, cloud].map((r) => Number(r?.state?.synced) || 0));
+      setSync(character, { chosen: [], sync: settings[0], synced, savedAt: 0 });
+      if (fresh) {
+        storage.removeItem(key);
+        return character;
+      }
+      if (saved && !fits(saved)) {
+        storage.removeItem(key);
+        saved = null;
+      }
+      if (fits(cloud) && cloud.state && savedAt(cloud) > savedAt(saved)) {
+        saved = cloud;
+        storage.setItem(key, JSON.stringify(cloud));
+      }
+      if (saved) {
+        apply(character, saved.state);
+        setSync(character, { savedAt: savedAt(saved) });
+      }
+    } catch (error) {
+      console.warn("Could not restore this character's HP and resources:", error);
     }
-    const next = h("div", {});
-    await mountCharacterIR(next, id, target, opts, auth);
-    if (thisLoad === loads)
-      panel.replaceChildren(next);
+    return character;
+  }
+  function save(storage, userId, character, now = Date.now()) {
+    const id = idOf(character);
+    if (!id || !userId || !character.liveStateBase)
+      return null;
+    const state2 = capture(character);
+    if (character.deathSaves)
+      state2.deathSaves = character.deathSaves;
+    if (character.sheetPools)
+      state2.pools = character.sheetPools;
+    if (character.sheetChoices?.length)
+      state2.choices = character.sheetChoices;
+    if (character.sheetChosen?.length)
+      state2.chosen = character.sheetChosen;
+    if (character.sheetSync)
+      state2.sync = character.sheetSync;
+    if (character.sheetSynced)
+      state2.synced = character.sheetSynced;
+    const record = { base: character.liveStateBase, state: state2, savedAt: now };
+    if (character.liveStateKey)
+      record.dc = character.liveStateKey;
+    setSync(character, { savedAt: now });
+    try {
+      storage.setItem(keyFor(userId, id), JSON.stringify(record));
+    } catch (error) {
+      console.warn("Could not save this character's HP and resources:", error);
+    }
+    return record;
+  }
+  function forget(storage, userId, character) {
+    const id = idOf(character);
+    if (id && userId)
+      storage.removeItem(keyFor(userId, id));
+  }
+  const SHORT2 = /^short[ _]?rest$|^shortOrLongRest$/i;
+  const LONG2 = /^long[ _]?rest$|^(dawn|dusk|midnight|sunrise|sunset)/i;
+  const SHORT_BY_NAME2 = /\bki\b|channel divinity|action surge|second wind|superiority|wild shape|\bfocus point/i;
+  const LONG_BY_NAME2 = /sorcery|\brages?\b|bardic inspiration|lay on hands|\bluck(y)?\b|arcane recovery|hit dice/i;
+  function comesBack2(kind, item) {
+    const name = item.name || "";
+    if (item.reset)
+      return SHORT2.test(item.reset) || kind === "long" && LONG2.test(item.reset);
+    return SHORT_BY_NAME2.test(name) || kind === "long" && (item.reset === void 0 || LONG_BY_NAME2.test(name));
+  }
+  function changeHP(character, amount) {
+    if (!character.hitPoints)
+      character.hitPoints = { current: 0, max: 0 };
+    const hp = character.hitPoints;
+    const absorbed = amount < 0 ? Math.min(character.temporaryHP || 0, -amount) : 0;
+    if (absorbed)
+      character.temporaryHP -= absorbed;
+    hp.current = clamp((hp.current || 0) + amount + absorbed, hp.max || 0);
+    if (hp.current > 0)
+      delete character.deathSaves;
+    return absorbed;
+  }
+  function deathSave(character, d20) {
+    if (d20 === 20) {
+      changeHP(character, 1);
+      return "Natural 20: regains 1 HP!";
+    }
+    const saves = { successes: 0, failures: 0, ...character.deathSaves };
+    character.deathSaves = saves;
+    const kind = d20 >= 10 ? "successes" : "failures";
+    saves[kind] = Math.min(3, saves[kind] + (d20 === 1 ? 2 : 1));
+    if (saves.successes >= 3)
+      return "Third success: stable";
+    if (saves.failures >= 3)
+      return "Third failure: dead";
+    const what = d20 === 1 ? "Natural 1: two failures" : d20 >= 10 ? "Success" : "Failure";
+    return `${what} (successes ${saves.successes}/3, failures ${saves.failures}/3)`;
+  }
+  function slotsFor(character, level) {
+    const slots = character.spellSlots || {};
+    const own = LEVELS.filter((n) => n >= level && slots[`level${n}SpellSlots`] > 0).map((n) => ({ key: `level${n}SpellSlots`, level: n, left: slots[`level${n}SpellSlots`] }));
+    const pactLevel = Number(slots.pactMagicSlotLevel) || 1;
+    if (slots.pactMagicSlots > 0 && pactLevel >= level) {
+      own.splice(own[0]?.level === level ? 1 : 0, 0, { key: "pactMagicSlots", level: pactLevel, left: slots.pactMagicSlots, pact: true });
+    }
+    return own;
+  }
+  const slotFor = (character, level) => slotsFor(character, level)[0] || null;
+  function rest(character, kind) {
+    const long = kind === "long";
+    const refilled = [];
+    const slots = character.spellSlots || {};
+    for (const key of long ? SLOT_KEYS : ["pactMagicSlots"]) {
+      const max = slots[`${key}Max`];
+      if (long && slots[key] > max)
+        slots[key] = max;
+      if (max > 0 && (slots[key] || 0) < max) {
+        slots[key] = max;
+        if (key === "pactMagicSlots")
+          refilled.push("Pact Magic");
+      }
+    }
+    for (const resource of character.resources || []) {
+      if (comesBack2(kind, resource) && (resource.current || 0) < resource.max) {
+        resource.current = resource.max;
+        refilled.push(resource.name);
+      }
+    }
+    for (const item of [...character.actions || [], ...character.features || []]) {
+      if (!item.uses || !(item.uses.value < item.uses.max))
+        continue;
+      if (comesBack2(kind, item)) {
+        item.uses.value = item.uses.max;
+        refilled.push(item.name);
+      }
+    }
+    character.temporaryHP = long ? 0 : character.temporaryHP || 0;
+    if (character.hitPoints?.current > 0)
+      delete character.deathSaves;
+    return [...new Set(refilled)];
+  }
+  root.OwlLiveState = { setChoices, setSync, restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
+})(typeof window !== "undefined" ? window : globalThis);
+
+// owlbear-extension/dialogs.js
+(function(root) {
+  "use strict";
+  let closeOpen = null;
+  function open(title, content, { cancel = "Cancel", onClose = null } = {}) {
+    closeOpen?.();
+    const { h: h2 } = root.CarmaCloudsCore;
+    const before = document.activeElement;
+    const close = (value) => {
+      if (closeOpen !== close)
+        return;
+      closeOpen = null;
+      overlay2.remove();
+      document.removeEventListener("keydown", onKey);
+      before?.focus?.({ preventScroll: true });
+      onClose?.(value);
+    };
+    const onKey = (event) => {
+      if (event.key !== "Escape")
+        return;
+      event.stopPropagation();
+      close();
+    };
+    const box = h2(
+      "div",
+      { class: "cc-modal", role: "dialog", "aria-modal": "true", "aria-label": title },
+      h2("div", { class: "cc-modal-title", text: title }),
+      ...content,
+      h2("button", { class: "cc-modal-cancel", text: cancel, onClick: () => close() })
+    );
+    const overlay2 = h2("div", { class: "cc-modal-overlay", onClick: (event) => {
+      if (event.target === overlay2)
+        close();
+    } }, box);
+    closeOpen = close;
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(overlay2);
+    (box.querySelector("input") || box.querySelector("button"))?.focus({ preventScroll: true });
+    return close;
+  }
+  const textLines = (text) => root.CarmaCloudsCore.h("div", { class: "cc-modal-sub", style: "white-space: pre-line;", text });
+  function confirm(title, text, yes = "Yes") {
+    return new Promise((resolve) => {
+      const { h: h2 } = root.CarmaCloudsCore;
+      const close = open(title, [
+        textLines(text),
+        h2(
+          "div",
+          { class: "cc-modal-choices" },
+          h2("button", { class: "cc-modal-choice cc-modal-use", text: yes, onClick: () => close(true) })
+        )
+      ], { onClose: (value) => resolve(value === true) });
+    });
+  }
+  function amount(title, text, choices, { start = "" } = {}) {
+    return new Promise((resolve) => {
+      const { h: h2 } = root.CarmaCloudsCore;
+      const input = h2("input", {
+        class: "cc-input cc-modal-number",
+        type: "number",
+        inputmode: "numeric",
+        min: "0",
+        step: "1",
+        value: start,
+        "aria-label": "Amount",
+        placeholder: "Amount"
+      });
+      const pick = (choice) => {
+        const n = Math.trunc(Number(input.value));
+        if (input.value.trim() === "" || !(n >= 0)) {
+          input.focus();
+          return;
+        }
+        close({ choice: choice.id, amount: n });
+      };
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter")
+          pick(choices[0]);
+      });
+      const close = open(title, [
+        textLines(text),
+        input,
+        h2("div", { class: "cc-modal-choices" }, ...choices.map((choice) => h2("button", {
+          class: `cc-modal-choice cc-modal-${choice.kind || "use"}`,
+          text: choice.label,
+          onClick: () => pick(choice)
+        })))
+      ], { onClose: (value) => resolve(value || null) });
+      input.select();
+    });
+  }
+  root.OwlDialogs = { open, confirm, amount };
+})(typeof window !== "undefined" ? window : globalThis);
+
+// owlbear-extension/dice.js
+(function(root) {
+  "use strict";
+  const FUNCTIONS = {
+    floor: Math.floor,
+    ceil: Math.ceil,
+    round: Math.round,
+    abs: Math.abs,
+    min: Math.min,
+    max: Math.max
   };
-  btn.addEventListener("click", async () => {
-    const open = panel.style.display === "none";
-    panel.style.display = open ? "block" : "none";
-    if (open && !loaded)
-      await load();
-  });
-  host.append(btn, panel);
-  return { panel, reload: () => {
-    loaded = false;
-    if (panel.style.display !== "none")
-      void load();
-  } };
-}
+  const MAX_DICE = 100;
+  function tokenize(text) {
+    const pattern = /\s*(?:(\d+(?:\.\d+)?)|(?:math\.)?(floor|ceil|round|abs|min|max)(?![a-z])|(kh|kl|d)(?=[\s\d(])|([-+*/(),]))/gy;
+    const tokens = [];
+    let end = 0;
+    let match2;
+    while ((match2 = pattern.exec(text)) !== null) {
+      if (match2[1] !== void 0)
+        tokens.push({ type: "number", value: Number(match2[1]) });
+      else if (match2[2])
+        tokens.push({ type: "function", value: match2[2] });
+      else
+        tokens.push({ type: match2[3] || match2[4] });
+      end = pattern.lastIndex;
+    }
+    return text.slice(end).trim() === "" ? tokens : null;
+  }
+  function parse(formula) {
+    const tokens = tokenize(String(formula ?? "").toLowerCase());
+    if (!tokens || !tokens.length)
+      return null;
+    let i = 0;
+    const peek = () => tokens[i]?.type;
+    const fail = () => {
+      throw new Error("not a dice formula");
+    };
+    const expect = (type) => peek() === type ? tokens[i++] : fail();
+    const number = (value) => ({ kind: "number", value });
+    const isNumber = (node) => node.kind === "number";
+    function sum() {
+      let left = product();
+      while (peek() === "+" || peek() === "-") {
+        const op = tokens[i++].type;
+        const right = product();
+        left = isNumber(left) && isNumber(right) ? number(op === "+" ? left.value + right.value : left.value - right.value) : { kind: "op", op, left, right };
+      }
+      return left;
+    }
+    function product() {
+      let left = signed2();
+      while (peek() === "*" || peek() === "/") {
+        const op = tokens[i++].type;
+        const right = signed2();
+        left = isNumber(left) && isNumber(right) ? number(op === "*" ? left.value * right.value : left.value / right.value) : { kind: "op", op, left, right };
+      }
+      return left;
+    }
+    function signed2() {
+      if (peek() === "+") {
+        i++;
+        return signed2();
+      }
+      if (peek() !== "-")
+        return dice2();
+      i++;
+      const value = signed2();
+      return isNumber(value) ? number(-value.value) : { kind: "op", op: "-", left: number(0), right: value };
+    }
+    function dice2() {
+      const count = peek() === "d" ? number(1) : primary();
+      if (peek() !== "d")
+        return count;
+      i++;
+      const sides = primary();
+      if (!isNumber(count) || !isNumber(sides))
+        fail();
+      const n = Math.floor(count.value);
+      const s = Math.floor(sides.value);
+      if (!(n >= 0 && n <= MAX_DICE && s >= 1 && s <= 1e3))
+        fail();
+      const node = { kind: "dice", count: n, sides: s };
+      if (peek() === "kh" || peek() === "kl") {
+        node.keep = tokens[i++].type;
+        node.keepCount = expect("number").value;
+        if (!(Number.isInteger(node.keepCount) && node.keepCount >= 1 && node.keepCount <= n))
+          fail();
+      }
+      return n === 0 ? number(0) : node;
+    }
+    function primary() {
+      const token = tokens[i++] || fail();
+      if (token.type === "number")
+        return number(token.value);
+      if (token.type === "(") {
+        const node = sum();
+        expect(")");
+        return node;
+      }
+      if (token.type !== "function")
+        fail();
+      expect("(");
+      const args = [sum()];
+      while (peek() === ",") {
+        i++;
+        args.push(sum());
+      }
+      expect(")");
+      return args.every(isNumber) ? number(FUNCTIONS[token.value](...args.map((a) => a.value))) : { kind: "function", name: token.value, args };
+    }
+    try {
+      const node = sum();
+      if (i !== tokens.length || isNumber(node) && !Number.isFinite(node.value))
+        return null;
+      return { node, notation: notationOf(node) };
+    } catch {
+      return null;
+    }
+  }
+  function notationOf(node) {
+    const dice2 = [];
+    let flat = 0;
+    const walk = (n, sign) => {
+      if (n.kind === "number")
+        flat += sign * n.value;
+      else if (n.kind === "dice")
+        dice2.push({ sign, text: `${n.count}d${n.sides}${n.keep ? n.keep + n.keepCount : ""}` });
+      else if (n.kind === "op" && n.op === "+")
+        return walk(n.left, sign) && walk(n.right, sign);
+      else if (n.kind === "op" && n.op === "-")
+        return walk(n.left, sign) && walk(n.right, -sign);
+      else
+        return false;
+      return true;
+    };
+    if (!walk(node, 1) || !dice2.length || !Number.isInteger(flat))
+      return null;
+    dice2.sort((a, b) => b.sign - a.sign);
+    if (dice2[0].sign < 0)
+      return null;
+    return dice2.map((d, i) => (i ? d.sign < 0 ? "-" : "+" : "") + d.text).join("") + (flat ? (flat > 0 ? "+" : "") + flat : "");
+  }
+  function rollHere(parsed2, random = Math.random) {
+    const groups = [];
+    const value = (node) => {
+      if (node.kind === "number")
+        return node.value;
+      if (node.kind === "dice") {
+        const dice2 = Array.from({ length: node.count }, () => ({ value: Math.floor(random() * node.sides) + 1, kept: true }));
+        if (node.keep) {
+          const order = dice2.map((d, i) => i).sort((a, b) => (dice2[b].value - dice2[a].value) * (node.keep === "kh" ? 1 : -1));
+          for (const i of order.slice(node.keepCount))
+            dice2[i].kept = false;
+        }
+        groups.push({ label: `${node.count}d${node.sides}`, sides: node.sides, dice: dice2 });
+        return dice2.reduce((total2, d) => total2 + (d.kept ? d.value : 0), 0);
+      }
+      if (node.kind === "function")
+        return FUNCTIONS[node.name](...node.args.map(value));
+      const left = value(node.left);
+      const right = value(node.right);
+      return node.op === "+" ? left + right : node.op === "-" ? left - right : node.op === "*" ? left * right : left / right;
+    };
+    const total = value(parsed2.node);
+    return { total: Math.floor(total), groups, source: "here" };
+  }
+  function fillIn(formula, { abilityMod = 0, slotLevel = 1 } = {}) {
+    return String(formula ?? "").replace(/#?spellList\.abilityMod\b/gi, `(${Number(abilityMod) || 0})`).replace(/\bslotLevel\b/gi, String(Number(slotLevel) || 1)).replace(/~criticalHit\b/gi, "0").replace(/\b(floor|ceil|round)(\d+(?:\.\d+)?)/gi, "$1($2)").trim();
+  }
+  function attackBonus(attackRoll, spellAttackBonus = 0) {
+    const text = String(attackRoll ?? "").trim();
+    if (!text)
+      return null;
+    if (text === "use_spell_attack_bonus")
+      return Number(spellAttackBonus) || 0;
+    const parsed2 = parse(text.replace(/\b1?d20(k[hl]1)?\b/i, "0"));
+    if (parsed2 && parsed2.node.kind === "number")
+      return Math.floor(parsed2.node.value);
+    return Number(text.match(/[+-]\s*\d+/)?.[0].replace(/\s/g, "")) || 0;
+  }
+  const signedText = (n) => `${n >= 0 ? "+" : ""}${n}`;
+  function describe(groups) {
+    return (groups || []).map((group) => {
+      const dice2 = (group.dice || []).map((d) => d.kept === false ? `(${d.value})` : d.value).join(", ");
+      return `${group.isNegative ? "-" : ""}${group.label || group.diceType || "Dice"}: ${dice2}`;
+    }).join("\n");
+  }
+  function keptD20(groups) {
+    const group = (groups || []).find((g) => g.sides === 20 || /d20$/i.test(g.diceType || ""));
+    const kept2 = (group?.dice || []).filter((d) => d.kept !== false);
+    return kept2.length === 1 ? Number(kept2[0].value) : null;
+  }
+  function createRoller(OBR, source, { timeoutMs = 15e3 } = {}) {
+    const waiting = /* @__PURE__ */ new Map();
+    let ready = false;
+    const newId = (kind) => `${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    const settle = (id, answer) => {
+      const done = waiting.get(id);
+      if (!done)
+        return;
+      waiting.delete(id);
+      done(answer);
+    };
+    const onResult = (event) => {
+      const data = event.data || {};
+      const result = data.result || data;
+      if (Number.isFinite(Number(result.totalValue)))
+        settle(data.rollId ?? result.rollId, { result });
+    };
+    OBR.broadcast.onMessage(`${source}/roll-result`, onResult);
+    OBR.broadcast.onMessage("dice-plus/roll-result", onResult);
+    OBR.broadcast.onMessage(`${source}/roll-error`, (event) => {
+      if (!event.data?.warning)
+        settle(event.data?.rollId, { error: event.data?.error || "failed" });
+    });
+    OBR.broadcast.onMessage("dice-plus/isReady", (event) => {
+      if (event.data?.ready === true)
+        ready = true;
+    });
+    async function askReady() {
+      try {
+        await OBR.broadcast.sendMessage("dice-plus/isReady", { requestId: newId("ready"), timestamp: Date.now() }, { destination: "ALL" });
+      } catch (error) {
+        console.warn("Could not ask for Dice+:", error);
+      }
+    }
+    async function withDicePlus(notation) {
+      const rollId = newId("roll");
+      let timer;
+      const answer = new Promise((resolve) => {
+        waiting.set(rollId, resolve);
+        timer = setTimeout(() => settle(rollId, { error: "no answer" }), timeoutMs);
+      });
+      try {
+        const [playerId, playerName] = await Promise.all([OBR.player.getId(), OBR.player.getName()]);
+        await OBR.broadcast.sendMessage("dice-plus/roll-request", {
+          rollId,
+          playerId,
+          playerName,
+          rollTarget: "everyone",
+          diceNotation: notation,
+          showResults: false,
+          // the OwlCloud chat shows them
+          timestamp: Date.now(),
+          source
+        }, { destination: "ALL" });
+      } catch (error2) {
+        settle(rollId, { error: error2 });
+      }
+      const { result, error } = await answer;
+      clearTimeout(timer);
+      if (result)
+        return { total: Number(result.totalValue), groups: result.groups || [], source: "dice+" };
+      console.warn("Dice+ did not roll this, rolling here instead:", error);
+      if (error === "no answer") {
+        ready = false;
+        askReady();
+      }
+      return null;
+    }
+    async function roll(formula) {
+      const parsed2 = parse(formula);
+      if (!parsed2)
+        return null;
+      const result = ready && parsed2.notation && await withDicePlus(parsed2.notation) || rollHere(parsed2);
+      return { ...result, notation: parsed2.notation || String(formula).trim() };
+    }
+    return { roll, askReady, isReady: () => ready };
+  }
+  root.OwlDice = { parse, rollHere, fillIn, attackBonus, describe, keptD20, signedText, createRoller };
+})(typeof window !== "undefined" ? window : globalThis);
+
+// owlbear-extension/sheet-view.js
+(function(root) {
+  "use strict";
+  const VIEW_KEY = "owlcloud-sheet-view";
+  const ABILITIES = { STR: "Strength", DEX: "Dexterity", CON: "Constitution", INT: "Intelligence", WIS: "Wisdom", CHA: "Charisma" };
+  const TAB_NAMES = { "Proficiencies & Defenses": "Proficiencies", "Active Effects": "Effects", "DiceCloud Notes": "Notes" };
+  const signed2 = (n) => `${n >= 0 ? "+" : ""}${n}`;
+  const sameName2 = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  function usesEntry(character, action) {
+    if (action.kind === "spell")
+      return null;
+    const list = action.kind === "feature" ? character.features : character.actions;
+    const entry = (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName2(x.name, action.name));
+    return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry : null;
+  }
+  const usesOfIn = (character) => (action) => {
+    const entry = usesEntry(character, action);
+    return entry ? { current: entry.uses.value, max: entry.uses.max } : null;
+  };
+  function costOf(character, action, choice = null) {
+    const core = root.CarmaCloudsCore;
+    const { ir } = character;
+    const usesOf = usesOfIn(character);
+    const uses = core.usesNow(character, action, usesOf);
+    if (uses && uses.current <= 0)
+      return { problem: `No uses of ${action.name} left` };
+    const gains = [...action.gains || [], ...choice?.gains || []];
+    const missing = core.shortOf(character, ir, gains);
+    if (missing)
+      return { problem: `Not enough ${missing} for ${action.name}` };
+    const spends = [];
+    for (const c of choice?.consumes || action.consumes || []) {
+      const pool2 = c.amount > 0 && ir.attributes.find((a) => a.variableName === c.variableName && a.active && a.total > 0);
+      if (!pool2)
+        continue;
+      if (core.currentOf(character, ir, pool2) < c.amount)
+        return { problem: `Not enough ${pool2.name} for ${action.name}` };
+      spends.push([pool2, c.amount]);
+    }
+    return {
+      free: !uses && !spends.length,
+      pay() {
+        const left = [];
+        if (uses) {
+          const entry = usesEntry(character, action);
+          if (entry)
+            entry.uses.value = uses.current - 1;
+          else
+            core.keepUses(character, action, uses.current - 1);
+          left.push(`${uses.current - 1}/${uses.max} uses left`);
+        }
+        for (const [pool2, amount] of spends) {
+          left.push(`${pool2.name}: ${core.adjustPool(character, ir, pool2.id, -amount)}/${pool2.total} left`);
+        }
+        return left.join(", ");
+      },
+      async give(roll, slotLevel = 0) {
+        if (!gains.length)
+          return "";
+        const done = await core.applyGains(character, ir, gains, {
+          slotLevel,
+          roll: async (what, formula) => (await roll(`${action.name} ${what}`, formula, { type: "healing" }))?.total ?? null
+        });
+        return done.join(", ");
+      }
+    };
+  }
+  function createPlay(sheet) {
+    const core = () => root.CarmaCloudsCore;
+    const live = (character) => core().withLiveValues(character.ir, character, usesOfIn(character));
+    function initiativeMode(ir) {
+      const skill = ir.skills.find((s) => s.variableName === "initiative" && s.active);
+      return { own: skill?.advantage || 0, fail: !!skill?.fail };
+    }
+    function playBar(character) {
+      const { h: h2 } = core();
+      const { ir } = character;
+      const hp = character.hitPoints || {};
+      const stat = (label, value, title, onClick) => h2(
+        onClick ? "button" : "div",
+        { class: `cc-stat${onClick ? " cc-stat-button" : ""}`, title, onClick },
+        h2("div", { class: "cc-stat-label", text: label }),
+        h2("div", { class: "cc-stat-value", text: value })
+      );
+      const initiative = Number(character.initiative) || 0;
+      const mode = initiativeMode(ir);
+      const list = (ir.spellLists || []).find((l) => l.spells > 0);
+      const allLists = (ir.spellLists || []).filter((l) => l.spells > 0).map((l) => [l.name, l.dc != null && `DC ${l.dc}`, l.attack != null && `attack ${signed2(l.attack)}`].filter(Boolean).join(", ")).join("\n");
+      const parts = [h2(
+        "div",
+        { class: "cc-combat" },
+        stat("HP", `${hp.current || 0}/${hp.max || 0}`, "Damage, healing and temporary HP", sheet.adjustHP),
+        character.temporaryHP > 0 ? stat("Temp HP", String(character.temporaryHP), "Damage, healing and temporary HP", sheet.adjustHP) : null,
+        stat("AC", String(character.armorClass || 10)),
+        stat("Speed", String(character.speed ?? 30)),
+        stat("Init", `${signed2(initiative)}${mode.own > 0 ? " Adv" : mode.own < 0 ? " Dis" : ""}`, "Roll initiative", () => (sheet.rollInitiative || ((...how) => sheet.rollD20("Initiative", ...how)))(initiative, mode)),
+        stat("Prof", signed2(character.proficiencyBonus || 2)),
+        list?.dc ? stat("Spell DC", String(list.dc), allLists) : null,
+        list?.attack != null ? stat("Spell Atk", signed2(list.attack), `Roll a spell attack
+${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" })) : null
+      )];
+      if (hp.max > 0 && !hp.current) {
+        const { successes = 0, failures = 0 } = character.deathSaves || {};
+        parts.push(h2(
+          "div",
+          { class: "cc-combat cc-death-saves" },
+          stat("Successes", `${successes}/3`),
+          stat("Failures", `${failures}/3`),
+          successes < 3 && failures < 3 ? h2("button", { class: "cc-btn cc-btn-attack", text: `Roll Death Save${ir.deathSave?.advantage > 0 ? " (Adv)" : ir.deathSave?.advantage < 0 ? " (Dis)" : ""}`, title: (ir.deathSave?.notes || []).join("\n") || void 0, onClick: sheet.rollDeathSave }) : null
+        ));
+      }
+      parts.push(h2(
+        "div",
+        { class: "cc-form-buttons cc-rests" },
+        h2("button", { class: "cc-btn", text: "Short Rest", onClick: sheet.shortRest }),
+        h2("button", { class: "cc-btn", text: "Long Rest", onClick: sheet.longRest }),
+        h2("button", { class: "cc-btn", text: "Sync", title: "Make this character the same on Roll20, Owlbear Rodeo and Foundry", onClick: sheet.syncSheets })
+      ));
+      return parts;
+    }
+    function pickChoice(character, action) {
+      const { h: h2, mainSlot: mainSlot2, currentOf: currentOf2 } = core();
+      const { ir } = character;
+      return new Promise((resolve) => {
+        const close = root.OwlDialogs.open(action.name, [h2("div", { class: "cc-modal-choices" }, ...action.choices.map((choice) => {
+          const [gain] = choice.gains;
+          const pool2 = gain.makesSlot ? mainSlot2(ir, gain.makesSlot) : ir.byVar[gain.stat];
+          const now = pool2 ? currentOf2(character, ir, pool2) : 0;
+          const price = (choice.consumes || []).map((c) => `${c.amount} ${ir.byVar[c.variableName]?.name || ""}`.trim()).join(", ");
+          return h2("button", {
+            class: "cc-modal-choice cc-modal-use",
+            text: `${choice.label}${pool2 ? ` (${now}/${pool2.total})` : ""}${price ? `, costs ${price}` : ""}`,
+            // Nothing to gain from a full pool.
+            disabled: pool2 && !gain.makesSlot && !gain.set && now >= pool2.total ? true : void 0,
+            onClick: () => close(choice)
+          });
+        }))], { onClose: (choice) => resolve(choice || null) });
+      });
+    }
+    async function use(character, action) {
+      const choice = action.choices ? await pickChoice(character, action) : null;
+      if (action.choices && (!choice || sheet.getCharacter() !== character))
+        return false;
+      const cost = costOf(character, action, choice);
+      if (cost.problem) {
+        sheet.notify(cost.problem, "ERROR");
+        return false;
+      }
+      const left = cost.pay();
+      if (left)
+        sheet.save();
+      sheet.notify(`${character.name} uses ${action.name}${left ? ` (${left})` : ""}`);
+      await sheet.say(`Uses ${action.name}${left ? ` (${left})` : ""}`, "action", action.description);
+      const given = await cost.give(sheet.rollAndShow);
+      if (given)
+        await gave(character, action, given);
+      return true;
+    }
+    async function gave(character, action, text) {
+      if (sheet.getCharacter() !== character)
+        return;
+      sheet.save();
+      sheet.notify(`${action.name}: ${text}`, "SUCCESS");
+      await sheet.say(`${action.name}: ${text}`, "healing");
+    }
+    function act(action) {
+      const character = sheet.getCharacter();
+      if (!character?.ir)
+        return;
+      const { h: h2, saveText: saveText2, resolveDamageFormula: resolveDamageFormula2 } = core();
+      const spell = action.kind === "spell" ? action.spell || { level: 0 } : null;
+      const needsSlot = !!spell && spell.level > 0 && !spell.castWithoutSpellSlots;
+      const slots = needsSlot ? root.OwlLiveState.slotsFor(character, spell.level) : [];
+      const still = () => sheet.getCharacter() === character;
+      const damage = action.damage || [];
+      const uses = core().usesNow(character, action, usesOfIn(character));
+      const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0);
+      if (spell && !needsSlot && !action.attack && !damage.length)
+        return sheet.cast(action, null, costOf);
+      if (!spell && !action.attack && !damage.length)
+        return use(character, action);
+      if (!spell && !hasCost && !damage.length)
+        return attack();
+      if (!spell && !hasCost && !action.attack && damage.length === 1)
+        return hurt(damage[0], damage[0].formula);
+      function attack() {
+        return sheet.rollD20(`${action.name} Attack`, action.attack.bonus, { own: action.attack.advantage, fail: action.attack.fail, type: "action" });
+      }
+      async function hurt(d, formula) {
+        const heals = /heal/i.test(d.type || "");
+        const what = heals ? "Healing" : d.type ? `${d.type[0].toUpperCase()}${d.type.slice(1)} Damage` : "Damage";
+        const result = await sheet.rollAndShow(`${action.name} ${what}`, formula, { type: heals ? "healing" : "damage" });
+        if (!result || !d.self || !still())
+          return;
+        await gave(character, action, heals ? core().healSelf(character, result.total) : core().giveTempHP(character, result.total));
+      }
+      let level = slots[0]?.level ?? spell?.level ?? 0;
+      const rolls = h2("div", { class: "cc-modal-choices" });
+      const note = h2("div", { class: "cc-modal-note", role: "status" });
+      const button = (kind2, text, run) => h2("button", { class: `cc-modal-choice cc-modal-${kind2}`, text, onClick: () => {
+        if (still())
+          run();
+      } });
+      const showRolls = () => rolls.replaceChildren(
+        ...action.attack ? [button("attack", `Attack ${signed2(action.attack.bonus)}${action.attack.advantage > 0 ? " (Adv)" : action.attack.advantage < 0 ? " (Dis)" : ""}${action.attack.fail ? " (Fails)" : ""}`, attack)] : [],
+        ...damage.map((d) => {
+          const formula = d.scaling ? resolveDamageFormula2(d.scaling, level) : d.formula;
+          const text = d.type ? `${formula} ${d.type}` : formula;
+          return sheet.canRoll(formula) ? button("damage", text, () => hurt(d, formula)) : h2("div", { class: "cc-modal-sub", text: `${text} (depends on the target; roll it by hand)` });
+        })
+      );
+      const picker = needsSlot ? h2(
+        "select",
+        { class: "cc-input", "aria-label": "Spell slot" },
+        ...slots.map((slot, i) => h2("option", { value: String(i), text: `${slot.pact ? "Pact Magic, level" : "Level"} ${slot.level} slot (${slot.left} left)` })),
+        h2("option", { value: "", text: slots.length ? "No slot (ritual, item)" : "No slots left: cast without one" })
+      ) : null;
+      picker?.addEventListener("change", () => {
+        level = slots[picker.value]?.level ?? spell.level;
+        showRolls();
+      });
+      const refill = () => slots.forEach((slot, i) => {
+        picker.options[i].textContent = `${slot.pact ? "Pact Magic, level" : "Level"} ${slot.level} slot (${character.spellSlots[slot.key]} left)`;
+      });
+      const main = spell ? button("use", "Cast", async () => {
+        const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costOf);
+        note.textContent = done || "";
+        if (picker)
+          refill();
+      }) : hasCost ? button("use", uses ? `Use (${uses.current}/${uses.max})` : "Use", async () => {
+        if (!await use(character, action))
+          return;
+        const now = core().usesNow(character, action, usesOfIn(character));
+        if (now)
+          main.textContent = `Use (${now.current}/${now.max})`;
+        note.textContent = "Used";
+      }) : null;
+      showRolls();
+      const kind = spell ? spell.level === 0 ? "Cantrip" : `Level ${spell.level} spell` : "";
+      const about = [kind, saveText2(action) && `${saveText2(action)} save`].filter(Boolean).join(", ");
+      root.OwlDialogs.open(action.name, [
+        about ? h2("div", { class: "cc-modal-sub", text: about }) : null,
+        picker,
+        main ? h2("div", { class: "cc-modal-choices" }, main) : null,
+        rolls,
+        note
+      ], { cancel: "Done" });
+      return void 0;
+    }
+    const buttons = (character) => ({
+      onRoll: (label, modifier, mode) => sheet.rollD20(
+        label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITIES[m]).replace(/ (check|save)$/, (m) => ` ${m[1].toUpperCase()}${m.slice(2)}`),
+        modifier,
+        { own: mode?.advantage, fail: mode?.fail }
+      ) && (mode?.notes?.length ? sheet.notify(mode.notes.join(" ")) : null),
+      onAct: act,
+      onAdjust: (attribute, delta) => {
+        core().adjustPool(character, character.ir, attribute.id, delta);
+        sheet.save();
+      }
+    });
+    return { live, playBar, act, use, buttons };
+  }
+  function create(sheet) {
+    const host = document.getElementById("sheet-content");
+    const nav = document.querySelector(".tabs-nav");
+    const header = document.getElementById("character-header");
+    let shown = null;
+    let view = localStorage.getItem(VIEW_KEY) === "tabs" ? "tabs" : "sheet";
+    const core = () => root.CarmaCloudsCore;
+    const { live, playBar, use, buttons } = createPlay(sheet);
+    const isOn = () => view === "sheet" && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
+    const jumps = () => [...nav.querySelectorAll(".tab-jump")];
+    const mark = (button) => {
+      for (const b of jumps())
+        b.classList.toggle("active", b === button);
+      button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    };
+    function makeJumps(sheetRoot) {
+      const { h: h2 } = core();
+      jumps().forEach((b) => b.remove());
+      const targets = [["Play", sheetRoot], ...[...sheetRoot.querySelectorAll(".section-header")].map((el) => [el.textContent, el])];
+      for (const [name, target] of targets) {
+        const button = h2("button", { class: "tab-button tab-jump", text: TAB_NAMES[name] || name, onClick: () => {
+          sheet.showTab("sheet");
+          mark(button);
+          if (target === sheetRoot)
+            window.scrollTo(0, 0);
+          else
+            target.scrollIntoView({ block: "start" });
+        } });
+        button.target = target;
+        nav.appendChild(button);
+      }
+      const onSheet = document.getElementById("tab-sheet").classList.contains("active");
+      if (onSheet)
+        mark(jumps()[0]);
+    }
+    function measure() {
+      const top = header.offsetHeight;
+      document.body.style.setProperty("--sheet-header", `${top}px`);
+      document.body.style.setProperty("--sheet-top", `${top + nav.offsetHeight + 4}px`);
+    }
+    let scrolling = false;
+    window.addEventListener("scroll", () => {
+      if (scrolling || !document.body.classList.contains("sheet-mode"))
+        return;
+      scrolling = true;
+      requestAnimationFrame(() => {
+        scrolling = false;
+        if (!document.getElementById("tab-sheet").classList.contains("active"))
+          return;
+        const line = header.offsetHeight + nav.offsetHeight + 12;
+        const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        const all = jumps();
+        const passed = all.filter((b, i) => i === 0 || b.target.getBoundingClientRect().top <= line);
+        if (!atEnd || !all.some((b) => b.classList.contains("active")))
+          mark(passed.at(-1));
+      });
+    }, { passive: true });
+    function render() {
+      const character = sheet.getCharacter();
+      const on = isOn();
+      document.body.classList.toggle("sheet-mode", on);
+      if (!on) {
+        shown = null;
+        host.replaceChildren();
+        jumps().forEach((b) => b.remove());
+        if (document.getElementById("tab-sheet").classList.contains("active"))
+          sheet.showTab(character ? "stats" : "settings");
+        return;
+      }
+      const { h: h2 } = core();
+      if (character.loading) {
+        shown = null;
+        host.replaceChildren(h2("div", { class: "empty-state", text: `Loading ${character.name || "character"}...` }));
+        return;
+      }
+      const top = window.scrollY;
+      const same = shown?.character.id === character.id;
+      const play = h2("div", { class: "cc-play" }, ...playBar(character));
+      const body = core().renderCharacterSheet(live(character), {
+        sections: { header: false, combat: false },
+        ...buttons(character),
+        ...sheet.canChoose(character) ? {
+          onSwitch: (toggle, on2) => sheet.choose("switch", toggle.id, on2),
+          onPrepare: (spell, on2) => sheet.choose("prepare", spell.id, on2)
+        } : {}
+      });
+      const sheetRoot = h2("div", { class: "cc-sheet-host" }, play, body);
+      host.replaceChildren(sheetRoot);
+      shown = { character, root: body, play };
+      makeJumps(sheetRoot);
+      for (const name of ["sheet", "settings"]) {
+        if (document.getElementById(`tab-${name}`).classList.contains("active"))
+          sheet.showTab(name);
+      }
+      if (!document.querySelector(".tab-content.active#tab-sheet, .tab-content.active#tab-settings"))
+        sheet.showTab("sheet");
+      measure();
+      if (same)
+        window.scrollTo(0, top);
+    }
+    function update() {
+      const character = sheet.getCharacter();
+      if (!shown || shown.character !== character || !character.ir)
+        return;
+      shown.play.replaceChildren(...playBar(character));
+      core().updateLiveValues(shown.root, live(character));
+    }
+    function setView(next) {
+      view = next === "tabs" ? "tabs" : "sheet";
+      localStorage.setItem(VIEW_KEY, view);
+      render();
+    }
+    window.addEventListener("resize", measure);
+    function shownTab(name) {
+      if (name === "sheet")
+        mark(jumps().find((b) => b.classList.contains("active")) || jumps()[0]);
+      else
+        mark(null);
+      measure();
+    }
+    const useAction = (action) => use(sheet.getCharacter(), action);
+    return { render, update, shownTab, setView, getView: () => view, useAction };
+  }
+  root.OwlSheetView = { create, createPlay, usesOfIn, costOf };
+})(typeof window !== "undefined" ? window : globalThis);
 
 // src/common/sheet-sync.js
 var SHEETS = { rollcloud: "Roll20", owlcloud: "Owlbear Rodeo", foundcloud: "Foundry VTT" };
 var num = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 var sameName = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+function poolsIn(ir) {
+  const seen = /* @__PURE__ */ new Set();
+  return ir.attributes.filter((a) => a.active && isPool(a)).map((a) => {
+    if (a.type === "hitDice")
+      return [a.id, a, a.name, "hd"];
+    if (a.type === "spellSlot" && isPactSlot(a))
+      return ["pact", a, "Pact Magic slots"];
+    if (a.type === "spellSlot" && mainSlot(ir, a.spellSlotLevel)?.id === a.id)
+      return [`slot${a.spellSlotLevel}`, a, `Level ${a.spellSlotLevel} slots`];
+    return [a.id, a, a.name];
+  }).filter(([id]) => !seen.has(id) && seen.add(id));
+}
+function playOf(sheet, ir, uses, { choices = null, synced = 0 } = {}) {
+  return {
+    hp: [num(sheet.hitPoints?.current), num(sheet.hitPoints?.max)],
+    temp: num(sheet.temporaryHP),
+    hitDice: [num(sheet.hitDice?.current), num(sheet.hitDice?.max)],
+    death: [num(sheet.deathSaves?.successes), num(sheet.deathSaves?.failures)],
+    pools: poolsIn(ir).map(([id, a, name, kind]) => [id, name, currentOf(sheet, ir, a), a.total, ...kind ? [kind] : []]),
+    uses: ir.actions.filter((a) => a.active && a.uses).map((a) => {
+      const now = usesNow(sheet, a, uses.of);
+      return [a.id, a.name, now.current, now.max];
+    }),
+    choices,
+    synced: synced || 0
+  };
+}
+var entryOf = (list, action) => (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName(x.name, action.name));
+function owlbearUses(sheet) {
+  const find = (action) => {
+    if (action.kind === "spell")
+      return null;
+    const entry = entryOf(action.kind === "feature" ? sheet.features : sheet.actions, action);
+    return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry.uses : null;
+  };
+  return {
+    of(action) {
+      const uses = find(action);
+      return uses && { current: uses.value, max: uses.max };
+    },
+    set(action, left) {
+      const uses = find(action);
+      if (uses)
+        uses.value = left;
+      return !!uses;
+    }
+  };
+}
 var match = (list, entry) => list.find((other) => other[0] === entry[0]) || list.find((other) => sameName(other[1], entry[1]));
 var sameAmount = ([a, aMax], [b, bMax]) => aMax === bMax ? a === b : Math.min(a, bMax) === Math.min(b, aMax);
 function fitting(left, from, max, isSlot2) {
@@ -1523,26 +2741,55 @@ function differences(sheets) {
   return rows;
 }
 var isPlay = (p) => !!p && [p.hp, p.hitDice, p.death, p.pools, p.uses].every(Array.isArray);
-var sharedIn = (state) => isPlay(state?.shared?.play) && num(state.shared.at) > 0 ? state.shared : null;
-function waitingSync(state, synced) {
-  const shared = sharedIn(state);
+var sharedIn = (state2) => isPlay(state2?.shared?.play) && num(state2.shared.at) > 0 ? state2.shared : null;
+function waitingSync(state2, synced) {
+  const shared = sharedIn(state2);
   return shared && shared.at > (synced || 0) ? shared : null;
 }
-function sheetsIn(state, here, play) {
-  const sheets = [{ app: here, play, at: num(state?.[here]?.savedAt) }];
+function sheetsIn(state2, here, play) {
+  const sheets = [{ app: here, play, at: num(state2?.[here]?.savedAt) }];
   for (const app of Object.keys(SHEETS)) {
-    const record = state?.[app];
+    const record = state2?.[app];
     if (app === here || !isPlay(record?.play))
       continue;
-    const waiting = waitingSync(state, record.play.synced);
+    const waiting = waitingSync(state2, record.play.synced);
     sheets.push(waiting ? { app, play: overlay(record.play, waiting.play), at: Math.max(num(record.savedAt), waiting.at) } : { app, play: record.play, at: num(record.savedAt) });
   }
   return sheets;
+}
+function writePlay(sheet, ir, uses, play) {
+  if (sheet.hitPoints?.max > 0)
+    sheet.hitPoints.current = Math.max(0, Math.min(play.hp[0], sheet.hitPoints.max));
+  sheet.temporaryHP = play.temp;
+  sheet.deathSaves = { ...sheet.deathSaves, successes: play.death[0], failures: play.death[1] };
+  let bySize = false;
+  for (const [id, a, name, kind] of poolsIn(ir)) {
+    const from = match(play.pools, [id, name]);
+    if (!from)
+      continue;
+    if (kind === "hd")
+      bySize = true;
+    const now = currentOf(sheet, ir, a);
+    const next = fitting(from[2], from[3], a.total, isSlot(id));
+    if (next !== now)
+      adjustPool(sheet, ir, a.id, next - now, true);
+  }
+  if (!bySize && sheet.hitDice && play.hitDice[1] > 0)
+    sheet.hitDice.current = Math.min(play.hitDice[0], sheet.hitDice.max ?? play.hitDice[0]);
+  for (const action of ir.actions) {
+    const from = action.active && action.uses && match(play.uses, [action.id, action.name]);
+    if (!from)
+      continue;
+    const left = Math.max(0, Math.min(from[2], uses.of(action)?.max ?? action.uses.max));
+    if (!uses.set(action, left))
+      keepUses(sheet, action, left);
+  }
 }
 var RESOURCES = ["primary", "secondary", "tertiary"];
 var classesOf = (actor) => [...actor.items || []].filter((i) => i.type === "class" && num(i.system?.levels) > 0);
 var diceSpent = (item) => num(item.system.hd?.spent ?? item.system.hitDiceUsed);
 var featsWithUses = (actor) => [...actor.items || []].filter((i) => i.type === "feat" && Number(i.system?.uses?.max) > 0);
+var foundryUseId = (item) => item.flags?.foundcloud?.id || `foundry-${item.id}`;
 function foundryPlay(actor, synced = 0) {
   const { attributes = {}, spells = {}, resources = {} } = actor.system;
   const levels = classesOf(actor).reduce((sum, i) => sum + i.system.levels, 0);
@@ -1556,7 +2803,7 @@ function foundryPlay(actor, synced = 0) {
       ...[...slots, ["pact", "Pact Magic slots", spells.pact]].filter(([, , slot]) => num(slot?.max) > 0).map(([id, name, slot]) => [id, name, num(slot.value), slot.max]),
       ...RESOURCES.filter((key) => num(resources[key]?.max) > 0 && resources[key].label).map((key) => [`foundry-${key}`, resources[key].label, num(resources[key].value), resources[key].max])
     ],
-    uses: featsWithUses(actor).map((i) => [`foundry-${i.id}`, i.name, num(i.system.uses.value), Number(i.system.uses.max)]),
+    uses: featsWithUses(actor).map((i) => [foundryUseId(i), i.name, num(i.system.uses.value), Number(i.system.uses.max)]),
     choices: null,
     synced: synced || 0
   };
@@ -1582,11 +2829,11 @@ function foundryUpdates(actor, play) {
       const here = Math.min(spent, item.system.levels);
       spent -= here;
       if (here !== diceSpent(item))
-        items.push({ _id: item.id, [item.system.hd?.spent !== void 0 ? "system.hd.spent" : "system.hitDiceUsed"]: here });
+        items.push({ _id: item.id, [item.system.hd ? "system.hd.spent" : "system.hitDiceUsed"]: here });
     }
   }
   for (const item of featsWithUses(actor)) {
-    const [, , left, max] = next.uses.find(([id]) => id === `foundry-${item.id}`);
+    const [, , left, max] = next.uses.find(([id]) => id === foundryUseId(item));
     if (left === num(item.system.uses.value))
       continue;
     items.push({ _id: item.id, ..."spent" in item.system.uses ? { "system.uses.spent": max - left } : { "system.uses.value": left } });
@@ -1687,8 +2934,8 @@ async function syncSheets(sheet) {
   asking = true;
   const { app: here, notify } = sheet;
   try {
-    const state = await sheet.read();
-    const sheets = sheetsIn(state, here, sheet.playNow());
+    const state2 = await sheet.read();
+    const sheets = sheetsIn(state2, here, sheet.playNow());
     if (sheets.length < 2) {
       const others = Object.keys(SHEETS).filter((app) => app !== here).map((app) => SHEETS[app]).join(" or ");
       notify(`Nothing to sync with yet. Open ${sheet.name} once on ${others}, signed in to the same account.`, "info");
@@ -1705,7 +2952,7 @@ async function syncSheets(sheet) {
     const mine = answer.from === here;
     const play = { ...mine ? sheet.playNow() : sheets.find((s) => s.app === answer.from).play };
     delete play.synced;
-    const last = sharedIn(state)?.at || 0;
+    const last = sharedIn(state2)?.at || 0;
     const at = answer.all ? Math.max(Date.now(), last + 1) : last;
     if (answer.all)
       await sheet.share({ at, from: answer.from, play });
@@ -1718,17 +2965,186 @@ async function syncSheets(sheet) {
     asking = false;
   }
 }
-export {
+
+// src/common/foundry-sheet.js
+var SCOPE = "foundcloud";
+var num2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
+var sidesOf = (text) => parseInt(String(text || "").replace(/\D/g, ""), 10) || 0;
+function parsed(text) {
+  try {
+    return text && JSON.parse(text) || {};
+  } catch {
+    return {};
+  }
+}
+var classes = (actor) => [...actor.items].filter((i) => i.type === "class" && num2(i.system?.levels) > 0);
+var classDie = (item) => sidesOf(item.system.hd?.denomination ?? item.system.hitDice);
+function diceBySize(actor, ir) {
+  const sizes = /* @__PURE__ */ new Map();
+  for (const pool2 of hitDicePools(ir)) {
+    const size = sidesOf(pool2.hitDiceSize);
+    if (sizes.has(size))
+      return null;
+    sizes.set(size, { pool: pool2, items: classes(actor).filter((i) => classDie(i) === size) });
+  }
+  const agree = [...sizes.values()].every(({ pool: pool2, items }) => items.reduce((sum, i) => sum + i.system.levels, 0) === pool2.total);
+  return agree && sizes.size ? [...sizes.values()] : null;
+}
+function sheetOf(actor, ir) {
+  const { attributes = {}, spells = {} } = actor.system;
+  const play = foundryPlay(actor);
+  const sheetPools = parsed(actor.getFlag(SCOPE, "pools"));
+  for (const { pool: pool2, items } of diceBySize(actor, ir) || []) {
+    const left = items.reduce((sum, i) => sum + i.system.levels - diceSpent(i), 0);
+    sheetPools[pool2.id] = { left, from: pool2.total - pool2.damage };
+  }
+  const spellSlots = {};
+  for (let n = 1; n <= 9; n++) {
+    const slot = spells[`spell${n}`];
+    if (!(num2(slot?.max) > 0))
+      continue;
+    spellSlots[`level${n}SpellSlots`] = num2(slot.value);
+    spellSlots[`level${n}SpellSlotsMax`] = slot.max;
+  }
+  if (num2(spells.pact?.max) > 0) {
+    spellSlots.pactMagicSlots = num2(spells.pact.value);
+    spellSlots.pactMagicSlotsMax = spells.pact.max;
+    spellSlots.pactMagicSlotLevel = ir.attributes.find((a) => isPactSlot(a) && a.spellSlotLevel)?.spellSlotLevel || spells.pact.level || 1;
+  }
+  const entries = (kind) => ir.actions.filter((a) => a.uses && a.kind === kind).flatMap((a) => {
+    const kept2 = play.uses.find(([id]) => id === a.id) || play.uses.find(([, name]) => name.toLowerCase() === a.name.toLowerCase());
+    return kept2 ? [{ id: a.id, name: a.name, uses: { value: kept2[2], max: kept2[3] } }] : [];
+  });
+  return {
+    id: actor.id,
+    name: actor.name,
+    ir,
+    hitPoints: { current: play.hp[0], max: play.hp[1] },
+    temporaryHP: play.temp,
+    deathSaves: { successes: play.death[0], failures: play.death[1] },
+    hitDice: { current: play.hitDice[0], max: play.hitDice[1] },
+    spellSlots,
+    resources: ["primary", "secondary", "tertiary"].map((key) => actor.system.resources?.[key]).filter((r) => num2(r?.max) > 0 && r.label).map((r) => ({ name: r.label, variableName: ir.attributes.find((a) => a.active && a.name === r.label)?.variableName, current: num2(r.value), max: r.max })),
+    actions: entries("action"),
+    features: entries("feature"),
+    sheetPools,
+    armorClass: num2(attributes.ac?.value) || 10,
+    speed: Number(attributes.movement?.walk) || 0,
+    proficiencyBonus: num2(attributes.prof) || 2,
+    initiative: num2(ir.byVar.initiative?.value ?? ir.skills.find((s) => s.variableName === "initiative")?.value) || num2(attributes.init?.total)
+  };
+}
+function updatesFor(actor, sheet, ir) {
+  const { actor: update, items } = foundryUpdates(actor, playOf(sheet, ir, owlbearUses(sheet)));
+  const sizes = diceBySize(actor, ir);
+  if (sizes) {
+    const isClass = new Set(classes(actor).map((i) => i.id));
+    const others = items.filter((i) => !isClass.has(i._id));
+    items.splice(0, items.length, ...others);
+    const left = new Map(playOf(sheet, ir, owlbearUses(sheet)).pools.map(([id, , n]) => [id, n]));
+    for (const { pool: pool2, items: dice2 } of sizes) {
+      let spent = Math.max(0, pool2.total - left.get(pool2.id));
+      for (const item of dice2) {
+        const here = Math.min(spent, item.system.levels);
+        spent -= here;
+        if (here !== diceSpent(item))
+          items.push({ _id: item.id, [item.system.hd ? "system.hd.spent" : "system.hitDiceUsed"]: here });
+      }
+    }
+  }
+  const pools = JSON.stringify(sheet.sheetPools || {});
+  if (pools !== (actor.getFlag(SCOPE, "pools") || "{}"))
+    update[`flags.${SCOPE}.pools`] = pools;
+  return { actor: update, items };
+}
+var actorPlay = (actor, ir, synced = 0) => {
+  if (!ir)
+    return foundryPlay(actor, synced);
+  const sheet = sheetOf(actor, ir);
+  return playOf(sheet, ir, owlbearUses(sheet), { synced });
+};
+function actorUpdates(actor, ir, play) {
+  if (!ir)
+    return foundryUpdates(actor, play);
+  const sheet = sheetOf(actor, ir);
+  writePlay(sheet, ir, owlbearUses(sheet), play);
+  return updatesFor(actor, sheet, ir);
+}
+function diceCloudPlay(ir, parsedData) {
+  const dice2 = hitDicePools(ir);
+  return playOf({
+    hitPoints: parsedData.hit_points,
+    temporaryHP: parsedData.temporary_hp,
+    deathSaves: parsedData.death_saves,
+    hitDice: { current: dice2.reduce((sum, a) => sum + a.total - a.damage, 0), max: dice2.reduce((sum, a) => sum + a.total, 0) }
+  }, ir, { of: () => null });
+}
+function keepPlayed(now, was, dice2) {
+  if (!now || !was)
+    return dice2;
+  const pick = (n, w, d) => n !== void 0 && w !== void 0 && String(w) === String(d) ? n : d;
+  const list = (kind) => dice2[kind].map((entry) => {
+    const find = (play) => (play[kind] || []).find(([id]) => id === entry[0]);
+    const amount = (e) => e ? [e[2], e[3]] : void 0;
+    const [left] = pick(amount(find(now)), amount(find(was)), amount(entry));
+    return [entry[0], entry[1], left, ...entry.slice(3)];
+  });
+  return {
+    ...dice2,
+    hp: pick(now.hp, was.hp, dice2.hp),
+    temp: pick(now.temp, was.temp, dice2.temp),
+    death: pick(now.death, was.death, dice2.death),
+    hitDice: pick(now.hitDice, was.hitDice, dice2.hitDice),
+    pools: list("pools"),
+    uses: list("uses")
+  };
+}
+
+// src/foundry-cc-core-entry.js
+window.CarmaCloudsCore = {
+  normalize,
+  resolveDamageFormula,
   deriveDnd,
-  fetchCharacterIR,
-  foundryPlay,
-  foundryUpdates,
+  renderCharacterSheet,
+  saveText,
+  updateLiveValues,
   h,
-  mountCharacterIR,
-  mountIRToggle,
+  setChildren,
+  adjustPool,
+  applyGains,
+  currentOf,
+  giveTempHP,
+  healSelf,
+  hitDicePools,
+  keepUses,
+  mainSlot,
+  restPools,
+  shortOf,
+  usesNow,
+  withLiveValues
+};
+var { OwlSheetView: rules, OwlLiveState: state, OwlDialogs: dialogs, OwlDice: dice } = window;
+export {
+  actorPlay,
+  actorUpdates,
+  comesBack,
+  deriveDnd,
+  dialogs,
+  dice,
+  diceCloudPlay,
+  h,
+  hitDicePools,
+  keepPlayed,
   normalize,
   renderCharacterSheet,
+  restPools,
+  rules,
   setChildren,
+  sheetOf,
+  state,
   syncSheets,
+  updateLiveValues,
+  updatesFor,
+  usesNow,
   waitingSync
 };

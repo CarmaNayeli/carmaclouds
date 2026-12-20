@@ -3,6 +3,8 @@
  * A custom ActorSheet that provides the FoundCloud UI for D&D 5e characters
  */
 
+import { itemFacts, rollActor, rollItem, saveTotal } from './item-facts.js';
+
 // Foundry v13 moved these classes; the old global names go away in v15.
 const DialogV1 = foundry.appv1?.api?.Dialog ?? Dialog;
 const ActorSheetV1 = foundry.appv1?.sheets?.ActorSheet ?? ActorSheet;
@@ -84,11 +86,11 @@ export class FoundCloudSheet extends BaseSheet {
       characterName: actor.name,
       characterClass: this._getClassString(actor),
       characterLevel: system.details.level || 1,
-      characterRace: system.details.race || 'Unknown',
+      characterRace: system.details.race?.name || system.details.race || 'Unknown',
 
       // Core stats
       armorClass: system.attributes.ac.value || 10,
-      speed: system.attributes.movement.walk || 30,
+      speed: system.attributes.movement.walk ?? 30,
       proficiencyBonus: system.attributes.prof || 2,
 
       // HP
@@ -111,7 +113,7 @@ export class FoundCloudSheet extends BaseSheet {
       inspiration: system.attributes.inspiration || false,
 
       // Initiative
-      initiative: this._formatModifier(system.attributes.init?.total || system.abilities.dex.mod || 0),
+      initiative: this._formatModifier(system.attributes.init?.total ?? system.abilities.dex.mod ?? 0),
 
       // Abilities with modifiers
       abilities: this._prepareAbilities(system),
@@ -171,10 +173,10 @@ export class FoundCloudSheet extends BaseSheet {
 
     for (const cls of classes) {
       total += cls.system.levels || 0;
-      used += cls.system.hitDiceUsed || 0;
+      used += cls.system.hd?.spent ?? cls.system.hitDiceUsed ?? 0;
       // Use the first class's hit die
       if (cls === classes[0]) {
-        dieSize = cls.system.hitDice || 'd10';
+        dieSize = cls.system.hd?.denomination ?? cls.system.hitDice ?? 'd10';
       }
     }
 
@@ -232,7 +234,7 @@ export class FoundCloudSheet extends BaseSheet {
 
     for (const [key, name] of Object.entries(abilityNames)) {
       const ability = system.abilities[key];
-      const save = ability.save || ability.mod || 0;
+      const save = saveTotal(ability);
       const proficient = ability.proficient || 0;
 
       saves.push({
@@ -333,27 +335,22 @@ export class FoundCloudSheet extends BaseSheet {
   _prepareActions(actor) {
     const actions = [];
 
-    // Get weapons and items with actions
-    const items = actor.items.filter(i =>
-      i.type === 'weapon' ||
-      (i.hasAttack) ||
-      (i.system.actionType && i.system.actionType !== 'none')
-    );
+    const items = actor.items.filter(i => ['weapon', 'feat', 'consumable'].includes(i.type));
 
     for (const item of items) {
-      const actionType = this._determineActionType(item);
-      const category = this._determineCategory(item);
+      const facts = itemFacts(item);
+      if (!facts.hasAttack && !facts.hasDamage && !(item.system.uses?.max > 0)) continue;
 
       actions.push({
         id: item.id,
         name: item.name,
         img: item.img,
-        actionType,
-        category,
-        hasAttack: item.hasAttack,
-        hasDamage: item.hasDamage,
-        attackBonus: item.labels?.toHit || '',
-        damage: item.labels?.damage || '',
+        actionType: facts.actionType,
+        category: facts.category,
+        hasAttack: facts.hasAttack,
+        hasDamage: facts.hasDamage,
+        attackBonus: facts.attackBonus,
+        damage: facts.damage,
         description: item.system.description?.value || '',
         uses: item.system.uses?.max > 0 ? {
           current: item.system.uses.value || 0,
@@ -363,26 +360,6 @@ export class FoundCloudSheet extends BaseSheet {
     }
 
     return actions;
-  }
-
-  /**
-   * Determine action type (action, bonus, reaction, free)
-   */
-  _determineActionType(item) {
-    const activation = item.system.activation?.type;
-    if (activation === 'bonus') return 'bonus';
-    if (activation === 'reaction') return 'reaction';
-    if (activation === 'none' || activation === 'special') return 'free';
-    return 'action';
-  }
-
-  /**
-   * Determine category (damage, healing, utility)
-   */
-  _determineCategory(item) {
-    if (item.system.damage?.parts?.length > 0) return 'damage';
-    if (item.system.actionType === 'heal') return 'healing';
-    return 'utility';
   }
 
   /**
@@ -405,8 +382,7 @@ export class FoundCloudSheet extends BaseSheet {
 
     for (const spell of spells) {
       const level = spell.system.level || 0;
-      const category = this._determineSpellCategory(spell);
-      const castingTime = this._determineCastingTime(spell);
+      const facts = itemFacts(spell);
 
       spellsByLevel[level].spells.push({
         id: spell.id,
@@ -414,14 +390,14 @@ export class FoundCloudSheet extends BaseSheet {
         img: spell.img,
         level,
         school: spell.system.school || '',
-        concentration: spell.system.components?.concentration || false,
-        ritual: spell.system.components?.ritual || false,
-        category,
-        castingTime,
+        concentration: facts.concentration,
+        ritual: facts.ritual,
+        category: facts.category,
+        castingTime: facts.actionType === 'free' ? 'action' : facts.actionType,
         description: spell.system.description?.value || '',
-        hasAttack: spell.hasAttack,
-        hasDamage: spell.hasDamage,
-        damage: spell.labels?.damage || '',
+        hasAttack: facts.hasAttack,
+        hasDamage: facts.hasDamage,
+        damage: facts.damage,
         save: spell.system.save?.ability ? `DC ${spell.system.save.dc} ${spell.system.save.ability.toUpperCase()}` : ''
       });
     }
@@ -435,25 +411,6 @@ export class FoundCloudSheet extends BaseSheet {
     }
 
     return result;
-  }
-
-  /**
-   * Determine spell category
-   */
-  _determineSpellCategory(spell) {
-    if (spell.system.actionType === 'heal') return 'healing';
-    if (spell.system.damage?.parts?.length > 0) return 'damage';
-    return 'utility';
-  }
-
-  /**
-   * Determine casting time
-   */
-  _determineCastingTime(spell) {
-    const activation = spell.system.activation?.type;
-    if (activation === 'bonus') return 'bonus';
-    if (activation === 'reaction') return 'reaction';
-    return 'action';
   }
 
   /**
@@ -472,11 +429,11 @@ export class FoundCloudSheet extends BaseSheet {
         name: item.name,
         img: item.img,
         type: item.type,
-        quantity: item.system.quantity || 1,
-        weight: item.system.weight || 0,
+        quantity: item.system.quantity ?? 1,
+        weight: itemFacts(item).weight,
         equipped: item.system.equipped || false,
-        attuned: item.system.attunement === 2,
-        requiresAttunement: item.system.attunement === 1,
+        attuned: itemFacts(item).attuned,
+        requiresAttunement: itemFacts(item).requiresAttunement,
         isContainer: item.type === 'container',
         description: item.system.description?.value || ''
       });
@@ -788,19 +745,19 @@ export class FoundCloudSheet extends BaseSheet {
   async _onAbilityRoll(event) {
     event.preventDefault();
     const ability = event.currentTarget.dataset.ability;
-    await this.actor.rollAbilityTest(ability, this._getRollOptions());
+    await rollActor(this.actor, 'check', ability, this._getRollOptions());
   }
 
   async _onSaveRoll(event) {
     event.preventDefault();
     const ability = event.currentTarget.dataset.ability;
-    await this.actor.rollAbilitySave(ability, this._getRollOptions());
+    await rollActor(this.actor, 'save', ability, this._getRollOptions());
   }
 
   async _onSkillRoll(event) {
     event.preventDefault();
     const skill = event.currentTarget.dataset.skill;
-    await this.actor.rollSkill(skill, this._getRollOptions());
+    await rollActor(this.actor, 'skill', skill, this._getRollOptions());
   }
 
   async _onUseSpellSlot(event) {
@@ -826,7 +783,7 @@ export class FoundCloudSheet extends BaseSheet {
     const itemId = event.currentTarget.closest('.resource-card').dataset.itemId;
     const item = this.actor.items.get(itemId);
     if (item && item.system.uses.value > 0) {
-      await item.update({ 'system.uses.value': item.system.uses.value - 1 });
+      await this._changeUses(item, -1);
     }
   }
 
@@ -835,8 +792,14 @@ export class FoundCloudSheet extends BaseSheet {
     const itemId = event.currentTarget.closest('.resource-card').dataset.itemId;
     const item = this.actor.items.get(itemId);
     if (item && item.system.uses.value < item.system.uses.max) {
-      await item.update({ 'system.uses.value': item.system.uses.value + 1 });
+      await this._changeUses(item, 1);
     }
+  }
+
+  /** Version 4 of the system counts what is spent, version 3 what is left. */
+  _changeUses(item, change) {
+    const { uses } = item.system;
+    return item.update('spent' in uses ? { 'system.uses.spent': uses.spent - change } : { 'system.uses.value': uses.value + change });
   }
 
   async _onAttackRoll(event) {
@@ -844,7 +807,7 @@ export class FoundCloudSheet extends BaseSheet {
     const itemId = event.currentTarget.closest('.action-card').dataset.itemId;
     const item = this.actor.items.get(itemId);
     if (item) {
-      await item.rollAttack(this._getRollOptions());
+      await rollItem(item, 'attack', this._getRollOptions());
     }
   }
 
@@ -853,7 +816,7 @@ export class FoundCloudSheet extends BaseSheet {
     const itemId = event.currentTarget.closest('.action-card').dataset.itemId;
     const item = this.actor.items.get(itemId);
     if (item) {
-      await item.rollDamage(this._getRollOptions());
+      await rollItem(item, 'damage');
     }
   }
 
@@ -881,7 +844,7 @@ export class FoundCloudSheet extends BaseSheet {
     const item = this.actor.items.get(itemId);
     if (item) {
       // Check concentration
-      if (item.system.components?.concentration) {
+      if (itemFacts(item).concentration) {
         this.combatState.concentration = item.name;
       }
       await item.use();

@@ -46,7 +46,7 @@ export class SupabaseBridge {
       // Check for existing session
       const { data: { session } } = await this.supabase.auth.getSession();
       if (session) {
-        console.log('FoundCloud | User already authenticated:', session.user.email);
+        console.log('FoundCloud | Already signed in');
       }
 
     } catch (error) {
@@ -76,7 +76,7 @@ export class SupabaseBridge {
       throw error;
     }
 
-    console.log('FoundCloud | User signed in:', data.user.email);
+    console.log('FoundCloud | Signed in');
     return data;
   }
 
@@ -101,7 +101,7 @@ export class SupabaseBridge {
       throw error;
     }
 
-    console.log('FoundCloud | User signed up:', data.user?.email);
+    console.log('FoundCloud | Signed up');
     return data;
   }
 
@@ -213,8 +213,6 @@ export class SupabaseBridge {
         .contains('platform', ['foundcloud'])
         .eq('supabase_user_id', userId)
         .order('character_name', { ascending: true });
-
-      console.log(`FoundCloud | Filtering characters for authenticated user: ${session.user.email}`);
 
       const { data, error } = await query;
 

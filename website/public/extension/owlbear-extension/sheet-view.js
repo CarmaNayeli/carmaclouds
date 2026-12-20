@@ -83,19 +83,16 @@
   }
 
   /**
-   * `sheet` is what popover.js does: getCharacter, save, rollD20, rollAndShow,
-   * canRoll, cast, say, notify, adjustHP, rollDeathSave, shortRest, longRest.
+   * What the standard view does with a character during play, apart from where it
+   * is shown. FoundCloud's sheet in Foundry uses this, too.
+   *
+   * `sheet` is what the host does: getCharacter, save, rollD20, rollAndShow,
+   * canRoll, cast, say, notify, adjustHP, rollDeathSave, shortRest, longRest,
+   * syncSheets. Hosts that start initiative their own way add rollInitiative.
    */
-  function create(sheet) {
-    const host = document.getElementById('sheet-content');
-    const nav = document.querySelector('.tabs-nav');
-    const header = document.getElementById('character-header');
-    let shown = null; // { character, ir, root, play }
-    let view = localStorage.getItem(VIEW_KEY) === 'tabs' ? 'tabs' : 'sheet';
-
+  function createPlay(sheet) {
     const core = () => root.CarmaCloudsCore;
     const live = (character) => core().withLiveValues(character.ir, character, usesOfIn(character));
-    const isOn = () => view === 'sheet' && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
 
     // ---- the bar on top ----
 
@@ -122,7 +119,7 @@
         character.temporaryHP > 0 ? stat('Temp HP', String(character.temporaryHP), 'Damage, healing and temporary HP', sheet.adjustHP) : null,
         stat('AC', String(character.armorClass || 10)),
         stat('Speed', String(character.speed ?? 30)),
-        stat('Init', `${signed(initiative)}${mode.own > 0 ? ' Adv' : mode.own < 0 ? ' Dis' : ''}`, 'Roll initiative', () => sheet.rollD20('Initiative', initiative, mode)),
+        stat('Init', `${signed(initiative)}${mode.own > 0 ? ' Adv' : mode.own < 0 ? ' Dis' : ''}`, 'Roll initiative', () => (sheet.rollInitiative || ((...how) => sheet.rollD20('Initiative', ...how)))(initiative, mode)),
         stat('Prof', signed(character.proficiencyBonus || 2)),
         list?.dc ? stat('Spell DC', String(list.dc), allLists) : null,
         list?.attack != null ? stat('Spell Atk', signed(list.attack), `Roll a spell attack\n${allLists}`, () => sheet.rollD20('Spell Attack', list.attack, { type: 'action' })) : null)];
@@ -264,6 +261,34 @@
       return undefined;
     }
 
+    /** What renderCharacterSheet needs to make the sheet's buttons work. */
+    const buttons = (character) => ({
+      onRoll: (label, modifier, mode) => sheet.rollD20(
+        label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITIES[m]).replace(/ (check|save)$/, (m) => ` ${m[1].toUpperCase()}${m.slice(2)}`),
+        modifier, { own: mode?.advantage, fail: mode?.fail },
+      ) && (mode?.notes?.length ? sheet.notify(mode.notes.join(' ')) : null),
+      onAct: act,
+      onAdjust: (attribute, delta) => {
+        core().adjustPool(character, character.ir, attribute.id, delta);
+        sheet.save();
+      },
+    });
+
+    return { live, playBar, act, use, buttons };
+  }
+
+  /** OwlCloud's panel. `sheet` is what popover.js does, see createPlay. */
+  function create(sheet) {
+    const host = document.getElementById('sheet-content');
+    const nav = document.querySelector('.tabs-nav');
+    const header = document.getElementById('character-header');
+    let shown = null; // { character, ir, root, play }
+    let view = localStorage.getItem(VIEW_KEY) === 'tabs' ? 'tabs' : 'sheet';
+
+    const core = () => root.CarmaCloudsCore;
+    const { live, playBar, use, buttons } = createPlay(sheet);
+    const isOn = () => view === 'sheet' && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
+
     // ---- tabs that jump to a section ----
 
     const jumps = () => [...nav.querySelectorAll('.tab-jump')];
@@ -338,19 +363,11 @@
       const play = h('div', { class: 'cc-play' }, ...playBar(character));
       const body = core().renderCharacterSheet(live(character), {
         sections: { header: false, combat: false },
-        onRoll: (label, modifier, mode) => sheet.rollD20(
-          label.replace(/^(STR|DEX|CON|INT|WIS|CHA)\b/, (m) => ABILITIES[m]).replace(/ (check|save)$/, (m) => ` ${m[1].toUpperCase()}${m.slice(2)}`),
-          modifier, { own: mode?.advantage, fail: mode?.fail },
-        ) && (mode?.notes?.length ? sheet.notify(mode.notes.join(' ')) : null),
-        onAct: act,
+        ...buttons(character),
         ...(sheet.canChoose(character) ? {
           onSwitch: (toggle, on) => sheet.choose('switch', toggle.id, on),
           onPrepare: (spell, on) => sheet.choose('prepare', spell.id, on),
         } : {}),
-        onAdjust: (attribute, delta) => {
-          core().adjustPool(character, character.ir, attribute.id, delta);
-          sheet.save();
-        },
       });
       const sheetRoot = h('div', { class: 'cc-sheet-host' }, play, body);
       host.replaceChildren(sheetRoot);
@@ -392,5 +409,5 @@
     return { render, update, shownTab, setView, getView: () => view, useAction };
   }
 
-  root.OwlSheetView = { create, usesOfIn, costOf };
+  root.OwlSheetView = { create, createPlay, usesOfIn, costOf };
 })(typeof window !== 'undefined' ? window : globalThis);

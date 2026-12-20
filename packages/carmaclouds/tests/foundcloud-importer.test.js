@@ -1,126 +1,194 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { load } from './load.js';
+import { fakeFoundry, models } from './fake-foundry.js';
+import { computed, raw } from './foundry-fixture.js';
 
+globalThis.window = globalThis; // the rules of play are plain browser scripts
+const core = await load('src/foundry-cc-core-entry.js');
 const { parseForFoundCloud } = await load('src/content/dicecloud-extraction.js');
+const { DiceCloudImporter } = await load('foundry-module/scripts/dicecloud-importer.js');
+const items = await load('foundry-module/scripts/foundry-items.js');
+const { itemFacts } = await load('foundry-module/scripts/item-facts.js');
 
-// The module ships as plain .js for Foundry, so load its source as a module here.
-const source = await readFile(new URL('../foundry-module/scripts/dicecloud-importer.js', import.meta.url), 'utf8');
-const { DiceCloudImporter } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-
-const computed = (value) => ({ calculation: String(value), value });
-const child = (type, parent, more) => ({ _id: `${parent}-${type}-${more.name || ''}`, type, ancestors: [{ id: parent }], ...more });
-const raw = () => ({
-  creature: { _id: 'abc', name: 'Mira', picture: 'https://example.com/mira.png' },
-  variables: {
-    strength: { total: 8 }, dexterity: { total: 16 }, constitution: { total: 14 },
-    intelligence: { total: 6 }, wisdom: { total: 10 }, charisma: { total: 18 },
-    charismaSave: { total: 7 }, strengthSave: { total: -1 },
-    stealth: { total: 9 }, perception: { total: 3 }, arcana: { total: -2 },
-    proficiencyBonus: { total: 3 }, armorClass: { total: 17 }, initiative: { total: 5 },
-    hitPoints: { total: 38, value: 20 }, speed: { total: 30 }, flySpeed: { value: 60 }, level: { value: 5 },
-  },
-  properties: [
-    { _id: 'slot1', type: 'attribute', attributeType: 'spellSlot', name: '1st', variableName: 'slotLevel1', total: 4, value: 1 },
-    { _id: 'res', type: 'attribute', attributeType: 'resource', name: 'Sorcery Points', total: 5, value: 2, reset: 'longRest' },
-    { _id: 'fire', type: 'spell', name: 'Fire Bolt', level: 1, school: 'evocation', range: '120 feet', castingTime: 'action', components: 'V, S, M (a bit of ash)' },
-    child('damage', 'fire', { amount: computed('2d10+4'), damageType: 'fire' }),
-    { _id: 'rapier', type: 'action', name: 'Rapier', actionType: 'attack', attackRoll: computed(6), uses: computed(3), usesUsed: 1, reset: 'shortRest', tags: [] },
-    child('damage', 'rapier', { amount: computed('1d8+3'), damageType: 'piercing' }),
-    { _id: 'rope', type: 'item', name: 'Rope', quantity: 2, weight: 10 },
-  ],
-});
-const row = () => ({ character_name: 'Mira', dicecloud_character_id: 'abc', id: 'row', foundcloud_parsed_data: parseForFoundCloud(raw(), 'abc') });
-
-/** Just enough of Foundry for the importer. */
-function fakeFoundry() {
-  let nextId = 1;
-  const newItem = (data) => {
-    const item = {
-      ...data, id: String(nextId++), updates: [],
-      async update(changes) { item.updates.push(changes); },
-    };
-    return item;
-  };
-  const actors = [];
-  globalThis.game = { actors, settings: { get: () => true } };
-  globalThis.Actor = {
-    async create(data) {
-      const flags = {};
-      const actor = {
-        ...data, items: [], updates: [],
-        getFlag: (scope, key) => flags[`${scope}.${key}`],
-        async setFlag(scope, key, value) { flags[`${scope}.${key}`] = value; },
-        async update(changes) { actor.updates.push(changes); },
-        async createEmbeddedDocuments(_, list) { actor.items.push(...list.map(newItem)); },
-        async deleteEmbeddedDocuments(_, ids) { actor.items = actor.items.filter((item) => !ids.includes(item.id)); },
-      };
-      actors.push(actor);
-      return actor;
-    },
-  };
-  return actors;
-}
+const row = (change = () => {}) => {
+  const data = raw();
+  change(data, (id) => data.properties.find((p) => p._id === id));
+  return { character_name: 'Mira', dicecloud_character_id: 'abc', id: 'row', foundcloud_parsed_data: parseForFoundCloud(data, 'abc') };
+};
+const importer = (current) => new DiceCloudImporter({ getCharacter: async () => current.row }, async () => core);
 console.log = () => {};
 
-test('FoundCloud: DiceCloud stats become a Foundry character', () => {
-  const { name, system } = new DiceCloudImporter().mapSupabaseToFoundryActor(row());
+test('FoundCloud: DiceCloud stats become a Foundry character', async () => {
+  fakeFoundry();
+  const maker = importer({});
+  const ir = await maker.readIR(row());
+  const { name, system } = maker.mapSupabaseToFoundryActor(row(), ir);
   assert.equal(name, 'Mira');
-  assert.equal(system.abilities.cha.value, 18);
-  assert.equal(system.abilities.cha.proficient, 1);
+  assert.deepEqual([system.abilities.cha.value, system.abilities.cha.proficient, system.abilities.cha.bonuses.save], [18, 1, '1']);
   assert.equal(system.abilities.str.proficient, 0);
   assert.equal(system.abilities.int.proficient, 0, 'a save DiceCloud does not list is not a proficiency');
   assert.deepEqual([system.attributes.hp.value, system.attributes.hp.max], [20, 38]);
   assert.deepEqual([system.attributes.ac.flat, system.attributes.ac.calc], [17, 'flat']);
   assert.equal(system.attributes.init.bonus, 2, 'Foundry adds Dexterity (+3) itself');
+  assert.equal(system.attributes.spellcasting, 'cha');
   assert.equal(system.attributes.movement.fly, 60);
-  assert.deepEqual([system.skills.ste.value, system.skills.prc.value, system.skills.arc.value, system.skills.inv.value], [2, 1, 0, 0]);
+  assert.deepEqual([system.skills.ste.value, system.skills.ste.bonuses.check, system.skills.prc.value, system.skills.arc.value, system.skills.inv.value], [2, '', 0.5, 0, 0]);
   assert.deepEqual(system.spells.spell1, { value: 1, max: 4, override: 4 });
-  assert.equal(system.spells.spell2.override, null);
+  assert.equal(system.spells.spell2.override, 0, 'no level 2 slots, whatever Foundry makes of the classes');
   assert.deepEqual([system.resources.primary.value, system.resources.primary.label, system.resources.primary.lr], [2, 'Sorcery Points', true]);
+  assert.deepEqual(system.traits.languages, { value: ['common'], custom: 'Modron' });
+  assert.deepEqual([system.traits.armorProf.value, system.traits.weaponProf.custom], [['lgt'], 'Rapiers']);
+  assert.deepEqual(system.tools, { thief: { value: 1, ability: 'dex' } });
+  assert.equal(system.details.biography.value, '<p>A <strong>bold</strong> &lt;bard&gt;</p>');
+  assert.equal(system.currency.gp, 12);
 });
 
-test('FoundCloud: spells and attacks keep their damage, components and uses', () => {
-  const importer = new DiceCloudImporter();
-  const { spells, actions } = row().foundcloud_parsed_data;
-  const spell = importer.mapToFoundryItem(spells[0], 'spell').system;
-  assert.deepEqual(spell.damage.parts.map(([f, t]) => [f.replace(/\s/g, ''), t]), [['2d10+4', 'fire']]);
-  assert.deepEqual([spell.components.vocal, spell.components.somatic, spell.components.material], [true, true, true]);
-  assert.equal(spell.materials.value, 'a bit of ash');
-  assert.deepEqual([spell.range.value, spell.range.units, spell.school], [120, 'ft', 'evo']);
-
-  const rapier = importer.mapToFoundryItem(actions.find((a) => a.name === 'Rapier'), 'feat').system;
-  assert.equal(rapier.damage.parts.length, 1);
-  assert.match(rapier.damage.parts[0][0], /^1d8\s*\+\s*3/);
-  assert.equal(rapier.damage.parts[0][1], 'piercing');
-  assert.equal(rapier.attackBonus, 6);
-  assert.deepEqual([rapier.uses.value, rapier.uses.max, rapier.uses.per], [2, '3', 'sr']);
-  assert.deepEqual([importer.parseAttackBonus('1d20-1'), importer.parseAttackBonus('1d20+7'), importer.parseAttackBonus('')], [-1, 7, 0]);
+test('FoundCloud: each class has its own levels and hit dice', async () => {
+  fakeFoundry();
+  const maker = importer({});
+  assert.deepEqual(maker.classesOf(row(), await maker.readIR(row())), [{ name: 'Sorcerer', level: 3, die: 6 }, { name: 'Paladin', level: 2, die: 10 }]);
+  assert.deepEqual(maker.classesOf({ class: 'Fighter / Wizard', level: 5 }, null), [{ name: 'Fighter', level: 3, die: 10 }, { name: 'Wizard', level: 2, die: 6 }]);
 });
 
-test('FoundCloud: importing twice updates the same character without duplicates', async () => {
-  const actors = fakeFoundry();
-  const importer = new DiceCloudImporter({ getCharacter: async () => row() });
-  const actor = await importer.importCharacter('abc');
-  const names = () => actor.items.map((item) => `${item.type}:${item.name}`).sort();
-  const first = names();
-  assert.ok(first.includes('spell:Fire Bolt') && first.includes('feat:Rapier') && first.includes('equipment:Rope'));
+test('FoundCloud: spells and attacks keep their damage, saves, components and uses in every version of the system', async () => {
+  const ir = await importer({}).readIR(row());
+  const spell = ir.actions.find((a) => a.name === 'Fire Bolt');
+  const rapier = ir.actions.find((a) => a.name === 'Rapier');
+  const rope = ir.inventory.find((i) => i.name === 'Rope');
+  const has = (version) => items.systemFeatures(models(version));
 
-  // As an older version left it: no damage.
-  const bolt = actor.items.find((item) => item.name === 'Fire Bolt');
-  bolt.system.damage.parts = [];
-  await importer.importCharacter('abc');
-  assert.equal(actors.length, 1);
-  assert.equal(actor.updates.length, 1);
-  assert.deepEqual(names(), first);
-  assert.deepEqual(bolt.updates[0]['system.damage.parts'].map(([f, t]) => [f.replace(/\s/g, ''), t]), [['2d10+4', 'fire']]);
-  const rapier = actor.items.find((item) => item.name === 'Rapier');
-  assert.equal('system.damage.parts' in rapier.updates[0], false);
+  const old = items.spellItem(spell, has(2)).system;
+  assert.deepEqual(old.damage.parts.map(([f, t]) => [f.replace(/\s/g, ''), t]), [['2d10+4', 'fire']]);
+  assert.deepEqual(old.components, { vocal: true, somatic: true, material: true, ritual: false, concentration: true });
+  assert.deepEqual([old.range.value, old.range.units, old.school, old.save.ability, old.save.dc, old.materials.value], [120, 'ft', 'evo', 'dex', 15, 'a bit of ash']);
+
+  const three = items.actionItem(rapier, has(3)).system;
+  assert.deepEqual([three.actionType, three.attack, three.uses.value, three.uses.max, three.uses.per], ['mwak', { bonus: '6', flat: true }, 2, '3', 'sr']);
+  assert.equal(three.damage.parts[0][1], 'piercing');
+
+  const four = items.spellItem(spell, has(4)).system;
+  assert.deepEqual(four.properties, ['vocal', 'somatic', 'material', 'concentration']);
+  assert.deepEqual(four.duration, { value: '1', units: 'minute' });
+  const [save] = Object.values(four.activities);
+  assert.deepEqual([save.type, save.save, save.damage.parts[0].types, save.consumption.spellSlot], ['save', { ability: ['dex'], dc: { calculation: '', formula: '15' } }, ['fire'], true]);
+  assert.equal(save._id.length, 16);
+  assert.ok(four.preparation && !('method' in four));
+
+  const five = items.spellItem(spell, has(5)).system;
+  assert.deepEqual([five.method, five.prepared, 'preparation' in five], ['spell', 2, false]);
+
+  const stab = items.actionItem(rapier, has(4)).system;
+  const [attack] = Object.values(stab.activities);
+  assert.deepEqual([attack.type, attack.attack.bonus, attack.attack.flat, attack.consumption.targets], ['attack', '6', true, [{ type: 'itemUses', target: '', value: '1' }]]);
+  assert.deepEqual(stab.uses, { max: '3', spent: 1, recovery: [{ period: 'sr', type: 'recoverAll' }] });
+
+  assert.equal(items.inventoryItem(rope, has(2)).system.weight, 10);
+  assert.deepEqual(items.inventoryItem(rope, has(4)).system.weight, { value: 10, units: 'lb' });
+});
+
+test('FoundCloud: DiceCloud\'s words for time, range and area', () => {
+  assert.deepEqual(['1 action', 'bonus', '1 reaction, when hit', '10 minutes', 'free', undefined].map(items.activationOf), [['action', 1], ['bonus', 1], ['reaction', 1], ['minute', 10], ['special', 1], null]);
+  assert.deepEqual(['Touch', 'Self (15-foot cone)', '60 ft.', '80/320 ft', '1 mile', 'Sight'].map((r) => Object.values(items.rangeOf(r)).filter((v) => v !== null)),
+    [['touch'], ['self'], [60, 'ft'], [80, 320, 'ft'], [1, 'mi'], ['spec']]);
+  assert.deepEqual([items.areaOf('Self (15-foot cone)'), items.areaOf('Self (10-foot radius)'), items.areaOf('60 feet')], [{ size: 15, type: 'cone' }, { size: 10, type: 'radius' }, null]);
+  assert.deepEqual(['Instantaneous', 'Concentration, up to 10 minutes', 'Until dispelled', '8 hours'].map((d) => Object.values(items.durationOf(d))), [[null, 'inst'], [10, 'minute'], [null, 'disp'], [8, 'hour']]);
+  assert.equal(items.toHtml('# Title\n\n- one\n- *two*\n\n<script>'), '<h3>Title</h3><ul><li>one</li><li><em>two</em></li></ul><p>&lt;script&gt;</p>');
+});
+
+for (const version of [2, 3, 4, 5]) {
+  test(`FoundCloud: importing again keeps what was played, version ${version} of the system`, async () => {
+    const { actors, settings } = fakeFoundry({ version });
+    const current = { row: row() };
+    const maker = importer(current);
+    const actor = await maker.importCharacter('abc');
+    const names = () => actor.items.map((item) => `${item.type}:${item.name}`).sort();
+    const all = ['class:Paladin', 'class:Sorcerer', 'consumable:Potion of Healing', 'equipment:Rope', 'feat:Dragon Wings', 'feat:Rapier', 'spell:Fire Bolt'];
+    assert.deepEqual(names(), all);
+    const item = (name) => actor.items.find((i) => i.name === name);
+    const usesLeft = () => item('Rapier').system.uses.value;
+    const dice = () => ['Sorcerer', 'Paladin'].map((name) => item(name).system.hd?.spent ?? item(name).system.hitDiceUsed ?? 0);
+    assert.deepEqual([usesLeft(), dice()], [2, [1, 0]]);
+    assert.equal(actor.flags.core.sheetClass, 'foundcloud.FoundCloudSheetSimple');
+    assert.deepEqual([itemFacts(item('Rapier')).attackBonus, itemFacts(item('Fire Bolt')).concentration, itemFacts(item('Rope')).weight], ['+6', true, 10]);
+
+    // Played in Foundry: hurt, a slot spent, things used, bought and renamed.
+    await actor.update({
+      'system.attributes.hp.value': 7, 'system.spells.spell1.value': 0, 'system.currency.gp': 3, 'system.details.biography.value': '<p>Mine</p>', img: 'worlds/mira.webp',
+    });
+    const uses = version >= 4 ? { 'system.uses.spent': 3 } : { 'system.uses.value': 0 };
+    await actor.updateEmbeddedDocuments('Item', [{ _id: item('Rapier').id, ...uses }, { _id: item('Rope').id, 'system.equipped': true, 'system.quantity': 1 }]);
+    await actor.createEmbeddedDocuments('Item', [{ name: 'Found Sword', type: 'weapon', system: {} }]);
+
+    await maker.importCharacter('abc');
+    assert.equal(actors.length, 1);
+    assert.deepEqual(names(), [...all, 'weapon:Found Sword'].sort());
+    const played = () => [actor.system.attributes.hp.value, actor.system.spells.spell1.value, actor.system.currency.gp, actor.img, actor.system.details.biography.value, usesLeft(), item('Rope').system.equipped, item('Rope').system.quantity];
+    assert.deepEqual(played(), [7, 0, 3, 'worlds/mira.webp', '<p>Mine</p>', 0, true, 1]);
+
+    // DiceCloud changed: more HP, the potions gone, another rope, a stronger rapier.
+    current.row = row((data, find) => {
+      data.variables.hitPoints = { total: 45, value: 45 };
+      data.properties = data.properties.filter((p) => p._id !== 'potion');
+      find('rope').quantity = 4;
+      find('rapier').attackRoll = computed(7);
+    });
+    await maker.importCharacter('abc');
+    assert.ok(!item('Potion of Healing') && item('Found Sword'));
+    assert.deepEqual(played(), [45, 0, 3, 'worlds/mira.webp', '<p>Mine</p>', 0, true, 4]);
+    assert.equal(itemFacts(item('Rapier')).attackBonus, '+7');
+
+    settings.overrideExisting = true;
+    await maker.importCharacter('abc');
+    assert.deepEqual(played(), [45, 1, 12, 'https://example.com/mira.png', '<p>A <strong>bold</strong> &lt;bard&gt;</p>', 2, false, 4]);
+  });
+}
+
+test('FoundCloud: a character from an older import gets its items matched by name', async () => {
+  fakeFoundry({ version: 3 });
+  const maker = importer({ row: row() });
+  const actor = await maker.importCharacter('abc');
+  for (const item of actor.items) item.flags = {};
+  for (const key of ['ir', 'dc', 'pools']) delete actor.flags.foundcloud[key];
+  actor.items.find((i) => i.name === 'Fire Bolt').system.damage.parts = [];
+  const before = actor.items.map((i) => i.id);
+  await maker.importCharacter('abc');
+  assert.deepEqual(actor.items.map((i) => i.id), before);
+  assert.equal(actor.items.find((i) => i.name === 'Fire Bolt').system.damage.parts.length, 1);
+});
+
+test('FoundCloud: what is chosen in the import window counts instead of the settings', async () => {
+  fakeFoundry();
+  const actor = await importer({ row: row() }).importCharacter('abc', { spells: false, items: false });
+  assert.deepEqual(actor.items.map((i) => i.type).sort(), ['class', 'class', 'feat', 'feat']);
+});
+
+test('FoundCloud: the actor and the shared sheet say the same, and what Foundry has no place for is kept', async () => {
+  fakeFoundry();
+  const actor = await importer({ row: row() }).importCharacter('abc');
+  const ir = JSON.parse(actor.getFlag('foundcloud', 'ir'));
+  const sheet = core.sheetOf(actor, ir);
+  assert.deepEqual([sheet.hitPoints, sheet.hitDice, sheet.spellSlots.level1SpellSlots, sheet.armorClass, sheet.initiative], [{ current: 20, max: 38 }, { current: 4, max: 5 }, 1, 17, 5]);
+
+  const { adjustPool, currentOf } = window.CarmaCloudsCore;
+  const pool = (id) => ir.attributes.find((a) => a.id === id);
+  for (const [id, change] of [['loh', -4], ['res', -1], ['d10', -2], ['slot1', 2]]) adjustPool(sheet, ir, id, change);
+  const { actor: update, items: changed } = core.updatesFor(actor, sheet, ir);
+  await actor.update(update);
+  await actor.updateEmbeddedDocuments('Item', changed);
+  const again = core.sheetOf(actor, ir);
+  assert.deepEqual(['loh', 'res', 'd6', 'd10', 'slot1'].map((id) => currentOf(again, ir, pool(id))), [6, 1, 2, 0, 3]);
+  assert.deepEqual(actor.items.filter((i) => i.type === 'class').map((i) => i.system.hd.spent), [1, 2]);
+
+  const play = core.actorPlay(actor, ir);
+  assert.deepEqual(play.pools.find(([id]) => id === 'loh'), ['loh', 'Lay on Hands', 6, 10]);
+  play.pools = play.pools.map((p) => (p[0] === 'loh' ? ['loh', 'Lay on Hands', 9, 10] : p));
+  const theirs = core.actorUpdates(actor, ir, play);
+  await actor.update(theirs.actor);
+  assert.equal(currentOf(core.sheetOf(actor, ir), ir, pool('loh')), 9);
 });
 
 test('FoundCloud: a character that is not there is an error', async () => {
   fakeFoundry();
-  console.error = () => {};
   await assert.rejects(new DiceCloudImporter({ getCharacter: async () => null }).importCharacter('zzz'), /not found/i);
 });

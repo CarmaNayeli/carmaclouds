@@ -1,16 +1,14 @@
 /** The Sync button: the same HP, slots, resources, uses and switches on every sheet. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { load } from './load.js';
 
-const core = await load('tests/core-entry.js', 'src/common/sheet-sync.js', 'src/common/sheet-edits.js', 'src/common/sheet-ops.js');
+const core = await load('tests/core-entry.js', 'src/common/sheet-sync.js', 'src/common/foundry-sheet.js', 'src/common/sheet-edits.js', 'src/common/sheet-ops.js');
 const {
   normalize, applyEdits, applyOp, emptyEdits, currentOf, choiceChanges, choicesOf, differences, foundryPlay, foundryUpdates, overlay,
   owlbearUses, playOf, roll20Uses, sheetsIn, waitingSync, writePlay,
 } = core;
-const source = await readFile(new URL('../foundry-module/scripts/play-sync.js', import.meta.url), 'utf8');
-const { PlaySync } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { PlaySync } = await load('foundry-module/scripts/play-sync.js');
 
 const attribute = (id, name, variableName, attributeType, total, more = {}) => ({ _id: id, type: 'attribute', name, variableName, attributeType, total, value: total, ancestors: [], ...more });
 const raw = {

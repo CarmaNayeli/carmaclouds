@@ -26,7 +26,11 @@
       before?.focus?.({ preventScroll: true });
       onClose?.(value);
     };
-    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation(); // in Foundry it would close the sheet, too
+      close();
+    };
     const box = h('div', { class: 'cc-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'cc-modal-title', text: title }),
       ...content,

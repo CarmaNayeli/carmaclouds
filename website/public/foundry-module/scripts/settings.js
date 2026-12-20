@@ -23,39 +23,32 @@ export class FoundCloudSettings {
       default: true
     });
 
-    // Extension connection status
-    game.settings.register(this.namespace, 'extensionConnected', {
-      name: 'Extension Connected',
+    // The layout from before the standard view
+    game.settings.register(this.namespace, 'oldLayout', {
+      name: 'Use the old sheet layout',
+      hint: 'Show the FoundCloud sheet as it was before the standard view that Roll20 and Owlbear Rodeo have',
       scope: 'client',
-      config: false,
-      type: Boolean,
-      default: false
-    });
-
-    // Auto-sync on combat turn
-    game.settings.register(this.namespace, 'autoSyncOnTurn', {
-      name: 'Auto-sync on Combat Turn',
-      hint: 'Automatically sync character data when their turn starts in combat',
-      scope: 'world',
       config: true,
       type: Boolean,
-      default: false
+      default: false,
+      onChange: () => this.redraw()
+    });
+
+    game.settings.register(this.namespace, 'theme', {
+      name: 'Sheet theme',
+      hint: 'Colors of the FoundCloud sheets',
+      scope: 'client',
+      config: true,
+      type: String,
+      choices: { dark: 'Dark', light: 'Light' },
+      default: 'dark',
+      onChange: () => this.redraw()
     });
 
     // Show import notifications
     game.settings.register(this.namespace, 'showImportNotifications', {
       name: 'Show Import Notifications',
-      hint: 'Show notifications when characters are imported or synced',
-      scope: 'client',
-      config: true,
-      type: Boolean,
-      default: true
-    });
-
-    // Auto-detect extension
-    game.settings.register(this.namespace, 'autoDetectExtension', {
-      name: 'Auto-detect Extension',
-      hint: 'Automatically detect and connect to the FoundCloud browser extension',
+      hint: 'Show notifications when characters are imported or synced. Problems are always shown',
       scope: 'client',
       config: true,
       type: Boolean,
@@ -94,19 +87,9 @@ export class FoundCloudSettings {
 
     // Override existing data
     game.settings.register(this.namespace, 'overrideExisting', {
-      name: 'Override Existing Data',
-      hint: 'When syncing, override existing character data in Foundry (if disabled, only updates missing values)',
+      name: 'Replace what changed in Foundry',
+      hint: 'When syncing with DiceCloud, replace HP, spell slots, uses, coins, equipped items and notes with what DiceCloud has. Off, they stay as they are in Foundry unless they changed in DiceCloud, too',
       scope: 'world',
-      config: true,
-      type: Boolean,
-      default: false
-    });
-
-    // Debug mode
-    game.settings.register(this.namespace, 'debugMode', {
-      name: 'Debug Mode',
-      hint: 'Enable detailed console logging for troubleshooting',
-      scope: 'client',
       config: true,
       type: Boolean,
       default: false
@@ -115,6 +98,17 @@ export class FoundCloudSettings {
     // Note: DiceCloud User ID setting removed - now using Supabase authentication
 
     console.log('FoundCloud | Settings registered');
+  }
+
+  /** Draw open sheets again, with another layout or theme. */
+  redraw() {
+    for (const actor of game.actors) {
+      const { sheet } = actor;
+      if (!sheet?.rendered || !('isStandard' in sheet)) continue;
+      sheet.theme = this.get('theme');
+      sheet.view = null;
+      sheet.render(false);
+    }
   }
 
   /**
@@ -148,23 +142,5 @@ export class FoundCloudSettings {
    */
   async set(key, value) {
     await game.settings.set(this.namespace, key, value);
-  }
-
-  /**
-   * Check if debug mode is enabled
-   * @returns {boolean}
-   */
-  isDebugMode() {
-    return this.get('debugMode');
-  }
-
-  /**
-   * Log debug message if debug mode is enabled
-   * @param {...*} args - Arguments to log
-   */
-  debug(...args) {
-    if (this.isDebugMode()) {
-      console.log('FoundCloud [DEBUG]', ...args);
-    }
   }
 }

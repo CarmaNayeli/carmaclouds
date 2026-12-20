@@ -2,7 +2,7 @@
 
 Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT.
 
-**Version:** 2.8.30
+**Version:** 2.8.31
 **Compatibility:** Foundry VTT v11-v13. v14 can install it, but it has not been tested there yet.
 **System:** D&D 5e
 
@@ -17,8 +17,9 @@ FoundCloud uses **cloud sync** to bring your DiceCloud characters into Foundry V
 
 - **Cloud Sync**: Characters synced from DiceCloud via Supabase
 - **Sync sheets**: The Sync button makes HP, hit dice, spell slots, resources and limited uses the same on your Roll20, Owlbear Rodeo and Foundry sheets. Where they differ it asks which sheet is right
-- **One-Click Import**: Import characters directly into Foundry
-- **Complete Character Data**: Abilities, skills, saves, HP, AC, initiative, and more
+- **The standard sheet**: The whole character as DiceCloud describes it, as on Roll20 and Owlbear Rodeo: casting with a choice of slot, uses and resources that are spent and come back on rests, death saves, healing and temporary HP from actions. Rolls go to Foundry's chat and initiative to the combat tracker. Items added in Foundry are listed below it
+- **One-Click Import**: Import characters directly into Foundry, for dnd5e 2.x to 5.x. Attacks, saves, damage and healing become the system's own activities in 4.x and later
+- **Complete Character Data**: Abilities, skills, saves (with bonuses from items), HP, AC, initiative, languages, tools, armor and weapon proficiencies, resistances and immunities, each class with its own levels and hit dice
 - **Spell Import**: Automatically import all spells with full details
 - **Equipment Import**: Import weapons, armor, and items with quantities
 - **Class Features**: Import actions and special abilities
@@ -85,23 +86,22 @@ Your character will be created as a Foundry actor with stats, skills, spells, fe
 
 Characters imported from DiceCloud have a **Sync with DiceCloud** button in their character sheet header.
 
-Click this button to refresh the character data from DiceCloud whenever you make changes.
+Click this button to refresh the character data from DiceCloud whenever you make changes. What changed during play (HP, slots, uses, coins, equipped items, notes, the picture) stays as it is in Foundry, unless it changed in DiceCloud too. Items that are no longer in DiceCloud are removed; items you added in Foundry stay.
 
 ## Module Settings
 
 Configure FoundCloud in **Game Settings → Module Settings → FoundCloud**:
 
 ### World Settings (GM Only)
-- **Auto-sync on Combat Turn**: Sync character when their turn starts
 - **Import Spells**: Auto-import spells during sync
 - **Import Equipment**: Auto-import items during sync
 - **Import Class Features**: Auto-import features during sync
-- **Override Existing Data**: Overwrite all data on sync (vs. update only missing values)
+- **Replace what changed in Foundry**: On sync, take HP, slots, uses, coins, equipped items and notes from DiceCloud even when they were changed in Foundry
 
 ### Client Settings (Per User)
-- **Show Import Notifications**: Display notifications for imports
-- **Auto-detect Extension**: Automatically detect browser extension
-- **Debug Mode**: Enable detailed console logging
+- **Use the old sheet layout**: The layout from before the standard sheet
+- **Sheet theme**: Dark or light
+- **Show Import Notifications**: Say when a character is up to date. Problems are always shown
 
 ## How It Works
 

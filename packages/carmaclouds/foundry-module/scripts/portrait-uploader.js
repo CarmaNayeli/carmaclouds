@@ -135,31 +135,11 @@ export class PortraitUploader {
    * @returns {Promise<string>} - Public URL of cropped portrait
    */
   static async processAndUploadPortrait(actor, borderColor) {
-    try {
-      const originalUrl = actor.img;
-      const characterId = actor.getFlag('foundcloud', 'diceCloudId');
-
-      if (!characterId) {
-        throw new Error('Character missing DiceCloud ID');
-      }
-
-      // Create cropped portrait
-      ui.notifications.info('Generating portrait...');
-      const blob = await this.createCroppedPortrait(originalUrl, borderColor);
-
-      // Upload to Supabase
-      ui.notifications.info('Uploading portrait...');
-      const publicUrl = await this.uploadToSupabase(blob, characterId, actor.name);
-
-      // Update database
-      await this.updateCroppedPortraitUrl(characterId, publicUrl);
-
-      ui.notifications.success('Portrait updated successfully!');
-      return publicUrl;
-    } catch (error) {
-      console.error('Failed to process portrait:', error);
-      ui.notifications.error(`Failed to update portrait: ${error.message}`);
-      throw error;
-    }
+    const characterId = actor.getFlag('foundcloud', 'diceCloudId');
+    if (!characterId) throw new Error('Character missing DiceCloud ID');
+    const blob = await this.createCroppedPortrait(actor.img, borderColor);
+    const publicUrl = await this.uploadToSupabase(blob, characterId, actor.name);
+    await this.updateCroppedPortraitUrl(characterId, publicUrl);
+    return publicUrl;
   }
 }

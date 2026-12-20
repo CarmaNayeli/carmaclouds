@@ -4,10 +4,26 @@
  * The Foundry module loads as ES modules and can't import from @carmaclouds/core
  * directly, so this bundles the rebuild's IR + render layer into a single module
  * the FoundCloud sheet can `import('./cc-core.js')`.
+ *
+ * The rules of play (casting, uses, rests, death saves) are the ones the Owlbear
+ * sheet has. Those are plain scripts that find each other on the window.
  */
-export { normalize, deriveDnd } from '@carmaclouds/core/ir';
-export { foundryPlay, foundryUpdates, syncSheets, waitingSync } from './common/sheet-sync.js';
-export {
-  renderCharacterSheet, h, setChildren,
-  mountCharacterIR, fetchCharacterIR, mountIRToggle,
+import { normalize, resolveDamageFormula, deriveDnd, comesBack } from '@carmaclouds/core/ir';
+import {
+  renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
+  adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues,
 } from '@carmaclouds/core/render';
+import '../owlbear-extension/live-state.js';
+import '../owlbear-extension/dialogs.js';
+import '../owlbear-extension/dice.js';
+import '../owlbear-extension/sheet-view.js';
+
+window.CarmaCloudsCore = {
+  normalize, resolveDamageFormula, deriveDnd, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
+  adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues,
+};
+
+export const { OwlSheetView: rules, OwlLiveState: state, OwlDialogs: dialogs, OwlDice: dice } = window;
+export { normalize, deriveDnd, comesBack, h, setChildren, renderCharacterSheet, updateLiveValues, hitDicePools, restPools, usesNow };
+export { syncSheets, waitingSync } from './common/sheet-sync.js';
+export { actorPlay, actorUpdates, diceCloudPlay, keepPlayed, sheetOf, updatesFor } from './common/foundry-sheet.js';

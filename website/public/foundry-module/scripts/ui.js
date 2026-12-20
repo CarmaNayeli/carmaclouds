@@ -11,6 +11,11 @@ export class FoundCloudUI {
     this.foundcloud = foundcloud;
   }
 
+  /** Names come from DiceCloud: as text, never as HTML. */
+  static escape(text) {
+    return String(text ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  }
+
   /**
    * Show authentication dialog for Supabase login
    */
@@ -115,9 +120,10 @@ export class FoundCloudUI {
 
       // Build character selection HTML - using dicecloud_character_id from Supabase
       const characterOptions = characters.map(char => `
-        <option value="${char.dicecloud_character_id}">${char.character_name} (Level ${char.level || 1})</option>
+        <option value="${FoundCloudUI.escape(char.dicecloud_character_id)}">${FoundCloudUI.escape(char.character_name)} (Level ${Number(char.level) || 1})</option>
       `).join('');
 
+      const checked = (name) => (game.settings.get('foundcloud', name) ? 'checked' : '');
       const content = `
         <form>
           <div class="form-group">
@@ -128,19 +134,19 @@ export class FoundCloudUI {
           </div>
           <div class="form-group">
             <label>
-              <input type="checkbox" name="importSpells" checked />
+              <input type="checkbox" name="importSpells" ${checked('importSpells')} />
               Import Spells
             </label>
           </div>
           <div class="form-group">
             <label>
-              <input type="checkbox" name="importItems" checked />
+              <input type="checkbox" name="importItems" ${checked('importItems')} />
               Import Equipment
             </label>
           </div>
           <div class="form-group">
             <label>
-              <input type="checkbox" name="importFeatures" checked />
+              <input type="checkbox" name="importFeatures" ${checked('importFeatures')} />
               Import Class Features
             </label>
           </div>
@@ -160,14 +166,9 @@ export class FoundCloudUI {
               const importItems = html.find('[name="importItems"]').is(':checked');
               const importFeatures = html.find('[name="importFeatures"]').is(':checked');
 
-              // Temporarily set import settings
-              await game.settings.set('foundcloud', 'importSpells', importSpells);
-              await game.settings.set('foundcloud', 'importItems', importItems);
-              await game.settings.set('foundcloud', 'importFeatures', importFeatures);
-
               // Import character
               ui.notifications.info('Importing character...');
-              await this.foundcloud.importCharacter(characterId);
+              await this.foundcloud.importCharacter(characterId, { spells: importSpells, items: importItems, features: importFeatures });
             }
           },
           cancel: {
@@ -244,54 +245,6 @@ export class FoundCloudUI {
   }
 
   /**
-   * Show sync confirmation dialog
-   * @param {Actor} actor - Actor to sync
-   */
-  showSyncDialog(actor) {
-    const diceCloudId = actor.getFlag('foundcloud', 'diceCloudId');
-    const lastSync = actor.getFlag('foundcloud', 'lastSync');
-    const lastSyncDate = lastSync ? new Date(lastSync).toLocaleString() : 'Never';
-
-    const content = `
-      <div>
-        <p>Sync <strong>${actor.name}</strong> with DiceCloud?</p>
-        <p><small>Last synced: ${lastSyncDate}</small></p>
-        <hr>
-        <div class="form-group">
-          <label>
-            <input type="checkbox" name="overrideExisting" />
-            Override existing data
-          </label>
-          <p class="notes">If checked, all character data will be overwritten. If unchecked, only missing values will be updated.</p>
-        </div>
-      </div>
-    `;
-
-    new DialogV1({
-      title: 'Sync Character',
-      content: content,
-      buttons: {
-        sync: {
-          icon: '<i class="fas fa-sync"></i>',
-          label: 'Sync Now',
-          callback: async (html) => {
-            const override = html.find('[name="overrideExisting"]').is(':checked');
-            await game.settings.set('foundcloud', 'overrideExisting', override);
-
-            ui.notifications.info(`Syncing ${actor.name}...`);
-            await this.foundcloud.importCharacter(diceCloudId);
-          }
-        },
-        cancel: {
-          icon: '<i class="fas fa-times"></i>',
-          label: 'Cancel'
-        }
-      },
-      default: 'sync'
-    }).render(true);
-  }
-
-  /**
    * Show user auth status dialog
    */
   async showAuthStatus() {
@@ -307,7 +260,7 @@ export class FoundCloudUI {
         <p><i class="fas fa-user-circle" style="font-size: 3em; color: #16a75a;"></i></p>
         <h2>Signed In</h2>
         <div style="background: rgba(22, 167, 90, 0.1); border: 1px solid rgba(22, 167, 90, 0.3); border-radius: 8px; padding: 12px; margin: 16px 0;">
-          <p style="font-weight: 600; color: #e0e0e0;">${session.user.email}</p>
+          <p style="font-weight: 600; color: #e0e0e0;">${FoundCloudUI.escape(session.user.email)}</p>
         </div>
         <p style="color: #999; font-size: 13px;">Your characters are synced to this account.</p>
       </div>
@@ -337,57 +290,5 @@ export class FoundCloudUI {
       },
       default: 'close'
     }).render(true);
-  }
-
-  /**
-   * Show connection status indicator
-   */
-  showConnectionStatus() {
-    const connected = this.foundcloud.isSupabaseConnected();
-    const statusClass = connected ? 'connected' : 'disconnected';
-    const statusText = connected ? 'Supabase Connected' : 'Supabase Disconnected';
-    const statusIcon = connected ? 'check' : 'times';
-
-    const $status = $(`
-      <div id="foundcloud-status" class="foundcloud-status ${statusClass}">
-        <i class="fas fa-${statusIcon}"></i>
-        <span>FoundCloud: ${statusText}</span>
-      </div>
-    `);
-
-    // Add to UI (bottom left corner)
-    $('body').append($status);
-
-    // Click to retry connection
-    $status.on('click', async () => {
-      ui.notifications.info('Testing Supabase connection...');
-      const connected = await this.foundcloud.bridge.testConnection();
-      if (connected) {
-        ui.notifications.info('Supabase connected!');
-        $status.removeClass('disconnected').addClass('connected');
-        $status.find('span').text('FoundCloud: Supabase Connected');
-        $status.find('i').attr('class', 'fas fa-check');
-      } else {
-        ui.notifications.warn('Supabase connection failed');
-      }
-    });
-  }
-
-  /**
-   * Show import progress notification
-   * @param {string} characterName - Character name
-   */
-  showImportProgress(characterName) {
-    return ui.notifications.info(`Importing ${characterName}...`, { permanent: true });
-  }
-
-  /**
-   * Clear import progress notification
-   * @param {Notification} notification - Notification to clear
-   */
-  clearImportProgress(notification) {
-    if (notification) {
-      notification.remove();
-    }
   }
 }
