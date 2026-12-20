@@ -267,6 +267,41 @@ export class SupabaseBridge {
     }
   }
 
+  /** One of the signed-in user's own characters, only these fields of it. */
+  async readOwn(diceCloudId, fields) {
+    const session = await this.getSession();
+    if (!session) throw new Error('Please sign in first.');
+    const { data, error } = await this.supabase
+      .from('clouds_characters')
+      .select(fields)
+      .eq('dicecloud_character_id', diceCloudId)
+      .eq('supabase_user_id', session.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  /** What every sheet saved for this character during play. */
+  async readLiveState(diceCloudId) {
+    return (await this.readOwn(diceCloudId, 'live_state'))?.live_state || {};
+  }
+
+  /** When Sync was last pressed on any sheet, and whether this one has saved anything. */
+  async readSyncTimes(diceCloudId) {
+    const row = await this.readOwn(diceCloudId, 'sharedAt:live_state->shared->at,offered:live_state->foundcloud->play->hp');
+    // Someone else's character: nothing to take, nothing to save.
+    return { sharedAt: row?.sharedAt || 0, offered: !row || !!row.offered };
+  }
+
+  /** Save one record of live_state: 'foundcloud' is this sheet's, 'shared' goes to all of them. */
+  async saveLiveState(diceCloudId, app, record) {
+    const { data, error } = await this.supabase.rpc('save_live_state', {
+      p_dicecloud_character_id: diceCloudId, p_app: app, p_state: record,
+    });
+    if (error) throw error;
+    if (data !== true && app === 'shared') throw new Error('this character is not in your cloud account');
+  }
+
   /**
    * Get character by Supabase UUID
    * @param {string} uuid - Supabase character UUID

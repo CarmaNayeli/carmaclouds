@@ -7,6 +7,7 @@ export type { HChild, HProps } from './h';
 export { renderCharacterSheet, saveText, updateLiveValues } from './character';
 export type { RenderOpts, RollCard, RollMode } from './character';
 export { adjustPool, applyGains, comesBack, currentOf, giveTempHP, healSelf, hitDicePools, isPool, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues } from './live';
+export { isPactSlot } from '../ir/pools';
 export type { LiveSheet, SheetPool, UsesOf } from './live';
 export { fetchCharacterIR, mountCharacterIR, mountIRToggle } from './mount';
 export type { IRTarget } from './mount';

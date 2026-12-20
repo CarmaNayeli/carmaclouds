@@ -8,13 +8,14 @@ import { parseForFoundCloud, parseForOwlCloud, parseForRollCloud } from './conte
 import {
   createQueue, findCharacter, mergeCloudRows, normalizeEntry, pickActive, staleCloudIds, storeCharacter,
 } from './common/character-store.js';
-import { mergePlay, stampPlay } from './common/play-state.js';
+import { mergePlay, playRecord, stampPlay } from './common/play-state.js';
 import { buildSheet, needsBuild, patchedRaw } from './common/sheet-build.js';
 import { editsOf } from './common/sheet-lists.js';
 import { editsKey } from './common/sheet-edits.js';
 import { choicesIn, keepChosen, noteEdit, seedChosen } from './common/choice-sync.js';
+import { choicesOf, playOf, roll20Uses } from './common/sheet-sync.js';
 import { applyOp } from './common/sheet-ops.js';
-import { upsertCharacterIR, upsertCharacterIRFromDndBeyond } from '@carmaclouds/core/ir';
+import { normalize, upsertCharacterIR, upsertCharacterIRFromDndBeyond } from '@carmaclouds/core/ir';
 import { createClient } from '@supabase/supabase-js';
 
 // Detect browser API (Firefox uses 'browser', Chrome uses 'chrome')
@@ -159,18 +160,66 @@ async function sendPlay() {
   pendingPlay.clear();
   const { token } = await getSupabaseAuth();
   if (!token) return;
+  const characters = await updateCharacters(() => undefined);
   await Promise.all(pending.map(async ([characterId, record]) => {
     try {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_live_state`, {
-        method: 'POST',
-        headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_dicecloud_character_id: characterId, p_app: 'rollcloud', p_state: record }),
-      });
+      const response = await saveLiveState(token, characterId, 'rollcloud', withPlay(record, findCharacter(characters, characterId)));
       if (!response.ok) console.warn('Could not save HP and resources to the cloud:', response.status);
     } catch (error) {
       console.warn('Could not save HP and resources to the cloud:', error);
     }
   }));
+}
+
+const saveLiveState = (token, characterId, app, record) => fetch(`${SUPABASE_URL}/rest/v1/rpc/save_live_state`, {
+  method: 'POST',
+  headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ p_dicecloud_character_id: characterId, p_app: app, p_state: record }),
+});
+
+/** The record with what the sheet has in the shape the other sheets read (common/sheet-sync.js). */
+function withPlay(record, entry) {
+  if (!entry?.raw || !entry.rollcloud) return record;
+  try {
+    const sheet = entry.rollcloud;
+    const play = playOf(sheet, normalize(patchedRaw(entry.raw, sheet)), roll20Uses(sheet), {
+      choices: choicesOf(entry.raw, editsOf(sheet)), synced: sheet.takenSyncAt,
+    });
+    return { ...record, play };
+  } catch (error) {
+    console.warn('Could not work out what the other sheets need:', error);
+    return record;
+  }
+}
+
+/** Everything the sheets saved for this character in the cloud: live_state. */
+async function readLiveState(characterId) {
+  const { token, userId } = await getSupabaseAuth();
+  if (!token || !userId) throw new Error('Sign in to sync with your other sheets.');
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${userId}`
+    + `&dicecloud_character_id=eq.${encodeURIComponent(characterId)}&select=live_state`, {
+    headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`the cloud answered HTTP ${response.status}`);
+  return { success: true, state: (await response.json())[0]?.live_state || {} };
+}
+
+/** Send what one sheet has to all of them: they take it when they next look. */
+async function shareWithSheets(characterId, shared) {
+  const { token } = await getSupabaseAuth();
+  if (!token) throw new Error('Sign in to sync with your other sheets.');
+  const response = await saveLiveState(token, characterId, 'shared', shared);
+  if (!response.ok) throw new Error(`the cloud answered HTTP ${response.status}`);
+  if (await response.json() !== true) throw new Error('this character is not in the cloud yet. Push it from the extension first.');
+  return { success: true };
+}
+
+/** The open sheet has nothing saved that the other sheets can read yet: save it as it is. */
+async function offerPlay(characterId, cloudSavedAt) {
+  const entry = findCharacter(await updateCharacters(() => undefined), characterId);
+  // Another device's is newer: this sheet takes that when it opens, and then saves.
+  if (!entry?.raw || !entry.rollcloud || (entry.playSavedAt || 0) < (cloudSavedAt || 0)) return;
+  if (!pendingPlay.has(entry.id)) queuePlay(entry.id, { ...playRecord(entry.rollcloud), savedAt: entry.playSavedAt || 0 });
 }
 
 /** Use what another device saved for this character, if it's newer than ours. */
@@ -199,18 +248,23 @@ async function pullPlay(characterId) {
   }
 }
 
-/** What the player last chose on the Owlbear sheet (common/choice-sync.js): { chosen, sync }. */
+/**
+ * What the open sheet looks for every few seconds: what the player last chose on
+ * the Owlbear sheet (common/choice-sync.js), and when Sync was last pressed.
+ */
 async function readOwlbearChoices(characterId) {
   const { token, userId } = await getSupabaseAuth();
   if (!token || !userId) return { success: false, error: 'Not signed in' };
   const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${userId}`
     + `&dicecloud_character_id=eq.${encodeURIComponent(characterId)}`
-    + '&select=chosen:live_state->owlcloud->state->chosen,sync:live_state->owlcloud->state->sync', {
+    + '&select=chosen:live_state->owlcloud->state->chosen,sync:live_state->owlcloud->state->sync'
+    + ',sharedAt:live_state->shared->at,savedAt:live_state->rollcloud->savedAt,offered:live_state->rollcloud->play->hp', {
     headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
   });
   if (!response.ok) return { success: false, error: `HTTP ${response.status}` };
   const row = (await response.json())[0];
-  return { success: true, chosen: row?.chosen || [], sync: row?.sync || null };
+  if (row && !row.offered) await offerPlay(characterId, row.savedAt);
+  return { success: true, chosen: row?.chosen || [], sync: row?.sync || null, sharedAt: row?.sharedAt || 0 };
 }
 
 // Owlbear Rodeo and Foundry read the character from the cloud row. These send
@@ -403,6 +457,13 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // The sheet changed something that came from DiceCloud (or added something).
   if (message.action === 'editSheet') {
     handleEditSheet(message.characterId, message.edit, message.sheet)
+      .then(sendResponse)
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
+  if (message.action === 'readLiveState' || message.action === 'shareWithSheets') {
+    (message.action === 'readLiveState' ? readLiveState(message.characterId) : shareWithSheets(message.characterId, message.shared))
       .then(sendResponse)
       .catch((error) => sendResponse({ success: false, error: error.message }));
     return true;

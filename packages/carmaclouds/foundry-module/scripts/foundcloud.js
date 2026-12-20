@@ -11,6 +11,7 @@ import { FoundCloudSettings } from './settings.js';
 import { SupabaseBridge } from './supabase-bridge.js';
 import { DiceCloudImporter } from './dicecloud-importer.js';
 import { FoundCloudUI } from './ui.js';
+import { PlaySync } from './play-sync.js';
 import { FoundCloudSheet } from './foundcloud-sheet.js';
 import { FoundCloudSheetSimple } from './foundcloud-sheet-simple.js';
 
@@ -66,6 +67,10 @@ class FoundCloud {
 
     // Always initialize UI so buttons work
     this.ui = new FoundCloudUI(this);
+
+    // HP, slots and resources, the same as on Roll20 and Owlbear at the press of a button
+    this.playSync = new PlaySync(this);
+    this.playSync.start();
 
     // Mark as initialized even if some components failed
     this.initialized = true;
@@ -539,6 +544,11 @@ Hooks.on('getActorSheetHeaderButtons', (sheet, buttons) => {
       await game.foundcloud.importCharacter(diceCloudId);
       ui.notifications.info('Character synced with DiceCloud');
     }
+  }, {
+    label: 'Sync sheets',
+    class: 'foundcloud-sync-sheets',
+    icon: 'fas fa-exchange-alt',
+    onclick: () => game.foundcloud.playSync?.sync(sheet.actor)
   });
 });
 

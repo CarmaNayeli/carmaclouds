@@ -145,8 +145,15 @@ function stubs() {
       return new Response('true', { status: 200 });
     }
     if (url.includes('select=chosen:')) {
-      const lists = JSON.parse(sessionStorage.getItem(`cloud_${url.match(/character_id=eq\.(\w+)/)[1]}`) || 'null')?.rollcloud?.state?.lists;
-      return new Response(JSON.stringify([{ chosen: lists?.chosen ?? null, sync: lists?.switchSync ?? null }]), { status: 200 });
+      const cloud = JSON.parse(sessionStorage.getItem(`cloud_${url.match(/character_id=eq\.(\w+)/)[1]}`) || 'null');
+      const lists = cloud?.rollcloud?.state?.lists;
+      return new Response(JSON.stringify([{
+        chosen: lists?.chosen ?? null, sync: lists?.switchSync ?? null, sharedAt: cloud?.shared?.at ?? null,
+        savedAt: cloud?.owlcloud?.savedAt ?? null, offered: cloud?.owlcloud?.play?.hp ?? null,
+      }]), { status: 200 });
+    }
+    if (url.includes('select=live_state')) {
+      return new Response(JSON.stringify([{ live_state: JSON.parse(sessionStorage.getItem(`cloud_${url.match(/character_id=eq\.(\w+)/)[1]}`) || 'null') }]), { status: 200 });
     }
     if (options.method === 'POST') {
       const id = JSON.parse(options.body).characterId;
@@ -493,6 +500,49 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await look();
   assert.equal((await syncBox())[1], false);
   assert.equal(await page.evaluate(() => currentCharacter.sheetChoices.length), 0); // eslint-disable-line no-undef
+
+  // Sync: HP, slots and resources, after asking which sheet is right.
+  await wait(2300);
+  const before = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cloud_b1')).owlcloud);
+  const play = { ...before.play, hp: [13, 30], temp: 4, synced: 0, choices: [['switch', 'bark', true, 'Barkskin']] };
+  play.pools = play.pools.map((p) => (p[0] === 'slot1' ? [p[0], p[1], 2, p[3]] : p[1] === 'Ki' ? [p[0], p[1], 1, p[3]] : p));
+  const cloudHas = (records) => page.evaluate((r) => {
+    sessionStorage.setItem('cloud_b1', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('cloud_b1')), ...r }));
+  }, records);
+  const keep = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cloud_b1')).rollcloud);
+  await cloudHas({ rollcloud: { ...keep, savedAt: Date.now() + 1000, play }, foundcloud: { savedAt: 5, play: { ...before.play, choices: null } } });
+  const pressSync = async () => {
+    await page.evaluate(() => [...document.querySelectorAll('#sheet-content .cc-rests button')].find((b) => b.textContent === 'Sync').click());
+    await wait(150);
+    return page.evaluate(() => {
+      const box = document.querySelector('.cc-sync');
+      return box && { from: box.querySelector('input:checked').value, rows: [...box.querySelectorAll('table > tbody > tr')].map((tr) => [...tr.children].map((c) => c.textContent)) };
+    });
+  };
+  const asked = await pressSync();
+  assert.equal(asked.from, 'rollcloud');
+  const hpNow = `${before.play.hp[0]}/30`;
+  assert.deepEqual(asked.rows.find((r) => r[0] === 'Hit points'), ['Hit points', hpNow, '13/30', hpNow]);
+  assert.deepEqual(asked.rows.find((r) => r[0] === 'Barkskin'), ['Barkskin', 'off', 'on', 'not there']);
+  if (process.env.CC_SHOT) await page.screenshot({ path: `${process.env.CC_SHOT}/sync-owl.png` });
+  await page.evaluate(() => document.querySelector('.cc-sync-all').click());
+  await wait(300);
+  assert.deepEqual([(await state()).hp, (await state()).slot1, await resource('Ki'), await ac(), await page.evaluate(() => currentCharacter.temporaryHP)], [13, 2, [1, 5], 11, 4]); // eslint-disable-line no-undef
+  const sent = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cloud_b1')).shared);
+  assert.deepEqual([sent.from, sent.play.hp[0]], ['rollcloud', 13]);
+  assert.equal(await pressSync(), null, 'nothing left to ask: the closed sheets take it when they open');
+  assert.match(await page.evaluate(() => window.notices.at(-1)), /is the same on Owlbear Rodeo and Roll20 and Foundry VTT/);
+  // Sent from Foundry while this one is open; taken once, also over a reload.
+  await cloudHas({ shared: { at: sent.at + 5, from: 'foundcloud', play: { ...before.play, choices: null } } });
+  await look();
+  assert.deepEqual([(await state()).hp, await ac()], [before.play.hp[0], 11], 'Foundry has no switches');
+  await hp('Take damage', 1);
+  await page.reload();
+  await settle();
+  assert.equal((await state()).hp, before.play.hp[0] - 1);
+  await hp('Heal', 1);
+  await hp('Set temporary HP', before.play.temp);
+  await tick('Barkskin');
   await page.evaluate(() => { Math.random = () => 0.5; takeShortRest(); });
   await page.waitForSelector('.cc-modal');
   await page.evaluate(() => { document.querySelectorAll('.cc-modal input')[1].value = '2'; }); // the d8s

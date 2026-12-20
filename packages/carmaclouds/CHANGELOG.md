@@ -4,6 +4,12 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.30] - 2026-12-20
+
+### Added
+- **A Sync button on every sheet**: Roll20, Owlbear Rodeo and Foundry can now be made the same at the press of a button: hit points, temporary HP, death saves, hit dice, spell slots, resources and limited uses, and on Roll20 and Owlbear also switches and prepared spells. Where the sheets differ, it shows what is different and asks which sheet is right, and whether every sheet should follow it or only the one you are on. Open sheets change within about ten seconds, closed ones when they are next opened.
+- **FoundCloud saves play values to your account**: hit points, hit dice, spell slots, resources and limited uses of imported characters are kept with the character in the cloud while you are signed in, so the other sheets can be synced with Foundry.
+
 ## [2.8.29] - 2026-12-19
 
 ### Added

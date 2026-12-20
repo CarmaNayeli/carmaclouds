@@ -138,12 +138,15 @@ export function applyPlay(sheet, state) {
   return next;
 }
 
+/** What is saved in the cloud for a sheet, without the time. */
+export const playRecord = (sheet) => ({ base: playBase(sheet), state: capturePlay(sheet) });
+
 /** Note when the sheet of entry `id` last changed. Saves that change nothing don't count. */
 export function stampPlay(before, after, id, now = Date.now()) {
   const old = before.find((c) => c.id === id);
   const entry = after.find((c) => c.id === id);
   if (!old?.rollcloud || !entry?.rollcloud || samePlay(old.rollcloud, entry.rollcloud)) return { characters: after, record: null };
-  const record = { base: playBase(entry.rollcloud), state: capturePlay(entry.rollcloud), savedAt: now };
+  const record = { ...playRecord(entry.rollcloud), savedAt: now };
   return { characters: after.map((c) => (c === entry ? { ...entry, playSavedAt: now } : c)), record };
 }
 

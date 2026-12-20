@@ -61,6 +61,8 @@ export function listsOf(sheet) {
     // Switches and prepared spells shared with the Owlbear sheet (choice-sync.js)
     ...(sheet?.chosen?.length ? { chosen: sheet.chosen } : {}),
     ...(sheet?.switchSync ? { switchSync: sheet.switchSync } : {}),
+    // The last press of Sync this sheet took (sheet-sync.js)
+    ...(sheet?.takenSyncAt ? { takenSyncAt: sheet.takenSyncAt } : {}),
   };
 }
 
@@ -91,6 +93,7 @@ function withoutLists(sheet) {
   delete next.houseRules;
   delete next.chosen;
   delete next.switchSync;
+  delete next.takenSyncAt;
   return next;
 }
 
@@ -124,6 +127,7 @@ export function applyLists(sheet, saved) {
   if (lists.houseRules && typeof lists.houseRules === 'object' && Object.keys(lists.houseRules).length) next.houseRules = { ...lists.houseRules };
   if (Array.isArray(lists.chosen) && lists.chosen.length) next.chosen = structuredClone(lists.chosen);
   if (Array.isArray(lists.switchSync)) next.switchSync = [...lists.switchSync];
+  if (lists.takenSyncAt > 0) next.takenSyncAt = lists.takenSyncAt;
   const edits = lists.edits || emptyEdits();
   if (Object.keys(edits.props || {}).length || edits.added?.length) next.edits = structuredClone(edits);
   return next;

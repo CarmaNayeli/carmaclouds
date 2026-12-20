@@ -136,7 +136,8 @@
       }
       parts.push(h('div', { class: 'cc-form-buttons cc-rests' },
         h('button', { class: 'cc-btn', text: 'Short Rest', onClick: sheet.shortRest }),
-        h('button', { class: 'cc-btn', text: 'Long Rest', onClick: sheet.longRest })));
+        h('button', { class: 'cc-btn', text: 'Long Rest', onClick: sheet.longRest }),
+        h('button', { class: 'cc-btn', text: 'Sync', title: 'Make this character the same on Roll20, Owlbear Rodeo and Foundry', onClick: sheet.syncSheets })));
       return parts;
     }
 

@@ -118,7 +118,10 @@ function fakeSupabase() {
         out = signedIn ? state.rows.filter((r) => req.url.includes(`dicecloud_character_id=eq.${r.dicecloud_character_id}&`)) : [];
         if (req.url.includes('select=chosen:')) {
           const owl = (r) => r.live_state?.owlcloud?.state;
-          out = out.map((r) => ({ chosen: owl(r)?.chosen ?? null, sync: owl(r)?.sync ?? null }));
+          out = out.map((r) => ({
+            chosen: owl(r)?.chosen ?? null, sync: owl(r)?.sync ?? null, sharedAt: r.live_state?.shared?.at ?? null,
+            savedAt: r.live_state?.rollcloud?.savedAt ?? null, offered: r.live_state?.rollcloud?.play?.hp ?? null,
+          }));
         }
       } else if (req.url.includes('clouds_characters?') && req.method === 'PATCH') {
         if (signedIn) state.published.push(JSON.parse(body));
@@ -499,6 +502,66 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   fromOwlbear({ sync: [false, later()] });
   await lookNow();
   await waitFor(() => sheet.evaluate(() => window.getSwitchSync().on === false), { what: 'turned off from Owlbear', timeout: 12000 });
+
+  // Sync: HP, slots and resources. Nothing to compare with first, then a choice of which sheet is right.
+  const pressSync = () => sheet.evaluate(() => { document.querySelector('#sync-sheets-btn').click(); });
+  const dialog = () => sheet.evaluate(() => {
+    const box = document.querySelector('.cc-sync');
+    return box && {
+      from: box.querySelector('input:checked').value,
+      columns: box.querySelectorAll('table > thead > tr > *').length,
+      rows: [...box.querySelectorAll('table > tbody > tr')].map((tr) => [...tr.children].map((c) => c.textContent)),
+      here: !box.querySelector('.cc-sync-here').disabled,
+    };
+  });
+  const said = (text) => waitFor(() => sheet.evaluate((x) => document.body.textContent.includes(x), text), { what: text });
+  await pressSync();
+  await said('Nothing to sync with yet');
+  await waitFor(() => row.live_state.rollcloud.play?.hp, { what: 'this sheet saved for the others' });
+  const mine = row.live_state.rollcloud.play;
+  const theirs = structuredClone({ ...mine, hp: [7, mine.hp[1]], temp: 3, synced: 0 });
+  theirs.pools.find((p) => p[0] === 'slot1')[2] = 1;
+  theirs.pools.find((p) => p[1] === 'Sorcery Points')[2] = 2;
+  theirs.choices = [['switch', bark, true, 'Barkskin']];
+  row.live_state = { ...row.live_state, owlcloud: { savedAt: Date.now(), play: theirs, state: {} } };
+  await pressSync();
+  const asked = await waitFor(dialog, { what: 'which sheet is right' });
+  assert.equal(asked.from, 'owlcloud', 'the one changed last');
+  assert.ok(asked.here);
+  assert.equal(asked.columns, 3);
+  assert.deepEqual(asked.rows.find((r) => r[0] === 'Hit points').slice(2), [`7/${mine.hp[1]}`]);
+  assert.deepEqual(asked.rows.find((r) => r[0] === 'Barkskin'), ['Barkskin', 'off', 'on']);
+  if (process.env.CC_SHOT) await sheet.screenshot({ path: `${process.env.CC_SHOT}/sync-r20.png` });
+  // Only here: nothing goes to the others.
+  await sheet.evaluate(() => document.querySelector('.cc-sync-here').click());
+  await waitFor(() => sheet.evaluate(() => characterData.hitPoints.current === 7 && characterData.temporaryHP === 3), { what: 'HP from Owlbear' });
+  await waitFor(async () => (await ac()) === '18', { what: 'the switch from Owlbear' });
+  assert.equal(await slotText(), '1');
+  assert.equal(await sheet.evaluate(() => characterData.resources.find((r) => r.name === 'Sorcery Points').current), 2);
+  assert.equal(row.live_state.shared, undefined);
+  await waitFor(() => row.live_state.rollcloud.play.hp[0] === 7, { what: 'saved' });
+  await pressSync();
+  await said('is the same on Roll20 and Owlbear Rodeo');
+  assert.equal(await dialog(), null);
+  // This sheet is right, for all of them.
+  await sheet.evaluate(() => { characterData.hitPoints.current = 9; window.saveCharacterData(); });
+  await pressSync();
+  await waitFor(dialog, { what: 'the question again' });
+  await sheet.evaluate(() => { document.querySelector('.cc-sync input[value="rollcloud"]').click(); });
+  assert.equal((await dialog()).here, false, 'this sheet has its own already');
+  await sheet.evaluate(() => document.querySelector('.cc-sync-all').click());
+  const shared = await waitFor(() => row.live_state.shared, { what: 'sent to every sheet' });
+  assert.deepEqual([shared.from, shared.play.hp[0], shared.play.synced], ['rollcloud', 9, undefined]);
+  // Sent from another sheet: this one takes it by itself, once.
+  await waitFor(() => row.live_state.rollcloud.play.synced === shared.at, { what: 'noted here' });
+  row.live_state = { ...row.live_state, shared: { at: shared.at + 5, from: 'foundcloud', play: { ...shared.play, hp: [11, mine.hp[1]], choices: null } } };
+  await waitFor(() => sheet.evaluate(() => characterData.hitPoints.current === 11), { what: 'HP sent from Foundry', timeout: 12000 });
+  await sheet.evaluate(() => { characterData.hitPoints.current = 10; window.saveCharacterData(); });
+  await lookNow();
+  await wait(600);
+  assert.equal(await sheet.evaluate(() => characterData.hitPoints.current), 10, 'played on since');
+  await tick('Barkskin');
+  await waitFor(async () => (await ac()) === '17', { what: 'the switch put back' });
   assert.match(await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-action-note').textContent), /Ideals.*Ring every bell/);
 
   // Edit a spell in the dialog, add a language, then undo the spell.

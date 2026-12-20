@@ -28,19 +28,11 @@
 
   const sheet = () => (typeof characterData !== 'undefined' ? characterData : null);
   const sheetId = (data) => data && (data.id || data.dicecloud_character_id);
-  const legacyEntry = (data, action) => {
-    const list = action.kind === 'spell' ? data.spells : data.actions;
-    return (list || []).find((x) => x.id === action.id) || (list || []).find((x) => x.name?.toLowerCase() === action.name.toLowerCase());
-  };
 
   // ---- current values: read from and write to characterData ----
 
   /** Uses as the legacy sheet keeps them. */
-  function usesOf(action) {
-    const entry = legacyEntry(sheet(), action);
-    const max = Number(entry?.uses?.value ?? entry?.uses) || 0;
-    return max > 0 ? { current: entry.usesLeft ?? Math.max(0, max - (entry.usesUsed || 0)), max } : null;
-  }
+  const usesOf = (action) => window.CarmaCloudsCore.roll20Uses(sheet()).of(action);
 
   /** The IR with this device's current values in it. */
   const withLiveValues = (ir, data) => window.CarmaCloudsCore.withLiveValues(ir, data, usesOf);
@@ -247,6 +239,10 @@
     const theirs = await api.runtime.sendMessage({ action: 'readOwlbearChoices', characterId: id }).catch(() => null);
     const mine = sheet();
     if (!theirs?.success || sheetId(mine) !== id || waiting) return;
+    if (theirs.sharedAt > (mine.takenSyncAt || 0)) {
+      await takeShared(id);
+      return;
+    }
     const sync = core.latestSync(mine.switchSync, theirs.sync);
     const choices = sync?.[0] ? core.newerChosen(mine.chosen, theirs.chosen) : [];
     if (!choices.length && JSON.stringify(sync) === JSON.stringify(mine.switchSync || null)) return;
@@ -256,11 +252,80 @@
     if (said && typeof showNotification === 'function') showNotification(`From Owlbear Rodeo: ${said}`, 'info');
   }
 
-  // Turned off, it only looks when the sheet opens or comes to the front, in case it was turned on there.
-  setInterval(() => { if (sheet()?.switchSync?.[0] || checked.id !== sheetId(sheet())) checkOwlbear(); }, SYNC_MS);
+  setInterval(checkOwlbear, SYNC_MS);
   const cameBack = () => { if (Date.now() - checked.at > SYNC_MS) checkOwlbear(); };
   window.addEventListener('focus', cameBack);
   document.addEventListener('visibilitychange', cameBack);
+
+  // ---- Sync: HP, slots, resources and the rest, the same on every sheet (common/sheet-sync.js) ----
+
+  const say = (text, kind) => { if (typeof showNotification === 'function') showNotification(text, kind, 7000); };
+  const ask = async (message) => {
+    const response = await api.runtime.sendMessage(message);
+    if (!response?.success) throw new Error(response?.error || 'no answer from the extension');
+    return response;
+  };
+
+  /** What this sheet has, for the others. */
+  function playNow() {
+    const core = window.CarmaCloudsCore;
+    const data = sheet();
+    const names = new Map(copy.raw.properties.map((p) => [p._id, p.name]));
+    return core.playOf(data, core.normalize(copy.raw), core.roll20Uses(data), {
+      // Kept only where they aren't as DiceCloud has them.
+      choices: core.choicesInEdits({ props: data.edits?.props }).map((c) => [...c, names.get(c[1]) || '']), synced: data.takenSyncAt,
+    });
+  }
+
+  /** Put what another sheet has on this one (null: nothing), and note which sync that was. */
+  async function takePlay(id, play, at) {
+    const core = window.CarmaCloudsCore;
+    const changes = play ? core.choiceChanges(playNow().choices, play.choices) : [];
+    if (changes.length) {
+      const now = Date.now();
+      const saved = await edit({ op: 'adopt', choices: changes.map((c) => [...c, now]), sync: null });
+      if (!saved) throw new Error('the switches could not be changed');
+    }
+    const data = sheet();
+    if (sheetId(data) !== id) throw new Error('another character was opened meanwhile');
+    if (play) core.writePlay(data, core.normalize(copy.raw), core.roll20Uses(data), play);
+    if (at) data.takenSyncAt = at;
+    if (typeof saveCharacterData === 'function') saveCharacterData();
+    if (typeof buildSheet === 'function') buildSheet(data);
+  }
+
+  /** Sync was pressed on another sheet: take what it sent. */
+  async function takeShared(id) {
+    try {
+      const { state } = await ask({ action: 'readLiveState', characterId: id });
+      const shared = window.CarmaCloudsCore.waitingSync(state, sheet()?.takenSyncAt);
+      if (!shared || sheetId(sheet()) !== id || waiting) return;
+      await takePlay(id, shared.from === 'rollcloud' ? null : shared.play, shared.at);
+      say(`Synced with ${window.CarmaCloudsCore.SHEETS[shared.from] || 'your other sheets'}.`, 'info');
+    } catch (error) {
+      console.warn('RollCloud: could not take what another sheet sent:', error);
+    }
+  }
+
+  /** The Sync button. */
+  window.syncSheets = async () => {
+    const data = sheet();
+    const id = sheetId(data);
+    if (!id) return;
+    if (copy?.id !== id) {
+      say('Sync this character from DiceCloud on this device first.', 'error');
+      return;
+    }
+    await line; // edits still on their way
+    const core = window.CarmaCloudsCore;
+    await core.syncSheets({
+      app: 'rollcloud', name: data.name || 'This character', h: core.h, notify: say, playNow,
+      read: async () => (await ask({ action: 'readLiveState', characterId: id })).state,
+      share: (shared) => ask({ action: 'shareWithSheets', characterId: id, shared }),
+      take: (play, at) => takePlay(id, play, at),
+    });
+  };
+  document.getElementById('sync-sheets-btn')?.addEventListener('click', () => window.syncSheets());
 
   /** This character's setting: { name, on }, or null where switches can't be changed. */
   window.getSwitchSync = () => {

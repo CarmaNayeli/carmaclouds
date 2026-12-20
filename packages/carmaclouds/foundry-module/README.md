@@ -2,7 +2,7 @@
 
 Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT.
 
-**Version:** 2.8.29
+**Version:** 2.8.30
 **Compatibility:** Foundry VTT v11-v13. v14 can install it, but it has not been tested there yet.
 **System:** D&D 5e
 
@@ -16,6 +16,7 @@ FoundCloud uses **cloud sync** to bring your DiceCloud characters into Foundry V
 ## Features
 
 - **Cloud Sync**: Characters synced from DiceCloud via Supabase
+- **Sync sheets**: The Sync button makes HP, hit dice, spell slots, resources and limited uses the same on your Roll20, Owlbear Rodeo and Foundry sheets. Where they differ it asks which sheet is right
 - **One-Click Import**: Import characters directly into Foundry
 - **Complete Character Data**: Abilities, skills, saves, HP, AC, initiative, and more
 - **Spell Import**: Automatically import all spells with full details

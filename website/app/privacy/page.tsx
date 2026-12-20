@@ -71,10 +71,10 @@ export default function PrivacyPolicy() {
                 fields may contain whatever you type.
               </li>
               <li>
-                <strong>Play state</strong>: when you play in the Owlbear Rodeo panel or the Roll20 sheet
-                while signed in, your character&rsquo;s current hit points, hit dice, spell slots,
+                <strong>Play state</strong>: when you play in the Owlbear Rodeo panel, the Roll20 sheet
+                or the Foundry module while signed in, your character&rsquo;s current hit points, hit dice, spell slots,
                 resources, limited uses, death saves, inspiration and concentration are saved with the
-                character, so another device can carry on where you left off. They are removed with the character.
+                character, so another device can carry on where you left off and you can sync your sheets with each other. They are removed with the character.
               </li>
               <li>
                 <strong>A DiceCloud session token</strong>: stored so the extension can fetch your

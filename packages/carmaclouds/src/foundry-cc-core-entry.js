@@ -6,6 +6,7 @@
  * the FoundCloud sheet can `import('./cc-core.js')`.
  */
 export { normalize, deriveDnd } from '@carmaclouds/core/ir';
+export { foundryPlay, foundryUpdates, syncSheets, waitingSync } from './common/sheet-sync.js';
 export {
   renderCharacterSheet, h, setChildren,
   mountCharacterIR, fetchCharacterIR, mountIRToggle,

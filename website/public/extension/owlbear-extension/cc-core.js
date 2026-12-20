@@ -161,10 +161,10 @@ ${d}`;
             return Math.abs(args[0]);
         }
       }
-      const num2 = /^\d+(\.\d+)?/.exec(s.slice(i));
-      if (num2) {
-        i += num2[0].length;
-        return parseFloat(num2[0]);
+      const num3 = /^\d+(\.\d+)?/.exec(s.slice(i));
+      if (num3) {
+        i += num3[0].length;
+        return parseFloat(num3[0]);
       }
       throw new Error("parse");
     }
@@ -362,9 +362,9 @@ ${d}`;
           continue;
         }
       }
-      const num2 = safeArith(t);
-      if (num2 != null) {
-        flat += sign * num2;
+      const num3 = safeArith(t);
+      if (num3 != null) {
+        flat += sign * num3;
         continue;
       }
       symbolic.push(`${sign < 0 ? "- " : "+ "}${term}`);
@@ -1588,6 +1588,21 @@ ${d}`;
     return isSetting(mine) && mine[1] >= theirs[1] ? mine : theirs;
   }
   var setSync = (before, on, now = Date.now()) => [!!on, Math.max(now, (isSetting(before) ? before[1] : 0) + 1)];
+  function choicesIn(edits) {
+    const found = [];
+    const look = (id, fields) => {
+      if (fields && "enabled" in fields)
+        found.push(["switch", id, !!fields.enabled]);
+      if (fields && "prepared" in fields)
+        found.push(["prepare", id, !!fields.prepared]);
+    };
+    for (const [id, edit] of Object.entries(edits?.props || {}))
+      look(id, edit.set);
+    for (const p of edits?.added || [])
+      if (p.type === "spell" || p.type === "toggle")
+        look(p._id, p);
+    return found;
+  }
   function describeChosen(choices, nameOf) {
     const words = { switch: ["off", "on"], prepare: ["not prepared", "prepared"] };
     const said = choices.map(([op, id, on]) => [nameOf(id), words[op][Number(on)]]).filter(([name]) => name).map((x) => x.join(" "));
@@ -1848,7 +1863,7 @@ ${d}`;
     return choices;
   }
   function openActionModal(action, choices) {
-    const close = () => overlay.remove();
+    const close = () => overlay2.remove();
     const btn = (c) => h("button", {
       class: `cc-modal-choice cc-modal-${c.kind}`,
       text: c.label,
@@ -1858,11 +1873,11 @@ ${d}`;
       }
     });
     const dialog = h("div", { class: "cc-modal" }, h("div", { class: "cc-modal-title", text: action.name }), action.kind === "spell" && action.spell ? h("div", { class: "cc-modal-sub", text: action.spell.level === 0 ? "Cantrip" : `Level ${action.spell.level} spell` }) : null, h("div", { class: "cc-modal-choices" }, ...choices.map(btn)), h("button", { class: "cc-modal-cancel", text: "Cancel", onClick: close }));
-    const overlay = h("div", { class: "cc-modal-overlay", onClick: (e) => {
-      if (e.target === overlay)
+    const overlay2 = h("div", { class: "cc-modal-overlay", onClick: (e) => {
+      if (e.target === overlay2)
         close();
     } }, dialog);
-    document.body.appendChild(overlay);
+    document.body.appendChild(overlay2);
   }
   var RESET_LABEL = { shortRest: "SR", longRest: "LR", dawnTrigger: "Dawn", duskTrigger: "Dusk", midnightTrigger: "Midnight" };
   var signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
@@ -2395,6 +2410,334 @@ ${d}`;
     }
   }
 
+  // src/common/sheet-sync.js
+  var SHEETS = { rollcloud: "Roll20", owlcloud: "Owlbear Rodeo", foundcloud: "Foundry VTT" };
+  var num2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
+  var sameName = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  function poolsIn(ir) {
+    const seen = /* @__PURE__ */ new Set();
+    return ir.attributes.filter((a) => a.active && isPool(a)).map((a) => {
+      if (a.type === "hitDice")
+        return [a.id, a, a.name, "hd"];
+      if (a.type === "spellSlot" && isPactSlot(a))
+        return ["pact", a, "Pact Magic slots"];
+      if (a.type === "spellSlot" && mainSlot(ir, a.spellSlotLevel)?.id === a.id)
+        return [`slot${a.spellSlotLevel}`, a, `Level ${a.spellSlotLevel} slots`];
+      return [a.id, a, a.name];
+    }).filter(([id]) => !seen.has(id) && seen.add(id));
+  }
+  function playOf(sheet, ir, uses, { choices = null, synced = 0 } = {}) {
+    return {
+      hp: [num2(sheet.hitPoints?.current), num2(sheet.hitPoints?.max)],
+      temp: num2(sheet.temporaryHP),
+      hitDice: [num2(sheet.hitDice?.current), num2(sheet.hitDice?.max)],
+      death: [num2(sheet.deathSaves?.successes), num2(sheet.deathSaves?.failures)],
+      pools: poolsIn(ir).map(([id, a, name, kind]) => [id, name, currentOf(sheet, ir, a), a.total, ...kind ? [kind] : []]),
+      uses: ir.actions.filter((a) => a.active && a.uses).map((a) => {
+        const now = usesNow(sheet, a, uses.of);
+        return [a.id, a.name, now.current, now.max];
+      }),
+      choices,
+      synced: synced || 0
+    };
+  }
+  var entryOf = (list, action) => (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName(x.name, action.name));
+  function roll20Uses(sheet) {
+    const find = (action) => {
+      const entry = entryOf(action.kind === "spell" ? sheet.spells : sheet.actions, action);
+      const max = Number(entry?.uses?.value ?? entry?.uses) || 0;
+      return max > 0 ? [entry, max] : null;
+    };
+    return {
+      of(action) {
+        const [entry, max] = find(action) || [];
+        return entry ? { current: entry.usesLeft ?? Math.max(0, max - (entry.usesUsed || 0)), max } : null;
+      },
+      set(action, left) {
+        const [entry, max] = find(action) || [];
+        if (!entry)
+          return false;
+        entry.usesUsed = max - left;
+        if (entry.usesLeft !== void 0)
+          entry.usesLeft = left;
+        return true;
+      }
+    };
+  }
+  function owlbearUses(sheet) {
+    const find = (action) => {
+      if (action.kind === "spell")
+        return null;
+      const entry = entryOf(action.kind === "feature" ? sheet.features : sheet.actions, action);
+      return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry.uses : null;
+    };
+    return {
+      of(action) {
+        const uses = find(action);
+        return uses && { current: uses.value, max: uses.max };
+      },
+      set(action, left) {
+        const uses = find(action);
+        if (uses)
+          uses.value = left;
+        return !!uses;
+      }
+    };
+  }
+  function choicesOf(raw, edits, own = []) {
+    const found = /* @__PURE__ */ new Map();
+    for (const [op, id, on] of [...choicesIn(edits), ...own])
+      found.set(`${op} ${id}`, [op, id, on]);
+    const props = new Map([...raw?.properties || [], ...edits?.added || []].map((p) => [p._id, p]));
+    return [...found.values()].flatMap(([op, id, on]) => {
+      const p = props.get(id);
+      return !p || on === !!(op === "switch" ? p.enabled : p.prepared) ? [] : [[op, id, on, p.name || ""]];
+    });
+  }
+  function choiceChanges(from, to) {
+    if (!from || !to)
+      return [];
+    const has2 = (list, c) => list.find((other) => other[0] === c[0] && other[1] === c[1]);
+    return [
+      ...to.filter((c) => has2(from, c)?.[2] !== c[2]).map(([op, id, on]) => [op, id, on]),
+      ...from.filter((c) => !has2(to, c)).map(([op, id, on]) => [op, id, !on])
+      // back as DiceCloud has it
+    ];
+  }
+  var match = (list, entry) => list.find((other) => other[0] === entry[0]) || list.find((other) => sameName(other[1], entry[1]));
+  var sameAmount = ([a, aMax], [b, bMax]) => aMax === bMax ? a === b : Math.min(a, bMax) === Math.min(b, aMax);
+  function fitting(left, from, max, isSlot2) {
+    const over = isSlot2 && from === max && left <= max + 10;
+    return Math.max(0, over ? left : Math.min(left, max));
+  }
+  var isSlot = (id) => /^(slot\d|pact)$/.test(id);
+  function overlay(sheet, play) {
+    const take = (list, theirs) => list.map((entry) => {
+      const from = match(theirs, entry);
+      return from ? [entry[0], entry[1], fitting(from[2], from[3], entry[3], isSlot(entry[0])), ...entry.slice(3)] : entry;
+    });
+    return {
+      ...sheet,
+      hp: sheet.hp[1] > 0 ? [Math.max(0, Math.min(play.hp[0], sheet.hp[1])), sheet.hp[1]] : sheet.hp,
+      temp: play.temp,
+      hitDice: [Math.min(play.hitDice[0], sheet.hitDice[1]), sheet.hitDice[1]],
+      death: play.death,
+      pools: take(sheet.pools, play.pools),
+      uses: take(sheet.uses, play.uses),
+      choices: sheet.choices && play.choices ? play.choices : sheet.choices
+    };
+  }
+  function differences(sheets) {
+    const plays = sheets.map((s) => s.play);
+    const rows = [];
+    const add = (label, amounts, same2, text) => {
+      const there = amounts.filter((a) => a !== null);
+      if (there.some((a, i) => there.slice(i + 1).some((b) => !same2(a, b))))
+        rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
+    };
+    const amount = (a) => `${a[0]}/${a[1]}`;
+    const equal = (a, b) => String(a) === String(b);
+    const some = (pair) => pair[1] > 0 ? pair : null;
+    add("Hit points", plays.map((p) => some(p.hp)), sameAmount, amount);
+    add("Temporary HP", plays.map((p) => p.temp), equal, String);
+    add("Death saves", plays.map((p) => p.death), equal, ([passed, failed]) => `${passed} passed, ${failed} failed`);
+    add("Hit dice", plays.map((p) => some(p.hitDice)), sameAmount, amount);
+    const totalsDiffer = rows.at(-1)?.label === "Hit dice";
+    for (const kind of ["pools", "uses"]) {
+      const done = [];
+      for (const play of plays) {
+        for (const entry of play[kind]) {
+          if (match(done, entry))
+            continue;
+          done.push(entry);
+          if (entry[4] === "hd" && totalsDiffer)
+            continue;
+          const label = kind === "uses" ? `${entry[1]} uses` : entry[1];
+          add(label, plays.map((p) => {
+            const e = match(p[kind], entry);
+            return e ? [e[2], e[3]] : null;
+          }), sameAmount, amount);
+        }
+      }
+    }
+    const words = { switch: ["off", "on"], prepare: ["not prepared", "prepared"] };
+    const chosen = new Map(plays.flatMap((p) => p.choices || []).map((c) => [`${c[0]} ${c[1]}`, c]));
+    for (const [op, id, on, name] of chosen.values()) {
+      add(name || id, plays.map((p) => p.choices ? p.choices.find((c) => c[0] === op && c[1] === id)?.[2] ?? !on : null), equal, (v) => words[op][Number(v)]);
+    }
+    return rows;
+  }
+  var isPlay = (p) => !!p && [p.hp, p.hitDice, p.death, p.pools, p.uses].every(Array.isArray);
+  var sharedIn = (state) => isPlay(state?.shared?.play) && num2(state.shared.at) > 0 ? state.shared : null;
+  function waitingSync(state, synced) {
+    const shared = sharedIn(state);
+    return shared && shared.at > (synced || 0) ? shared : null;
+  }
+  function sheetsIn(state, here, play) {
+    const sheets = [{ app: here, play, at: num2(state?.[here]?.savedAt) }];
+    for (const app of Object.keys(SHEETS)) {
+      const record = state?.[app];
+      if (app === here || !isPlay(record?.play))
+        continue;
+      const waiting = waitingSync(state, record.play.synced);
+      sheets.push(waiting ? { app, play: overlay(record.play, waiting.play), at: Math.max(num2(record.savedAt), waiting.at) } : { app, play: record.play, at: num2(record.savedAt) });
+    }
+    return sheets;
+  }
+  function writePlay(sheet, ir, uses, play) {
+    if (sheet.hitPoints?.max > 0)
+      sheet.hitPoints.current = Math.max(0, Math.min(play.hp[0], sheet.hitPoints.max));
+    sheet.temporaryHP = play.temp;
+    sheet.deathSaves = { ...sheet.deathSaves, successes: play.death[0], failures: play.death[1] };
+    let bySize = false;
+    for (const [id, a, name, kind] of poolsIn(ir)) {
+      const from = match(play.pools, [id, name]);
+      if (!from)
+        continue;
+      if (kind === "hd")
+        bySize = true;
+      const now = currentOf(sheet, ir, a);
+      const next = fitting(from[2], from[3], a.total, isSlot(id));
+      if (next !== now)
+        adjustPool(sheet, ir, a.id, next - now, true);
+    }
+    if (!bySize && sheet.hitDice && play.hitDice[1] > 0)
+      sheet.hitDice.current = Math.min(play.hitDice[0], sheet.hitDice.max ?? play.hitDice[0]);
+    for (const action of ir.actions) {
+      const from = action.active && action.uses && match(play.uses, [action.id, action.name]);
+      if (!from)
+        continue;
+      const left = Math.max(0, Math.min(from[2], uses.of(action)?.max ?? action.uses.max));
+      if (!uses.set(action, left))
+        keepUses(sheet, action, left);
+    }
+  }
+  var SHOWN = 8;
+  function ago(at) {
+    if (!at)
+      return "as DiceCloud has it";
+    const minutes = Math.round((Date.now() - at) / 6e4);
+    if (minutes < 1)
+      return "changed just now";
+    if (minutes < 60)
+      return `changed ${minutes} min ago`;
+    if (minutes < 48 * 60)
+      return `changed ${Math.round(minutes / 60)} h ago`;
+    return `changed ${Math.round(minutes / 1440)} days ago`;
+  }
+  function askWhich(h2, name, here, sheets, rows) {
+    return new Promise((resolve) => {
+      let from = sheets.reduce((latest, s) => s.at > latest.at ? s : latest).app;
+      const close = (answer) => {
+        overlayEl.remove();
+        document.removeEventListener("keydown", onKey, true);
+        resolve(answer);
+      };
+      const onKey = (event) => {
+        if (event.key !== "Escape")
+          return;
+        event.stopPropagation();
+        close(null);
+      };
+      const toAll = h2("button", { type: "button", class: "cc-modal-choice cc-modal-use cc-sync-all", onClick: () => close({ from, all: true }) });
+      const toHere = h2("button", { type: "button", class: "cc-modal-choice cc-modal-use cc-sync-here", onClick: () => close({ from, all: false }) });
+      const show = () => {
+        toAll.textContent = `Use ${SHEETS[from]} on every sheet`;
+        toHere.textContent = from === here ? "Only here: nothing to change" : `Use ${SHEETS[from]} only here, on ${SHEETS[here]}`;
+        toHere.disabled = from === here;
+        for (const cell of table.querySelectorAll("[data-app]"))
+          cell.classList.toggle("cc-sync-picked", cell.dataset.app === from);
+      };
+      const table = h2(
+        "table",
+        { class: "cc-sync-table" },
+        h2("thead", null, h2("tr", null, h2("td"), ...sheets.map((s) => h2(
+          "th",
+          { scope: "col", dataset: { app: s.app } },
+          h2(
+            "label",
+            null,
+            h2("input", { type: "radio", name: "cc-sync-from", value: s.app, checked: s.app === from ? "checked" : null, onChange: () => {
+              from = s.app;
+              show();
+            } }),
+            ` ${SHEETS[s.app]}`
+          ),
+          h2("div", { class: "cc-sync-when", text: `${s.app === here ? "this sheet, " : ""}${ago(s.at)}` })
+        )))),
+        h2("tbody", null, ...rows.slice(0, SHOWN).map((row) => h2(
+          "tr",
+          null,
+          h2("th", { scope: "row", text: row.label }),
+          ...row.values.map((value, i) => h2("td", { dataset: { app: sheets[i].app }, text: value ?? "not there" }))
+        )))
+      );
+      const missing = Object.keys(SHEETS).filter((app) => !sheets.some((s) => s.app === app)).map((app) => SHEETS[app]);
+      const notes = [
+        rows.length > SHOWN ? `And ${rows.length - SHOWN} more.` : "",
+        sheets.some((s) => s.app === "foundcloud") ? "Foundry has no switches, and keeps three resources." : "",
+        missing.length ? `Nothing to compare yet from ${missing.join(" or ")}.` : ""
+      ].filter(Boolean).join(" ");
+      const box = h2(
+        "div",
+        { class: "cc-modal cc-sync", role: "dialog", "aria-modal": "true", "aria-label": "Sync sheets" },
+        h2("div", { class: "cc-modal-title", text: "Sync sheets" }),
+        h2("div", { class: "cc-modal-sub", text: `${name} is not the same everywhere. Which sheet is right?` }),
+        h2("div", { class: "cc-sync-scroll" }, table),
+        notes ? h2("div", { class: "cc-modal-sub cc-sync-notes", text: notes }) : null,
+        h2("div", { class: "cc-modal-choices" }, toAll, toHere),
+        h2("button", { type: "button", class: "cc-modal-cancel", text: "Cancel", onClick: () => close(null) })
+      );
+      const overlayEl = h2("div", { class: "cc-modal-overlay", onClick: (event) => {
+        if (event.target === overlayEl)
+          close(null);
+      } }, box);
+      document.querySelector(".cc-sync")?.parentElement.remove();
+      show();
+      document.addEventListener("keydown", onKey, true);
+      document.body.appendChild(overlayEl);
+      box.querySelector("input:checked")?.focus({ preventScroll: true });
+    });
+  }
+  var asking = false;
+  async function syncSheets(sheet) {
+    if (asking)
+      return;
+    asking = true;
+    const { app: here, notify } = sheet;
+    try {
+      const state = await sheet.read();
+      const sheets = sheetsIn(state, here, sheet.playNow());
+      if (sheets.length < 2) {
+        const others = Object.keys(SHEETS).filter((app) => app !== here).map((app) => SHEETS[app]).join(" or ");
+        notify(`Nothing to sync with yet. Open ${sheet.name} once on ${others}, signed in to the same account.`, "info");
+        return;
+      }
+      const rows = differences(sheets);
+      if (!rows.length) {
+        notify(`${sheet.name} is the same on ${sheets.map((s) => SHEETS[s.app]).join(" and ")}.`, "success");
+        return;
+      }
+      const answer = await askWhich(sheet.h, sheet.name, here, sheets, rows);
+      if (!answer)
+        return;
+      const mine = answer.from === here;
+      const play = { ...mine ? sheet.playNow() : sheets.find((s) => s.app === answer.from).play };
+      delete play.synced;
+      const last = sharedIn(state)?.at || 0;
+      const at = answer.all ? Math.max(Date.now(), last + 1) : last;
+      if (answer.all)
+        await sheet.share({ at, from: answer.from, play });
+      await sheet.take(mine ? null : play, at);
+      notify(answer.all ? `Every sheet now follows ${SHEETS[answer.from]}. Open ones change within about ten seconds, the others when they are opened.` : `This sheet now has what ${SHEETS[answer.from]} has.`, "success");
+    } catch (error) {
+      console.warn("Could not sync the sheets:", error);
+      notify(`Could not sync: ${error.message}`, "error");
+    } finally {
+      asking = false;
+    }
+  }
+
   // src/owlbear-cc-core-entry.js
   window.CarmaCloudsCore = {
     applyEdits,
@@ -2407,6 +2750,16 @@ ${d}`;
     noteChosen,
     seedChosen,
     setSync,
+    SHEETS,
+    choiceChanges,
+    choicesInEdits: choicesIn,
+    choicesOf,
+    owlbearUses,
+    playOf,
+    roll20Uses,
+    syncSheets,
+    waitingSync,
+    writePlay,
     NORMALIZE_VERSION,
     normalize,
     resolveDamageFormula,

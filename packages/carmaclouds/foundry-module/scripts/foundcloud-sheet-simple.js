@@ -667,6 +667,7 @@ export class FoundCloudSheetSimple extends ActorSheetV1 {
     // Rest buttons
     html.find('#short-rest-btn').click(this._onShortRest.bind(this));
     html.find('#long-rest-btn').click(this._onLongRest.bind(this));
+    html.find('#sync-sheets-btn').click(() => game.foundcloud?.playSync?.sync(this.actor));
 
     // Advantage toggle (header + status bar)
     html.find('#advantage-btn, .status-adv-btn[data-adv="advantage"]').click(() => this._setAdvantage('advantage'));

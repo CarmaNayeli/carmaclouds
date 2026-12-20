@@ -1518,9 +1518,13 @@ function displaySavedCharacter(character, options = {}) {
 }
 
 /** Save the current character's HP, spell slots and resources. Call after every change. */
-function saveLiveState() {
+function saveLiveState(savedAt = Date.now()) {
   sheetView.update();
-  const record = OwlLiveState.save(localStorage, currentUser?.id, currentCharacter);
+  const record = OwlLiveState.save(localStorage, currentUser?.id, currentCharacter, savedAt);
+  if (record && canChoose(currentCharacter)) {
+    // The same for the other sheets to read (src/common/sheet-sync.js).
+    try { record.play = playNow(currentCharacter); } catch (error) { console.warn('Could not work out what the other sheets need:', error); }
+  }
   if (record) queueCloudLiveState(currentCharacter.dicecloud_character_id || currentCharacter.id, record);
 }
 
@@ -2089,11 +2093,12 @@ const SYNC_MS = 8000;
 let checkingRoll20 = false;
 let roll20CheckedAt = 0;
 
-/** What the player last chose on the Roll20 sheet: { chosen, sync }, or null. */
+/** What the player last chose on the Roll20 sheet, when Sync was last pressed, and what we have saved; or null. */
 async function readRoll20Choices(id) {
   const lists = 'live_state->rollcloud->state->lists';
   const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${encodeURIComponent(currentUser.id)}`
-    + `&dicecloud_character_id=eq.${encodeURIComponent(id)}&select=chosen:${lists}->chosen,sync:${lists}->switchSync`, { headers: await getAuthHeaders() });
+    + `&dicecloud_character_id=eq.${encodeURIComponent(id)}&select=chosen:${lists}->chosen,sync:${lists}->switchSync`
+    + ',sharedAt:live_state->shared->at,savedAt:live_state->owlcloud->savedAt,offered:live_state->owlcloud->play->hp', { headers: await getAuthHeaders() });
   return response.ok ? (await response.json())[0] || null : null;
 }
 
@@ -2106,6 +2111,15 @@ async function checkRoll20() {
   try {
     const theirs = await readRoll20Choices(id);
     if (!theirs || currentCharacter !== character) return;
+    if (theirs.sharedAt > (character.sheetSynced || 0)) {
+      await takeShared(character);
+      return;
+    }
+    // Nothing saved that the other sheets can read yet: save this sheet as it is.
+    if (!theirs.offered && (theirs.savedAt || 0) <= (character.liveSavedAt || 0) && !offered.has(character)) {
+      offered.add(character);
+      saveLiveState(character.liveSavedAt || 0);
+    }
     const core = CarmaCloudsCore;
     const sync = core.latestSync(character.sheetSync, theirs.sync);
     const turned = JSON.stringify(sync) !== JSON.stringify(character.sheetSync || null);
@@ -2131,6 +2145,73 @@ async function checkRoll20() {
   }
 }
 
+// ============== Sync: HP, slots, resources and the rest, the same on every sheet ==============
+
+const offered = new WeakSet();
+
+/** What this sheet has, for the others (src/common/sheet-sync.js). */
+function playNow(character) {
+  const core = CarmaCloudsCore;
+  return core.playOf(character, character.ir, core.owlbearUses(character), {
+    choices: core.choicesOf(character.sheetSource.raw, character.sheetSource.edits, character.sheetChoices), synced: character.sheetSynced,
+  });
+}
+
+/** Put what another sheet has on this one (null: nothing), and note which sync that was. */
+function takePlay(character, play, at) {
+  if (currentCharacter !== character) throw new Error('another character was opened meanwhile');
+  const core = CarmaCloudsCore;
+  if (play) {
+    for (const [op, id, on] of core.choiceChanges(playNow(character).choices, play.choices)) {
+      if (putChoice(character, op, id, on)) OwlLiveState.setSync(character, { chosen: core.noteChosen(character.sheetChosen, op, id, on) });
+    }
+    applyChoices(character);
+    core.writePlay(character, character.ir, core.owlbearUses(character), play);
+  }
+  if (at) OwlLiveState.setSync(character, { synced: at });
+  if (play) displayCharacter(character);
+  saveLiveState();
+}
+
+async function readLiveState(id) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${encodeURIComponent(currentUser.id)}`
+    + `&dicecloud_character_id=eq.${encodeURIComponent(id)}&select=live_state`, { headers: await getAuthHeaders() });
+  if (!response.ok) throw new Error(`the cloud answered HTTP ${response.status}`);
+  return (await response.json())[0]?.live_state || {};
+}
+
+/** Sync was pressed on another sheet: take what it sent. */
+async function takeShared(character) {
+  const state = await readLiveState(character.dicecloud_character_id || character.id);
+  const shared = CarmaCloudsCore.waitingSync(state, character.sheetSynced);
+  if (!shared || currentCharacter !== character) return;
+  takePlay(character, shared.from === 'owlcloud' ? null : shared.play, shared.at);
+  notify(`Synced with ${CarmaCloudsCore.SHEETS[shared.from] || 'your other sheets'}.`, 'INFO');
+}
+
+/** The Sync button. */
+async function syncSheets() {
+  const character = currentCharacter;
+  if (!currentUser) { notify('Sign in to sync with your other sheets.', 'ERROR'); return; }
+  if (!canChoose(character)) { notify('Push this character from the CarmaClouds extension again to sync it.', 'ERROR'); return; }
+  const id = character.dicecloud_character_id || character.id;
+  await CarmaCloudsCore.syncSheets({
+    app: 'owlcloud', name: character.name || 'This character', h: CarmaCloudsCore.h,
+    notify: (text, kind) => notify(text, kind.toUpperCase()),
+    playNow: () => playNow(character),
+    read: () => readLiveState(id),
+    share: async (shared) => {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_live_state`, {
+        method: 'POST', headers: await getAuthHeaders(),
+        body: JSON.stringify({ p_dicecloud_character_id: id, p_app: 'shared', p_state: shared }),
+      });
+      if (!response.ok || await response.json() !== true) throw new Error('the cloud did not save it');
+    },
+    take: (play, at) => takePlay(character, play, at),
+  });
+}
+document.getElementById('sync-sheets-btn')?.addEventListener('click', () => syncSheets());
+
 /** The setting as it now is. Choices from before times were kept count as the oldest. */
 function useSync(character, sync) {
   OwlLiveState.setSync(character, {
@@ -2154,8 +2235,7 @@ document.getElementById('switch-sync')?.addEventListener('change', (event) => {
   checkRoll20();
 });
 
-// Turned off, it only looks when a character is shown or the panel comes to the front, in case it was turned on there.
-setInterval(() => { if (currentCharacter?.sheetSync?.[0]) checkRoll20(); }, SYNC_MS);
+setInterval(checkRoll20, SYNC_MS);
 const backToPanel = () => { if (Date.now() - roll20CheckedAt > SYNC_MS) checkRoll20(); };
 window.addEventListener('focus', backToPanel);
 document.addEventListener('visibilitychange', backToPanel);
@@ -2204,6 +2284,7 @@ sheetView = OwlSheetView.create({
   notify: (text, variant) => notify(text, variant),
   adjustHP: () => adjustHP(),
   rollDeathSave: () => rollDeathSave(),
+  syncSheets: () => syncSheets(),
   shortRest: () => takeShortRest(),
   longRest: () => takeLongRest(),
 });

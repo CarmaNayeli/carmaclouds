@@ -92,8 +92,9 @@
    * What the player last chose on this sheet and when, and whether the Roll20
    * sheet keeps the same (common/choice-sync.js). Not part of the character's data.
    */
-  function setSync(character, { chosen = character.sheetChosen, sync = character.sheetSync }) {
-    for (const [name, value] of [['sheetChosen', chosen || []], ['sheetSync', sync || null]]) {
+  function setSync(character, { chosen = character.sheetChosen, sync = character.sheetSync, synced = character.sheetSynced, savedAt = character.liveSavedAt }) {
+    // sheetSynced: the last press of Sync this sheet took (common/sheet-sync.js)
+    for (const [name, value] of [['sheetChosen', chosen || []], ['sheetSync', sync || null], ['sheetSynced', synced || 0], ['liveSavedAt', savedAt || 0]]) {
       Object.defineProperty(character, name, { value, enumerable: false, configurable: true, writable: true });
     }
   }
@@ -174,7 +175,8 @@
       let saved = JSON.parse(storage.getItem(key) || 'null');
       // A setting, so it stays whatever happens to the rest.
       const settings = [saved?.state?.sync, cloud?.state?.sync].filter(Array.isArray).sort((a, b) => b[1] - a[1]);
-      setSync(character, { chosen: [], sync: settings[0] });
+      const synced = Math.max(...[saved, cloud].map((r) => Number(r?.state?.synced) || 0));
+      setSync(character, { chosen: [], sync: settings[0], synced, savedAt: 0 });
       if (fresh) {
         storage.removeItem(key);
         return character;
@@ -187,7 +189,10 @@
         saved = cloud;
         storage.setItem(key, JSON.stringify(cloud));
       }
-      if (saved) apply(character, saved.state);
+      if (saved) {
+        apply(character, saved.state);
+        setSync(character, { savedAt: savedAt(saved) });
+      }
     } catch (error) {
       console.warn('Could not restore this character\'s HP and resources:', error);
     }
@@ -208,8 +213,10 @@
     if (character.sheetChoices?.length) state.choices = character.sheetChoices;
     if (character.sheetChosen?.length) state.chosen = character.sheetChosen;
     if (character.sheetSync) state.sync = character.sheetSync;
+    if (character.sheetSynced) state.synced = character.sheetSynced;
     const record = { base: character.liveStateBase, state, savedAt: now };
     if (character.liveStateKey) record.dc = character.liveStateKey;
+    setSync(character, { savedAt: now });
     try {
       storage.setItem(keyFor(userId, id), JSON.stringify(record));
     } catch (error) {
