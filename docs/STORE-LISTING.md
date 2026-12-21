@@ -91,5 +91,5 @@ Leave the rest unticked: health, financial, personal communications, location, w
 
 ## After it is listed
 
-- Every release needs the new zip uploaded in both consoles; installed copies then update by themselves.
+- Every release needs the new zip uploaded in the Chrome developer console; installed copies then update by themselves.
 - Add the store links to the website's install steps.
