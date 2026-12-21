@@ -5,10 +5,28 @@ Everything to paste when listing the browser extension. Both stores take the sam
 - **Package:** `website/public/carmaclouds-chrome.zip` (made by `npm run build`, also at https://carmaclouds.com/carmaclouds-chrome.zip)
 - **Chrome:** https://chrome.google.com/webstore/devconsole (Google charges a one-time registration fee)
 - **Edge:** https://partner.microsoft.com/dashboard/microsoftedge
-- **Pictures:** `docs/store/` (1280x800 screenshots for both stores; `node tests/browser/store-shots.mjs` in packages/carmaclouds makes them again after a build)
+- **Pictures:** `docs/store/`: five 1280x800 screenshots, numbered in the order to upload them (`node tests/browser/store-shots.mjs` in packages/carmaclouds makes them again after a build), and `promo-tile.png`, the 440x280 small promo tile (`node tests/browser/store-tile.mjs`)
 - **Logo:** `packages/carmaclouds/icons/icon128.png`
 
 The name and the short description come from the manifest.
+
+## Chrome Web Store, step by step
+
+1. **Make the developer account.** Go to https://chrome.google.com/webstore/devconsole and sign in with the Google account you want to publish from. Turn on 2-Step Verification for that account first: the store won't let you publish without it. Accept the developer agreement and pay the one-time registration fee.
+2. **Fill in the Account page** (left menu). The publisher name is shown on the listing, so use the name you want people to see, such as Carmabella. Add a contact email and click the link in the email they send to verify it.
+3. **Say you are not a trader.** The Account page asks whether you are a trader (EU rules). CarmaClouds is free and earns nothing, so choose non-trader. A trader has to show an address and phone number on the listing.
+4. **Add the extension.** Click "New item" and upload `website/public/carmaclouds-chrome.zip`. The dashboard opens the new item as a draft.
+5. **Store listing tab.** Paste the description from "Listing" below, and choose the category and language. Upload `packages/carmaclouds/icons/icon128.png` as the store icon, the five screenshots from `docs/store/` in their number order, and `docs/store/promo-tile.png` as the small promo tile. Leave the marquee tile and video empty. Fill in the website and support links, then click "Save draft".
+6. **Privacy tab.** Paste the single purpose, then the reason for each permission from "Privacy tab" below. Answer "No" for remote code. Tick the data types listed there and nothing else, tick the three certifications, and paste the privacy policy link. Save the draft.
+7. **Distribution tab.** Free, Public, and all regions.
+8. **Submit.** Click "Submit for review". Paste "Notes for the reviewers" below if it asks for test instructions. In the dialog you can choose to publish as soon as it is approved. A review usually takes a few days. The cookies and scripting permissions can make it slower, and the reasons given for them are what the reviewer reads.
+9. **When it is live,** send me the store link and I'll add it to the install steps on the website.
+
+If it is rejected, the email says which rule and which part. Send it to me and I'll change what's needed.
+
+## Edge Add-ons, in short
+
+At https://partner.microsoft.com/dashboard/microsoftedge, register as an individual (no fee), then click "Create new extension" and upload the same zip. The pages ask for the same things in a different order: Availability (public, all markets), Properties (category, privacy policy, website and support links), Store listings (English: description, the logo, screenshots, promo tile and the search terms below) and Submission options (the notes for the reviewers). Then click "Publish".
 
 ## Listing
 
@@ -33,9 +51,12 @@ The name and the short description come from the manifest.
 > - Track hit points, spell slots, resources, conditions and concentration
 > - Edit your inventory, spells, features and companions during play
 > - Equip items and see your armor class and attacks change
+> - Open Quick Actions for your weapons, unarmed strikes, grapples and shoves in one place
+> - Choose your prepared spells from a list with checkboxes
+> - Flip switches such as Rage or Bless, and the numbers follow
 > - Turn house rules on or off, such as counting ammunition or coin weight
 >
-> For Owlbear Rodeo and Foundry VTT there are free add-ons at carmaclouds.com. Sign in to the same account in both, and your characters show up there. You can sync hit points, spell slots and resources between them with a button.
+> For Owlbear Rodeo and Foundry VTT there are free add-ons at carmaclouds.com. Sign in to the same account in both, and your characters show up there. You can sync hit points, spell slots, resources, switches and prepared spells between all three with a button.
 >
 > CarmaClouds is free and open source. There are no ads and no tracking, and you can delete everything it stores about you from inside the extension.
 >

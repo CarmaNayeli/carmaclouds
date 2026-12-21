@@ -4,7 +4,7 @@ Open items, most important first. Only `- [ ]` lines go out in the daily email.
 
 ## Accounts and stores
 
-- [ ] List the extension on the Chrome Web Store and Edge Add-ons: needs your developer accounts; the texts, answers and pictures are ready in docs/STORE-LISTING.md
+- [ ] List the extension on the Chrome Web Store and Edge Add-ons: needs your developer accounts; follow the step-by-step list in docs/STORE-LISTING.md; the texts, answers and pictures are ready there
 - [ ] Set up an SMTP provider in Supabase with carmaclouds.com (the built-in one sends 2 emails an hour). Then decide whether new accounts must confirm their address
 
 ## Later
