@@ -24,7 +24,7 @@
   }
 
   // ../core/dist/ir/normalize.js
-  var NORMALIZE_VERSION = 5;
+  var NORMALIZE_VERSION = 6;
   var DND_ABILITIES = [
     "strength",
     "dexterity",
@@ -655,6 +655,8 @@ ${d}`;
     }
     const listById = new Map(props.filter((p) => p.type === "spellList" && activeOf(p)).map((p) => [p._id, p]));
     const maxPreparedOf = (list) => list && has(list.maxPrepared) ? numOf(list.maxPrepared) : 0;
+    const toPrepare = [];
+    const chosenFrom = /* @__PURE__ */ new Set();
     for (const action of actions) {
       const p = propById[action.id];
       if (!action.spell || p?.type !== "spell" || p.deactivatedByAncestor || p.deactivatedByToggle)
@@ -663,10 +665,20 @@ ${d}`;
       if (!list)
         continue;
       action.spell.list = list._id;
-      if (p.alwaysPrepared)
+      if (p.alwaysPrepared) {
         action.spell.prepared = "always";
-      else if (!activeOf(p) || maxPreparedOf(list) > 0 || p.preparable)
-        action.spell.prepared = !!p.prepared || activeOf(p);
+        continue;
+      }
+      toPrepare.push([action, p]);
+      if (!activeOf(p) || maxPreparedOf(list) > 0 || p.preparable)
+        chosenFrom.add(list._id);
+    }
+    for (const [action, p] of toPrepare) {
+      if (!chosenFrom.has(action.spell.list))
+        continue;
+      action.spell.prepared = !!p.prepared || activeOf(p);
+      if (p.preparable)
+        action.spell.dicePrepared = !p.prepared;
     }
     const spellLists = props.filter((p) => p.type === "spellList" && activeOf(p) && (has(p.dc) || has(p.attackRollBonus) || maxPreparedOf(p) > 0)).map((p) => ({
       id: p._id,
@@ -768,6 +780,10 @@ ${d}`;
     };
   }
 
+  // ../core/dist/ir/prepare.js
+  var isPreparable = (action) => action.kind === "spell" && typeof action.spell?.prepared === "boolean";
+  var canPrepare = (ir) => ir.actions.some((a) => isPreparable(a) && a.spell.level > 0);
+
   // ../core/dist/ir/views/dnd5e.js
   var DND_ABILITIES2 = [
     "strength",
@@ -822,6 +838,75 @@ ${d}`;
       // DiceCloud keeps initiative as a check, among the skills.
       initiative: byVar["initiative"]?.value ?? ir.skills.find((s) => s.variableName === "initiative" && s.active)?.value ?? 0
     };
+  }
+
+  // ../core/dist/ir/quick.js
+  var COMMON = /^(unarmed (strike|attack)|improvised (weapon|attack)|grapple|shove)\b/i;
+  var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  var signed = (n) => `${n >= 0 ? "+" : "-"}${Math.abs(n)}`;
+  var itemOf = (ir, action) => ir.inventory.find((i) => i.id === action.id) || ir.inventory.find((i) => i.equipped && same(i.name, action.name));
+  function isQuick(ir, action) {
+    if (action.kind === "spell")
+      return false;
+    return !!action.attack || COMMON.test(action.name.trim()) || action.damage.length > 0 && !!itemOf(ir, action);
+  }
+  function martialArtsDie(ir, level) {
+    const kept2 = ir.attributes.find((a) => a.active && /^martialArts(Die|Dice|Damage)?$/i.test(a.variableName || ""));
+    if (kept2 && [4, 6, 8, 10, 12].includes(kept2.value))
+      return kept2.value;
+    return level >= 17 ? 10 : level >= 11 ? 8 : level >= 5 ? 6 : 4;
+  }
+  function quickActions(ir) {
+    const known = ir.actions.filter((a) => a.active && isQuick(ir, a));
+    const held = known.filter((a) => itemOf(ir, a)?.equipped);
+    const quick = { actions: [...held, ...known.filter((a) => !held.includes(a))], checks: [], own: /* @__PURE__ */ new Set() };
+    const { abilities, proficiencyBonus } = deriveDnd(ir);
+    if (ir.systemHint !== "dnd5e" || !abilities.strength)
+      return quick;
+    const missing = (name) => !quick.actions.some((a) => name.test(a.name));
+    const has2 = (name) => (ir.features || []).some((f) => f.active && name.test(f.name));
+    const strength = abilities.strength.modifier;
+    const brawler = has2(/tavern brawler/i);
+    const add = (id, name, bonus, formula, type, description) => {
+      quick.own.add(id);
+      quick.actions.push({
+        id,
+        name,
+        kind: "action",
+        actionType: "action",
+        active: true,
+        consumes: [],
+        tags: [],
+        attack: { bonus },
+        damage: [{ formula, type }],
+        description
+      });
+    };
+    if (missing(/unarmed/i)) {
+      const monk = ir.classes.find((c) => /^monk\b/i.test(c.name));
+      const mod = monk ? Math.max(strength, abilities.dexterity?.modifier ?? strength) : strength;
+      const die = monk ? martialArtsDie(ir, monk.level || 1) : brawler ? 4 : 0;
+      add("quick-unarmed", "Unarmed Strike", mod + proficiencyBonus, die ? `1d${die}${mod ? signed(mod) : ""}` : String(Math.max(0, 1 + mod)), "bludgeoning", "A punch, kick, head-butt or similar blow.");
+    }
+    if (missing(/improvised/i)) {
+      add("quick-improvised", "Improvised Weapon", strength + (brawler ? proficiencyBonus : 0), `1d4${strength ? signed(strength) : ""}`, "", "Anything at hand: a bottle, a chair, a frying pan. The GM picks the damage type. Thrown, it has a range of 20/60 feet. If it is much like a real weapon, the GM can let you use that weapon's numbers.");
+    }
+    const athletics = ir.skills.find((s) => s.active && s.skillType === "skill" && s.variableName === "athletics");
+    const dc = 8 + strength + proficiencyBonus;
+    const check = (id, name, description) => {
+      if (missing(new RegExp(`^${name}\\b`, "i"))) {
+        quick.checks.push({ id, name, skill: "Athletics", bonus: athletics?.value ?? strength, from: athletics, description });
+      }
+    };
+    check("quick-grapple", "Grapple", `Replaces one attack. You need a free hand, and a target no more than one size larger than you. If it works, the target is grappled: its speed is 0.
+
+2014 rules: your Athletics check against the target's Athletics or Acrobatics.
+2024 rules: the target makes a Strength or Dexterity save (its choice) against DC ${dc}.`);
+    check("quick-shove", "Shove", `Replaces one attack. The target can be no more than one size larger than you. If it works, push it 5 feet away or knock it prone.
+
+2014 rules: your Athletics check against the target's Athletics or Acrobatics.
+2024 rules: the target makes a Strength or Dexterity save (its choice) against DC ${dc}.`);
+    return quick;
   }
 
   // src/common/sheet-stats.js
@@ -1290,7 +1375,7 @@ ${d}`;
     }
     return value === void 0 ? null : JSON.parse(JSON.stringify(value));
   }
-  var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  var same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   var ancestorIds = (p) => (p.ancestors || []).map((a) => typeof a === "object" ? a.id : a);
   var worn = (item) => !!item.equipped && item.quantity !== 0;
   var toggledOff = (p) => p.type === "toggle" && !p.enabled && !!p.condition && "value" in p.condition && !p.condition.value;
@@ -1382,12 +1467,12 @@ ${d}`;
     const removed = /* @__PURE__ */ new Set();
     for (const [id, edit] of Object.entries(edits.props || {})) {
       const p = byId.get(id);
-      const label = edit.label || id;
+      const label = edit.label || p?.name || id;
       if (!p) {
         overwritten.push(`${label} (deleted in DiceCloud)`);
         continue;
       }
-      const changedSince = Object.entries(edit.dc || {}).some(([field2, was]) => !same(authored(p[field2]), was));
+      const changedSince = Object.entries(edit.dc || {}).some(([field2, was]) => !same2(authored(p[field2]), was));
       if (changedSince) {
         overwritten.push(label);
         continue;
@@ -1441,7 +1526,7 @@ ${d}`;
         edit.dc[field2] = authored(original2[field2]);
     }
     for (const field2 of Object.keys(edit.set)) {
-      if (same(authored(edit.set[field2]), edit.dc[field2])) {
+      if (same2(authored(edit.set[field2]), edit.dc[field2])) {
         delete edit.set[field2];
         delete edit.dc[field2];
       }
@@ -1531,6 +1616,9 @@ ${d}`;
       next.added = next.added.filter((p) => !under(p));
       return undoProp(next, request.id);
     }
+    if (op === "prepare" && request.ids) {
+      return request.ids.filter((id) => original(raw, next, id)).reduce((all, id) => applyOp(all, raw, { op, id, on: request.on }), next);
+    }
     const prop = original(raw, next, request.id);
     if (!prop)
       throw new Error("That is no longer on this character");
@@ -1543,7 +1631,11 @@ ${d}`;
     }
     if (op === "prepare") {
       const prepared = !!request.on === !!prop.prepared ? prop.prepared ?? null : !!request.on;
-      return setFields(next, prop, { prepared }, request.label);
+      next = setFields(next, prop, { prepared }, request.label);
+      const edit = next.props[prop._id];
+      if (edit && Object.keys(edit.set).length === 1)
+        delete edit.label;
+      return next;
     }
     if (op === "set") {
       const fields = toDiceCloud(request.fields || {});
@@ -1586,6 +1678,19 @@ ${d}`;
     if (!isSetting(theirs))
       return isSetting(mine) ? mine : null;
     return isSetting(mine) && mine[1] >= theirs[1] ? mine : theirs;
+  }
+  function fromOthers(chosen, sync, others) {
+    const setting = others.reduce((latest2, other) => latestSync(latest2, other.sync), isSetting(sync) ? sync : null);
+    const latest = /* @__PURE__ */ new Map();
+    for (const { name, chosen: theirs } of setting?.[0] ? others : []) {
+      for (const c of newerChosen(chosen, theirs)) {
+        const key = `${c[0]} ${c[1]}`;
+        if (!(latest.get(key)?.c[3] >= c[3]))
+          latest.set(key, { c, name });
+      }
+    }
+    const found = [...latest.values()].sort((a, b) => a.c[3] - b.c[3]);
+    return { sync: setting, choices: found.map(({ c }) => c), from: [...new Set(found.map(({ name }) => name))].join(" and ") };
   }
   var setSync = (before, on, now = Date.now()) => [!!on, Math.max(now, (isSetting(before) ? before[1] : 0) + 1)];
   function choicesIn(edits) {
@@ -1846,7 +1951,7 @@ ${d}`;
       const mode = modeOf(action.attack);
       const mark = mode?.advantage === 1 ? " (Adv)" : mode?.advantage === -1 ? " (Dis)" : mode?.fail ? " (Fails)" : "";
       choices.push({
-        label: `${isSpell ? "Spell " : ""}Attack ${signed(bonus)}${mark}`,
+        label: `${isSpell ? "Spell " : ""}Attack ${signed2(bonus)}${mark}`,
         kind: "attack",
         run: () => opts.onRoll(`${action.name} attack`, bonus, mode, { onHit: onHitText(action) })
       });
@@ -1880,7 +1985,7 @@ ${d}`;
     document.body.appendChild(overlay2);
   }
   var RESET_LABEL = { shortRest: "SR", longRest: "LR", dawnTrigger: "Dawn", duskTrigger: "Dusk", midnightTrigger: "Midnight" };
-  var signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
+  var signed2 = (n) => `${n >= 0 ? "+" : ""}${n}`;
   function modeOf(source) {
     if (!source || !(source.advantage || source.fail || source.notes?.length))
       return void 0;
@@ -1927,10 +2032,10 @@ ${d}`;
       items.push(["Speed", String(speed.value)]);
     const init = pick("initiative", "initiativeBonus", "initiativeMod") || ir.skills.find((s) => s.variableName === "initiative" && s.active);
     if (init)
-      items.push(["Init", signed(init.value)]);
+      items.push(["Init", signed2(init.value)]);
     const prof = pick("proficiencyBonus", "proficiency");
     if (prof && prof.value)
-      items.push(["Prof", signed(prof.value)]);
+      items.push(["Prof", signed2(prof.value)]);
     const spellDC = pick("spellSaveDC", "spellSaveDc", "spellDifficultyClass", "spellDc");
     const list = ir.spellLists?.find((l) => l.spells > 0);
     if (spellDC && spellDC.value)
@@ -1939,9 +2044,9 @@ ${d}`;
       items.push(["Spell DC", String(list.dc)]);
     const spellAtk = pick("spellAttack", "spellAttackBonus", "spellAttackMod", "spellAttackRoll");
     if (spellAtk && spellAtk.value)
-      items.push(["Spell Atk", signed(spellAtk.value)]);
+      items.push(["Spell Atk", signed2(spellAtk.value)]);
     else if (list?.attack != null)
-      items.push(["Spell Atk", signed(list.attack)]);
+      items.push(["Spell Atk", signed2(list.attack)]);
     if (items.length === 0)
       return null;
     return h("div", { class: "cc-combat" }, ...items.map(([label, val]) => h("div", { class: "cc-stat" }, h("div", { class: "cc-stat-label", text: label }), h("div", { class: "cc-stat-value", text: val }))));
@@ -1957,7 +2062,7 @@ ${d}`;
         class: "cc-skill" + (s.proficiency > 0 ? " cc-proficient" : ""),
         title: rollTitle(`Roll ${s.name}`, mode),
         onClick: () => opts.onRoll?.(s.name, s.value, mode)
-      }, h("span", { class: "cc-skill-name", text: s.name }), ...modeMarks(mode), h("span", { class: "cc-skill-bonus", text: signed(s.value) })));
+      }, h("span", { class: "cc-skill-name", text: s.name }), ...modeMarks(mode), h("span", { class: "cc-skill-bonus", text: signed2(s.value) })));
     }
     return h("div", {}, sectionHeader("Skills"), list);
   }
@@ -1977,7 +2082,7 @@ ${d}`;
         class: "cc-ability-roll",
         title: rollTitle(`Roll ${label} ${kind === "CHK" ? "check" : "save"}`, mode),
         onClick: () => opts.onRoll?.(`${label} ${kind === "CHK" ? "check" : "save"}`, value, mode)
-      }, h("div", { class: "cc-roll-label", text: kind }), h("div", { class: "cc-roll-val", text: signed(value) }), ...modeMarks(mode));
+      }, h("div", { class: "cc-roll-label", text: kind }), h("div", { class: "cc-roll-val", text: signed2(value) }), ...modeMarks(mode));
       grid.appendChild(h("div", { class: "ability-box" }, h("div", { class: "ability-name", text: label }), h("div", { class: "ability-score", text: String(a.score) }), h("div", { class: "cc-ability-rolls" }, rollCell("CHK", a.modifier, modeOf(ir.byVar[ab])), save !== void 0 ? rollCell("SAV", save, modeOf(saveSkill)) : null)));
     }
     return h("div", {}, sectionHeader("Abilities"), grid);
@@ -2074,6 +2179,18 @@ ${d}`;
     }
     return rows;
   }
+  function detailsButton(panel) {
+    const button = h("button", {
+      class: "cc-btn cc-btn-details",
+      text: "Details",
+      onClick: () => {
+        const open = panel.style.display === "none";
+        panel.style.display = open ? "block" : "none";
+        button.textContent = open ? "Hide" : "Details";
+      }
+    });
+    return button;
+  }
   var sameName = (name) => name.trim().toLowerCase();
   var playable = (ir) => ir.actions.filter((a) => a.kind !== "spell" && a.active);
   function actionEl(action, opts, features = []) {
@@ -2111,15 +2228,7 @@ ${d}`;
         detailEls.push(h("div", { class: "cc-detail-desc" }, news ? h("div", { text }) : null, edit));
     }
     const descPanel = h("div", { class: "cc-action-desc", style: "display:none;" }, ...detailEls);
-    const detailsBtn = h("button", {
-      class: "cc-btn cc-btn-details",
-      text: "Details",
-      onClick: () => {
-        const open = descPanel.style.display === "none";
-        descPanel.style.display = open ? "block" : "none";
-        detailsBtn.textContent = open ? "Hide" : "Details";
-      }
-    });
+    const detailsBtn = detailsButton(descPanel);
     const choices = actionChoices(action, opts);
     let doBtn = null;
     if (opts.onAct) {
@@ -2188,25 +2297,63 @@ ${d}`;
       return null;
     return h("button", { class: "cc-btn cc-btn-add", text: `+ Add ${kind}`, onClick: () => opts.onAdd(kind) });
   }
-  function actionsSection(ir, opts) {
-    const acts = playable(ir);
-    if (acts.length === 0)
-      return opts.onAdd ? h("div", {}, sectionHeader("Actions"), addButton("action", opts)) : null;
-    const list = h("div", { class: "cc-action-list" }, ...acts.map((a) => actionEl(a, opts, (ir.features || []).filter((f) => f.active && sameName(f.name) === sameName(a.name)))));
-    const controls = filterControls(list, "Search actions...", [
-      { key: "timing", chips: [
-        { label: "Action", val: "action" },
-        { label: "Bonus", val: "bonus" },
-        { label: "Reaction", val: "reaction" },
-        { label: "Free", val: "free" }
-      ] }
-    ]);
-    return h("div", {}, sectionHeader("Actions"), controls, list, addButton("action", opts));
+  var withFeatures = (ir, a, opts) => actionEl(a, opts, (ir.features || []).filter((f) => f.active && sameName(f.name) === sameName(a.name)));
+  function checkEl(check, opts) {
+    const mode = modeOf(check.from);
+    const panel = h("div", { class: "cc-action-desc", style: "display:none;" }, h("div", { class: "cc-detail-desc", text: check.description }));
+    return h("div", { class: "cc-action cc-action-check", dataset: { name: check.name.toLowerCase(), id: check.id } }, h("div", { class: "cc-action-row" }, h("span", { class: "cc-action-name", text: check.name }), ...modeMarks(mode), h("div", { class: "cc-action-controls" }, opts.onRoll ? h("button", {
+      class: "cc-btn cc-btn-do",
+      text: `${check.skill} ${signed2(check.bonus)}`,
+      title: rollTitle(`Roll ${check.skill}`, mode),
+      onClick: () => opts.onRoll(`${check.name} (${check.skill})`, check.bonus, mode)
+    }) : null, detailsButton(panel))), panel);
+  }
+  function quickSection(ir, opts) {
+    const { actions, checks, own } = quickActions(ir);
+    const names = [...actions, ...checks].map((a) => a.name);
+    if (names.length === 0)
+      return null;
+    const key = `${ir.id}:quick`;
+    const plain = { ...opts, onEdit: void 0 };
+    const body = h("div", { class: "cc-action-list cc-quick-list" }, ...actions.map((a) => own.has(a.id) ? actionEl(a, plain) : withFeatures(ir, a, opts)), ...checks.map((c) => checkEl(c, opts)));
+    const state = h("span", { class: "cc-quick-state" });
+    const show = () => {
+      const open = opened.has(key);
+      body.style.display = open ? "" : "none";
+      state.textContent = open ? "Hide" : "Show";
+      button.setAttribute("aria-expanded", String(open));
+    };
+    const button = h("button", {
+      class: "cc-quick-toggle",
+      onClick: () => {
+        if (!opened.delete(key))
+          opened.add(key);
+        show();
+      }
+    }, h("span", { class: "cc-quick-text" }, h("span", { class: "cc-quick-label", text: "Quick Actions" }), h("span", { class: "cc-quick-hint", text: names.join(", ") })), state);
+    show();
+    return h("div", { class: "cc-quick" }, button, body);
   }
   function spellsSection(ir, opts) {
+    if (!opts.onPrepare || !ir.actions.some(isPreparable))
+      return castSection(ir, opts);
+    const key = `${ir.id}:prepare`;
+    const box = h("div", { class: "cc-spells" });
+    const show = () => box.replaceChildren(opened.has(key) ? prepareMode(ir, opts, () => {
+      opened.delete(key);
+      show();
+      box.scrollIntoView?.({ block: "nearest" });
+    }) : castSection(ir, opts, () => {
+      opened.add(key);
+      show();
+    }));
+    show();
+    return box;
+  }
+  function castSection(ir, opts, prepare) {
     const spells = ir.actions.filter((a) => a.kind === "spell" && a.active);
     if (spells.length === 0) {
-      const toPrepare = preparing(ir, opts);
+      const toPrepare = preparing(ir, prepare);
       return opts.onAdd || toPrepare ? h("div", {}, sectionHeader("Spells"), toPrepare, addButton("spell", opts)) : null;
     }
     const byLevel = /* @__PURE__ */ new Map();
@@ -2224,7 +2371,7 @@ ${d}`;
     }
     const wrap = h("div", { class: "cc-spell-groups" }, ...groups);
     const controls = filterControls(wrap, "Search spells...");
-    return h("div", {}, sectionHeader("Spells"), preparing(ir, opts), controls, wrap, addButton("spell", opts));
+    return h("div", {}, sectionHeader("Spells"), preparing(ir, prepare), controls, wrap, addButton("spell", opts));
   }
   function conditionsSection(ir) {
     const active = (ir.conditions || []).filter((c) => c.active && c.kind === "buff");
@@ -2264,20 +2411,144 @@ ${d}`;
       return null;
     return h("div", {}, sectionHeader("Switches"), h("div", { class: "cc-switch-list" }, ...list.map((c) => switchRow(c.name, c.active, (c.description || "").trim(), null, (on) => opts.onSwitch(c, on)))));
   }
-  function preparing(ir, opts) {
-    const spells = ir.actions.filter((a) => a.kind === "spell" && typeof a.spell?.prepared === "boolean");
-    if (!spells.some((s) => !s.spell.prepared) && !opts.onPrepare)
+  function listsToPrepare(ir) {
+    const lists = ir.spellLists || [];
+    const known = new Set(lists.map((l) => l.id));
+    const spells = ir.actions.filter((a) => a.kind === "spell" && a.spell?.prepared !== void 0).sort((a, b) => a.spell.level - b.spell.level || a.name.localeCompare(b.name));
+    return [...lists, { id: "", name: "", maxPrepared: void 0 }].map((list) => ({ id: list.id, name: list.name || "Other spells", max: list.maxPrepared, own: spells.filter((s) => list.id ? s.spell.list === list.id : !known.has(s.spell.list || "")) })).filter(({ own }) => own.some(isPreparable));
+  }
+  var countable = (own) => own.filter((s) => isPreparable(s) && s.spell.level > 0);
+  var countText = (name, n, max) => `${name}: ${max != null ? `${n} of ${max} prepared` : `${n} prepared`}`;
+  function preparing(ir, prepare) {
+    const lists = listsToPrepare(ir);
+    if (!lists.length || !prepare && !lists.some(({ own }) => own.some((s) => s.spell.prepared === false)))
       return null;
-    const parts = (ir.spellLists || []).concat({ name: "", spells: 0 }).flatMap((list) => {
-      const known = new Set((ir.spellLists || []).map((l) => l.id));
-      const own = spells.filter((s) => list.id ? s.spell.list === list.id : !known.has(s.spell.list)).sort((a, b) => a.spell.level - b.spell.level || a.name.localeCompare(b.name));
-      if (!own.length)
-        return [];
-      const waiting = own.filter((s) => !s.spell.prepared).length;
-      const over = list.maxPrepared != null && (list.prepared ?? 0) > list.maxPrepared;
-      return [h("div", { class: "cc-prepare" }, h("div", { class: `cc-prepare-count${over ? " cc-over" : ""}`, text: `${list.name || "Other spells"}: ${list.maxPrepared != null ? `${list.prepared} of ${list.maxPrepared} prepared` : `${waiting} not prepared`}` }), fold(`${ir.id}:${list.id || ""}`, opts.onPrepare ? "spells to prepare" : `${waiting} unprepared`, () => h("div", { class: "cc-switch-list" }, ...own.filter((s) => opts.onPrepare || !s.spell.prepared).map((s) => switchRow(s.name, !!s.spell.prepared, (s.description || "").trim().slice(0, 600), h("span", { class: "cc-action-tag", text: s.spell.level === 0 ? "Cantrip" : `L${s.spell.level}` }), opts.onPrepare ? (on) => opts.onPrepare(s, on) : void 0)))))];
+    return h("div", { class: "cc-prepares" }, ...lists.map(({ id, name, max, own }) => {
+      const n = countable(own).filter((s) => s.spell.prepared).length;
+      const waiting = own.filter((s) => s.spell.prepared === false);
+      return h(
+        "div",
+        { class: "cc-prepare" },
+        h("div", { class: `cc-prepare-count${max != null && n > max ? " cc-over" : ""}`, text: countText(name, n, max) }),
+        // Someone else's sheet: only to look at.
+        prepare || !waiting.length ? null : fold(`${ir.id}:${id}`, `${waiting.length} unprepared`, () => h("div", { class: "cc-switch-list" }, ...waiting.map((s) => switchRow(s.name, false, (s.description || "").trim().slice(0, 600), levelTag(s)))))
+      );
+    }), prepare ? h("button", { class: "cc-prepare-start", text: "Prepare spells", onClick: prepare }) : null);
+  }
+  var levelTag = (s) => h("span", { class: "cc-action-tag", text: s.spell.level === 0 ? "Cantrip" : `L${s.spell.level}` });
+  var looking = /* @__PURE__ */ new Map();
+  var ticked = "";
+  function prepareMode(ir, opts, done) {
+    const filters = [];
+    const search = h("input", { class: "cc-search", type: "text", placeholder: "Search all spells...", "aria-label": "Search all spells" });
+    search.value = looking.get(ir.id) || "";
+    const doneButton = () => h("button", { class: "cc-prepare-done", text: "Done", onClick: () => {
+      looking.delete(ir.id);
+      done();
+    } });
+    const lists = listsToPrepare(ir).map(({ name, max, own }) => {
+      const chosen = new Map(own.map((s) => [s.id, !!s.spell.prepared]));
+      const boxes = /* @__PURE__ */ new Map();
+      const count = h("div", { class: "cc-prepare-count", role: "status" });
+      const warning = h("div", { class: "cc-prepare-warning", role: "status" });
+      const all = h("button", { class: "cc-btn" });
+      const none = h("button", { class: "cc-btn" });
+      const shown = () => countable(own).filter((s) => boxes.get(s.id).closest(".cc-switch").style.display !== "none");
+      const say = () => {
+        const n = countable(own).filter((s) => chosen.get(s.id)).length;
+        const over = max != null ? n - max : 0;
+        count.textContent = countText(name, n, max);
+        count.classList.toggle("cc-over", over > 0);
+        warning.textContent = over > 0 ? `That is ${over} more than you can normally prepare. You can keep ${over === 1 ? "it" : "them"}, but check with your GM.` : "";
+        warning.style.display = over > 0 ? "" : "none";
+        const listed = shown();
+        const here = search.value.trim() ? "shown" : "all";
+        all.textContent = `Check ${here}`;
+        none.textContent = `Uncheck ${here}`;
+        all.disabled = !listed.some((s) => !chosen.get(s.id));
+        none.disabled = !listed.some((s) => chosen.get(s.id));
+      };
+      const set = (spells, on) => {
+        const changed = spells.filter((s) => chosen.get(s.id) !== on);
+        for (const s of changed) {
+          chosen.set(s.id, on);
+          boxes.get(s.id).checked = on;
+        }
+        say();
+        if (changed.length)
+          opts.onPrepare(changed, on);
+      };
+      all.addEventListener("click", () => set(shown(), true));
+      none.addEventListener("click", () => set(shown(), false));
+      const levels = [...new Set(own.map((s) => s.spell.level))].map((level) => {
+        const rows = own.filter((s) => s.spell.level === level).map((s) => {
+          const always = !isPreparable(s);
+          const row = switchRow(s.name, chosen.get(s.id), (s.description || "").trim().slice(0, 600), always ? h("span", { class: "cc-action-tag", text: "Always" }) : null, always ? void 0 : (on) => {
+            ticked = s.id;
+            set([s], on);
+          });
+          row.dataset.name = s.name.toLowerCase();
+          const input = row.querySelector("input");
+          boxes.set(s.id, input);
+          if (ticked === s.id) {
+            ticked = "";
+            queueMicrotask(() => {
+              if (input.isConnected && (!document.activeElement || document.activeElement === document.body))
+                input.focus({ preventScroll: true });
+            });
+          }
+          return row;
+        });
+        const group = h("div", { class: "cc-spell-group" }, h("div", { class: "cc-spell-group-label", text: level === 0 ? "Cantrips (don't count)" : `Level ${level}` }), h("div", { class: "cc-switch-list" }, ...rows));
+        filters.push(() => {
+          const q = search.value.trim().toLowerCase();
+          for (const row of rows)
+            row.style.display = row.dataset.name.includes(q) ? "" : "none";
+          group.style.display = rows.some((row) => row.style.display !== "none") ? "" : "none";
+        });
+        return group;
+      });
+      filters.push(say);
+      return h("div", { class: "cc-prepare" }, h("div", { class: "cc-prepare-head" }, count, h("div", { class: "cc-form-buttons" }, all, none)), warning, ...levels);
     });
-    return parts.length ? h("div", { class: "cc-prepares" }, ...parts) : null;
+    const filter = () => {
+      for (const f of filters)
+        f();
+    };
+    search.addEventListener("input", () => {
+      looking.set(ir.id, search.value);
+      filter();
+    });
+    filter();
+    return h("div", { class: "cc-preparing" }, h("div", { class: "section-header", text: "Spells" }), h("div", { class: "cc-preparing-top" }, h("div", { class: "cc-preparing-title", text: "Prepare spells" }), doneButton()), h("div", { class: "cc-preparing-hint", text: "All of your spells. Check the ones you want ready to cast." }), search, ...lists, opts.prepareSetting?.() ?? null, doneButton());
+  }
+  function offerPrepare(ir, root) {
+    if (!canPrepare(ir))
+      return;
+    const close = () => {
+      overlay2.remove();
+      document.removeEventListener("keydown", onKey, true);
+    };
+    const onKey = (event) => {
+      if (event.key !== "Escape")
+        return;
+      event.stopPropagation();
+      close();
+    };
+    const go = () => {
+      close();
+      const start = root()?.querySelector(".cc-prepare-start");
+      start?.click();
+      root()?.querySelector(".cc-preparing")?.scrollIntoView({ block: "start" });
+    };
+    const yes = h("button", { class: "cc-modal-choice cc-modal-use", text: "Prepare spells", onClick: go });
+    const overlay2 = h("div", { class: "cc-modal-overlay", onClick: (e) => {
+      if (e.target === overlay2)
+        close();
+    } }, h("div", { class: "cc-modal cc-offer-prepare", role: "dialog", "aria-modal": "true", "aria-label": "Prepare spells?" }, h("div", { class: "cc-modal-title", text: "Prepare spells?" }), h("div", { class: "cc-modal-sub", text: "After a long rest you can change which spells you have prepared." }), h("div", { class: "cc-modal-choices" }, yes), h("button", { class: "cc-modal-cancel", text: "Not now", onClick: close })));
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay2);
+    yes.focus({ preventScroll: true });
   }
   function notesSection(ir) {
     const notes = ir.notes || [];
@@ -2291,18 +2562,21 @@ ${d}`;
     }));
     return h("div", {}, sectionHeader("DiceCloud Notes"), list);
   }
-  function featuresSection(ir, opts = {}) {
-    const acts = new Set(playable(ir).map((a) => sameName(a.name)));
-    const features = (ir.features || []).filter((f) => f.active && !acts.has(sameName(f.name)));
-    if (features.length === 0)
-      return opts.onAdd ? h("div", {}, sectionHeader("Features"), addButton("feature", opts)) : null;
-    const list = h("div", { class: "cc-action-list" }, ...features.map((f) => {
-      const desc = h("div", { class: "cc-action-desc", style: "display:none;", text: (f.description || "").trim() || "No description." });
-      return h("div", { class: "cc-action cc-action-feature", dataset: { name: f.name.toLowerCase(), id: f.id } }, h("div", { class: "cc-action-row", style: "cursor: pointer;", onClick: () => {
-        desc.style.display = desc.style.display === "none" ? "block" : "none";
-      } }, h("span", { class: "cc-action-name", text: f.name }), editButton("feature", f.id, f.name, opts)), desc);
+  function featuresSection(ir, opts) {
+    const acts = playable(ir);
+    const quick = new Set(quickActions(ir).actions.map((a) => a.id));
+    const named = new Set(acts.map((a) => sameName(a.name)));
+    const toUse = acts.filter((a) => !quick.has(a.id));
+    const toRead = (ir.features || []).filter((f) => f.active && !named.has(sameName(f.name)));
+    const adding = opts.onAdd ? h("div", { class: "cc-form-buttons" }, addButton("feature", opts), addButton("action", opts)) : null;
+    if (toUse.length + toRead.length === 0)
+      return adding && h("div", {}, sectionHeader("Features"), adding);
+    const list = h("div", { class: "cc-action-list" }, ...toUse.map((a) => withFeatures(ir, a, opts)), ...toRead.map((f) => {
+      const desc = h("div", { class: "cc-action-desc", style: "display:none;" }, h("div", { class: "cc-detail-desc", text: (f.description || "").trim() || "No description." }));
+      return h("div", { class: "cc-action cc-action-feature", dataset: { name: f.name.toLowerCase(), id: f.id } }, h("div", { class: "cc-action-row" }, h("span", { class: "cc-action-name", text: f.name }), h("div", { class: "cc-action-controls" }, detailsButton(desc), editButton("feature", f.id, f.name, opts))), desc);
     }));
-    return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features..."), list, addButton("feature", opts));
+    const timings = [["Action", "action"], ["Bonus", "bonus"], ["Reaction", "reaction"], ["Free", "free"]].map(([label, val]) => ({ label, val })).filter(({ val }) => toUse.some((a) => a.actionType === val));
+    return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features...", timings.length ? [{ key: "timing", chips: timings }] : []), list, adding);
   }
   function proficienciesSection(ir) {
     const named = (type) => [...new Set(ir.skills.filter((s) => s.skillType === type && s.active && s.proficiency > 0 && s.name).map((s) => s.name))];
@@ -2376,7 +2650,7 @@ ${d}`;
     const classLine = (ir.classes || []).map((c) => c.level ? `${c.name} ${c.level}` : c.name).join(" / ");
     const header = h("div", { class: "cc-header" }, ir.portrait ? h("img", { class: "cc-portrait", src: ir.portrait, alt: ir.name }) : null, h("div", { class: "cc-title" }, h("div", { class: "cc-name", text: ir.name || "Unnamed" }), classLine ? h("div", { class: "cc-classes", text: classLine }) : null, h("span", { class: "cc-system", text: ir.systemHint })));
     const show = { header: true, combat: true, conditions: true, inventory: true, proficiencies: true, ...opts.sections };
-    return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, switchesSection(ir, opts), resourcesSection(ir, opts), attributesSection(ir), actionsSection(ir, opts), spellsSection(ir, opts), featuresSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null, notesSection(ir));
+    return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, quickSection(ir, opts), abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, switchesSection(ir, opts), resourcesSection(ir, opts), attributesSection(ir), featuresSection(ir, opts), spellsSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null, notesSection(ir));
   }
 
   // ../core/dist/render/mount.js
@@ -2519,6 +2793,19 @@ ${d}`;
       // back as DiceCloud has it
     ];
   }
+  var chosenOn = (play) => play?.choices ? { ops: ["switch", "prepare"], list: play.choices } : play?.prepared ? { ops: ["prepare"], list: play.prepared } : null;
+  var only = (list, ops) => list.filter(([op]) => ops.includes(op));
+  function choicesToTake(mine, theirs) {
+    const [here, there] = [chosenOn(mine), chosenOn(theirs)];
+    return here && there ? choiceChanges(only(here.list, there.ops), only(there.list, here.ops)) : [];
+  }
+  function overlayChoices(mine, theirs) {
+    const [here, there] = [chosenOn(mine), chosenOn(theirs)];
+    if (!here || !there)
+      return {};
+    const list = [...here.list.filter(([op]) => !there.ops.includes(op)), ...only(there.list, here.ops)];
+    return mine.choices ? { choices: list } : { prepared: list };
+  }
   var match = (list, entry) => list.find((other) => other[0] === entry[0]) || list.find((other) => sameName2(other[1], entry[1]));
   var sameAmount = ([a, aMax], [b, bMax]) => aMax === bMax ? a === b : Math.min(a, bMax) === Math.min(b, aMax);
   function fitting(left, from, max, isSlot2) {
@@ -2539,15 +2826,15 @@ ${d}`;
       death: play.death,
       pools: take(sheet.pools, play.pools),
       uses: take(sheet.uses, play.uses),
-      choices: sheet.choices && play.choices ? play.choices : sheet.choices
+      ...overlayChoices(sheet, play)
     };
   }
   function differences(sheets) {
     const plays = sheets.map((s) => s.play);
     const rows = [];
-    const add = (label, amounts, same2, text) => {
+    const add = (label, amounts, same3, text) => {
       const there = amounts.filter((a) => a !== null);
-      if (there.some((a, i) => there.slice(i + 1).some((b) => !same2(a, b))))
+      if (there.some((a, i) => there.slice(i + 1).some((b) => !same3(a, b))))
         rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
     };
     const amount = (a) => `${a[0]}/${a[1]}`;
@@ -2576,9 +2863,10 @@ ${d}`;
       }
     }
     const words = { switch: ["off", "on"], prepare: ["not prepared", "prepared"] };
-    const chosen = new Map(plays.flatMap((p) => p.choices || []).map((c) => [`${c[0]} ${c[1]}`, c]));
-    for (const [op, id, on, name] of chosen.values()) {
-      add(name || id, plays.map((p) => p.choices ? p.choices.find((c) => c[0] === op && c[1] === id)?.[2] ?? !on : null), equal, (v) => words[op][Number(v)]);
+    const on = plays.map(chosenOn);
+    const chosen = new Map(on.flatMap((c) => c?.list || []).map((c) => [`${c[0]} ${c[1]}`, c]));
+    for (const [op, id, is, name] of chosen.values()) {
+      add(name || id, on.map((has2) => has2?.ops.includes(op) ? has2.list.find((c) => c[0] === op && c[1] === id)?.[2] ?? !is : null), equal, (v) => words[op][Number(v)]);
     }
     return rows;
   }
@@ -2759,14 +3047,13 @@ ${d}`;
     applyOp,
     emptyEdits,
     describeChosen,
+    fromOthers,
     keepChosen,
-    latestSync,
-    newerChosen,
     noteChosen,
     seedChosen,
     setSync,
     SHEETS,
-    choiceChanges,
+    choicesToTake,
     choicesInEdits: choicesIn,
     choicesOf,
     owlbearUses,
@@ -2785,6 +3072,7 @@ ${d}`;
     h,
     setChildren,
     mountCharacterIR,
+    offerPrepare,
     fetchCharacterIR,
     adjustPool,
     applyGains,

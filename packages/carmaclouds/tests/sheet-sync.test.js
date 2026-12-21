@@ -210,3 +210,17 @@ test('FoundCloud saves what the actor has, and takes a sync from another sheet o
   await sync.look(them);
   assert.equal(saved.length, 1, "nothing for actors that aren't the player's, or aren't from DiceCloud");
 });
+
+test('prepared spells sync with Foundry, which has no switches', () => {
+  const { choicesToTake } = core;
+  const all = [['switch', 'bark', true, 'Barkskin'], ['prepare', 'bless', true, 'Bless']];
+  const there = r20Play(roll20(), all);
+  const here = { ...foundryPlay(actor()), prepared: [['prepare', 'bane', true, 'Bane']] };
+  assert.deepEqual(choicesToTake(here, there), [['prepare', 'bless', true], ['prepare', 'bane', false]]);
+  assert.deepEqual(choicesToTake(there, here), [['prepare', 'bane', true], ['prepare', 'bless', false]], 'the switch stays');
+  assert.deepEqual(choicesToTake(foundryPlay(actor()), there), []);
+  assert.deepEqual(overlay(here, there).prepared, [all[1]]);
+  assert.deepEqual(overlay(there, here).choices, [all[0], here.prepared[0]]);
+  const rows = differences([{ play: there }, { play: here }]).map((r) => [r.label, ...r.values]);
+  assert.deepEqual(rows.filter(([name]) => ['Barkskin', 'Bless', 'Bane'].includes(name)), [['Bless', 'prepared', 'not prepared'], ['Bane', 'not prepared', 'prepared']]);
+});

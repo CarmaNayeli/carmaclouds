@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_CHOSEN, describeChosen, keepChosen, latestSync, newerChosen, noteChosen, noteEdit, seedChosen, setSync,
+  MAX_CHOSEN, describeChosen, fromOthers, keepChosen, latestSync, newerChosen, noteChosen, noteEdit, seedChosen, setSync,
 } from '../src/common/choice-sync.js';
 import { applyOp } from '../src/common/sheet-ops.js';
 import { emptyEdits } from '../src/common/sheet-edits.js';
@@ -79,4 +79,14 @@ test('choices and the setting travel with the Roll20 sheet', () => {
 test('saying what changed', () => {
   const names = { bark: 'Barkskin', bane: 'Bane' };
   assert.equal(describeChosen([['switch', 'bark', false, 1], ['prepare', 'bane', true, 2], ['switch', 'gone', true, 3]], (id) => names[id]), 'Barkskin off, Bane prepared');
+});
+
+test('three sheets: the latest choice and setting anywhere count, with where they came from', () => {
+  const roll20 = { name: 'Roll20', chosen: [['prepare', 'bane', true, 200], ['switch', 'bark', true, 50]], sync: [true, 10] };
+  const foundry = { name: 'Foundry', chosen: [['prepare', 'bane', false, 300], ['prepare', 'bless', true, 5]], sync: undefined };
+  const mine = [['prepare', 'bless', false, 40]];
+  assert.deepEqual(fromOthers(mine, null, [roll20, foundry]), {
+    sync: [true, 10], choices: [['switch', 'bark', true, 50], ['prepare', 'bane', false, 300]], from: 'Roll20 and Foundry',
+  });
+  assert.deepEqual(fromOthers(mine, [false, 20], [roll20, foundry]), { sync: [false, 20], choices: [], from: '' });
 });

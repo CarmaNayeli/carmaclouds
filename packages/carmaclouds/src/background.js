@@ -252,19 +252,24 @@ async function pullPlay(characterId) {
  * What the open sheet looks for every few seconds: what the player last chose on
  * the Owlbear sheet (common/choice-sync.js), and when Sync was last pressed.
  */
-async function readOwlbearChoices(characterId) {
+async function readOtherChoices(characterId) {
   const { token, userId } = await getSupabaseAuth();
   if (!token || !userId) return { success: false, error: 'Not signed in' };
   const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${userId}`
     + `&dicecloud_character_id=eq.${encodeURIComponent(characterId)}`
     + '&select=chosen:live_state->owlcloud->state->chosen,sync:live_state->owlcloud->state->sync'
+    + ',foundryChosen:live_state->foundcloud->state->chosen,foundrySync:live_state->foundcloud->state->sync'
     + ',sharedAt:live_state->shared->at,savedAt:live_state->rollcloud->savedAt,offered:live_state->rollcloud->play->hp', {
     headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
   });
   if (!response.ok) return { success: false, error: `HTTP ${response.status}` };
   const row = (await response.json())[0];
   if (row && !row.offered) await offerPlay(characterId, row.savedAt);
-  return { success: true, chosen: row?.chosen || [], sync: row?.sync || null, sharedAt: row?.sharedAt || 0 };
+  const others = [
+    { name: 'Owlbear Rodeo', chosen: row?.chosen || [], sync: row?.sync || null },
+    { name: 'Foundry', chosen: row?.foundryChosen || [], sync: row?.foundrySync || null },
+  ];
+  return { success: true, others, sharedAt: row?.sharedAt || 0 };
 }
 
 // Owlbear Rodeo and Foundry read the character from the cloud row. These send
@@ -469,8 +474,8 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message.action === 'readOwlbearChoices') {
-    readOwlbearChoices(message.characterId)
+  if (message.action === 'readOtherChoices') {
+    readOtherChoices(message.characterId)
       .then(sendResponse)
       .catch((error) => sendResponse({ success: false, error: error.message }));
     return true;

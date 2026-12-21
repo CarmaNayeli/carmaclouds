@@ -54,6 +54,13 @@
     if (data && shown?.id === sheetId(data)) window.CarmaCloudsCore.restPools(data, shown.ir, kind, usesOf);
   };
 
+  /** After a long rest: offer to choose the prepared spells, where this view can. */
+  window.offerPrepare = () => {
+    const id = sheetId(sheet());
+    if (!id || shown?.id !== id || copy?.id !== id) return;
+    window.CarmaCloudsCore.offerPrepare(shown.ir, () => document.getElementById('ir-sheet-host'));
+  };
+
   /** Hit dice by size for the sheet's short rest: [{ die, left, spend }]. */
   window.sheetHitDice = () => {
     const data = sheet();
@@ -223,37 +230,36 @@
     if (typeof saveCharacterData === 'function') saveCharacterData();
   }
 
-  // ---- switches and prepared spells, the same here and on the Owlbear sheet ----
+  // ---- switches and prepared spells, the same here and on the other sheets ----
 
   const SYNC_MS = 8000;
   let checked = { id: null, at: 0 };
 
-  /** Take what was chosen later on the Owlbear sheet, if the character's setting says so. */
-  async function checkOwlbear() {
+  /** Take what was chosen later on the Owlbear or Foundry sheet, if the character's setting says so. */
+  async function checkOthers() {
     const now = sheet();
     const id = sheetId(now);
     const core = window.CarmaCloudsCore;
     // Only where the changes can be worked out, and not under the player's hands.
     if (!id || copy?.id !== id || waiting || document.hidden) return;
     checked = { id, at: Date.now() };
-    const theirs = await api.runtime.sendMessage({ action: 'readOwlbearChoices', characterId: id }).catch(() => null);
+    const theirs = await api.runtime.sendMessage({ action: 'readOtherChoices', characterId: id }).catch(() => null);
     const mine = sheet();
     if (!theirs?.success || sheetId(mine) !== id || waiting) return;
     if (theirs.sharedAt > (mine.takenSyncAt || 0)) {
       await takeShared(id);
       return;
     }
-    const sync = core.latestSync(mine.switchSync, theirs.sync);
-    const choices = sync?.[0] ? core.newerChosen(mine.chosen, theirs.chosen) : [];
+    const { sync, choices, from } = core.fromOthers(mine.chosen, mine.switchSync, theirs.others);
     if (!choices.length && JSON.stringify(sync) === JSON.stringify(mine.switchSync || null)) return;
     const names = new Map(copy.raw.properties.map((p) => [p._id, p.name]));
     if (!await edit({ op: 'adopt', choices, sync })) return;
     const said = core.describeChosen(choices, (other) => names.get(other));
-    if (said && typeof showNotification === 'function') showNotification(`From Owlbear Rodeo: ${said}`, 'info');
+    if (said && typeof showNotification === 'function') showNotification(`From ${from}: ${said}`, 'info');
   }
 
-  setInterval(checkOwlbear, SYNC_MS);
-  const cameBack = () => { if (Date.now() - checked.at > SYNC_MS) checkOwlbear(); };
+  setInterval(checkOthers, SYNC_MS);
+  const cameBack = () => { if (Date.now() - checked.at > SYNC_MS) checkOthers(); };
   window.addEventListener('focus', cameBack);
   document.addEventListener('visibilitychange', cameBack);
 
@@ -280,7 +286,7 @@
   /** Put what another sheet has on this one (null: nothing), and note which sync that was. */
   async function takePlay(id, play, at) {
     const core = window.CarmaCloudsCore;
-    const changes = play ? core.choiceChanges(playNow().choices, play.choices) : [];
+    const changes = play ? core.choicesToTake(playNow(), play) : [];
     if (changes.length) {
       const now = Date.now();
       const saved = await edit({ op: 'adopt', choices: changes.map((c) => [...c, now]), sync: null });
@@ -334,7 +340,7 @@
   };
   window.setSwitchSync = async (on) => {
     const saved = await edit({ op: 'adopt', choices: [], sync: window.CarmaCloudsCore.setSync(sheet()?.switchSync, on) });
-    if (saved && on) checkOwlbear();
+    if (saved && on) checkOthers();
     return saved;
   };
 
@@ -387,7 +393,7 @@
           onEdit: (kind, entryId) => shown?.lists?.openEditor(kind, entryId),
           onAdd: (kind) => shown?.lists?.openEditor(kind, null),
           onSwitch: (toggle, on) => edit({ op: 'switch', id: toggle.id, on, label: toggle.name }).then((saved) => { if (!saved) redraw(); }),
-          onPrepare: (spell, on) => edit({ op: 'prepare', id: spell.id, on, label: spell.name }).then((saved) => { if (!saved) redraw(); }),
+          onPrepare: (spells, on) => edit({ op: 'prepare', ids: spells.map((s) => s.id), on }).then((saved) => { if (!saved) redraw(); }),
         } : {}),
         onRoll: rollModifier,
         onRollFormula: (label, formula, card) => { if (typeof roll === 'function') roll(label, formula, null, null, card || null); },
@@ -407,7 +413,7 @@
       el.replaceChildren(root);
       if (shown?.id === id) window.scrollTo(0, scroll);
       shown = { id, key, ir, root, lists };
-      if (checked.id !== id) checkOwlbear();
+      if (checked.id !== id) checkOthers();
     } finally {
       if (rendering === id) rendering = null;
       if (shown?.id === id && sheetId(sheet()) === id && viewKey(sheet()) !== shown.key) refresh();

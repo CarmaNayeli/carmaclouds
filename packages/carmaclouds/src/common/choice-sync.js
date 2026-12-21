@@ -1,14 +1,15 @@
 /**
- * Keeping switches and prepared spells the same on the Roll20 and Owlbear sheets.
+ * Keeping switches and prepared spells the same on the Roll20, Owlbear and Foundry
+ * sheets. Foundry has only the spells.
  *
  * Each sheet notes what the player last chose there, and when, in its own play
  * record in the cloud (live_state):
  *
  *   chosen = [['switch' | 'prepare', property id, on, time], ...]   one per id
- *   sync   = [on, time]   the setting; the latest word on either sheet counts
+ *   sync   = [on, time]   the setting; the latest word on any sheet counts
  *
- * With the setting on, a sheet takes what the other chose later than it did, and
- * notes it with the same time, so the two settle instead of echoing each other.
+ * With the setting on, a sheet takes what another chose later than it did, and
+ * notes it with the same time, so they settle instead of echoing each other.
  * Pure functions, no browser APIs.
  */
 export const MAX_CHOSEN = 150; // the whole record may be 32 KB
@@ -52,6 +53,24 @@ const isSetting = (s) => Array.isArray(s) && s.length === 2 && typeof s[0] === '
 export function latestSync(mine, theirs) {
   if (!isSetting(theirs)) return isSetting(mine) ? mine : null;
   return isSetting(mine) && mine[1] >= theirs[1] ? mine : theirs;
+}
+
+/**
+ * What this sheet should take from the others, [{ name, chosen, sync }]: the
+ * setting as last changed anywhere, with it on the latest choices, and the names
+ * of the sheets they came from.
+ */
+export function fromOthers(chosen, sync, others) {
+  const setting = others.reduce((latest, other) => latestSync(latest, other.sync), isSetting(sync) ? sync : null);
+  const latest = new Map();
+  for (const { name, chosen: theirs } of setting?.[0] ? others : []) {
+    for (const c of newerChosen(chosen, theirs)) {
+      const key = `${c[0]} ${c[1]}`;
+      if (!(latest.get(key)?.c[3] >= c[3])) latest.set(key, { c, name });
+    }
+  }
+  const found = [...latest.values()].sort((a, b) => a.c[3] - b.c[3]);
+  return { sync: setting, choices: found.map(({ c }) => c), from: [...new Set(found.map(({ name }) => name))].join(' and ') };
 }
 
 /** Turn the setting on or off now. */

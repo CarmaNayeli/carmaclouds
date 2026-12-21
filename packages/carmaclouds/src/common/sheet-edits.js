@@ -143,7 +143,7 @@ export function applyEdits(raw, edits) {
 
   for (const [id, edit] of Object.entries(edits.props || {})) {
     const p = byId.get(id);
-    const label = edit.label || id;
+    const label = edit.label || p?.name || id;
     if (!p) {
       overwritten.push(`${label} (deleted in DiceCloud)`);
       continue;

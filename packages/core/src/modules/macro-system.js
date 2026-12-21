@@ -389,10 +389,10 @@ function showSettingsModal() {
           <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-top: 12px;">
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
               <input type="checkbox" id="switch-sync-setting" style="width: 18px; height: 18px;" ${window.getSwitchSync().on ? 'checked' : ''}>
-              <span style="color: var(--text-primary); font-weight: bold;">Keep switches and prepared spells the same in Owlbear Rodeo</span>
+              <span style="color: var(--text-primary); font-weight: bold;">Keep switches and prepared spells the same in Owlbear Rodeo and Foundry</span>
             </label>
             <p style="margin: 8px 0 0 28px; color: var(--text-secondary); font-size: 0.85em;">
-              For ${escapeHTML(window.getSwitchSync().name)} only. On, flipping a switch or preparing a spell on either sheet changes the other too, within about ten seconds or when it is next opened. The latest change counts. This setting is shared with the Owlbear sheet.
+              For ${escapeHTML(window.getSwitchSync().name)} only. On, flipping a switch or preparing a spell on one sheet changes the others too, within about ten seconds or when they are next opened. The latest change counts. Foundry has only the prepared spells. This setting is shared by all your sheets.
             </p>
           </div>` : ''}
         </div>

@@ -119,7 +119,7 @@ function fakeSupabase() {
         if (req.url.includes('select=chosen:')) {
           const owl = (r) => r.live_state?.owlcloud?.state;
           out = out.map((r) => ({
-            chosen: owl(r)?.chosen ?? null, sync: owl(r)?.sync ?? null, sharedAt: r.live_state?.shared?.at ?? null,
+            chosen: owl(r)?.chosen ?? null, sync: owl(r)?.sync ?? null, foundryChosen: r.live_state?.foundcloud?.state?.chosen ?? null, foundrySync: null, sharedAt: r.live_state?.shared?.at ?? null,
             savedAt: r.live_state?.rollcloud?.savedAt ?? null, offered: r.live_state?.rollcloud?.play?.hp ?? null,
           }));
         }
@@ -420,6 +420,9 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await waitFor(async () => Math.abs(weightBefore - (await carriedLb()) - 2) < 0.11, { what: 'coins weigh nothing' });
   await sheet.evaluate(() => window.takeLongRest());
   await waitFor(() => sheet.evaluate(() => characterData.hitDice.current === characterData.hitDice.max), { what: 'every hit die back' });
+  // It offers to choose the spells next.
+  assert.equal(await sheet.evaluate(() => document.querySelector('.cc-offer-prepare .cc-modal-title')?.textContent), 'Prepare spells?');
+  await sheet.evaluate(() => document.querySelector('.cc-offer-prepare .cc-modal-cancel').click());
   await sheet.evaluate(() => {
     document.querySelector('.house-rule-setting[data-rule="coinWeight"]').click();
     const rest = document.querySelector('.house-rule-setting[data-rule="longRestHitDice"]');
@@ -459,11 +462,28 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   await waitFor(async () => (await ac()) === '18', { what: 'AC from the switch' });
   const preparedText = () => sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-count').textContent);
   assert.equal(await preparedText(), 'Spells: 1 of 4 prepared');
-  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-btn-fold').click());
+  // Quick Actions: closed until asked for.
+  const quick = () => sheet.evaluate(() => !!document.querySelector('#ir-sheet-host .cc-quick-list')?.offsetParent);
+  assert.equal(await quick(), false);
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-quick-toggle').click());
+  assert.equal(await quick(), true);
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-start').click());
   await tick('Bane');
   await waitFor(async () => (await preparedText()) === 'Spells: 2 of 4 prepared', { what: 'a prepared spell' });
-  assert.ok(await sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].some((n) => n.textContent === 'Bane')));
-  assert.ok(await sheet.evaluate(() => !!document.querySelector('#ir-sheet-host .cc-prepare .cc-switch')), 'the list stays open');
+  assert.ok(await sheet.evaluate(() => !!document.querySelector('#ir-sheet-host .cc-preparing .cc-switch')), 'the list stays open');
+  const castable = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].map((n) => n.textContent));
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-done').click());
+  await waitFor(async () => (await castable()).includes('Bane'), { what: 'the prepared spell among those to cast' });
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-start').click());
+  // All of them at once, off and on again.
+  const everything = (text) => sheet.evaluate((t) => [...document.querySelectorAll('#ir-sheet-host .cc-prepare-head .cc-btn')].find((b) => b.textContent === t).click(), text);
+  await everything('Uncheck all');
+  await waitFor(() => sheet.evaluate(() => characterData.edits?.props && Object.values(characterData.edits.props).some((e) => e.set?.prepared === false)), { what: 'all unprepared' });
+  assert.equal(await preparedText(), 'Spells: 0 of 4 prepared');
+  await waitFor(() => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-change')].some((c) => c.textContent.startsWith('Magic Missile: changed: prepared'))), { what: 'the change by its name' });
+  await everything('Check all');
+  await waitFor(() => sheet.evaluate(() => !Object.values(characterData.edits.props).some((e) => e.set?.prepared === false)), { what: 'all prepared' });
+  assert.equal(await preparedText(), 'Spells: 2 of 4 prepared');
   if (process.env.CC_SHOT) {
     await sheet.setViewport({ width: 560, height: 1500 });
     await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-switch-list').scrollIntoView({ block: 'start' }));
@@ -573,6 +593,7 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   assert.match(await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-action-note').textContent), /Ideals.*Ring every bell/);
 
   // Edit a spell in the dialog, add a language, then undo the spell.
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-done').click());
   const spellNames = () => sheet.evaluate(() => [...document.querySelectorAll('#ir-sheet-host .cc-action-spell .cc-action-name')].map((n) => n.textContent));
   await sheet.evaluate(() => {
     document.querySelector('#ir-sheet-host .cc-action-spell .cc-btn-edit').click();

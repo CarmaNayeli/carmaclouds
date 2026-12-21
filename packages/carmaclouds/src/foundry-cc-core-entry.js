@@ -10,7 +10,7 @@
  */
 import { normalize, resolveDamageFormula, deriveDnd, comesBack } from '@carmaclouds/core/ir';
 import {
-  renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
+  offerPrepare, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
   adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues,
 } from '@carmaclouds/core/render';
 import '../owlbear-extension/live-state.js';
@@ -24,6 +24,7 @@ window.CarmaCloudsCore = {
 };
 
 export const { OwlSheetView: rules, OwlLiveState: state, OwlDialogs: dialogs, OwlDice: dice } = window;
-export { normalize, deriveDnd, comesBack, h, setChildren, renderCharacterSheet, updateLiveValues, hitDicePools, restPools, usesNow };
+export { normalize, deriveDnd, comesBack, h, offerPrepare, setChildren, renderCharacterSheet, updateLiveValues, hitDicePools, restPools, usesNow };
+export { describeChosen, fromOthers, keepChosen, noteChosen, seedChosen, setSync } from './common/choice-sync.js';
 export { syncSheets, waitingSync } from './common/sheet-sync.js';
-export { actorPlay, actorUpdates, diceCloudPlay, keepPlayed, sheetOf, updatesFor } from './common/foundry-sheet.js';
+export { actorPlay, actorUpdates, diceCloudPlay, keepPlayed, preparedIR, preparedChoices, prepareUpdates, sheetOf, updatesFor } from './common/foundry-sheet.js';

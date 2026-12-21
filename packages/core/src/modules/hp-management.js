@@ -571,6 +571,8 @@
     };
 
     sendToRoll20(messageData);
+
+    globalThis.offerPrepare?.();
   }
 
   // ===== EXPORTS =====

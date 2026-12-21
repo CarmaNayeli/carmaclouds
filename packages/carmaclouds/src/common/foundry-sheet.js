@@ -7,8 +7,9 @@
  * Roll20 and Owlbear sheets save, so all three share the same rules, and
  * updatesFor() puts it back.
  */
+import { isPreparable, withPrepared } from '@carmaclouds/core/ir';
 import { hitDicePools, isPactSlot } from '@carmaclouds/core/render';
-import { diceSpent, foundryPlay, foundryUpdates, owlbearUses, playOf, writePlay } from './sheet-sync.js';
+import { choicesToTake, diceSpent, foundryPlay, foundryUpdates, owlbearUses, playOf, writePlay } from './sheet-sync.js';
 
 const SCOPE = 'foundcloud';
 const num = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
@@ -32,6 +33,59 @@ function diceBySize(actor, ir) {
   const agree = [...sizes.values()].every(({ pool, items }) => items.reduce((sum, i) => sum + i.system.levels, 0) === pool.total);
   return agree && sizes.size ? [...sizes.values()] : null;
 }
+
+// ---- prepared spells ----
+
+/** The field a version of the system keeps it in; 2 is "always". */
+const preparedPath = (item) => (typeof item.system?.prepared === 'number' ? 'prepared' : 'preparation.prepared');
+const isPrepared = (item) => (typeof item.system?.prepared === 'number' ? item.system.prepared > 0 : !!item.system?.preparation?.prepared);
+const spellItems = (actor) => new Map([...(actor.items || [])].filter((i) => i.type === 'spell' && i.flags?.[SCOPE]?.id).map((i) => [i.flags[SCOPE].id, i]));
+
+const worked = new WeakMap(); // ir -> { key, ir }
+
+/**
+ * The character with the spells prepared that are prepared in Foundry: on their
+ * items, and for spells that weren't imported as items in the actor's `prepared`
+ * flag. The same object as long as nothing changes.
+ */
+export function preparedIR(actor, ir) {
+  if (!ir) return ir;
+  const items = spellItems(actor);
+  const own = parsed(actor.getFlag(SCOPE, 'prepared'));
+  const wanted = new Map(ir.actions.filter(isPreparable).flatMap((a) => {
+    const item = items.get(a.id);
+    return item ? [[a.id, isPrepared(item)]] : typeof own[a.id] === 'boolean' ? [[a.id, own[a.id]]] : [];
+  }));
+  const key = JSON.stringify([...wanted]);
+  const known = worked.get(ir);
+  if (known?.key === key) return known.ir;
+  const now = withPrepared(ir, wanted);
+  worked.set(ir, { key, ir: now });
+  return now;
+}
+
+/** The updates that prepare these spells or not, [[id, on]]: { actor: {...}, items: [{ _id, ... }] }. */
+export function prepareUpdates(actor, choices) {
+  const items = spellItems(actor);
+  const own = parsed(actor.getFlag(SCOPE, 'prepared'));
+  const updates = [];
+  let changed = false;
+  for (const [id, on] of choices) {
+    const item = items.get(id);
+    if (item) {
+      const path = preparedPath(item);
+      updates.push({ _id: item.id, [`system.${path}`]: path === 'prepared' ? Number(on) : on });
+    } else {
+      own[id] = on;
+      changed = true;
+    }
+  }
+  return { actor: changed ? { [`flags.${SCOPE}.prepared`]: JSON.stringify(own) } : {}, items: updates };
+}
+
+/** The spells that aren't as DiceCloud has them, for the other sheets. */
+export const preparedChoices = (ir) => ir.actions.filter((a) => isPreparable(a) && a.spell.dicePrepared !== undefined && a.spell.dicePrepared !== a.spell.prepared)
+  .map((a) => ['prepare', a.id, a.spell.prepared, a.name]);
 
 /** What the actor has now, as a sheet the shared rules can work with. */
 export function sheetOf(actor, ir) {
@@ -110,16 +164,29 @@ export function updatesFor(actor, sheet, ir) {
 /** What the actor has now, for the Sync button. Without an IR only what Foundry itself keeps. */
 export const actorPlay = (actor, ir, synced = 0) => {
   if (!ir) return foundryPlay(actor, synced);
-  const sheet = sheetOf(actor, ir);
-  return playOf(sheet, ir, owlbearUses(sheet), { synced });
+  const now = preparedIR(actor, ir);
+  const sheet = sheetOf(actor, now);
+  return { ...playOf(sheet, now, owlbearUses(sheet), { synced }), prepared: preparedChoices(now) };
 };
 
 /** The updates that put another sheet's `play` on the actor. */
 export function actorUpdates(actor, ir, play) {
   if (!ir) return foundryUpdates(actor, play);
-  const sheet = sheetOf(actor, ir);
-  writePlay(sheet, ir, owlbearUses(sheet), play);
-  return updatesFor(actor, sheet, ir);
+  const known = new Set(ir.actions.filter(isPreparable).map((a) => a.id));
+  const now = preparedIR(actor, ir);
+  const choices = choicesToTake({ prepared: preparedChoices(now) }, play).filter(([, id]) => known.has(id)).map(([, id, on]) => [id, on]);
+  const spells = prepareUpdates(actor, choices);
+  const next = withPrepared(now, new Map(choices));
+  const sheet = sheetOf(actor, next);
+  writePlay(sheet, next, owlbearUses(sheet), play);
+  const { actor: update, items } = updatesFor(actor, sheet, next);
+  // One update for each item: a spell may have limited uses, too.
+  for (const item of spells.items) {
+    const same = items.find((i) => i._id === item._id);
+    if (same) Object.assign(same, item);
+    else items.push(item);
+  }
+  return { actor: { ...update, ...spells.actor }, items };
 }
 
 /** What DiceCloud says a character has now. `parsedData` is foundcloud_parsed_data. */

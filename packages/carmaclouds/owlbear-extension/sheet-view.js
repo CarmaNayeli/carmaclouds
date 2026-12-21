@@ -318,11 +318,12 @@
     function makeJumps(sheetRoot) {
       const { h } = core();
       jumps().forEach((b) => b.remove());
-      const targets = [['Play', sheetRoot], ...[...sheetRoot.querySelectorAll('.section-header')].map((el) => [el.textContent, el])];
+      const targets = [['Play', sheetRoot], ...[...sheetRoot.querySelectorAll('.cc-quick-label, .section-header')].map((el) => [el.textContent, el.closest('.cc-quick') || el])];
       for (const [name, target] of targets) {
         const button = h('button', { class: 'tab-button tab-jump', text: TAB_NAMES[name] || name, onClick: () => {
           sheet.showTab('sheet');
           mark(button);
+          target.querySelector(':scope > .cc-quick-toggle[aria-expanded="false"]')?.click();
           if (target === sheetRoot) window.scrollTo(0, 0);
           else target.scrollIntoView({ block: 'start' });
         } });
@@ -383,8 +384,8 @@
         sections: { header: false, combat: false },
         ...buttons(character),
         ...(sheet.canChoose(character) ? {
-          onSwitch: (toggle, on) => sheet.choose('switch', toggle.id, on),
-          onPrepare: (spell, on) => sheet.choose('prepare', spell.id, on),
+          onSwitch: (toggle, on) => sheet.choose('switch', [toggle.id], on),
+          onPrepare: (spells, on) => sheet.choose('prepare', spells.map((s) => s.id), on),
         } : {}),
       });
       const sheetRoot = h('div', { class: 'cc-sheet-host' }, play, body);

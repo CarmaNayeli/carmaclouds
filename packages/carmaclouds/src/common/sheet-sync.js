@@ -11,6 +11,7 @@
  *     uses: [[id, name, left, max]],           limited uses of actions and spells
  *     choices: [['switch' | 'prepare', id, on, name]] | null,   where it differs
  *                                              from DiceCloud; null: has none
+ *     prepared: the same list from Foundry, which has only the spells
  *     synced: time of the last sync this sheet took
  *   }
  *
@@ -124,6 +125,24 @@ export function choiceChanges(from, to) {
   ];
 }
 
+/** What a sheet can choose, and what it chose; or null. */
+const chosenOn = (play) => (play?.choices ? { ops: ['switch', 'prepare'], list: play.choices }
+  : play?.prepared ? { ops: ['prepare'], list: play.prepared } : null);
+const only = (list, ops) => list.filter(([op]) => ops.includes(op));
+
+/** The same from what two sheets have, where both can choose it. */
+export function choicesToTake(mine, theirs) {
+  const [here, there] = [chosenOn(mine), chosenOn(theirs)];
+  return here && there ? choiceChanges(only(here.list, there.ops), only(there.list, here.ops)) : [];
+}
+
+function overlayChoices(mine, theirs) {
+  const [here, there] = [chosenOn(mine), chosenOn(theirs)];
+  if (!here || !there) return {};
+  const list = [...here.list.filter(([op]) => !there.ops.includes(op)), ...only(there.list, here.ops)];
+  return mine.choices ? { choices: list } : { prepared: list };
+}
+
 // ---- comparing ----
 
 const match = (list, entry) => list.find((other) => other[0] === entry[0]) || list.find((other) => sameName(other[1], entry[1]));
@@ -152,7 +171,7 @@ export function overlay(sheet, play) {
     death: play.death,
     pools: take(sheet.pools, play.pools),
     uses: take(sheet.uses, play.uses),
-    choices: sheet.choices && play.choices ? play.choices : sheet.choices,
+    ...overlayChoices(sheet, play),
   };
 }
 
@@ -191,10 +210,11 @@ export function differences(sheets) {
   }
 
   const words = { switch: ['off', 'on'], prepare: ['not prepared', 'prepared'] };
-  const chosen = new Map(plays.flatMap((p) => p.choices || []).map((c) => [`${c[0]} ${c[1]}`, c]));
-  for (const [op, id, on, name] of chosen.values()) {
+  const on = plays.map(chosenOn);
+  const chosen = new Map(on.flatMap((c) => c?.list || []).map((c) => [`${c[0]} ${c[1]}`, c]));
+  for (const [op, id, is, name] of chosen.values()) {
     // A sheet that doesn't list it has it as DiceCloud does: the other way round.
-    add(name || id, plays.map((p) => (p.choices ? p.choices.find((c) => c[0] === op && c[1] === id)?.[2] ?? !on : null)), equal, (v) => words[op][Number(v)]);
+    add(name || id, on.map((has) => (has?.ops.includes(op) ? has.list.find((c) => c[0] === op && c[1] === id)?.[2] ?? !is : null)), equal, (v) => words[op][Number(v)]);
   }
   return rows;
 }

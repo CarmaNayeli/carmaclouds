@@ -26,7 +26,7 @@ import type {
 import { isPool } from './pools';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 5;
+export const NORMALIZE_VERSION = 6;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -724,15 +724,26 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
   // Spells to prepare: unprepared ones are off only for that reason.
   const listById = new Map(props.filter((p) => p.type === 'spellList' && activeOf(p)).map((p) => [p._id, p]));
   const maxPreparedOf = (list: any) => (list && has(list.maxPrepared) ? numOf(list.maxPrepared) : 0);
+  const toPrepare: [IRAction, any][] = [];
+  const chosenFrom = new Set<string>(); // lists the player prepares from
   for (const action of actions) {
     const p = propById[action.id];
     if (!action.spell || p?.type !== 'spell' || p.deactivatedByAncestor || p.deactivatedByToggle) continue;
     const list = listById.get((p.ancestors ?? []).map((a: any) => a.id).reverse().find((id: string) => listById.has(id)));
     if (!list) continue;
     action.spell.list = list._id;
-    if (p.alwaysPrepared) action.spell.prepared = 'always';
-    // `preparable`: the player prepared it on the sheet; it stays among those to prepare.
-    else if (!activeOf(p) || maxPreparedOf(list) > 0 || p.preparable) action.spell.prepared = !!p.prepared || activeOf(p);
+    if (p.alwaysPrepared) {
+      action.spell.prepared = 'always';
+      continue;
+    }
+    toPrepare.push([action, p]);
+    // `preparable`: the player chose on the sheet whether it is prepared.
+    if (!activeOf(p) || maxPreparedOf(list) > 0 || p.preparable) chosenFrom.add(list._id);
+  }
+  for (const [action, p] of toPrepare) {
+    if (!chosenFrom.has(action.spell!.list!)) continue;
+    action.spell!.prepared = !!p.prepared || activeOf(p);
+    if (p.preparable) action.spell!.dicePrepared = !p.prepared;
   }
 
   const spellLists = props

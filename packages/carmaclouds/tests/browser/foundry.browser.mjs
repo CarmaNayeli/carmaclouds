@@ -22,7 +22,7 @@ const PAGE = `<!DOCTYPE html><html><head>
 <link rel="stylesheet" href="/foundry-module/styles/cc-sheet.css">
 <link rel="stylesheet" href="/foundry-module/styles/foundcloud-view.css">
 </head><body style="margin:0; background:#111;">
-<div class="app foundcloud-simple" style="width: 800px; height: 900px;"><div class="window-content"><form class="foundcloud-view" data-theme="dark"></form></div></div>
+<div class="app foundcloud-simple" style="width: 800px; height: 900px;"><div class="window-content" style="height: 100%;"><form class="foundcloud-view" data-theme="dark"></form></div></div>
 <script>
   window.errors = []; window.chat = []; window.notes = [];
   addEventListener('error', (e) => errors.push(e.message));
@@ -128,6 +128,22 @@ test('FoundCloud: the standard view plays a character in Foundry', { skip: reaso
     });
     assert.deepEqual((await lists(true)).texts, [['Double your speed.', 'You are quick.Edit feature'], ['Same text.', 'Edit feature']]);
 
+    // Quick Actions: closed at first; an unarmed strike with no dice in it can still be rolled.
+    const quick = () => page.evaluate(() => [document.querySelector('.cc-quick-toggle').getAttribute('aria-expanded'), !!document.querySelector('.cc-quick-list').offsetParent]);
+    assert.deepEqual(await quick(), ['false', false]);
+    await click('.cc-quick-toggle');
+    assert.deepEqual(await quick(), ['true', true]);
+    if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, 'foundry-quick.png'), fullPage: true });
+    if (await page.$('[data-id="quick-unarmed"]')) {
+      await click('[data-id="quick-unarmed"] .cc-btn-do');
+      await click('.cc-modal-damage');
+      assert.match((await state()).chat.at(-1), /Unarmed Strike Bludgeoning Damage/);
+      await click('.cc-modal-cancel');
+      await click('[data-id="quick-grapple"] .cc-btn-do');
+      assert.match((await state()).chat.at(-1), /Grapple \(Athletics\)/);
+      await page.evaluate(() => { chat.length = 0; });
+    }
+
     // Damage through the HP dialog.
     await click('.cc-stat-button', 'HP');
     await page.type('.cc-modal input', '5');
@@ -160,6 +176,35 @@ test('FoundCloud: the standard view plays a character in Foundry', { skip: reaso
     assert.equal(now.pools[id].left, max);
     assert.deepEqual(await page.evaluate(() => actor.rests), ['long']);
     assert.ok(now.chat.some((line) => line.includes(outside)), 'says what came back');
+
+    // ...and it offers to choose the spells next.
+    await click('.cc-offer-prepare .cc-modal-choice', 'Prepare spells');
+    const spells = () => page.evaluate(() => ({
+      count: document.querySelector('.cc-prepare-count').textContent,
+      warning: document.querySelector('.cc-prepare-warning')?.textContent,
+      items: actor.items.filter((i) => i.system.preparation?.prepared && i.system.preparation.mode === 'prepared').map((i) => i.name),
+      castable: [...document.querySelectorAll('.cc-action-spell .cc-action-name')].map((e) => e.textContent),
+    }));
+    const tick = async (name) => { await page.evaluate((name) => [...document.querySelectorAll('.cc-preparing .cc-switch')].find((r) => r.textContent.startsWith(name)).querySelector('input').click(), name); await settle(); };
+    assert.deepEqual([(await spells()).count, (await spells()).warning], ['Paladin Spells: 1 of 1 prepared', '']);
+    const top = await page.evaluate(() => { const box = document.querySelector('.foundcloud-view'); return box.scrollTop; });
+    assert.ok(top > 0, 'went to the spells');
+    await tick('Bane');
+    assert.equal((await spells()).count, 'Paladin Spells: 2 of 1 prepared');
+    assert.match((await spells()).warning, /^That is 1 more than you can normally prepare/);
+    assert.equal(await page.evaluate(() => document.querySelector('.foundcloud-view').scrollTop), top, 'stays where it was');
+    assert.equal(await page.evaluate(() => document.activeElement.closest('.cc-switch')?.textContent), 'Bane', 'so does the keyboard');
+    if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, 'foundry-prepare.png') });
+    await click('.cc-prepare-head .cc-btn', 'Uncheck all');
+    assert.deepEqual((await spells()).items, []);
+    await click('.cc-prepare-head .cc-btn', 'Check all');
+    assert.deepEqual((await spells()).items, ['Bless', 'Bane', 'Aid']);
+    // Only what the search shows.
+    await page.type('.cc-preparing .cc-search', 'bless');
+    await click('.cc-prepare-head .cc-btn', 'Uncheck shown');
+    await click('.cc-prepare-done');
+    const chosen = await spells();
+    assert.deepEqual([chosen.items, chosen.castable.includes('Bless'), chosen.castable.includes('Aid'), chosen.count], [['Bane', 'Aid'], false, true, 'Paladin Spells: 2 of 1 prepared']);
 
     // Down: death saves count.
     await page.evaluate(() => actor.update({ 'system.attributes.hp.value': 0 }));

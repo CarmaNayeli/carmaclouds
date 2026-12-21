@@ -96,6 +96,7 @@ function stubs() {
       ...['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].map((a) => attribute(a, a, a, 'ability', 14)),
       prop('dexSave', 'skill', 'Dexterity Save', { skillType: 'save', ability: 'dexterity', variableName: 'dexteritySave', value: 5 }),
       prop('stealth', 'skill', 'Stealth', { skillType: 'skill', variableName: 'stealth', value: 6, proficiency: 1, advantage: 1 }),
+      attribute('prof', 'Proficiency Bonus', 'proficiencyBonus', 'stat', 2),
       attribute('hd8', 'd8 Hit Dice', 'd8HitDice', 'hitDice', 3, { hitDiceSize: 'd8' }),
       attribute('hd10', 'd10 Hit Dice', 'd10HitDice', 'hitDice', 2, { hitDiceSize: 'd10' }),
       attribute('slot1', 'Level 1', 'slotLevel1', 'spellSlot', 4, { spellSlotLevel: { value: 1 } }),
@@ -153,6 +154,7 @@ function stubs() {
       const lists = cloud?.rollcloud?.state?.lists;
       return new Response(JSON.stringify([{
         chosen: lists?.chosen ?? null, sync: lists?.switchSync ?? null, sharedAt: cloud?.shared?.at ?? null,
+        foundryChosen: cloud?.foundcloud?.state?.chosen ?? null, foundrySync: cloud?.foundcloud?.state?.sync ?? null,
         savedAt: cloud?.owlcloud?.savedAt ?? null, offered: cloud?.owlcloud?.play?.hp ?? null,
       }]), { status: 200 });
     }
@@ -274,6 +276,11 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.equal(short.flash, 1);
   await page.evaluate(() => { takeLongRest(); });
   await answer('Rest');
+  // It offers to choose the spells next, and goes there.
+  assert.equal(await page.evaluate(() => document.querySelector('.cc-offer-prepare .cc-modal-title').textContent), 'Prepare spells?');
+  await answer('Prepare spells');
+  assert.ok(await page.evaluate(() => !!document.querySelector('#sheet-content .cc-preparing')));
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-prepare-done').click());
   const long = await state();
   assert.equal(long.hp, 30);
   assert.equal(long.slot1, 4);
@@ -355,6 +362,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   // The standard view: one sheet, with the old tabs behind a setting.
   await page.evaluate(() => { currentCharacter.temporaryHP = 0; takeLongRest(); }); // eslint-disable-line no-undef
   await answer('Rest');
+  await answer('Not now');
   const sheetText = (selector) => page.evaluate((s) => [...document.querySelectorAll(`#sheet-content ${s}`)].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), selector);
   const press = async (row, button) => {
     await page.evaluate((name, text) => {
@@ -367,7 +375,16 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   const resource = async (name) => (await sheetText('.cc-resource')).find((r) => r.startsWith(name))?.match(/(\d+) \/ (\d+)/).slice(1).map(Number);
   assert.deepEqual(await page.evaluate(() => [document.body.classList.contains('sheet-mode'), document.querySelector('.tab-content.active').id]), [true, 'tab-sheet']);
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.tab-button')].filter((b) => b.offsetParent).map((b) => b.textContent)),
-    ['Settings', 'Play', 'Abilities', 'Skills', 'Switches', 'Resources', 'Actions', 'Spells', 'Features', 'Inventory', 'Notes']);
+    ['Settings', 'Play', 'Quick Actions', 'Abilities', 'Skills', 'Switches', 'Resources', 'Features', 'Spells', 'Inventory', 'Notes']);
+  // Quick Actions: closed at first, opened by its button or its tab.
+  const quick = () => page.evaluate(() => [document.querySelector('.cc-quick-toggle').getAttribute('aria-expanded'), !!document.querySelector('.cc-quick-list').offsetParent]);
+  assert.deepEqual(await quick(), ['false', false]);
+  await page.evaluate(() => document.querySelector('.cc-quick-toggle').click());
+  assert.deepEqual(await quick(), ['true', true]);
+  await page.evaluate(() => document.querySelector('.cc-quick-toggle').click());
+  await page.evaluate(() => [...document.querySelectorAll('.tab-jump')].find((b) => b.textContent === 'Quick Actions').click());
+  assert.deepEqual(await quick(), ['true', true]);
+  assert.deepEqual(await sheetText('.cc-quick-list .cc-action-name'), ['Axe', 'Unarmed Strike', 'Improvised Weapon', 'Grapple', 'Shove']);
   assert.ok((await sheetText('.cc-stat')).includes('Spell DC15'));
   assert.deepEqual(await sheetText('.cc-item'), ['Ropex2Weight10 lbFifty feet.']);
   assert.deepEqual(await page.evaluate(() => { const r = document.querySelector('#sheet-content .cc-item'); const c = document.querySelector('.container').getBoundingClientRect(); return [r.offsetHeight > 15, r.getBoundingClientRect().bottom < c.bottom]; }), [true, true]);
@@ -406,6 +423,17 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.evaluate(() => document.querySelector('#sheet-content .cc-skill').click());
   await wait(80);
   assert.match((await chat()).details, /Rolled with advantage/);
+  await press('Unarmed Strike', 'Roll');
+  await page.evaluate(() => document.querySelector('.cc-modal .cc-modal-attack').click());
+  await wait(80);
+  assert.match((await chat()).text, /^Unarmed Strike Attack \([+-]\d+\): -?\d+$/);
+  await page.evaluate(() => document.querySelector('.cc-modal .cc-modal-damage').click());
+  await wait(80);
+  assert.match((await chat()).text, /^Unarmed Strike Bludgeoning Damage: \d+$/);
+  await answer('Done');
+  await page.evaluate(() => document.querySelector('[data-id="quick-grapple"] .cc-btn-do').click());
+  await wait(80);
+  assert.match((await chat()).text, /^Grapple \(Athletics\) \([+-]\d+\): -?\d+$/);
 
   // What an action gives goes on the sheet.
   await press('Recover', 'Use');
@@ -439,9 +467,11 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await wait(100);
   assert.equal(await ac(), 11);
   assert.ok((await sheetText('.cc-stat')).includes('AC11'));
-  await page.evaluate(() => document.querySelector('#sheet-content .cc-btn-fold').click());
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-prepare-start').click());
   await tick('Shield');
   await wait(100);
+  assert.ok(await page.evaluate(() => !!document.querySelector('#sheet-content .cc-preparing')), 'still preparing');
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-prepare-done').click());
   assert.ok((await spellNames()).includes('Shield'));
   if (process.env.CC_SHOT) {
     await page.evaluate(() => document.querySelector('#sheet-content .cc-switch-list').scrollIntoView({ block: 'center' }));
@@ -458,9 +488,10 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.deepEqual([await ac(), (await spellNames()).includes('Shield')], [11, true]);
   await tick('Barkskin');
   await wait(100);
-  await page.evaluate(() => { if (!document.querySelector('#sheet-content .cc-prepare .cc-switch')) document.querySelector('#sheet-content .cc-btn-fold').click(); });
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-prepare-start').click());
   await tick('Shield');
   await wait(100);
+  await page.evaluate(() => document.querySelector('#sheet-content .cc-prepare-done').click());
   assert.deepEqual([await ac(), (await spellNames()).includes('Shield'), await page.evaluate(() => currentCharacter.sheetChoices.length)], [10, false, 0]); // eslint-disable-line no-undef
 
   // The same switches on the Roll20 sheet: only once the setting is on, in both directions.
@@ -468,7 +499,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
     const cloud = JSON.parse(sessionStorage.getItem('cloud_b1'));
     sessionStorage.setItem('cloud_b1', JSON.stringify({ ...cloud, rollcloud: { state: { lists: { ...cloud.rollcloud?.state?.lists, ...l } } } }));
   }, lists);
-  const look = async () => { await page.evaluate(() => checkRoll20()); await wait(150); };
+  const look = async () => { await page.evaluate(() => checkOthers()); await wait(150); };
   const syncBox = () => page.evaluate(() => [document.getElementById('switch-sync-row').hidden, document.getElementById('switch-sync').checked, document.getElementById('switch-sync-name').textContent]);
   await fromRoll20({ chosen: [['switch', 'bark', true, Date.now() + 500]] });
   await look();
@@ -554,6 +585,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.deepEqual([(await state()).hp, await resource('d8'), await resource('d10'), await resource('Ki'), await resource('Lay')], [30, [1, 3], [2, 2], [5, 5], [24, 25]]);
   await page.evaluate(() => { takeLongRest(); });
   await answer('Rest');
+  await answer('Not now');
   assert.deepEqual([await resource('Fey'), await resource('Lay'), (await state()).hitDice], [[1, 1], [25, 25], 5]);
   // The table's house rule from the Roll20 sheet: a long rest brings back every hit die.
   await page.evaluate(() => { Math.random = () => 0.5; takeShortRest(); });
@@ -569,6 +601,7 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.waitForSelector('.cc-modal');
   assert.match(await page.evaluate(() => document.querySelector('.cc-modal').textContent), /all of the hit dice/);
   await answer('Rest');
+  await answer('Not now');
   assert.deepEqual([await resource('d8'), await resource('d10'), (await state()).hitDice], [[3, 3], [2, 2], 5]);
   if (process.env.CC_SHOT) {
     await page.screenshot({ path: `${process.env.CC_SHOT}/owl-sheet.png` });

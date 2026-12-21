@@ -1504,8 +1504,8 @@ function displaySavedCharacter(character, options = {}) {
   displayCharacter(restored);
   showSyncSetting();
   // Not for a cached copy: saving now would outrank HP another device saved since.
-  if (options.cached) roll20CheckedAt = Date.now();
-  else checkRoll20();
+  if (options.cached) othersCheckedAt = Date.now();
+  else checkOthers();
   // A fresh start replaces what other devices saved, too.
   if (options.fresh) saveLiveState();
 }
@@ -1616,7 +1616,7 @@ async function checkForActiveCharacter({ fresh = false } = {}) {
     // Handle 304 Not Modified - character hasn't changed
     if (response.status === 304) {
       debugLog('Character unchanged, using cache');
-      checkRoll20();
+      checkOthers();
       await fetchAllCharacters(); // Still check for other characters
       return true;
     }
@@ -2055,14 +2055,21 @@ function applyChoices(character) {
   }
 }
 
-/** Put one choice among the character's. Returns whether it could be worked out. */
-function putChoice(character, op, id, on) {
-  const others = (character.sheetChoices || []).filter(([o, i]) => !(o === op && i === id));
-  const state = (ir) => (op === 'switch' ? !!ir?.conditions.find((c) => c.id === id)?.active : !!ir?.actions.find((a) => a.id === id)?.spell?.prepared);
+/** Put these choices, [[op, id, on]], among the character's. Returns whether they could be worked out. */
+function putChoices(character, choices) {
+  // A switch can change what another does, so those go one at a time.
+  const switches = choices.filter(([op]) => op === 'switch');
+  if (switches.length && choices.length > 1) {
+    const spells = choices.filter(([op]) => op !== 'switch');
+    return [...switches.map((c) => [c]), ...(spells.length ? [spells] : [])].map((list) => putChoices(character, list)).every(Boolean);
+  }
+  const chosen = new Set(choices.map(([op, id]) => `${op} ${id}`));
+  const others = (character.sheetChoices || []).filter(([op, id]) => !chosen.has(`${op} ${id}`));
   try {
     // Back to what the sheet says without it: nothing to keep.
-    const without = workOut(character.sheetSource, others).ir;
-    OwlLiveState.setChoices(character, state(without) === on ? others : [...others, [op, id, on]]);
+    const { ir } = workOut(character.sheetSource, others);
+    const state = (op, id) => (op === 'switch' ? !!ir.conditions.find((c) => c.id === id)?.active : !!ir.actions.find((a) => a.id === id)?.spell?.prepared);
+    OwlLiveState.setChoices(character, [...others, ...choices.filter(([op, id, on]) => state(op, id) !== on)]);
   } catch (error) {
     console.warn('Could not work out that change:', error);
     return false;
@@ -2070,39 +2077,46 @@ function putChoice(character, op, id, on) {
   return true;
 }
 
-/** Flip a switch or prepare a spell (op 'switch' | 'prepare') on this sheet. */
-function chooseOnSheet(op, id, on) {
+/** Note that the player chose these here, now. */
+const noteChoices = (character, choices) => OwlLiveState.setSync(character, {
+  chosen: choices.reduce((chosen, [op, id, on]) => CarmaCloudsCore.noteChosen(chosen, op, id, on), character.sheetChosen),
+});
+
+/** Flip a switch or prepare spells (op 'switch' | 'prepare') on this sheet. */
+function chooseOnSheet(op, ids, on) {
   const character = currentCharacter;
-  if (!canChoose(character) || !putChoice(character, op, id, on)) return;
-  OwlLiveState.setSync(character, { chosen: CarmaCloudsCore.noteChosen(character.sheetChosen, op, id, on) });
+  const choices = ids.map((id) => [op, id, on]);
+  if (!canChoose(character) || !putChoices(character, choices)) return;
+  noteChoices(character, choices);
   applyChoices(character);
   saveLiveState();
   sheetView.render();
 }
 
-// The same switches and prepared spells on the Roll20 sheet, if the character's
+// The same switches and prepared spells on the Roll20 sheet (and spells in Foundry), if the character's
 // setting says so. Each sheet saves what was chosen on it; the later choice counts.
 const SYNC_MS = 8000;
-let checkingRoll20 = false;
-let roll20CheckedAt = 0;
+let checkingOthers = false;
+let othersCheckedAt = 0;
 
-/** What the player last chose on the Roll20 sheet, when Sync was last pressed, and what we have saved; or null. */
-async function readRoll20Choices(id) {
+/** What the player last chose on the Roll20 and Foundry sheets, when Sync was last pressed, and what we have saved; or null. */
+async function readOtherChoices(id) {
   const lists = 'live_state->rollcloud->state->lists';
   const response = await fetch(`${SUPABASE_URL}/rest/v1/clouds_characters?supabase_user_id=eq.${encodeURIComponent(currentUser.id)}`
     + `&dicecloud_character_id=eq.${encodeURIComponent(id)}&select=chosen:${lists}->chosen,sync:${lists}->switchSync`
+    + ',foundryChosen:live_state->foundcloud->state->chosen,foundrySync:live_state->foundcloud->state->sync'
     + ',sharedAt:live_state->shared->at,savedAt:live_state->owlcloud->savedAt,offered:live_state->owlcloud->play->hp', { headers: await getAuthHeaders() });
   return response.ok ? (await response.json())[0] || null : null;
 }
 
-async function checkRoll20() {
+async function checkOthers() {
   const character = currentCharacter;
   const id = character?.dicecloud_character_id || character?.id;
-  if (checkingRoll20 || !currentUser || !id || !canChoose(character) || document.hidden) return;
-  checkingRoll20 = true;
-  roll20CheckedAt = Date.now();
+  if (checkingOthers || !currentUser || !id || !canChoose(character) || document.hidden) return;
+  checkingOthers = true;
+  othersCheckedAt = Date.now();
   try {
-    const theirs = await readRoll20Choices(id);
+    const theirs = await readOtherChoices(id);
     if (!theirs || currentCharacter !== character) return;
     if (theirs.sharedAt > (character.sheetSynced || 0)) {
       await takeShared(character);
@@ -2114,27 +2128,29 @@ async function checkRoll20() {
       saveLiveState(character.liveSavedAt || 0);
     }
     const core = CarmaCloudsCore;
-    const sync = core.latestSync(character.sheetSync, theirs.sync);
+    const { sync, choices, from } = core.fromOthers(character.sheetChosen, character.sheetSync, [
+      { name: 'Roll20', chosen: theirs.chosen, sync: theirs.sync },
+      { name: 'Foundry', chosen: theirs.foundryChosen, sync: theirs.foundrySync },
+    ]);
     const turned = JSON.stringify(sync) !== JSON.stringify(character.sheetSync || null);
     if (turned) useSync(character, sync);
-    const choices = sync?.[0] ? core.newerChosen(character.sheetChosen, theirs.chosen) : [];
     if (!turned && !choices.length) return;
-    for (const [op, item, on] of choices) putChoice(character, op, item, on);
+    if (choices.length) putChoices(character, choices.map(([op, item, on]) => [op, item, on]));
     OwlLiveState.setSync(character, { chosen: core.keepChosen(character.sheetChosen, choices) });
     if (choices.length) {
       applyChoices(character);
       displayCharacter(character);
       const names = new Map(character.sheetSource.raw.properties.map((p) => [p._id, p.name]));
       const said = core.describeChosen(choices, (item) => names.get(item));
-      if (said) notify(`From Roll20: ${said}`, 'INFO');
+      if (said) notify(`From ${from}: ${said}`, 'INFO');
     }
     saveLiveState();
   } catch (error) {
     console.warn('Could not read the switches from Roll20:', error);
   } finally {
-    checkingRoll20 = false;
+    checkingOthers = false;
     // Switched character meanwhile: that one still needs its look.
-    if (currentCharacter && currentCharacter !== character) checkRoll20();
+    if (currentCharacter && currentCharacter !== character) checkOthers();
   }
 }
 
@@ -2155,9 +2171,8 @@ function takePlay(character, play, at) {
   if (currentCharacter !== character) throw new Error('another character was opened meanwhile');
   const core = CarmaCloudsCore;
   if (play) {
-    for (const [op, id, on] of core.choiceChanges(playNow(character).choices, play.choices)) {
-      if (putChoice(character, op, id, on)) OwlLiveState.setSync(character, { chosen: core.noteChosen(character.sheetChosen, op, id, on) });
-    }
+    const choices = core.choicesToTake(playNow(character), play);
+    if (choices.length && putChoices(character, choices)) noteChoices(character, choices);
     applyChoices(character);
     core.writePlay(character, character.ir, core.owlbearUses(character), play);
   }
@@ -2225,11 +2240,11 @@ document.getElementById('switch-sync')?.addEventListener('change', (event) => {
   if (!canChoose(currentCharacter)) return;
   useSync(currentCharacter, CarmaCloudsCore.setSync(currentCharacter.sheetSync, event.target.checked));
   saveLiveState();
-  checkRoll20();
+  checkOthers();
 });
 
-setInterval(checkRoll20, SYNC_MS);
-const backToPanel = () => { if (Date.now() - roll20CheckedAt > SYNC_MS) checkRoll20(); };
+setInterval(checkOthers, SYNC_MS);
+const backToPanel = () => { if (Date.now() - othersCheckedAt > SYNC_MS) checkOthers(); };
 window.addEventListener('focus', backToPanel);
 document.addEventListener('visibilitychange', backToPanel);
 
@@ -3872,6 +3887,7 @@ window.takeLongRest = async function() {
   finishRest(character, 'long');
   notify(`${character.name} is fully rested!`, 'SUCCESS');
   await addChatMessage('Takes a long rest', 'system', character.name);
+  if (currentCharacter === character && canChoose(character)) CarmaCloudsCore.offerPrepare(character.ir, () => document.getElementById('sheet-content'));
 };
 
 // ============== Collapsible Sections ==============

@@ -103,7 +103,7 @@ for (const version of [2, 3, 4, 5]) {
     const maker = importer(current);
     const actor = await maker.importCharacter('abc');
     const names = () => actor.items.map((item) => `${item.type}:${item.name}`).sort();
-    const all = ['class:Paladin', 'class:Sorcerer', 'consumable:Potion of Healing', 'equipment:Rope', 'feat:Dragon Wings', 'feat:Rapier', 'spell:Fire Bolt'];
+    const all = ['class:Paladin', 'class:Sorcerer', 'consumable:Potion of Healing', 'equipment:Rope', 'feat:Dragon Wings', 'feat:Rapier', 'spell:Aid', 'spell:Bane', 'spell:Bless', 'spell:Divine Smite', 'spell:Fire Bolt'];
     assert.deepEqual(names(), all);
     const item = (name) => actor.items.find((i) => i.name === name);
     const usesLeft = () => item('Rapier').system.uses.value;
@@ -204,3 +204,41 @@ test('what real Foundry refuses is made acceptable: pictures, speeds, formulas',
   for (const good of ['2d4 + 2', 'floor(1d6 / 2)', '(2)d8kh1 + max(1, 3)', 'd6']) assert.equal(heal(good), 'heal', good);
   for (const bad of ['1d6 + 4 + Creature max Hit Dice', '1 + d(monkDamageDie)', '2d4 + @x']) assert.equal(heal(bad), 'utility', bad);
 });
+
+for (const [version, now] of [[4, (i) => i.system.preparation.prepared], [5, (i) => !!i.system.prepared]]) {
+  test(`FoundCloud: preparing spells in dnd5e ${version}, on the items and for the other sheets`, async () => {
+    fakeFoundry({ version });
+    const current = { row: row() };
+    const actor = await importer(current).importCharacter('abc');
+    const base = JSON.parse(actor.getFlag('foundcloud', 'ir'));
+    const names = () => core.preparedIR(actor, base).actions.filter((a) => a.spell?.prepared === true).map((a) => a.name);
+    const item = (name) => actor.items.find((i) => i.name === name);
+    const put = async ({ actor: update, items: list }) => {
+      await actor.update(update);
+      await actor.updateEmbeddedDocuments('Item', list);
+    };
+    assert.deepEqual(names(), ['Bless']);
+    assert.equal(core.preparedIR(actor, base), base, 'as DiceCloud has it');
+
+    await put(core.prepareUpdates(actor, [['bane', true], ['aid', true]]));
+    assert.deepEqual([now(item('Bane')), now(item('Aid')), names()], [true, true, ['Bless', 'Bane', 'Aid']]);
+    assert.equal(core.preparedIR(actor, base).spellLists.find((l) => l.name === 'Paladin Spells').prepared, 3, 'more than allowed');
+    assert.equal(core.preparedIR(actor, base), core.preparedIR(actor, base));
+    assert.deepEqual(core.actorPlay(actor, base).prepared, [['prepare', 'bane', true, 'Bane'], ['prepare', 'aid', true, 'Aid']]);
+
+    // Importing again keeps it, and another sheet's choices come over by Sync. Its switches aren't for here.
+    await importer(current).importCharacter('abc');
+    assert.deepEqual(names(), ['Bless', 'Bane', 'Aid']);
+    const { prepared, ...play } = core.actorPlay(actor, base);
+    await put(core.actorUpdates(actor, base, { ...play, choices: [['prepare', 'bless', false, 'Bless'], ['switch', 'x', true, 'X'], ['prepare', 'elsewhere', true, 'Y']] }));
+    assert.deepEqual([prepared.length, names()], [2, []]);
+    // An older sheet says nothing about spells: they stay.
+    await put(core.actorUpdates(actor, base, play));
+    assert.deepEqual(names(), []);
+
+    // A spell that isn't an item is kept with the actor.
+    actor.items = actor.items.filter((i) => i.name !== 'Bane');
+    await put(core.prepareUpdates(actor, [['bane', true]]));
+    assert.deepEqual(names(), ['Bane']);
+  });
+}

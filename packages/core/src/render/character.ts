@@ -8,6 +8,8 @@
  * is where custom stats and charge-with-reset abilities finally show up.
  */
 import type { IRAction, IRAttribute, IRCharacter, IRCondition, IRFeature, IRSpellMeta } from '../ir/types';
+import { canPrepare, isPreparable } from '../ir/prepare';
+import { quickActions, type QuickCheck } from '../ir/quick';
 import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
 import { isPool } from './live';
@@ -52,8 +54,10 @@ export interface RenderOpts {
   onAdd?: (kind: 'action' | 'spell' | 'feature') => void;
   /** Flip one of DiceCloud's switches. Without it they aren't shown. */
   onSwitch?: (toggle: IRCondition, on: boolean) => void;
-  /** Prepare a spell, or stop. Without it the unprepared ones can only be looked at. */
-  onPrepare?: (spell: IRAction, on: boolean) => void;
+  /** Prepare these spells, or stop. Without it the unprepared ones can only be looked at. */
+  onPrepare?: (spells: IRAction[], on: boolean) => void;
+  /** A setting of the host's to show where spells are prepared. */
+  prepareSetting?: () => HTMLElement | null;
   /** Sections to leave out when the host shows them itself. */
   sections?: { header?: boolean; combat?: boolean; conditions?: boolean; inventory?: boolean; proficiencies?: boolean };
 }
@@ -373,6 +377,19 @@ function baseRows(action: IRAction): [string, string][] {
 }
 
 /** Build one action/spell element: name + meta + do/details buttons + description. */
+/** Opens and closes the panel under a row. */
+function detailsButton(panel: HTMLElement): HTMLElement {
+  const button = h('button', {
+    class: 'cc-btn cc-btn-details', text: 'Details',
+    onClick: () => {
+      const open = panel.style.display === 'none';
+      panel.style.display = open ? 'block' : 'none';
+      button.textContent = open ? 'Hide' : 'Details';
+    },
+  });
+  return button;
+}
+
 /** DiceCloud often has a feature and, inside it, an action with the same name. */
 const sameName = (name: string) => name.trim().toLowerCase();
 const playable = (ir: IRCharacter) => ir.actions.filter((a) => a.kind !== 'spell' && a.active);
@@ -415,14 +432,7 @@ function actionEl(action: IRAction, opts: RenderOpts, features: IRFeature[] = []
   }
 
   const descPanel = h('div', { class: 'cc-action-desc', style: 'display:none;' }, ...detailEls);
-  const detailsBtn = h('button', {
-    class: 'cc-btn cc-btn-details', text: 'Details',
-    onClick: () => {
-      const open = descPanel.style.display === 'none';
-      descPanel.style.display = open ? 'block' : 'none';
-      detailsBtn.textContent = open ? 'Hide' : 'Details';
-    },
-  });
+  const detailsBtn = detailsButton(descPanel);
 
   // "Do the thing": one button if there's a single choice, else a modal opener.
   const choices = actionChoices(action, opts);
@@ -512,28 +522,77 @@ function addButton(kind: 'action' | 'spell' | 'feature', opts: RenderOpts): HTML
   return h('button', { class: 'cc-btn cc-btn-add', text: `+ Add ${kind}`, onClick: () => opts.onAdd!(kind) });
 }
 
-/** Actions & features (non-spell). Inactive entries (DiceCloud internal sub-effects
- *  like "End Effect -", conditional branches, toggled-off variants) are hidden. */
-function actionsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
-  const acts = playable(ir);
-  if (acts.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Actions'), addButton('action', opts)) : null;
-  const list = h('div', { class: 'cc-action-list' }, ...acts.map((a) => actionEl(a, opts, (ir.features || []).filter((f) => f.active && sameName(f.name) === sameName(a.name)))));
-  const controls = filterControls(list, 'Search actions...', [
-    { key: 'timing', chips: [
-      { label: 'Action', val: 'action' },
-      { label: 'Bonus', val: 'bonus' },
-      { label: 'Reaction', val: 'reaction' },
-      { label: 'Free', val: 'free' },
-    ] },
-  ]);
-  return h('div', {}, sectionHeader('Actions'), controls, list, addButton('action', opts));
+/** An action with the features that share its name. Inactive entries (DiceCloud's internal
+ *  sub-effects like "End Effect -", conditional branches, toggled-off variants) are hidden. */
+const withFeatures = (ir: IRCharacter, a: IRAction, opts: RenderOpts) =>
+  actionEl(a, opts, (ir.features || []).filter((f) => f.active && sameName(f.name) === sameName(a.name)));
+
+/** A check everyone can make: grapple, shove. */
+function checkEl(check: QuickCheck, opts: RenderOpts): HTMLElement {
+  const mode = modeOf(check.from);
+  const panel = h('div', { class: 'cc-action-desc', style: 'display:none;' }, h('div', { class: 'cc-detail-desc', text: check.description }));
+  return h('div', { class: 'cc-action cc-action-check', dataset: { name: check.name.toLowerCase(), id: check.id } },
+    h('div', { class: 'cc-action-row' },
+      h('span', { class: 'cc-action-name', text: check.name }),
+      ...modeMarks(mode),
+      h('div', { class: 'cc-action-controls' },
+        opts.onRoll ? h('button', {
+          class: 'cc-btn cc-btn-do', text: `${check.skill} ${signed(check.bonus)}`, title: rollTitle(`Roll ${check.skill}`, mode),
+          onClick: () => opts.onRoll!(`${check.name} (${check.skill})`, check.bonus, mode),
+        }) : null,
+        detailsButton(panel))),
+    panel);
+}
+
+/** What you do most in a fight, behind one big button: weapons, other attacks, unarmed, improvised, grapple, shove. */
+function quickSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
+  const { actions, checks, own } = quickActions(ir);
+  const names = [...actions, ...checks].map((a) => a.name);
+  if (names.length === 0) return null;
+  const key = `${ir.id}:quick`;
+  // Not in DiceCloud, so not to edit there.
+  const plain: RenderOpts = { ...opts, onEdit: undefined };
+  const body = h('div', { class: 'cc-action-list cc-quick-list' },
+    ...actions.map((a) => (own.has(a.id) ? actionEl(a, plain) : withFeatures(ir, a, opts))),
+    ...checks.map((c) => checkEl(c, opts)));
+  const state = h('span', { class: 'cc-quick-state' });
+  const show = () => {
+    const open = opened.has(key);
+    body.style.display = open ? '' : 'none';
+    state.textContent = open ? 'Hide' : 'Show';
+    button.setAttribute('aria-expanded', String(open));
+  };
+  const button = h('button', {
+    class: 'cc-quick-toggle',
+    onClick: () => {
+      if (!opened.delete(key)) opened.add(key);
+      show();
+    },
+  },
+    h('span', { class: 'cc-quick-text' },
+      h('span', { class: 'cc-quick-label', text: 'Quick Actions' }),
+      h('span', { class: 'cc-quick-hint', text: names.join(', ') })),
+    state);
+  show();
+  return h('div', { class: 'cc-quick' }, button, body);
+}
+
+/** The spells to cast, or in their place all of them to prepare from. */
+function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
+  if (!opts.onPrepare || !ir.actions.some(isPreparable)) return castSection(ir, opts);
+  const key = `${ir.id}:prepare`;
+  const box = h('div', { class: 'cc-spells' });
+  const show = () => box.replaceChildren(opened.has(key) ? prepareMode(ir, opts, () => { opened.delete(key); show(); box.scrollIntoView?.({ block: 'nearest' }); })
+    : castSection(ir, opts, () => { opened.add(key); show(); })!);
+  show();
+  return box;
 }
 
 /** Spells, grouped by level (Cantrips, Level 1, …) like the legacy sheet. */
-function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
+function castSection(ir: IRCharacter, opts: RenderOpts, prepare?: () => void): HTMLElement | null {
   const spells = ir.actions.filter((a) => a.kind === 'spell' && a.active);
   if (spells.length === 0) {
-    const toPrepare = preparing(ir, opts);
+    const toPrepare = preparing(ir, prepare);
     return opts.onAdd || toPrepare ? h('div', {}, sectionHeader('Spells'), toPrepare, addButton('spell', opts)) : null;
   }
 
@@ -557,7 +616,7 @@ function spellsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   // Already grouped by level, so just a name search (it also hides empty groups).
   const wrap = h('div', { class: 'cc-spell-groups' }, ...groups);
   const controls = filterControls(wrap, 'Search spells...');
-  return h('div', {}, sectionHeader('Spells'), preparing(ir, opts), controls, wrap, addButton('spell', opts));
+  return h('div', {}, sectionHeader('Spells'), preparing(ir, prepare), controls, wrap, addButton('spell', opts));
 }
 
 /**
@@ -616,27 +675,154 @@ function switchesSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null 
     h('div', { class: 'cc-switch-list' }, ...list.map((c) => switchRow(c.name, c.active, (c.description || '').trim(), null, (on) => opts.onSwitch!(c, on)))));
 }
 
-/** How many spells are prepared, and the whole list to prepare from. */
-function preparing(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
-  const spells = ir.actions.filter((a) => a.kind === 'spell' && typeof a.spell?.prepared === 'boolean');
-  if (!spells.some((s) => !s.spell!.prepared) && !opts.onPrepare) return null;
-  const parts = (ir.spellLists || []).concat({ name: '', spells: 0 }).flatMap((list): HTMLElement[] => {
-    // Last, what is on a list without a DC, attack or maximum of its own.
-    const known = new Set((ir.spellLists || []).map((l) => l.id));
-    const own = spells.filter((s) => (list.id ? s.spell!.list === list.id : !known.has(s.spell!.list)))
-      .sort((a, b) => a.spell!.level - b.spell!.level || a.name.localeCompare(b.name));
-    if (!own.length) return [];
-    const waiting = own.filter((s) => !s.spell!.prepared).length;
-    const over = list.maxPrepared != null && (list.prepared ?? 0) > list.maxPrepared;
-    return [h('div', { class: 'cc-prepare' },
-      h('div', { class: `cc-prepare-count${over ? ' cc-over' : ''}`, text: `${list.name || 'Other spells'}: ${list.maxPrepared != null ? `${list.prepared} of ${list.maxPrepared} prepared` : `${waiting} not prepared`}` }),
-      fold(`${ir.id}:${list.id || ''}`, opts.onPrepare ? 'spells to prepare' : `${waiting} unprepared`, () => h('div', { class: 'cc-switch-list' },
-        ...own.filter((s) => opts.onPrepare || !s.spell!.prepared).map((s) => switchRow(
-          s.name, !!s.spell!.prepared, (s.description || '').trim().slice(0, 600),
-          h('span', { class: 'cc-action-tag', text: s.spell!.level === 0 ? 'Cantrip' : `L${s.spell!.level}` }),
-          opts.onPrepare ? (on) => opts.onPrepare!(s, on) : undefined)))))];
+/** The spell lists with the spells on each, last those on a list without a DC, attack or maximum of its own. */
+function listsToPrepare(ir: IRCharacter) {
+  const lists = ir.spellLists || [];
+  const known = new Set(lists.map((l) => l.id));
+  const spells = ir.actions.filter((a) => a.kind === 'spell' && a.spell?.prepared !== undefined)
+    .sort((a, b) => a.spell!.level - b.spell!.level || a.name.localeCompare(b.name));
+  return [...lists, { id: '', name: '', maxPrepared: undefined }]
+    .map((list) => ({ id: list.id, name: list.name || 'Other spells', max: list.maxPrepared, own: spells.filter((s) => (list.id ? s.spell!.list === list.id : !known.has(s.spell!.list || ''))) }))
+    .filter(({ own }) => own.some(isPreparable));
+}
+
+/** Cantrips and spells that are always prepared don't count. */
+const countable = (own: IRAction[]) => own.filter((s) => isPreparable(s) && s.spell!.level > 0);
+const countText = (name: string, n: number, max?: number) => `${name}: ${max != null ? `${n} of ${max} prepared` : `${n} prepared`}`;
+
+/** Above the list of spells to cast: how many are prepared, and the way to change it. */
+function preparing(ir: IRCharacter, prepare?: () => void): HTMLElement | null {
+  const lists = listsToPrepare(ir);
+  if (!lists.length || (!prepare && !lists.some(({ own }) => own.some((s) => s.spell!.prepared === false)))) return null;
+  return h('div', { class: 'cc-prepares' },
+    ...lists.map(({ id, name, max, own }) => {
+      const n = countable(own).filter((s) => s.spell!.prepared).length;
+      const waiting = own.filter((s) => s.spell!.prepared === false);
+      return h('div', { class: 'cc-prepare' },
+        h('div', { class: `cc-prepare-count${max != null && n > max ? ' cc-over' : ''}`, text: countText(name, n, max) }),
+        // Someone else's sheet: only to look at.
+        prepare || !waiting.length ? null : fold(`${ir.id}:${id}`, `${waiting.length} unprepared`, () => h('div', { class: 'cc-switch-list' },
+          ...waiting.map((s) => switchRow(s.name, false, (s.description || '').trim().slice(0, 600), levelTag(s))))));
+    }),
+    prepare ? h('button', { class: 'cc-prepare-start', text: 'Prepare spells', onClick: prepare }) : null);
+}
+
+const levelTag = (s: IRAction) => h('span', { class: 'cc-action-tag', text: s.spell!.level === 0 ? 'Cantrip' : `L${s.spell!.level}` });
+
+/** What was being looked for, and the box last ticked, when a change draws the sheet again. */
+const looking = new Map<string, string>();
+let ticked = '';
+
+/** All of the character's spells with a checkbox each. More than the maximum is allowed, and said. */
+function prepareMode(ir: IRCharacter, opts: RenderOpts, done: () => void): HTMLElement {
+  const filters: (() => void)[] = [];
+  const search = h('input', { class: 'cc-search', type: 'text', placeholder: 'Search all spells...', 'aria-label': 'Search all spells' }) as HTMLInputElement;
+  search.value = looking.get(ir.id) || '';
+  const doneButton = () => h('button', { class: 'cc-prepare-done', text: 'Done', onClick: () => { looking.delete(ir.id); done(); } });
+
+  const lists = listsToPrepare(ir).map(({ name, max, own }) => {
+    const chosen = new Map(own.map((s) => [s.id, !!s.spell!.prepared]));
+    const boxes = new Map<string, HTMLInputElement>();
+    const count = h('div', { class: 'cc-prepare-count', role: 'status' });
+    const warning = h('div', { class: 'cc-prepare-warning', role: 'status' });
+    const all = h('button', { class: 'cc-btn' });
+    const none = h('button', { class: 'cc-btn' });
+    const shown = () => countable(own).filter((s) => boxes.get(s.id)!.closest<HTMLElement>('.cc-switch')!.style.display !== 'none');
+    const say = () => {
+      const n = countable(own).filter((s) => chosen.get(s.id)).length;
+      const over = max != null ? n - max : 0;
+      count.textContent = countText(name, n, max);
+      count.classList.toggle('cc-over', over > 0);
+      warning.textContent = over > 0 ? `That is ${over} more than you can normally prepare. You can keep ${over === 1 ? 'it' : 'them'}, but check with your GM.` : '';
+      warning.style.display = over > 0 ? '' : 'none';
+      const listed = shown();
+      const here = search.value.trim() ? 'shown' : 'all';
+      all.textContent = `Check ${here}`;
+      none.textContent = `Uncheck ${here}`;
+      (all as HTMLButtonElement).disabled = !listed.some((s) => !chosen.get(s.id));
+      (none as HTMLButtonElement).disabled = !listed.some((s) => chosen.get(s.id));
+    };
+    const set = (spells: IRAction[], on: boolean) => {
+      const changed = spells.filter((s) => chosen.get(s.id) !== on);
+      for (const s of changed) {
+        chosen.set(s.id, on);
+        boxes.get(s.id)!.checked = on;
+      }
+      say();
+      if (changed.length) opts.onPrepare!(changed, on);
+    };
+    all.addEventListener('click', () => set(shown(), true));
+    none.addEventListener('click', () => set(shown(), false));
+
+    const levels = [...new Set(own.map((s) => s.spell!.level))].map((level) => {
+      const rows = own.filter((s) => s.spell!.level === level).map((s) => {
+        const always = !isPreparable(s);
+        const row = switchRow(s.name, chosen.get(s.id)!, (s.description || '').trim().slice(0, 600),
+          always ? h('span', { class: 'cc-action-tag', text: 'Always' }) : null,
+          always ? undefined : (on) => { ticked = s.id; set([s], on); });
+        row.dataset.name = s.name.toLowerCase();
+        const input = row.querySelector('input')!;
+        boxes.set(s.id, input);
+        if (ticked === s.id) {
+          // Drawn again after ticking it: the keyboard stays where it was.
+          ticked = '';
+          queueMicrotask(() => { if (input.isConnected && (!document.activeElement || document.activeElement === document.body)) input.focus({ preventScroll: true }); });
+        }
+        return row;
+      });
+      const group = h('div', { class: 'cc-spell-group' },
+        h('div', { class: 'cc-spell-group-label', text: level === 0 ? "Cantrips (don't count)" : `Level ${level}` }),
+        h('div', { class: 'cc-switch-list' }, ...rows));
+      filters.push(() => {
+        const q = search.value.trim().toLowerCase();
+        for (const row of rows) row.style.display = row.dataset.name!.includes(q) ? '' : 'none';
+        group.style.display = rows.some((row) => row.style.display !== 'none') ? '' : 'none';
+      });
+      return group;
+    });
+    filters.push(say);
+    return h('div', { class: 'cc-prepare' },
+      h('div', { class: 'cc-prepare-head' }, count, h('div', { class: 'cc-form-buttons' }, all, none)), warning, ...levels);
   });
-  return parts.length ? h('div', { class: 'cc-prepares' }, ...parts) : null;
+
+  const filter = () => { for (const f of filters) f(); };
+  search.addEventListener('input', () => { looking.set(ir.id, search.value); filter(); });
+  filter();
+  return h('div', { class: 'cc-preparing' },
+    h('div', { class: 'section-header', text: 'Spells' }),
+    h('div', { class: 'cc-preparing-top' }, h('div', { class: 'cc-preparing-title', text: 'Prepare spells' }), doneButton()),
+    h('div', { class: 'cc-preparing-hint', text: 'All of your spells. Check the ones you want ready to cast.' }),
+    search, ...lists, opts.prepareSetting?.() ?? null, doneButton());
+}
+
+/** After a long rest: ask whether to choose spells now, and go there. `root` finds the sheet once it is drawn again. */
+export function offerPrepare(ir: IRCharacter, root: () => ParentNode | null): void {
+  if (!canPrepare(ir)) return;
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey, true);
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation(); // in Foundry it would close the sheet, too
+    close();
+  };
+  const go = () => {
+    close();
+    const start = root()?.querySelector<HTMLElement>('.cc-prepare-start');
+    start?.click();
+    root()?.querySelector<HTMLElement>('.cc-preparing')?.scrollIntoView({ block: 'start' });
+  };
+  const yes = h('button', { class: 'cc-modal-choice cc-modal-use', text: 'Prepare spells', onClick: go });
+  const overlay = h('div', { class: 'cc-modal-overlay', onClick: (e: Event) => { if (e.target === overlay) close(); } },
+    h('div', { class: 'cc-modal cc-offer-prepare', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Prepare spells?' },
+      h('div', { class: 'cc-modal-title', text: 'Prepare spells?' }),
+      h('div', { class: 'cc-modal-sub', text: 'After a long rest you can change which spells you have prepared.' }),
+      h('div', { class: 'cc-modal-choices' }, yes),
+      h('button', { class: 'cc-modal-cancel', text: 'Not now', onClick: close })));
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(overlay);
+  yes.focus({ preventScroll: true });
 }
 
 /** Notes written on the character in DiceCloud, to read. */
@@ -653,20 +839,29 @@ function notesSection(ir: IRCharacter): HTMLElement | null {
   return h('div', {}, sectionHeader('DiceCloud Notes'), list);
 }
 
-/** Features, each opening to its description. One with an action of the same name is in that action's details instead. */
-function featuresSection(ir: IRCharacter, opts: RenderOpts = {}): HTMLElement | null {
-  const acts = new Set(playable(ir).map((a) => sameName(a.name)));
-  const features = (ir.features || []).filter((f) => f.active && !acts.has(sameName(f.name)));
-  if (features.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Features'), addButton('feature', opts)) : null;
-  const list = h('div', { class: 'cc-action-list' }, ...features.map((f) => {
-    const desc = h('div', { class: 'cc-action-desc', style: 'display:none;', text: (f.description || '').trim() || 'No description.' });
-    return h('div', { class: 'cc-action cc-action-feature', dataset: { name: f.name.toLowerCase(), id: f.id } },
-      h('div', { class: 'cc-action-row', style: 'cursor: pointer;', onClick: () => { desc.style.display = desc.style.display === 'none' ? 'block' : 'none'; } },
-        h('span', { class: 'cc-action-name', text: f.name }),
-        editButton('feature', f.id, f.name, opts)),
-      desc);
-  }));
-  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...'), list, addButton('feature', opts));
+/** Everything else the character can do or has: features to use first, then the ones to read.
+ *  A feature with an action of the same name is in that action's details instead. */
+function featuresSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
+  const acts = playable(ir);
+  const quick = new Set(quickActions(ir).actions.map((a) => a.id));
+  const named = new Set(acts.map((a) => sameName(a.name)));
+  const toUse = acts.filter((a) => !quick.has(a.id));
+  const toRead = (ir.features || []).filter((f) => f.active && !named.has(sameName(f.name)));
+  const adding = opts.onAdd ? h('div', { class: 'cc-form-buttons' }, addButton('feature', opts), addButton('action', opts)) : null;
+  if (toUse.length + toRead.length === 0) return adding && h('div', {}, sectionHeader('Features'), adding);
+  const list = h('div', { class: 'cc-action-list' },
+    ...toUse.map((a) => withFeatures(ir, a, opts)),
+    ...toRead.map((f) => {
+      const desc = h('div', { class: 'cc-action-desc', style: 'display:none;' }, h('div', { class: 'cc-detail-desc', text: (f.description || '').trim() || 'No description.' }));
+      return h('div', { class: 'cc-action cc-action-feature', dataset: { name: f.name.toLowerCase(), id: f.id } },
+        h('div', { class: 'cc-action-row' },
+          h('span', { class: 'cc-action-name', text: f.name }),
+          h('div', { class: 'cc-action-controls' }, detailsButton(desc), editButton('feature', f.id, f.name, opts))),
+        desc);
+    }));
+  const timings = [['Action', 'action'], ['Bonus', 'bonus'], ['Reaction', 'reaction'], ['Free', 'free']]
+    .map(([label, val]) => ({ label, val })).filter(({ val }) => toUse.some((a) => a.actionType === val));
+  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...', timings.length ? [{ key: 'timing', chips: timings }] : []), list, adding);
 }
 
 /** Languages, tool, armour and weapon proficiencies, and damage resistances. */
@@ -774,15 +969,15 @@ export function renderCharacterSheet(ir: IRCharacter, opts: RenderOpts = {}): HT
   return h('div', { class: 'cc-sheet', dataset: { system: ir.systemHint } },
     show.header ? header : null,
     show.combat ? combatStats(ir) : null,
+    quickSection(ir, opts),
     abilityGrid(ir, opts),
     skillsSection(ir, opts),
     show.conditions ? conditionsSection(ir) : null,
     switchesSection(ir, opts),
     resourcesSection(ir, opts),
     attributesSection(ir),
-    actionsSection(ir, opts),
-    spellsSection(ir, opts),
     featuresSection(ir, opts),
+    spellsSection(ir, opts),
     show.proficiencies ? proficienciesSection(ir) : null,
     show.inventory ? inventorySection(ir) : null,
     notesSection(ir));

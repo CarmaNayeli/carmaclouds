@@ -4,6 +4,20 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.41] - 2026-12-21
+
+### Added
+- **Quick Actions, on all three sheets**: one big button at the top opens your equipped weapons and other attacks, together with Unarmed Strike, Improvised Weapon, Grapple and Shove, worked out for your character. It starts closed. Unarmed strikes know about monks and Tavern Brawler, and one you have in DiceCloud is used instead of the built-in one.
+- **Prepare spells, on all three sheets**: a button in Spells lists every spell you have with a checkbox each, a search, and "Check all" and "Uncheck all". You can prepare more than your maximum; the sheet says how many too many. After a long rest it offers to take you there.
+- **Prepared spells can be changed in Foundry**, and are kept on the spell items, so Foundry's own sheet shows the same.
+- **Foundry joins the sync of prepared spells**: with Sync, and by itself when "Keep switches and prepared spells the same" is on. The setting is shared by all your sheets; in Foundry it is under Prepare spells. Foundry still has no switches.
+
+### Changed
+- **Actions and Features are one list**, called Features. What you can use comes first, with its button, then the ones to read.
+
+### Fixed
+- A prepared spell on a list without a maximum can be unprepared again.
+
 ## [2.8.40] - 2026-12-21
 
 ### Removed

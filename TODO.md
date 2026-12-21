@@ -13,4 +13,5 @@ Open items, most important first. Only `- [ ]` lines go out in the daily email.
 
 ## FoundCloud
 
+- [ ] Switches in Foundry: it has the prepared spells but no switches, so they only arrive when the character is imported again. Needs the DiceCloud copy (not only the IR) with the actor, and the numbers worked out as on Owlbear (packages/carmaclouds/owlbear-extension/popover.js, applyChoices)
 - [ ] Press Sync once in a real Foundry world signed in to CarmaClouds: the automated test uses real Foundry but a stand-in for the cloud

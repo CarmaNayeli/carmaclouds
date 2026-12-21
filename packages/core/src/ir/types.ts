@@ -159,6 +159,8 @@ export interface IRSpellMeta {
   castWithoutSpellSlots?: boolean;
   /** On a list to prepare from: whether it is. 'always' needs no preparing. Absent elsewhere. */
   prepared?: boolean | 'always';
+  /** What DiceCloud says, when the player chose otherwise on a sheet. */
+  dicePrepared?: boolean;
   /** The spell list it is on (its id). */
   list?: string;
 }

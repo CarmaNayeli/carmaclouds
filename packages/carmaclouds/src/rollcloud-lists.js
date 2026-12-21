@@ -350,6 +350,7 @@
       const added = (e.added || []).filter((p) => ancestorIds(p).length === 0);
       const count = changedProps.length + added.length;
       if (!count) return [];
+      const names = new Map((ctx.getRaw()?.properties || []).map((p) => [p._id, p.name]));
       const describe = (edit) => {
         if (edit.removed) return 'removed';
         const fields = Object.keys(edit.set || {}).map((f) => ({ attackRoll: 'attack', amount: 'damage', damageTypes: 'damage types' }[f] || f));
@@ -359,7 +360,7 @@
         h('summary', { text: `Changes to DiceCloud data (${count})` }),
         h('p', { class: 'cc-list-summary', text: 'These stay when you sync from DiceCloud again, unless DiceCloud changes the same thing.' }),
         ...changedProps.map(([id, edit]) => h('div', { class: 'cc-item cc-change' },
-          h('span', { class: 'cc-item-name', text: `${edit.label || id}: ${describe(edit)}` }),
+          h('span', { class: 'cc-item-name', text: `${edit.label || names.get(id) || id}: ${describe(edit)}` }),
           h('button', { class: 'cc-btn', text: 'Undo', onClick: () => ctx.edit({ op: 'undo', id }) }))),
         ...added.map((p) => h('div', { class: 'cc-item cc-change' },
           h('span', { class: 'cc-item-name', text: `${p.name || 'Unnamed'}: added (${p.type === 'skill' ? p.skillType : p.type})` }),

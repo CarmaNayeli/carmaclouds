@@ -5,7 +5,7 @@
  *   { op: 'set', id, fields, label }   change fields; besides DiceCloud's own,
  *        description: 'text', attack: 5 | null, damage: { formula, type } | null
  *   { op: 'switch', id, on, label }    flip one of DiceCloud's toggles
- *   { op: 'prepare', id, on, label }   prepare a spell, or stop
+ *   { op: 'prepare', id, on, label }   prepare a spell, or stop; `ids` instead for more at once
  *   { op: 'remove', id, label }        take it off the sheet (and what sits under it)
  *   { op: 'undo', id }                 back to what DiceCloud says
  *   { op: 'add', prop, fields }        something new; fields as for 'set'
@@ -80,6 +80,9 @@ export function applyOp(edits, raw, request) {
     next.added = next.added.filter((p) => !under(p));
     return undoProp(next, request.id);
   }
+  if (op === 'prepare' && request.ids) {
+    return request.ids.filter((id) => original(raw, next, id)).reduce((all, id) => applyOp(all, raw, { op, id, on: request.on }), next);
+  }
   const prop = original(raw, next, request.id);
   if (!prop) throw new Error('That is no longer on this character');
   if (op === 'remove') return removeProp(next, prop, request.label);
@@ -90,7 +93,11 @@ export function applyOp(edits, raw, request) {
   }
   if (op === 'prepare') {
     const prepared = !!request.on === !!prop.prepared ? prop.prepared ?? null : !!request.on;
-    return setFields(next, prop, { prepared }, request.label);
+    next = setFields(next, prop, { prepared }, request.label);
+    // There can be more than a hundred of these, and the cloud keeps 32 KB: the spell's own name isn't needed.
+    const edit = next.props[prop._id];
+    if (edit && Object.keys(edit.set).length === 1) delete edit.label;
+    return next;
   }
   if (op === 'set') {
     const fields = toDiceCloud(request.fields || {});

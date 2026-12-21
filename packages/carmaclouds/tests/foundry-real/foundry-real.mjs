@@ -45,7 +45,7 @@ const cloud = () => {
       return answer(id === 'abc');
     }
     if (url.includes('/clouds_characters')) {
-      if (url.includes('sharedAt')) return answer([{ sharedAt: live.shared?.at ?? null, offered: live.foundcloud?.play?.hp ?? null }]);
+      if (url.includes('sharedAt')) return answer([{ sharedAt: live.shared?.at ?? null, offered: live.foundcloud?.play?.hp ?? null, roll20Chosen: live.rollcloud?.state?.lists?.chosen ?? null, roll20Sync: live.rollcloud?.state?.lists?.switchSync ?? null }]);
       return answer(url.includes('select=live_state') ? [{ live_state: live }] : []);
     }
     window.cloud.unknown.push(url);
@@ -150,6 +150,19 @@ describe('FoundCloud in a real Foundry', { concurrency: 3 }, () => RUNS.forEach(
     await page.waitForFunction(() => game.actors.getName('Mira').system.spells.spell1.value > 0, { timeout: 15000 }).catch(() => {});
     assert.ok((await state()).slot > 0, 'the slot is back');
 
+    // Then it offers to choose the spells. More than allowed is fine, with a warning.
+    await page.waitForSelector('.cc-offer-prepare', { timeout: 10000 });
+    await click('.cc-offer-prepare .cc-modal-choice', 'Prepare spells');
+    const inFoundry = () => page.evaluate(() => Object.fromEntries(game.actors.getName('Mira').items.filter((i) => ['Bless', 'Bane', 'Aid'].includes(i.name))
+      .map((i) => [i.name, !!(typeof i.system.prepared === 'number' ? i.system.prepared : i.system.preparation.prepared)])));
+    assert.deepEqual(await inFoundry(), { Bless: true, Bane: false, Aid: false });
+    await page.evaluate(() => [...document.querySelectorAll('.cc-preparing .cc-switch')].find((r) => r.textContent.startsWith('Bane')).querySelector('input').click());
+    await settle();
+    assert.deepEqual(await inFoundry(), { Bless: true, Bane: true, Aid: false });
+    assert.match(await page.evaluate(() => document.querySelector('.cc-preparing').textContent), /2 of 1 prepared.*1 more than you can normally prepare/);
+    if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, `foundry-${run.release.generation}-${version}-prepare.png`) });
+    await click('.cc-prepare-done');
+
     // Importing again keeps what was played.
     await page.evaluate(() => game.actors.getName('Mira').update({ 'system.attributes.hp.value': 9 }));
     await page.evaluate(async (row) => {
@@ -157,12 +170,27 @@ describe('FoundCloud in a real Foundry', { concurrency: 3 }, () => RUNS.forEach(
       await new DiceCloudImporter({ getCharacter: async () => row }).importCharacter('abc');
     }, ROW);
     assert.equal((await state()).hp, 9, 'importing again keeps the HP played here');
+    assert.deepEqual(await inFoundry(), { Bless: true, Bane: true, Aid: false }, 'and the spells prepared here');
     assert.equal(await page.evaluate(() => game.actors.filter((a) => a.name === 'Mira').length), 1, 'still one Mira');
 
     // Sync: signed in, what is played here is saved to the cloud.
     await page.evaluate(() => game.foundcloud.bridge.signIn('mira@example.test', 'x'));
     await page.evaluate(() => game.actors.getName('Mira').update({ 'system.attributes.hp.value': 8 }));
     await page.waitForFunction(() => window.cloud.live.foundcloud?.play?.hp?.[0] === 8, { timeout: 15000 });
+    // Prepared here, for the other sheets to take; also from the D&D system's own sheet.
+    await page.evaluate(() => {
+      const item = game.actors.getName('Mira').items.getName('Aid');
+      return item.update(typeof item.system.prepared === 'number' ? { 'system.prepared': 1 } : { 'system.preparation.prepared': true });
+    });
+    await page.waitForFunction(() => ['bane', 'aid'].every((id) => window.cloud.live.foundcloud?.state?.chosen?.some((c) => c[1] === id && c[2])), { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => window.cloud.live.foundcloud.play.prepared.map((c) => c.slice(1, 3))), [['bane', true], ['aid', true]]);
+    // Chosen on Roll20 later, with the setting on: this sheet follows by itself.
+    await page.evaluate(() => {
+      window.cloud.live.rollcloud = { savedAt: Date.now(), state: { lists: { switchSync: [true, Date.now()], chosen: [['prepare', 'bless', false, Date.now() + 1], ['prepare', 'aid', false, 5]] } } };
+      return game.foundcloud.playSync.look(game.actors.getName('Mira'));
+    });
+    assert.deepEqual(await inFoundry(), { Bless: false, Bane: true, Aid: true }, 'only what was chosen later');
+    assert.equal(await page.evaluate(() => game.foundcloud.playSync.sameSpells(game.actors.getName('Mira'))), true);
     // Roll20 has other HP and one less slot: the button asks which is right.
     await page.evaluate(() => {
       const { play } = structuredClone(window.cloud.live.foundcloud);

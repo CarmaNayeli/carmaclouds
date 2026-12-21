@@ -84,3 +84,20 @@ test('notes, death saves and notes on ability checks', () => {
   assert.equal(ir.deathSave.advantage, 1);
   assert.deepEqual(ir.byVar.strength.notes, ['Advantage when raging']);
 });
+
+test('more spells at once, and each back as DiceCloud has it', () => {
+  const none = after({ op: 'prepare', ids: ['bless', 'bane', 'gone'], on: false });
+  assert.deepEqual(Object.keys(none.edits.props), ['bless']);
+  assert.equal(none.ir.spellLists[0].prepared, 0);
+  assert.deepEqual(none.ir.actions.filter((a) => a.spell).map((a) => a.spell.dicePrepared), [true, undefined, undefined]);
+  const back = after({ op: 'prepare', ids: ['bless', 'bane'], on: false }, { op: 'prepare', id: 'bless', on: true });
+  assert.deepEqual(back.edits, emptyEdits());
+});
+
+test('on a list without a maximum, what is prepared can be unprepared too', () => {
+  const open = structuredClone(raw);
+  delete open.properties.find((p) => p._id === 'list').maxPrepared;
+  assert.deepEqual(normalize(open).actions.filter((a) => a.spell).map((a) => a.spell.prepared), [true, false, 'always']);
+  open.properties = open.properties.filter((p) => p._id !== 'bane');
+  assert.deepEqual(normalize(open).actions.filter((a) => a.spell).map((a) => a.spell.prepared), [undefined, 'always'], 'nothing to choose');
+});

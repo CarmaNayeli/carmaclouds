@@ -148,20 +148,48 @@ export class StandardView {
     if (!result) return; // closed its window
     this.refresh();
     const filled = this.core.restPools(this.character, this.character.ir, kind, this.core.rules.usesOfIn(this.character));
-    if (!filled.length) return;
-    this.save();
-    await this.say(`${kind === 'long' ? 'Long' : 'Short'} rest`, `Also back: ${filled.join(', ')}`);
+    if (filled.length) {
+      this.save();
+      await this.say(`${kind === 'long' ? 'Long' : 'Short'} rest`, `Also back: ${filled.join(', ')}`);
+    }
+    if (kind === 'long' && this.canPlay()) this.core.offerPrepare(this.character.ir, () => this.body);
+  }
+
+  /** Prepare these spells, or stop: on their items, so Foundry's own sheet has it too. */
+  prepare(spells, on) {
+    const choices = spells.map((s) => [s.id, on]);
+    game.foundcloud?.playSync?.chose(this.actor, choices);
+    return this.write(() => this.core.prepareUpdates(this.actor, choices));
+  }
+
+  /** The setting the Roll20 and Owlbear sheets have, too: the same spells prepared on all of them. */
+  syncSetting() {
+    const sync = game.foundcloud?.playSync;
+    if (!sync?.idOf(this.actor)) return null;
+    const { h } = this.core;
+    const box = h('input', { type: 'checkbox', checked: sync.sameSpells(this.actor) ? 'checked' : null });
+    box.addEventListener('change', async () => {
+      const on = box.checked;
+      if (!await sync.setSameSpells(this.actor, on)) box.checked = !on;
+    });
+    return h('label', { class: 'cc-switch cc-same-spells' }, box,
+      h('span', { class: 'cc-switch-name', text: 'Keep prepared spells the same on Roll20 and Owlbear Rodeo, for this character' }));
   }
 
   /** Put what changed on the actor. Until that's done, what we have is newer than the actor. */
   save() {
     this.draw();
+    return this.write(() => this.core.updatesFor(this.actor, this.character, this.character.ir));
+  }
+
+  /** `updates` gives { actor, items } once it is its turn. */
+  write(updates) {
     this.writing += 1;
     // One after the other, so each one sees what the last one wrote.
     this.saved = (this.saved || Promise.resolve()).then(async () => {
-      const { actor: update, items } = this.core.updatesFor(this.actor, this.character, this.character.ir);
-      await this.actor.update(update);
-      if (items.length) await this.actor.updateEmbeddedDocuments('Item', items);
+      const { actor: update, items } = updates();
+      if (Object.keys(update).length) await this.actor.update(update);
+      if (items.length) await this.actor.updateEmbeddedDocuments('Item', items, { foundcloud: true });
     }).catch((error) => {
       console.error('FoundCloud | Could not save the sheet:', error);
       ui.notifications.error(`FoundCloud: could not save ${this.actor.name}: ${error.message}`);
@@ -194,7 +222,7 @@ export class StandardView {
   /** Read the actor again and show it. Does as little as it can, so searches and open details stay. */
   refresh() {
     if (this.writing) return;
-    const ir = irOf(this.actor);
+    const ir = this.core.preparedIR(this.actor, irOf(this.actor));
     if (!ir) return;
     const next = this.core.sheetOf(this.actor, ir);
     // The same object stays in use: an open dialog has it.
@@ -234,6 +262,8 @@ export class StandardView {
     const buttons = this.play.buttons(this.character);
     return {
       ...buttons,
+      onPrepare: (spells, on) => this.prepare(spells, on),
+      prepareSetting: () => this.syncSetting(),
       onRoll: (label, modifier, mode) => {
         if (mode?.notes?.length) ui.notifications.info(mode.notes.join(' '));
         return buttons.onRoll(label, modifier, mode && { ...mode, notes: undefined });

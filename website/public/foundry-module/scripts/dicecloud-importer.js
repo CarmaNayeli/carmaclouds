@@ -191,7 +191,7 @@ export class DiceCloudImporter {
   async applyPlay(actor, core, ir, play) {
     const { actor: update, items } = core.actorUpdates(actor, ir, play);
     await actor.update(update);
-    if (items.length) await actor.updateEmbeddedDocuments('Item', items);
+    if (items.length) await actor.updateEmbeddedDocuments('Item', items, { foundcloud: true });
   }
 
   /**
@@ -711,7 +711,7 @@ export class DiceCloudImporter {
     }
     // A class DiceCloud doesn't have: dropped there, or renamed.
     if (existing.length) await actor.deleteEmbeddedDocuments('Item', existing.map((i) => i.id));
-    if (update.length) await actor.updateEmbeddedDocuments('Item', update);
+    if (update.length) await actor.updateEmbeddedDocuments('Item', update, { foundcloud: true });
     if (create.length) await actor.createEmbeddedDocuments('Item', create);
   }
 
@@ -773,7 +773,7 @@ export class DiceCloudImporter {
     const kinds = { feat: wanted.features, spell: wanted.spells, equipment: wanted.items };
     const gone = [...left].filter((i) => i.flags?.foundcloud?.id && kinds[kindOf(i)]);
     if (gone.length) await actor.deleteEmbeddedDocuments('Item', gone.map((i) => i.id));
-    if (update.length) await actor.updateEmbeddedDocuments('Item', update);
+    if (update.length) await actor.updateEmbeddedDocuments('Item', update, { foundcloud: true });
     if (create.length) await actor.createEmbeddedDocuments('Item', create);
   }
 }

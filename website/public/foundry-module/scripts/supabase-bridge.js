@@ -284,11 +284,20 @@ export class SupabaseBridge {
     return (await this.readOwn(diceCloudId, 'live_state'))?.live_state || {};
   }
 
-  /** When Sync was last pressed on any sheet, and whether this one has saved anything. */
+  /** When Sync was last pressed on any sheet, whether this one has saved anything, and what the player chose on the others. */
   async readSyncTimes(diceCloudId) {
-    const row = await this.readOwn(diceCloudId, 'sharedAt:live_state->shared->at,offered:live_state->foundcloud->play->hp');
+    const row = await this.readOwn(diceCloudId, 'sharedAt:live_state->shared->at,offered:live_state->foundcloud->play->hp'
+      + ',roll20Chosen:live_state->rollcloud->state->lists->chosen,roll20Sync:live_state->rollcloud->state->lists->switchSync'
+      + ',owlbearChosen:live_state->owlcloud->state->chosen,owlbearSync:live_state->owlcloud->state->sync');
     // Someone else's character: nothing to take, nothing to save.
-    return { sharedAt: row?.sharedAt || 0, offered: !row || !!row.offered };
+    return {
+      sharedAt: row?.sharedAt || 0,
+      offered: !row || !!row.offered,
+      others: [
+        { name: 'Roll20', chosen: row?.roll20Chosen, sync: row?.roll20Sync },
+        { name: 'Owlbear Rodeo', chosen: row?.owlbearChosen, sync: row?.owlbearSync },
+      ],
+    };
   }
 
   /** Save one record of live_state: 'foundcloud' is this sheet's, 'shared' goes to all of them. */
