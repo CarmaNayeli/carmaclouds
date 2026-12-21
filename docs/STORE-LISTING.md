@@ -1,10 +1,9 @@
-# Store listing: Chrome Web Store and Edge Add-ons
+# Store listing: Chrome Web Store
 
-Everything to paste when listing the browser extension. Both stores take the same zip.
+Everything to paste when listing the browser extension.
 
 - **Package:** `website/public/carmaclouds-chrome.zip` (made by `npm run build`, also at https://carmaclouds.com/carmaclouds-chrome.zip)
 - **Chrome:** https://chrome.google.com/webstore/devconsole (Google charges a one-time registration fee)
-- **Edge:** https://partner.microsoft.com/dashboard/microsoftedge
 - **Pictures:** `docs/store/`: five 1280x800 screenshots, numbered in the order to upload them (`node tests/browser/store-shots.mjs` in packages/carmaclouds makes them again after a build), and `promo-tile.png`, the 440x280 small promo tile (`node tests/browser/store-tile.mjs`)
 - **Logo:** `packages/carmaclouds/icons/icon128.png`
 
@@ -24,13 +23,9 @@ The name and the short description come from the manifest.
 
 If it is rejected, the email says which rule and which part. Send it to me and I'll change what's needed.
 
-## Edge Add-ons, in short
-
-At https://partner.microsoft.com/dashboard/microsoftedge, register as an individual (no fee), then click "Create new extension" and upload the same zip. The pages ask for the same things in a different order: Availability (public, all markets), Properties (category, privacy policy, website and support links), Store listings (English: description, the logo, screenshots, promo tile and the search terms below) and Submission options (the notes for the reviewers). Then click "Publish".
-
 ## Listing
 
-**Category:** Chrome: Games (or Entertainment). Edge: Games or Entertainment.
+**Category:** Games (or Entertainment).
 
 **Language:** English
 
@@ -61,8 +56,6 @@ At https://partner.microsoft.com/dashboard/microsoftedge, register as an individ
 > CarmaClouds is free and open source. There are no ads and no tracking, and you can delete everything it stores about you from inside the extension.
 >
 > You need a free DiceCloud account. CarmaClouds is a fan project and is not affiliated with DiceCloud, Roll20, Owlbear Rodeo or Foundry VTT.
-
-**Edge search terms (7 at most):** dicecloud, roll20, owlbear rodeo, foundry vtt, dnd character sheet, virtual tabletop
 
 ## Privacy tab
 
