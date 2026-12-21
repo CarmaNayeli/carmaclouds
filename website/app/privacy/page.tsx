@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 }
 
 // Last substantive update. Bump when the practices described here change.
-const LAST_UPDATED = '21 December 2026'
+const LAST_UPDATED = '22 December 2026'
 const CONTACT_EMAIL = 'caitlyn.c.nayeli@gmail.com'
 
 export default function PrivacyPolicy() {
@@ -98,8 +98,8 @@ export default function PrivacyPolicy() {
             </ul>
             <p className="mt-3">
               The extension does <strong>not</strong> collect browsing history, and it only runs on
-              DiceCloud and Roll20 pages. Versions before 2.8.40 could also sync public D&amp;D Beyond
-              characters; updating removes that access. The Owlbear Rodeo panel and the Foundry module are
+              DiceCloud and Roll20 pages. Versions before 2.8.40 could also read public D&amp;D Beyond
+              characters; updating removes that access, and the ones they saved have been deleted. The Owlbear Rodeo panel and the Foundry module are
               separate add-ons that you install there yourself.
             </p>
             <p className="mt-3">

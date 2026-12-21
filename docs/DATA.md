@@ -24,7 +24,7 @@ does: the apps use it to decide whether to download the character again.
 
 ### Other tables
 
-- `clouds_character_ir` - the system-neutral version of a character. The standard sheets read it. Versions before 2.8.40 could also save D&D Beyond characters here, which no sheet showed; the code that reads them (`packages/core/src/ir/dndbeyond.ts`) is kept for later.
+- `clouds_character_ir` - the system-neutral version of a character. The standard sheets read it.
 - `auth_tokens` - the DiceCloud login, encrypted. Only reachable through `store_my_dicecloud_token` and `get_my_dicecloud_token`.
 
 ### Daily clean-up (pg_cron)
