@@ -64,7 +64,7 @@ Look for these emoji indicators in your browser console:
 
 ### Foundry VTT Module
 - Foundry will auto-update if installed via manifest URL
-- Or manually download from: `https://carmaclouds.vercel.app/foundry-module.zip`
+- Or manually download from: `https://carmaclouds.com/foundry-module.zip`
 
 ### Owlbear Rodeo Extension
 - Refresh Owlbear Rodeo page to load new version

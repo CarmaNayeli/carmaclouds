@@ -24,8 +24,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: linear-gradient(135deg, #16a75a 0%, #0d8045 100%);
-  border-bottom: 2px solid #0d8045;
+  background: linear-gradient(135deg, #0c5a34 0%, #073d22 100%);
+  border-bottom: 2px solid #16a75a;
 }
 
 .header-content {
@@ -290,8 +290,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  background: linear-gradient(135deg, #16a75a 0%, #0d8045 100%);
-  border-bottom: 2px solid #0d8045;
+  background: linear-gradient(135deg, #0c5a34 0%, #073d22 100%);
+  border-bottom: 2px solid #16a75a;
 }
 
 .modal-header h2 {

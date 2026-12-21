@@ -12,7 +12,7 @@ Bring your DiceCloud V2 characters into Owlbear Rodeo with seamless integration.
    - Click "Add Extension"
    - Paste this URL:
    ```
-   https://carmaclouds.vercel.app/extension/manifest.json
+   https://carmaclouds.com/extension/manifest.json
    ```
 
 3. **Select your character** in the OwlCloud browser extension popup

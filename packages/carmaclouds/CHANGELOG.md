@@ -4,6 +4,11 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.38] - 2026-12-21
+
+### Changed
+- **New icons**: a cleaner green die marked CC for CarmaClouds, readable down to the smallest toolbar size, and matching ones for RollCloud (a d12), OwlCloud (a d10) and FoundCloud (a d8). The popup's top bar is a darker green to match.
+
 ## [2.8.37] - 2026-12-21
 
 ### Changed

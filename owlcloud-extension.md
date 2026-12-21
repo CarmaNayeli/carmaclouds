@@ -2,14 +2,14 @@
 title: OwlCloud - DiceCloud Character Sync
 description: Sync your DiceCloud V2 characters to Owlbear Rodeo with real-time cloud storage via CarmaClouds
 author: Carmabella
-image: https://carmaclouds.vercel.app/owlcloud-hero.png
-icon: https://carmaclouds.vercel.app/owlcloud-die.png
+image: https://carmaclouds.com/owlcloud-hero.png
+icon: https://carmaclouds.com/owlcloud-die.png
 tags:
   - character
   - integration
   - utility
-manifest: https://carmaclouds.vercel.app/extension/owlbear-extension/manifest.json
-learn-more: https://carmaclouds.vercel.app
+manifest: https://carmaclouds.com/extension/owlbear-extension/manifest.json
+learn-more: https://carmaclouds.com
 ---
 
 # OwlCloud - DiceCloud Character Sync
@@ -29,8 +29,8 @@ Seamlessly sync your DiceCloud V2 characters to Owlbear Rodeo with OwlCloud, par
 ### 1. Install the CarmaClouds Browser Extension
 
 Download the CarmaClouds extension for Chrome/Edge or Firefox:
-- [Chrome/Edge ZIP](https://carmaclouds.vercel.app/carmaclouds-chrome.zip)
-- [Firefox add-on](https://carmaclouds.vercel.app/carmaclouds-firefox.xpi)
+- [Chrome/Edge ZIP](https://carmaclouds.com/carmaclouds-chrome.zip)
+- [Firefox add-on](https://carmaclouds.com/carmaclouds-firefox.xpi)
 
 Load the extension manually (not yet on browser stores):
 - **Chrome/Edge**: Go to `chrome://extensions`, enable Developer mode, click "Load unpacked"
@@ -66,7 +66,7 @@ OwlCloud uses Supabase for secure cloud storage. Sign in with:
 
 ## Support
 
-- **Website**: [carmaclouds.vercel.app](https://carmaclouds.vercel.app)
+- **Website**: [carmaclouds.com](https://carmaclouds.com)
 - **GitHub**: [github.com/CarmaNayeli/carmaclouds](https://github.com/CarmaNayeli/carmaclouds)
 - **Issues**: [Report bugs on GitHub](https://github.com/CarmaNayeli/carmaclouds/issues)
 

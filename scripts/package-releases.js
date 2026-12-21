@@ -45,7 +45,7 @@ if (fs.existsSync(foundryModuleDir)) {
   execSync(`powershell Compress-Archive -Path "${foundryModuleDir}\\*" -DestinationPath "${foundryModuleZipRelease}" -Force`, { stdio: 'inherit' });
   console.log(`Created ${foundryModuleZipRelease}`);
 
-  // Copy to website/public/ for Vercel deployment (keep as foundry-module.zip for stable URL)
+  // Copy to website/public/ for the website (keep as foundry-module.zip for stable URL)
   if (fs.existsSync(foundryModuleZipRelease)) {
     fs.copyFileSync(foundryModuleZipRelease, foundryModuleZipPublic);
     console.log(`Copied to ${foundryModuleZipPublic}`);

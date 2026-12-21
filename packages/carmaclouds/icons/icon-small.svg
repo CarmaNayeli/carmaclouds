@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="92 65 840 840" width="512" height="512">
+  <title>CarmaClouds</title>
+  <defs>
+    <linearGradient id="tl" gradientUnits="userSpaceOnUse" x1="512" y1="135" x2="512" y2="310"><stop stop-color="#0f8a49"/><stop offset="1" stop-color="#0a6535"/></linearGradient>
+    <linearGradient id="tr" gradientUnits="userSpaceOnUse" x1="512" y1="135" x2="512" y2="310"><stop stop-color="#17a65a"/><stop offset="1" stop-color="#0c7440"/></linearGradient>
+    <linearGradient id="l" gradientUnits="userSpaceOnUse" x1="512" y1="175" x2="512" y2="640"><stop stop-color="#1bb062"/><stop offset="1" stop-color="#118a4a"/></linearGradient>
+    <linearGradient id="r" gradientUnits="userSpaceOnUse" x1="512" y1="175" x2="512" y2="640"><stop stop-color="#27bd6f"/><stop offset="1" stop-color="#16a75a"/></linearGradient>
+    <linearGradient id="sl" gradientUnits="userSpaceOnUse" x1="512" y1="310" x2="512" y2="660"><stop stop-color="#0f8547"/><stop offset="1" stop-color="#085a2f"/></linearGradient>
+    <linearGradient id="sr" gradientUnits="userSpaceOnUse" x1="512" y1="310" x2="512" y2="660"><stop stop-color="#129350"/><stop offset="1" stop-color="#096536"/></linearGradient>
+    <linearGradient id="bl" gradientUnits="userSpaceOnUse" x1="512" y1="640" x2="512" y2="835"><stop stop-color="#0c743e"/><stop offset="1" stop-color="#064a26"/></linearGradient>
+    <linearGradient id="br" gradientUnits="userSpaceOnUse" x1="512" y1="640" x2="512" y2="835"><stop stop-color="#0f8347"/><stop offset="1" stop-color="#07552c"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="512" y1="640" x2="512" y2="835"><stop stop-color="#1bb063"/><stop offset="1" stop-color="#0b6f3b"/></linearGradient>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="512" y1="175" x2="512" y2="640"><stop stop-color="#6fe0a3"/><stop offset="1" stop-color="#41cb84"/></linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="168" y1="90" x2="856" y2="880"><stop stop-color="#2cc374"/><stop offset="1" stop-color="#12924e"/></linearGradient>
+  </defs>
+  <path d="M512 93 851.5 289 851.5 681 512 877 172.5 681 172.5 289Z" fill="url(#rim)" stroke="url(#rim)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M512 135 208.9 310 512 175Z" fill="url(#tl)"/>
+  <path d="M512 135 512 175 815.1 310Z" fill="url(#tr)"/>
+  <path d="M208.9 310 243.5 640 512 175Z" fill="url(#l)"/>
+  <path d="M815.1 310 512 175 780.5 640Z" fill="url(#r)"/>
+  <path d="M208.9 310 208.9 660 243.5 640Z" fill="url(#sl)"/>
+  <path d="M815.1 310 780.5 640 815.1 660Z" fill="url(#sr)"/>
+  <path d="M208.9 660 512 835 243.5 640Z" fill="url(#bl)"/>
+  <path d="M815.1 660 780.5 640 512 835Z" fill="url(#br)"/>
+  <path d="M243.5 640 512 835 780.5 640Z" fill="url(#b)"/>
+  <path d="M512 175 243.5 640 780.5 640Z" fill="url(#face)"/>
+  <path d="M512 135 815.1 310 815.1 660 512 835 208.9 660 208.9 310ZM512 175 243.5 640 780.5 640ZM512 135L512 175M208.9 310L512 175L815.1 310M208.9 310L243.5 640L208.9 660M815.1 310L780.5 640L815.1 660M243.5 640L512 835L780.5 640" fill="none" stroke="#b9f7d6" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M500.0 460.0 448.0 430.0 364.9 478.0 364.9 574.0 448.0 622.0 500.0 592.0 500.0 546.0 448.0 576.0 404.7 551.0 404.7 501.0 448.0 476.0 500.0 506.0ZM659.1 460.0 607.1 430.0 524.0 478.0 524.0 574.0 607.1 622.0 659.1 592.0 659.1 546.0 607.1 576.0 563.8 551.0 563.8 501.0 607.1 476.0 659.1 506.0Z" fill="#043a1f"/>
+  <path d="M500.0 592.0 448.0 622.0 364.9 574.0 364.9 526.0 404.7 526.0 404.7 551.0 448.0 576.0 500.0 546.0ZM659.1 592.0 607.1 622.0 524.0 574.0 524.0 526.0 563.8 526.0 563.8 551.0 607.1 576.0 659.1 546.0Z" fill="#02240f"/>
+</svg>

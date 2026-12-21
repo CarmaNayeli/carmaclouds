@@ -188,7 +188,7 @@ if (fs.existsSync(foundryModuleSource)) {
   console.log('Synced Foundry module to website/public/foundry-module/');
 
   // Create zip file for Foundry manifest download URL
-  console.log('\nCreating foundry-module.zip for Vercel deployment...');
+  console.log('\nCreating foundry-module.zip for the website...');
   const { execSync } = await import('child_process');
   const websitePublicDir = path.join('..', '..', 'website', 'public');
   const zipPath = path.join(websitePublicDir, 'foundry-module.zip');
@@ -213,8 +213,8 @@ if (fs.existsSync(foundryModuleSource)) {
   console.log('Foundry module not found at foundry-module/');
 }
 
-// Create the Chrome extension zip for Vercel download
-console.log('\nCreating the Chrome extension zip for Vercel deployment...');
+// Create the Chrome extension zip for the website
+console.log('\nCreating the Chrome extension zip for the website...');
 const { execSync: execSyncForZips } = await import('child_process');
 const extensionPublicDir = path.join('..', '..', 'website', 'public');
 const chromeZipPath = path.join(extensionPublicDir, 'carmaclouds-chrome.zip');
