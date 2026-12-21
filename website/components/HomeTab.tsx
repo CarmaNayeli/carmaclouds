@@ -1,6 +1,6 @@
 import Steps from './Steps'
 
-type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud'
+type Tab = 'home' | 'dicecloud' | 'rollcloud' | 'owlcloud' | 'foundcloud'
 
 const Code = ({ children }: { children: React.ReactNode }) => (
   <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">{children}</code>
@@ -50,6 +50,13 @@ export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => 
           CarmaClouds is a free browser extension that brings your DiceCloud V2 characters to Roll20, Owlbear Rodeo
           and Foundry VTT. Sync a character with one click, then roll, cast and keep track of everything from the
           same sheet on all three.
+        </p>
+        <p className="text-gray-400 mt-4">
+          Never used DiceCloud, or found this through my other work?{' '}
+          <button onClick={() => setActiveTab('dicecloud')} className="text-[#16a75a] hover:underline">
+            Read what DiceCloud is and why it&rsquo;s worth it
+          </button>
+          . You need a character there first.
         </p>
       </section>
 

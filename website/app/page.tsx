@@ -3,15 +3,17 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import HomeTab from '@/components/HomeTab'
+import DiceCloudTab from '@/components/DiceCloudTab'
 import RollCloudTab from '@/components/RollCloudTab'
 import OwlCloudTab from '@/components/OwlCloudTab'
 import FoundCloudTab from '@/components/FoundCloudTab'
 
-type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud'
+type Tab = 'home' | 'dicecloud' | 'rollcloud' | 'owlcloud' | 'foundcloud'
 
 // Canonical short slug written to the URL hash per tab (home clears the hash).
 const HASH_FROM_TAB: Record<Tab, string> = {
   home: '',
+  dicecloud: 'dicecloud',
   rollcloud: 'roll',
   owlcloud: 'owl',
   foundcloud: 'found',
@@ -20,6 +22,7 @@ const HASH_FROM_TAB: Record<Tab, string> = {
 // Hash -> tab, accepting the short slug, the full tab id, and friendly aliases.
 const TAB_FROM_HASH: Record<string, Tab> = {
   '': 'home', home: 'home',
+  dicecloud: 'dicecloud', about: 'dicecloud',
   roll: 'rollcloud', rollcloud: 'rollcloud', roll20: 'rollcloud',
   owl: 'owlcloud', owlcloud: 'owlcloud', owlbear: 'owlcloud',
   found: 'foundcloud', foundcloud: 'foundcloud', foundry: 'foundcloud',
@@ -95,6 +98,16 @@ export default function Home() {
             Home
           </button>
           <button
+            onClick={() => goTab('dicecloud')}
+            className={`px-2 sm:px-6 py-3 text-sm sm:text-base font-medium transition-colors ${
+              activeTab === 'dicecloud'
+                ? 'border-b-2 border-[#16a75a] text-[#16a75a]'
+                : 'text-gray-500 hover:text-gray-300'
+            }`}
+          >
+            What is DiceCloud?
+          </button>
+          <button
             onClick={() => goTab('rollcloud')}
             className={`px-2 sm:px-6 py-3 text-sm sm:text-base font-medium transition-colors ${
               activeTab === 'rollcloud'
@@ -129,6 +142,7 @@ export default function Home() {
         {/* Tab Content */}
         <div className="bg-gray-900/50 rounded-lg p-4 sm:p-8 border border-gray-800">
           {activeTab === 'home' && <HomeTab setActiveTab={goTab} />}
+          {activeTab === 'dicecloud' && <DiceCloudTab goHome={() => goTab('home')} />}
           {activeTab === 'rollcloud' && <RollCloudTab goHome={() => goTab('home')} />}
           {activeTab === 'owlcloud' && <OwlCloudTab goHome={() => goTab('home')} />}
           {activeTab === 'foundcloud' && <FoundCloudTab goHome={() => goTab('home')} />}
