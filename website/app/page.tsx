@@ -50,6 +50,7 @@ export default function Home() {
 
   const goTab = (tab: Tab) => {
     setActiveTab(tab)
+    window.scrollTo(0, 0)
     const slug = HASH_FROM_TAB[tab]
     if (slug) {
       if (window.location.hash !== `#${slug}`) window.history.pushState(null, '', `#${slug}`)
@@ -60,32 +61,32 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen p-8">
+    <main className="min-h-screen p-4 sm:p-8">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <header className="text-center mb-12">
           <div className="flex justify-center mb-6">
             <Image
-              src="/logo.png"
-              alt="CarmaClouds Logo"
+              src="/carmaclouds-die.png"
+              alt=""
               width={180}
               height={180}
-              className="rounded-lg"
+              priority
             />
           </div>
           <h1 className="text-5xl font-bold mb-4 text-white">
             CarmaClouds
           </h1>
           <p className="text-gray-400 text-lg">
-            Tabletop Gaming Tools for DiceCloud, Roll20, Owlbear Rodeo & Foundry VTT
+            DiceCloud characters on Roll20, Owlbear Rodeo and Foundry VTT
           </p>
         </header>
 
         {/* Tab Navigation */}
-        <nav className="flex gap-4 mb-8 border-b border-gray-800">
+        <nav className="flex flex-wrap sm:gap-4 mb-8 border-b border-gray-800">
           <button
             onClick={() => goTab('home')}
-            className={`px-6 py-3 font-medium transition-colors ${
+            className={`px-2 sm:px-6 py-3 text-sm sm:text-base font-medium transition-colors ${
               activeTab === 'home'
                 ? 'border-b-2 border-[#16a75a] text-[#16a75a]'
                 : 'text-gray-500 hover:text-gray-300'
@@ -95,7 +96,7 @@ export default function Home() {
           </button>
           <button
             onClick={() => goTab('rollcloud')}
-            className={`px-6 py-3 font-medium transition-colors ${
+            className={`px-2 sm:px-6 py-3 text-sm sm:text-base font-medium transition-colors ${
               activeTab === 'rollcloud'
                 ? 'border-b-2 border-[#e91e8c] text-[#e91e8c]'
                 : 'text-gray-500 hover:text-gray-300'
@@ -105,7 +106,7 @@ export default function Home() {
           </button>
           <button
             onClick={() => goTab('owlcloud')}
-            className={`px-6 py-3 font-medium transition-colors ${
+            className={`px-2 sm:px-6 py-3 text-sm sm:text-base font-medium transition-colors ${
               activeTab === 'owlcloud'
                 ? 'border-b-2 border-[#a855f7] text-[#a855f7]'
                 : 'text-gray-500 hover:text-gray-300'
@@ -115,7 +116,7 @@ export default function Home() {
           </button>
           <button
             onClick={() => goTab('foundcloud')}
-            className={`px-6 py-3 font-medium transition-colors ${
+            className={`px-2 sm:px-6 py-3 text-sm sm:text-base font-medium transition-colors ${
               activeTab === 'foundcloud'
                 ? 'border-b-2 border-orange-400 text-orange-400'
                 : 'text-gray-500 hover:text-gray-300'
@@ -126,11 +127,11 @@ export default function Home() {
         </nav>
 
         {/* Tab Content */}
-        <div className="bg-gray-900/50 rounded-lg p-8 border border-gray-800">
+        <div className="bg-gray-900/50 rounded-lg p-4 sm:p-8 border border-gray-800">
           {activeTab === 'home' && <HomeTab setActiveTab={goTab} />}
-          {activeTab === 'rollcloud' && <RollCloudTab />}
-          {activeTab === 'owlcloud' && <OwlCloudTab />}
-          {activeTab === 'foundcloud' && <FoundCloudTab />}
+          {activeTab === 'rollcloud' && <RollCloudTab goHome={() => goTab('home')} />}
+          {activeTab === 'owlcloud' && <OwlCloudTab goHome={() => goTab('home')} />}
+          {activeTab === 'foundcloud' && <FoundCloudTab goHome={() => goTab('home')} />}
         </div>
 
         {/* Footer */}
@@ -162,7 +163,7 @@ export default function Home() {
               rel="noopener noreferrer"
               className="text-gray-500 hover:text-gray-300"
             >
-              Report Issue
+              Report a Problem
             </a>
             {' • '}
             <a href="/privacy" className="text-gray-500 hover:text-gray-300">

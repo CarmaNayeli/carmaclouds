@@ -24,7 +24,7 @@ does: the apps use it to decide whether to download the character again.
 
 ### Other tables
 
-- `clouds_character_ir` - the system-neutral version of a character, for apps that use `@carmaclouds/core/ir`.
+- `clouds_character_ir` - the system-neutral version of a character. The standard sheets read it. D&D Beyond characters are saved only here, and no sheet lists them yet.
 - `auth_tokens` - the DiceCloud login, encrypted. Only reachable through `store_my_dicecloud_token` and `get_my_dicecloud_token`.
 
 ### Daily clean-up (pg_cron)
@@ -46,8 +46,9 @@ wins, as long as the character's DiceCloud values haven't changed since. See
 RollCloud does the same between its own sheets: the background script saves HP and
 the like to `live_state.rollcloud` two seconds after a change, and a sheet that opens
 takes over a newer record if the character's maximums are the same. See
-`packages/carmaclouds/src/common/play-state.js`. The Roll20 and Owlbear Rodeo records
-are separate; neither app reads the other's.
+`packages/carmaclouds/src/common/play-state.js`. Each tabletop
+keeps its own record. The Sync button compares them and copies the one you pick to
+the others (`src/common/sheet-sync.js`).
 
 ## From DiceCloud to a tabletop
 

@@ -53,8 +53,8 @@ jobs:
           deno-version: v2.x
       - run: deno test --no-lock --node-modules-dir=none --allow-net --allow-env --allow-read supabase/tests/functions.test.ts
 
-  # Publish the website to carmaclouds.com. Vercel publishes the same files to
-  # carmaclouds.vercel.app by itself; installed copies still update from there.
+  # Publish the website to carmaclouds.com. The old address, carmaclouds.vercel.app,
+  # only forwards there (website/vercel.json).
   publish:
     needs: [extension, website, functions]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -81,3 +81,26 @@ jobs:
           rsync -rltz --checksum --delete-delay --delay-updates --chmod=D755,F644 \
             -e "ssh -i ~/.ssh/publish -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/publish_hosts" \
             out/ carmaclouds@94.237.118.29:/
+
+  # Make a GitHub release once the signed Firefox add-on of a version is on the website.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release if this version has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          signed=$(jq -r '[.addons[].updates[].version] | last' website/public/firefox-updates.json)
+          if [ "$version" != "$signed" ]; then echo "Firefox $version isn't signed yet"; exit 0; fi
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version exists"; exit 0; fi
+          awk -v v="## [$version]" 'index($0, "## [") == 1 { on = index($0, v) == 1; next } on' \
+            packages/carmaclouds/CHANGELOG.md > notes.md
+          printf '\nHow to install: https://carmaclouds.com\n' >> notes.md
+          cd website/public
+          gh release create "v$version" --target "$GITHUB_SHA" --title "CarmaClouds $version" --latest \
+            --notes-file ../../notes.md carmaclouds-chrome.zip carmaclouds-firefox.xpi foundry-module.zip

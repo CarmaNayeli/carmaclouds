@@ -1,175 +1,56 @@
 # CarmaClouds
 
-**Unified DiceCloud integration for your favorite VTT platforms**
+Play your [DiceCloud V2](https://dicecloud.com) characters on Roll20, Owlbear Rodeo and Foundry VTT.
 
-One extension. Multiple VTT platforms. Seamless character sync from DiceCloud V2 to Roll20, Owlbear Rodeo, and Foundry VTT.
+**Website, downloads and guides: [carmaclouds.com](https://carmaclouds.com)**
 
-## Quick Downloads
+| | Plays on | What you install |
+| --- | --- | --- |
+| **RollCloud** | Roll20 | The browser extension |
+| **OwlCloud** | Owlbear Rodeo | The browser extension and the Owlbear extension |
+| **FoundCloud** | Foundry VTT 11 to 14, D&D 5e | The browser extension and the Foundry module |
 
-Always the latest release:
-- [Chrome/Edge Extension](https://carmaclouds.com/carmaclouds-chrome.zip)
-- [Firefox Extension](https://carmaclouds.com/carmaclouds-firefox.xpi)
-- Foundry VTT module: install it inside Foundry with the manifest URL `https://carmaclouds.com/foundry-module/module.json`
+- The whole character sheet beside your game: rolls, spells, slots, resources, conditions and inventory
+- HP, slots and resources can be kept the same on all three with the Sync button
+- House rules, such as counting ammunition, can be turned on or off
 
-## [Visit the Website →](https://carmaclouds.com)
+## Install
 
-Get started with installation guides and documentation.
+1. **The browser extension**
+   - Chrome or Edge: download [carmaclouds-chrome.zip](https://carmaclouds.com/carmaclouds-chrome.zip) and unzip it. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the folder.
+   - Firefox: open [carmaclouds-firefox.xpi](https://carmaclouds.com/carmaclouds-firefox.xpi). It updates by itself.
+2. **Owlbear Rodeo only:** add an extension with this address: `https://carmaclouds.com/extension/owlbear-extension/manifest.json`
+3. **Foundry VTT only:** install a module with this manifest URL: `https://carmaclouds.com/foundry-module/module.json`
 
----
+## Use
 
-## What is CarmaClouds?
+1. Open your character on dicecloud.com and click **Sync to CarmaClouds**.
+2. Then:
+   - **Roll20:** open your game, click the extension's icon, and on the RollCloud tab click **Push to Roll20**. Open the sheet with the **Character Sheet** button in Roll20.
+   - **Owlbear Rodeo:** make a CarmaClouds account in the extension's account screen, then sign in with it in the OwlCloud panel.
+   - **Foundry VTT:** make a CarmaClouds account the same way. In Foundry, click the orange **FoundCloud** tab at the edge of the window, sign in and import your character. More in the [module's README](packages/carmaclouds/foundry-module/README.md).
 
-CarmaClouds is a browser extension that syncs your DiceCloud V2 characters to virtual tabletop platforms with a single click.
+## Help
 
-### Features
+- [Report a problem](https://github.com/CarmaNayeli/carmaclouds/issues), or message @Carmabella on Discord
+- [What changed in each version](packages/carmaclouds/CHANGELOG.md) and [all releases](https://github.com/CarmaNayeli/carmaclouds/releases)
+- [Privacy policy](https://carmaclouds.com/privacy)
 
-- **One Extension, Three Platforms** - RollCloud (Roll20), OwlCloud (Owlbear Rodeo), FoundCloud (Foundry VTT)
-- **Seamless Sync** - Click "Sync to CarmaClouds" on any DiceCloud character page
-- **Push to VTT** - Send your character data directly to your active VTT tab
-- **Cloud Storage** - Characters stored in Supabase for access across devices
-- **Auto-Login** - Works with Google Sign-In, username/password, or any DiceCloud login method
-- **Real-time Updates** - Changes on DiceCloud instantly available in the extension
-
----
-
-## Installation
-
-### Chrome/Edge
-
-1. Visit [carmaclouds.com](https://carmaclouds.com)
-2. Download the latest CarmaClouds Chrome extension
-3. Extract the ZIP file
-4. Open Chrome → Extensions → Enable "Developer mode"
-5. Click "Load unpacked" → Select the extracted folder
-6. Done! The extension is now active
-
-### Firefox
-
-1. Visit [carmaclouds.com](https://carmaclouds.com)
-2. Download the latest CarmaClouds Firefox add-on
-3. Open Firefox → Add-ons → Install from file
-4. Select the downloaded `.xpi` file
-5. Done! The extension is now active
-
----
-
-## Quick Start
-
-### 1. Sync Your Character
-
-1. Go to [dicecloud.com](https://dicecloud.com) and open any character
-2. Log in to DiceCloud (if not already)
-3. Click the **"Sync to CarmaClouds"** button that appears on the character page
-4. Your character is now synced and ready to use!
-
-### 2. Push to Your VTT
-
-#### Roll20 (RollCloud)
-
-1. Open [app.roll20.net](https://app.roll20.net) in another tab
-2. Click the CarmaClouds extension icon
-3. Go to the **RollCloud** tab
-4. Click **"Push to Roll20"**
-5. Your character appears in Roll20!
-
-#### Owlbear Rodeo (OwlCloud)
-
-1. Open [owlbear.rodeo](https://owlbear.rodeo) in another tab
-2. Click the CarmaClouds extension icon
-3. Go to the **OwlCloud** tab
-4. Click **"Push to Owlbear"**
-5. Your character appears in Owlbear Rodeo!
-
-#### Foundry VTT (FoundCloud)
-
-1. Install the FoundCloud module in Foundry VTT:
-   - Manifest URL: `https://carmaclouds.com/foundry-module/module.json`
-2. Click the CarmaClouds extension icon
-3. Go to the **FoundCloud** tab
-4. Click **"Sync to Cloud"** on any character
-5. In Foundry, click **"Import from DiceCloud"** in the Actors sidebar
-6. Select your character and import!
-
-Your character appears in Foundry with stats, skills, spells, features, and inventory!
-
----
-
-## For Developers
-
-### Development Setup
-
-### For Developers
+## Develop
 
 ```bash
-# Clone the repository
 git clone https://github.com/CarmaNayeli/carmaclouds.git
 cd carmaclouds
-
-# Install the exact dependency versions in package-lock.json
 npm ci
-
-# Run the tests
-npm test
-
-# Build all packages
 npm run build
-
-# FoundCloud in a real Foundry (needs Foundry installed and activated on this
-# machine; see packages/carmaclouds/tests/foundry-real/foundry-real.mjs)
-npm run test:foundry -w packages/carmaclouds
-
-# Run in development mode
-npm run dev
-
-# Start a new release: sets the version everywhere (patch, minor, major or x.y.z)
-npm run sync-versions -- patch
+npm test
 ```
 
----
+- [Development](docs/DEVELOPMENT.md): how the code is laid out, tests, releases and hosting
+- [Where character data lives](docs/DATA.md)
 
-## Features
-
-- **Real-time sync** with DiceCloud V2
-- **Cross-platform** support (Roll20, Owlbear Rodeo, Foundry VTT)
-- **Heavy caching** for fast performance and reduced API costs
-- **Session management** across devices
-- **Open source** and community-driven
-
----
-
-## Tech Stack
-
-- TypeScript/JavaScript
-- Node.js with npm workspaces
-- Supabase (PostgreSQL + Edge Functions)
-- Browser Extensions (Manifest V3)
-- Next.js (website)
-
----
-
-## Contributing
-
-Contributions are welcome! Please check existing issues or open a new one to discuss changes.
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
----
-
-## Support
-
-- **Issues:** [GitHub Issues](https://github.com/CarmaNayeli/carmaclouds/issues)
-- **Website:** [carmaclouds.com](https://carmaclouds.com)
-- **Discord:** If all else fails, contact @Carmabella
-
----
+Contributions are welcome. For anything big, open an issue first.
 
 ## License
 
-MIT
-
----
-
-Made with <3 for the tabletop community
+MIT. CarmaClouds is a fan project and is not affiliated with DiceCloud, Roll20, Owlbear Rodeo or Foundry VTT.

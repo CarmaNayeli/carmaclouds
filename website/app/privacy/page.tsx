@@ -48,7 +48,7 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-2xl font-semibold text-white mb-3">This website</h2>
             <p>
-              The carmaclouds website itself uses <strong>no cookies, no analytics, and no
+              The CarmaClouds website itself uses <strong>no cookies, no analytics, and no
               third-party tracking</strong>. The only thing it stores is a single flag in your
               browser&rsquo;s local storage to remember that you dismissed the notice banner.
               Nothing about that leaves your device. The password reset page sends the email
@@ -131,8 +131,9 @@ export default function PrivacyPolicy() {
                 characters and account. Data is stored in the <strong>European Union</strong>.
               </li>
               <li>
-                <strong>UpCloud</strong> (servers in Finland) and <strong>Vercel</strong>: host this
-                website and the extension downloads.
+                <strong>UpCloud</strong> (servers in Finland): hosts this website and the extension
+                downloads. <strong>Vercel</strong> only forwards our old address,
+                carmaclouds.vercel.app, to this one.
               </li>
               <li>
                 <strong>DiceCloud and D&amp;D Beyond</strong>: the sources of your character data,

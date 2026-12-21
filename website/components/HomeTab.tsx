@@ -1,183 +1,136 @@
-import Icon from './Icon'
+import Steps from './Steps'
 
-type HomeTabProps = {
-  setActiveTab: (tab: 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud') => void
+type Tab = 'home' | 'rollcloud' | 'owlcloud' | 'foundcloud'
+
+const Code = ({ children }: { children: React.ReactNode }) => (
+  <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">{children}</code>
+)
+const Bold = ({ children }: { children: React.ReactNode }) => (
+  <strong className="text-gray-200">{children}</strong>
+)
+
+function InstallCard({ title, href, download, button, steps, note }: {
+  title: string; href: string; download: boolean; button: string; steps: React.ReactNode[]; note: React.ReactNode
+}) {
+  return (
+    <div className="bg-gray-900 border border-gray-700 rounded-lg p-5">
+      <h4 className="font-semibold text-white mb-3">{title}</h4>
+      <a
+        href={href}
+        download={download || undefined}
+        className="inline-block bg-[#16a75a] hover:bg-[#1bc76a] text-black font-medium px-6 py-3 rounded-lg transition-colors mb-4"
+      >
+        {button}
+      </a>
+      <ol className="space-y-2 text-gray-400 text-sm">
+        {steps.map((step, i) => (
+          <li key={i} className="flex items-start">
+            <span className="text-[#16a75a] mr-2 font-bold">{i + 1}.</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-gray-500 text-sm mt-3">{note}</p>
+    </div>
+  )
 }
 
-export default function HomeTab({ setActiveTab }: HomeTabProps) {
+const CLOUDS: { tab: Tab; name: string; text: string; color: string; hover: string }[] = [
+  { tab: 'rollcloud', name: 'RollCloud', text: 'Roll20: your sheet in its own window. Nothing else to install.', color: 'text-[#e91e8c]', hover: 'hover:border-[#e91e8c]' },
+  { tab: 'owlcloud', name: 'OwlCloud', text: 'Owlbear Rodeo: your sheet in a panel beside the map.', color: 'text-[#a855f7]', hover: 'hover:border-[#a855f7]' },
+  { tab: 'foundcloud', name: 'FoundCloud', text: 'Foundry VTT: your characters as Foundry actors.', color: 'text-orange-400', hover: 'hover:border-orange-400' },
+]
+
+export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => void }) {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="text-3xl font-bold mb-4 text-white">
-          Welcome to CarmaClouds
-        </h2>
+        <h2 className="text-3xl font-bold mb-4 text-white">Play your DiceCloud characters anywhere</h2>
         <p className="text-gray-400 text-lg leading-relaxed">
-          One unified browser extension that syncs your DiceCloud V2 characters to Roll20, Owlbear Rodeo, and Foundry VTT.
-          Install once, access everywhere.
+          CarmaClouds is a free browser extension that brings your DiceCloud V2 characters to Roll20, Owlbear Rodeo
+          and Foundry VTT. Sync a character with one click, then roll, cast and keep track of everything from the
+          same sheet on all three.
         </p>
       </section>
 
       <section className="bg-black border border-[#16a75a] rounded-lg p-6">
-        <h3 className="text-2xl font-semibold mb-4 text-[#16a75a]">Download CarmaClouds</h3>
-        <div className="space-y-4">
-          <p className="text-gray-400 mb-4">
-            RollCloud is included in the unified CarmaClouds extension. Install once, use everywhere.
-          </p>
-          <div className="flex gap-4">
-            <a
-              href="/carmaclouds-chrome.zip"
-              download
-              className="inline-block bg-[#16a75a] hover:bg-[#1bc76a] text-white font-medium px-6 py-3 rounded-lg transition-colors"
-            >
-              Download for Chrome/Edge
-            </a>
-            <a
-              href="/carmaclouds-firefox.xpi"
-              download
-              className="inline-block bg-[#16a75a] hover:bg-[#1bc76a] text-white font-medium px-6 py-3 rounded-lg transition-colors"
-            >
-              Download for Firefox
-            </a>
-          </div>
-          <p className="text-gray-500 text-sm mt-4">
-            Not on the store yet. See the <strong className="text-gray-300">Installing the Browser Extension</strong> guide below for how to load the extension in Chrome or Firefox.
-          </p>
+        <h3 className="text-2xl font-semibold mb-2 text-[#16a75a]">1. Install the browser extension</h3>
+        <p className="text-gray-400 mb-6">
+          It isn&rsquo;t in the browser stores yet, so you install it from here. You need a computer: it doesn&rsquo;t
+          work in phone browsers.
+        </p>
+        <div className="grid md:grid-cols-2 gap-6">
+          <InstallCard
+            title="Chrome and Edge"
+            href="/carmaclouds-chrome.zip"
+            download
+            button="Download for Chrome/Edge"
+            steps={[
+              <><Bold>Unzip</Bold> the file into a folder you will keep. The browser runs the extension from there</>,
+              <>Go to <Code>chrome://extensions</Code>, or <Code>edge://extensions</Code> in Edge</>,
+              <>Turn on <Bold>Developer mode</Bold></>,
+              <>Click <Bold>Load unpacked</Bold> and choose the unzipped folder</>,
+            ]}
+            note={<>To update, download it again, replace the files in the folder, and click the extension&rsquo;s reload button on the same page.</>}
+          />
+          <InstallCard
+            title="Firefox"
+            href="/carmaclouds-firefox.xpi"
+            download={false}
+            button="Install for Firefox"
+            steps={[
+              <>Click the button above in Firefox</>,
+              <>When Firefox asks, allow the installation and click <Bold>Add</Bold></>,
+            ]}
+            note={<>Signed by Mozilla, and updates by itself. If Firefox saves the file instead, go to <Code>about:addons</Code>, click the gear icon and choose &ldquo;Install Add-on From File&rdquo;.</>}
+          />
         </div>
-      </section>
-
-      <section className="bg-gradient-to-r from-[#16a75a]/10 to-[#16a75a]/5 border border-[#16a75a]/30 rounded-lg p-6 mb-8">
-        <h3 className="text-xl font-semibold text-[#16a75a] mb-3">How It Works</h3>
-        <ol className="space-y-3 text-gray-300">
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 font-bold">1.</span>
-            <span>Install the CarmaClouds browser extension (Chrome or Firefox)</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 font-bold">2.</span>
-            <span>Visit any DiceCloud character page and click "Sync to CarmaClouds"</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 font-bold">3.</span>
-            <span>Open the extension and choose your VTT tab: RollCloud, OwlCloud, or FoundCloud</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 font-bold">4.</span>
-            <span>Click "Push to VTT" to send your character to Roll20 or Owlbear Rodeo</span>
-          </li>
-        </ol>
       </section>
 
       <section className="bg-black border border-gray-800 rounded-lg p-6">
-        <h3 className="text-2xl font-semibold mb-4 text-white">Installing the Browser Extension</h3>
-        <p className="text-gray-400 mb-6">
-          CarmaClouds is not yet on the Chrome Web Store or Firefox Add-ons. You'll need to load it manually after downloading.
+        <h3 className="text-2xl font-semibold mb-4 text-[#16a75a]">2. Sync a character</h3>
+        <Steps color="text-[#16a75a]" steps={[
+          {
+            title: 'Connect to DiceCloud',
+            body: <>Log in at <a href="https://dicecloud.com" target="_blank" rel="noopener noreferrer" className="text-[#16a75a] hover:text-[#1ec96e]">dicecloud.com</a> and keep the tab open. Click the CarmaClouds icon in your browser, then the lock at the top, and click &ldquo;Connect with DiceCloud&rdquo;.</>,
+          },
+          {
+            title: 'For Owlbear Rodeo and Foundry VTT, make a CarmaClouds account',
+            body: <>In the same window, go to the Account tab, enter an email address and a password, and click &ldquo;Sign Up&rdquo;. It is separate from your DiceCloud login. You don&rsquo;t need it for Roll20.</>,
+          },
+          {
+            title: 'Sync',
+            body: <>Open your character on DiceCloud and click the green &ldquo;Sync to CarmaClouds&rdquo; button. If you don&rsquo;t see it, reload the page.</>,
+          },
+        ]} />
+        <p className="text-gray-500 text-sm mt-6">
+          Sync again whenever you change the character on DiceCloud.
         </p>
+      </section>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-gray-900 border border-gray-700 rounded-lg p-5">
-            <h4 className="font-semibold text-white mb-3">Chrome / Edge</h4>
-            <ol className="space-y-2 text-gray-400 text-sm">
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">1.</span>
-                <span>Download and <strong className="text-gray-200">unzip</strong> the Chrome ZIP file</span>
-              </li>
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">2.</span>
-                <span>Go to <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">chrome://extensions</code> in your address bar</span>
-              </li>
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">3.</span>
-                <span>Enable <strong className="text-gray-200">Developer mode</strong> (toggle in the top-right corner)</span>
-              </li>
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">4.</span>
-                <span>Click <strong className="text-gray-200">Load unpacked</strong> and select the unzipped folder</span>
-              </li>
-            </ol>
-            <p className="text-gray-500 text-xs mt-3">For Edge, use <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">edge://extensions</code> instead.</p>
-          </div>
-
-          <div className="bg-gray-900 border border-gray-700 rounded-lg p-5">
-            <h4 className="font-semibold text-white mb-3">Firefox</h4>
-            <ol className="space-y-2 text-gray-400 text-sm">
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">1.</span>
-                <span>Download the Firefox <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">.xpi</code> file</span>
-              </li>
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">2.</span>
-                <span>Go to <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">about:addons</code> in your address bar</span>
-              </li>
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">3.</span>
-                <span>Click the <strong className="text-gray-200">gear icon</strong> and choose <strong className="text-gray-200">Install Add-on From File…</strong></span>
-              </li>
-              <li className="flex items-start">
-                <span className="text-[#16a75a] mr-2 font-bold">4.</span>
-                <span>Select the downloaded <code className="bg-gray-800 px-1.5 py-0.5 rounded text-xs">.xpi</code> file and confirm</span>
-              </li>
-            </ol>
-            <p className="text-gray-500 text-xs mt-3">The add-on is signed by Mozilla, so it installs permanently, with no need to reload after restarting Firefox. From version 2.8.7 on, Firefox updates the add-on by itself. Many browsers also install it directly when you open the <code className="bg-gray-800 px-0.5 rounded text-xs">.xpi</code>.</p>
-          </div>
+      <section>
+        <h3 className="text-2xl font-semibold mb-4 text-[#16a75a]">3. Choose where you play</h3>
+        <div className="grid md:grid-cols-3 gap-6">
+          {CLOUDS.map(({ tab, name, text, color, hover }) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`bg-black border border-gray-800 rounded-lg p-6 transition-colors text-left cursor-pointer ${hover}`}
+            >
+              <h4 className={`text-xl font-semibold mb-3 ${color}`}>{name}</h4>
+              <p className="text-gray-400">{text}</p>
+            </button>
+          ))}
         </div>
       </section>
 
-      <section className="grid md:grid-cols-3 gap-6">
-        <button
-          onClick={() => setActiveTab('rollcloud')}
-          className="bg-black border border-gray-800 rounded-lg p-6 hover:border-[#e91e8c] transition-colors text-left cursor-pointer"
-        >
-          <h3 className="text-xl font-semibold text-[#e91e8c] mb-3">RollCloud</h3>
-          <p className="text-gray-400">
-            DiceCloud → Roll20 character sync with one-click push.
-          </p>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('owlcloud')}
-          className="bg-black border border-gray-800 rounded-lg p-6 hover:border-[#a855f7] transition-colors text-left cursor-pointer"
-        >
-          <h3 className="text-xl font-semibold text-[#a855f7] mb-3">OwlCloud</h3>
-          <p className="text-gray-400">
-            DiceCloud → Owlbear Rodeo integration with real-time sync.
-          </p>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('foundcloud')}
-          className="bg-black border border-gray-800 rounded-lg p-6 hover:border-orange-400 transition-colors text-left cursor-pointer"
-        >
-          <h3 className="text-xl font-semibold text-orange-400 mb-3">FoundCloud</h3>
-          <p className="text-gray-400">
-            In development! Core functionality complete, public release coming soon.
-          </p>
-        </button>
-
-      </section>
-
-      <section className="mt-8 bg-black border border-gray-800 rounded-lg p-6">
-        <h3 className="text-2xl font-semibold mb-4 text-white">Features</h3>
-        <ul className="space-y-3 text-gray-400">
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
-            <span><strong>One Extension</strong> - All VTT platforms in a single install</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
-            <span><strong>Cloud Storage</strong> - Characters synced across devices via Supabase</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
-            <span><strong>Auto-Login</strong> - Works with Google Sign-In or username/password</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
-            <span><strong>VTT-Specific Parsing</strong> - Each platform gets optimized character data</span>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#16a75a] mr-3 mt-1"><Icon name="dot" /></span>
-            <span><strong>Open Source</strong> - Community-driven development on GitHub</span>
-          </li>
+      <section className="bg-black border border-gray-800 rounded-lg p-6">
+        <h3 className="text-2xl font-semibold mb-4 text-white">Good to know</h3>
+        <ul className="space-y-3 text-gray-400 list-disc pl-5 marker:text-[#16a75a]">
+          <li><Bold>One character, every table.</Bold> Hit points, spell slots and resources can be synced between Roll20, Owlbear Rodeo and Foundry VTT with a button.</li>
+          <li><Bold>Your data is yours.</Bold> No ads and no tracking, and you can delete everything we store from inside the extension. The <a href="/privacy" className="text-[#16a75a] hover:text-[#1ec96e]">privacy policy</a> has the details.</li>
+          <li><Bold>Free and open source.</Bold> The code is on <a href="https://github.com/CarmaNayeli/carmaclouds" target="_blank" rel="noopener noreferrer" className="text-[#16a75a] hover:text-[#1ec96e]">GitHub</a>, along with <a href="https://github.com/CarmaNayeli/carmaclouds/releases" target="_blank" rel="noopener noreferrer" className="text-[#16a75a] hover:text-[#1ec96e]">what&rsquo;s new in each version</a>.</li>
+          <li><Bold>A fan project.</Bold> CarmaClouds isn&rsquo;t affiliated with DiceCloud, Roll20, Owlbear Rodeo or Foundry VTT.</li>
         </ul>
       </section>
     </div>

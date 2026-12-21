@@ -197,7 +197,7 @@ export class FoundCloudUI {
         <div style="background: rgba(255, 100, 0, 0.1); border: 1px solid rgba(255, 100, 0, 0.3); border-radius: 8px; padding: 12px; margin: 16px 0;">
           <h3 style="margin-top: 0;">Browser Extension Required</h3>
           <p style="text-align: left;">FoundCloud is not standalone. You need the CarmaClouds browser extension to sync your DiceCloud characters.</p>
-          <p><a href="https://github.com/CarmaNayeli/carmaclouds/releases/latest" target="_blank" style="color: #ff6400; font-weight: bold;">Download CarmaClouds Extension <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="1em" height="1em" style="vertical-align: -0.125em;"><path d="M9 3h4v4M13 3L7 9M11 9v4H3V5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+          <p><a href="https://carmaclouds.com" target="_blank" style="color: #ff6400; font-weight: bold;">Download CarmaClouds Extension <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="1em" height="1em" style="vertical-align: -0.125em;"><path d="M9 3h4v4M13 3L7 9M11 9v4H3V5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         </div>
         <h3>Troubleshooting:</h3>
         <ol style="text-align: left;">
@@ -209,8 +209,7 @@ export class FoundCloudUI {
         <h3>Once Connected:</h3>
         <ol style="text-align: left;">
           <li>Install the CarmaClouds browser extension</li>
-          <li>Open the FoundCloud tab in the extension</li>
-          <li>Click "Sync to Cloud" on your characters</li>
+          <li>Open your character on dicecloud.com and click "Sync to CarmaClouds"</li>
           <li>Import them here in Foundry</li>
         </ol>
         <p><strong>Help:</strong> <a href="https://carmaclouds.com" target="_blank">CarmaClouds Website</a></p>

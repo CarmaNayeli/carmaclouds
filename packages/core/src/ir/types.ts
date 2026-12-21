@@ -7,7 +7,7 @@
  * abilities, skills, spell-slot levels) are derived from this by `views/dnd5e`,
  * never baked in here.
  *
- * See REBUILD.md for the design rationale.
+ * See docs/archive/REBUILD.md for the design rationale.
  */
 
 /** DiceCloud attributeType, kept open so unknown/custom systems still round-trip. */

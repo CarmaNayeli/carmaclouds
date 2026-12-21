@@ -12,7 +12,7 @@
 // Types
 export * from './types/character';
 
-// System-agnostic IR (rebuild) - see REBUILD.md
+// System-agnostic IR (rebuild) - see docs/archive/REBUILD.md
 export * from './ir';
 export * from './render';
 

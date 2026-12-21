@@ -1,131 +1,59 @@
-'use client'
+import CloudHeader from './CloudHeader'
+import CopyUrl from './CopyUrl'
+import Features from './Features'
+import Steps from './Steps'
 
-import Image from 'next/image'
-import { useState } from 'react'
-
-export default function OwlCloudTab() {
-  const [copied, setCopied] = useState(false)
-
-  const copyManifestUrl = async () => {
-    const url = 'https://carmaclouds.com/extension/owlbear-extension/manifest.json'
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch (err) {
-      console.error('Failed to copy:', err)
-    }
-  }
+export default function OwlCloudTab({ goHome }: { goHome: () => void }) {
   return (
     <div className="space-y-8">
-      <section className="flex items-center gap-4">
-        <Image
-          src="/owlcloud-die.png"
-          alt="OwlCloud Die"
-          width={80}
-          height={80}
-          className="rounded-lg"
-        />
-        <div>
-          <h2 className="text-3xl font-bold mb-2 text-white">
-            OwlCloud
-          </h2>
-          <p className="text-gray-400 text-lg leading-relaxed">
-            The Owlbear Rodeo tab in CarmaClouds extension. Sync your DiceCloud V2 characters to Owlbear Rodeo with one click.
-          </p>
-        </div>
-      </section>
+      <CloudHeader name="OwlCloud" die="/owlcloud-die.png">
+        Your DiceCloud character sheet in a panel beside the map in Owlbear Rodeo. It is an Owlbear extension that
+        works together with the browser extension.
+      </CloudHeader>
 
       <section>
-        <h3 className="text-2xl font-semibold mb-4 text-white">How to Use OwlCloud</h3>
-        <ol className="space-y-4 text-gray-400">
-          <li className="flex items-start">
-            <span className="text-[#a855f7] font-semibold mr-3 text-xl">1.</span>
-            <div>
-              <strong className="text-white">Install Owlbear Extension</strong>
-              <p className="mt-1">In Owlbear Rodeo, add the OwlCloud extension using manifest URL: <code className="bg-gray-800 px-2 py-1 rounded text-sm">https://carmaclouds.com/extension/owlbear-extension/manifest.json</code></p>
-            </div>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#a855f7] font-semibold mr-3 text-xl">2.</span>
-            <div>
-              <strong className="text-white">Sync from DiceCloud</strong>
-              <p className="mt-1">Go to dicecloud.com, open your character, and click "Sync to CarmaClouds"</p>
-            </div>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#a855f7] font-semibold mr-3 text-xl">3.</span>
-            <div>
-              <strong className="text-white">Open Owlbear Rodeo</strong>
-              <p className="mt-1">Navigate to owlbear.rodeo and open your room</p>
-            </div>
-          </li>
-          <li className="flex items-start">
-            <span className="text-[#a855f7] font-semibold mr-3 text-xl">4.</span>
-            <div>
-              <strong className="text-white">Done!</strong>
-              <p className="mt-1">Open the OwlCloud popover to access your character sheet with rolls, spells, and abilities</p>
-            </div>
-          </li>
-        </ol>
+        <h3 className="text-2xl font-semibold mb-4 text-white">How to use it</h3>
+        <Steps color="text-[#a855f7]" steps={[
+          {
+            title: 'Install the browser extension and sync a character',
+            body: (
+              <>
+                The <button onClick={goHome} className="text-[#a855f7] hover:underline">Home tab</button> shows how.
+                Make a CarmaClouds account too: it is how Owlbear finds your characters.
+              </>
+            ),
+          },
+          {
+            title: 'Add OwlCloud to Owlbear Rodeo',
+            body: (
+              <>
+                In your Owlbear Rodeo profile, click &ldquo;Add Extension&rdquo; and paste this address. Then turn OwlCloud on in
+                your room&rsquo;s extensions.
+                <CopyUrl
+                  label="OwlCloud install address"
+                  url="https://carmaclouds.com/extension/owlbear-extension/manifest.json"
+                  button="bg-[#9333ea] hover:bg-[#a855f7] text-white"
+                />
+              </>
+            ),
+          },
+          {
+            title: 'Sign in',
+            body: 'Open the OwlCloud panel in your room and sign in with your CarmaClouds account. This is not your DiceCloud login.',
+          },
+          {
+            title: 'Play',
+            body: 'Pick your character and roll. The whole room sees the rolls in the OwlCloud chat.',
+          },
+        ]} />
       </section>
 
-      <section className="bg-black border border-[#a855f7] rounded-lg p-6">
-        <h3 className="text-2xl font-semibold mb-4 text-[#a855f7]">Owlbear Extension Installation</h3>
-        <p className="text-gray-400 mb-6">
-          Copy the manifest URL below to install the OwlCloud extension in Owlbear Rodeo.
-        </p>
-
-        <div className="bg-gray-900 border border-gray-700 rounded-lg p-4">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Extension Manifest URL
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value="https://carmaclouds.com/extension/owlbear-extension/manifest.json"
-              readOnly
-              className="flex-1 bg-black border border-gray-600 rounded px-3 py-2 text-gray-300 font-mono text-sm"
-            />
-            <button
-              onClick={copyManifestUrl}
-              className="bg-[#a855f7] hover:bg-[#c084fc] text-white font-medium px-4 py-2 rounded transition-colors"
-            >
-              {copied ? 'Copied!' : 'Copy'}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <h3 className="text-2xl font-semibold mb-4 text-white">Features</h3>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-[#a855f7] transition-colors">
-            <h4 className="font-semibold text-[#a855f7] mb-2">One-Click Push</h4>
-            <p className="text-gray-400 text-sm">
-              Send your entire character sheet to Owlbear Rodeo instantly
-            </p>
-          </div>
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-[#a855f7] transition-colors">
-            <h4 className="font-semibold text-[#a855f7] mb-2">Full Character Data</h4>
-            <p className="text-gray-400 text-sm">
-              Attributes, skills, saves, spells, inventory - everything syncs
-            </p>
-          </div>
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-[#a855f7] transition-colors">
-            <h4 className="font-semibold text-[#a855f7] mb-2">3D Dice Integration</h4>
-            <p className="text-gray-400 text-sm">
-              Beautiful physics-based 3D dice with Dice+ extension support
-            </p>
-          </div>
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-[#a855f7] transition-colors">
-            <h4 className="font-semibold text-[#a855f7] mb-2">Persistent Chat</h4>
-            <p className="text-gray-400 text-sm">
-              Session-long chat history with all rolls, spells, and actions
-            </p>
-          </div>
-        </div>
-      </section>
+      <Features color="text-[#a855f7]" hover="hover:border-[#a855f7]" items={[
+        ['A chat for the room', 'Rolls, spells and actions show up for everyone who has OwlCloud open'],
+        ['3D dice', 'Rolls use 3D dice when your room also has the Dice+ extension'],
+        ['Tokens', "Click your character's portrait to put its token on the map"],
+        ['Keeps track of play', 'Hit points, spell slots, resources and conditions are still there next session, and can be synced with Roll20 and Foundry VTT'],
+      ]} />
     </div>
   )
 }

@@ -4,6 +4,15 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.39] - 2026-12-21
+
+### Changed
+- **carmaclouds.com is rewritten**: installing, syncing a first character and setting up each tabletop are now one set of steps that matches what the buttons say today, including making the account that Owlbear Rodeo and Foundry need.
+- **FoundCloud's welcome message** describes the current steps and links to carmaclouds.com. It still named the old separate extension and a button that has moved.
+- **carmaclouds.vercel.app forwards to carmaclouds.com.** Installed copies that still use the old address keep working and updating.
+- **New versions are on GitHub releases again**, with the changelog and the downloads, made automatically.
+- Documentation tidied: a development guide, a data guide, up-to-date guides for the Foundry module and the Owlbear extension, and old plans moved to `docs/archive`.
+
 ## [2.8.38] - 2026-12-21
 
 ### Changed

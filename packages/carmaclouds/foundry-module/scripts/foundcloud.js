@@ -92,16 +92,15 @@ class FoundCloud {
   showWelcomeMessage() {
     const content = `
       <h2>Welcome to FoundCloud!</h2>
-      <p>FoundCloud syncs your DiceCloud V2 characters to Foundry VTT via cloud sync.</p>
+      <p>FoundCloud brings your DiceCloud V2 characters into Foundry VTT.</p>
       <h3>Quick Setup:</h3>
       <ol>
-        <li>Install the FoundCloud browser extension</li>
-        <li>Login to DiceCloud in the extension</li>
-        <li>Your characters are automatically synced to the cloud</li>
-        <li>Import your characters using the FoundCloud button in the Actors sidebar</li>
+        <li>Install the CarmaClouds browser extension from <a href="https://carmaclouds.com" target="_blank">carmaclouds.com</a> and make an account in it</li>
+        <li>Open your character on dicecloud.com and click "Sync to CarmaClouds"</li>
+        <li>Here in Foundry, click the orange FoundCloud tab at the edge of the window and sign in with the same account</li>
+        <li>Click the download button next to your character</li>
       </ol>
-      <p><strong>Note:</strong> This module uses Supabase for cloud sync. Characters are automatically available after the extension uploads them.</p>
-      <p><strong>Need help?</strong> Visit the <a href="https://github.com/CarmaNayeli/foundCloud">GitHub repository</a> or message @Carmabella on Discord.</p>
+      <p><strong>Need help?</strong> <a href="https://github.com/CarmaNayeli/carmaclouds/issues" target="_blank">Report a problem on GitHub</a> or message @Carmabella on Discord.</p>
     `;
 
     new DialogV1({

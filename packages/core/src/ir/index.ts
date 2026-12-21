@@ -1,6 +1,6 @@
 /**
  * System-agnostic IR for character sheets. DiceCloud characters via normalize();
- * D&D Beyond characters via normalizeDndBeyond(). See REBUILD.md.
+ * D&D Beyond characters via normalizeDndBeyond(). See docs/archive/REBUILD.md.
  */
 export * from './types';
 export { NORMALIZE_VERSION, normalize, resolveDamageFormula } from './normalize';

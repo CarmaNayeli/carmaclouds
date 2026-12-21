@@ -1,6 +1,22 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "out",
-  "installCommand": "npm install",
-  "cleanUrls": true
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo none",
+  "buildCommand": "mkdir -p moved && echo https://carmaclouds.com > moved/moved.txt",
+  "outputDirectory": "moved",
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+  ],
+  "redirects": [
+    {
+      "source": "/:path((?!extension/|foundry-module/|firefox-updates\\.json$).*)",
+      "destination": "https://carmaclouds.com/:path",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    { "source": "/extension/:path*", "destination": "https://carmaclouds.com/extension/:path*" },
+    { "source": "/foundry-module/:path*", "destination": "https://carmaclouds.com/foundry-module/:path*" },
+    { "source": "/firefox-updates.json", "destination": "https://carmaclouds.com/firefox-updates.json" }
+  ]
 }

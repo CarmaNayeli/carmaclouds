@@ -1,7 +1,7 @@
 /**
  * Write the system-agnostic IR to Supabase. Called from each sync path alongside
  * the existing clouds_characters write, so the rebuild's data flows into its own
- * table without disturbing the legacy path. See REBUILD.md.
+ * table without disturbing the legacy path. See docs/archive/REBUILD.md.
  *
  * Uses the Supabase REST API via fetch so it works everywhere the extension runs
  * (background service worker, content scripts, popups) regardless of whether a

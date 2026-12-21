@@ -1,141 +1,62 @@
-'use client'
+import CloudHeader from './CloudHeader'
+import CopyUrl from './CopyUrl'
+import Features from './Features'
+import Steps from './Steps'
 
-import Image from 'next/image'
-import { useState } from 'react'
-
-export default function FoundCloudTab() {
-  const [copied, setCopied] = useState(false)
-
-  const copyManifestUrl = async () => {
-    const url = 'https://carmaclouds.com/foundry-module/module.json'
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch (err) {
-      console.error('Failed to copy:', err)
-    }
-  }
-
+export default function FoundCloudTab({ goHome }: { goHome: () => void }) {
   return (
     <div className="space-y-8">
-      <section className="flex items-center gap-4">
-        <Image
-          src="/foundcloud-die.png"
-          alt="FoundCloud Die"
-          width={80}
-          height={80}
-          className="rounded-lg"
-        />
-        <div>
-          <h2 className="text-3xl font-bold mb-2 text-white">
-            FoundCloud
-          </h2>
-          <p className="text-gray-400 text-lg leading-relaxed">
-            The Foundry VTT tab in CarmaClouds extension. Sync your DiceCloud V2 characters to Foundry VTT with cloud storage.
-          </p>
-        </div>
-      </section>
+      <CloudHeader name="FoundCloud" die="/foundcloud-die.png">
+        Your DiceCloud characters as real actors in Foundry VTT. It is a Foundry module that works together with the
+        browser extension.
+      </CloudHeader>
 
-      <section className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-6">
-        <h3 className="text-xl font-semibold text-yellow-500 mb-3">Work in Progress</h3>
-        <p className="text-gray-300">
-          The custom character sheet is still in active development. You may encounter bugs or incomplete features.
-          Please report any issues on GitHub!
+      <section>
+        <h3 className="text-2xl font-semibold mb-4 text-white">How to use it</h3>
+        <Steps color="text-orange-400" steps={[
+          {
+            title: 'Install the browser extension and sync a character',
+            body: (
+              <>
+                The <button onClick={goHome} className="text-orange-400 hover:underline">Home tab</button> shows how.
+                Make a CarmaClouds account too: it is how Foundry finds your characters.
+              </>
+            ),
+          },
+          {
+            title: 'Install the module',
+            body: (
+              <>
+                In Foundry&rsquo;s setup screen, go to Add-on Modules, click &ldquo;Install Module&rdquo; and paste this manifest URL.
+                Then turn FoundCloud on in your world under Manage Modules.
+                <CopyUrl
+                  label="FoundCloud manifest URL"
+                  url="https://carmaclouds.com/foundry-module/module.json"
+                  button="bg-orange-400 hover:bg-orange-300 text-black"
+                />
+              </>
+            ),
+          },
+          {
+            title: 'Import your character',
+            body: 'In your world, click the orange "Import from FoundCloud" tab at the edge of the window, sign in with your CarmaClouds account and click the download button next to the character.',
+          },
+          {
+            title: 'Play',
+            body: 'After you change the character on DiceCloud, sync it there again, then click "Sync with DiceCloud" at the top of its sheet in Foundry.',
+          },
+        ]} />
+        <p className="text-gray-500 text-sm mt-6">
+          Works with Foundry 11 to 14 and the D&amp;D 5e system. Every release is tested on Foundry 12, 13 and 14.
         </p>
       </section>
 
-      <section>
-        <h3 className="text-2xl font-semibold mb-4 text-white">How to Use FoundCloud</h3>
-        <ol className="space-y-4 text-gray-400">
-          <li className="flex items-start">
-            <span className="text-orange-400 font-semibold mr-3 text-xl">1.</span>
-            <div>
-              <strong className="text-white">Install Foundry Module</strong>
-              <p className="mt-1">In Foundry VTT, install the FoundCloud module using manifest URL: <code className="bg-gray-800 px-2 py-1 rounded text-sm">https://carmaclouds.com/foundry-module/module.json</code></p>
-            </div>
-          </li>
-          <li className="flex items-start">
-            <span className="text-orange-400 font-semibold mr-3 text-xl">2.</span>
-            <div>
-              <strong className="text-white">Sync from DiceCloud</strong>
-              <p className="mt-1">Open the CarmaClouds extension → FoundCloud tab → Click "Sync to Cloud" on your character</p>
-            </div>
-          </li>
-          <li className="flex items-start">
-            <span className="text-orange-400 font-semibold mr-3 text-xl">3.</span>
-            <div>
-              <strong className="text-white">Import to Foundry</strong>
-              <p className="mt-1">In Foundry, click the orange "Import from DiceCloud" button in the Actors sidebar</p>
-            </div>
-          </li>
-          <li className="flex items-start">
-            <span className="text-orange-400 font-semibold mr-3 text-xl">4.</span>
-            <div>
-              <strong className="text-white">Done!</strong>
-              <p className="mt-1">Your character is now in Foundry with stats, skills, spells, features, and inventory</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <section className="bg-black border border-orange-400 rounded-lg p-6">
-        <h3 className="text-2xl font-semibold mb-4 text-orange-400">Foundry Module Installation</h3>
-        <p className="text-gray-400 mb-6">
-          Copy the manifest URL below to install the FoundCloud module in Foundry VTT.
-        </p>
-
-        <div className="bg-gray-900 border border-gray-700 rounded-lg p-4">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Module Manifest URL
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value="https://carmaclouds.com/foundry-module/module.json"
-              readOnly
-              className="flex-1 bg-black border border-gray-600 rounded px-3 py-2 text-gray-300 font-mono text-sm"
-            />
-            <button
-              onClick={copyManifestUrl}
-              className="bg-orange-400 hover:bg-orange-500 text-white font-medium px-4 py-2 rounded transition-colors"
-            >
-              {copied ? 'Copied!' : 'Copy'}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section>
-        <h3 className="text-2xl font-semibold mb-4 text-white">Features</h3>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">Cloud Sync</h4>
-            <p className="text-gray-400 text-sm">
-              Sync your DiceCloud characters to Foundry VTT via Supabase cloud storage
-            </p>
-          </div>
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">DiceCloud Integration</h4>
-            <p className="text-gray-400 text-sm">
-              Access your DiceCloud V2 character sheets directly in Foundry
-            </p>
-          </div>
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">Complete Import</h4>
-            <p className="text-gray-400 text-sm">
-              Import stats, skills, HP, AC, spells, features, inventory, and portraits
-            </p>
-          </div>
-          <div className="bg-black border border-gray-800 rounded-lg p-4 hover:border-orange-400 transition-colors">
-            <h4 className="font-semibold text-orange-400 mb-2">Easy Sync</h4>
-            <p className="text-gray-400 text-sm">
-              One-click sync from DiceCloud to Foundry via cloud storage
-            </p>
-          </div>
-        </div>
-      </section>
+      <Features color="text-orange-400" hover="hover:border-orange-400" items={[
+        ['A complete import', 'Abilities, skills, hit points, armor class, classes, spells, features, items, languages, resistances and the portrait'],
+        ['Works with Foundry', 'Rolls go to the Foundry chat and initiative to the combat tracker, and attacks and spells use the D&D 5e system'],
+        ['Two sheets', "The FoundCloud sheet shows everything on one page. The D&D 5e system's own sheet works too"],
+        ['Keeps what happened in play', 'Syncing again keeps hit points, spell slots, coins, notes and items you added in Foundry'],
+      ]} />
     </div>
   )
 }

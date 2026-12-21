@@ -3,8 +3,10 @@ import './globals.css'
 import CookieBanner from '@/components/CookieBanner'
 
 export const metadata: Metadata = {
-  title: 'CarmaClouds - Tabletop Gaming Tools',
-  description: 'Browser extensions and tools for DiceCloud, Roll20, Owlbear Rodeo, and Foundry VTT',
+  metadataBase: new URL('https://carmaclouds.com'),
+  title: 'CarmaClouds: DiceCloud characters on Roll20, Owlbear Rodeo and Foundry VTT',
+  description: 'A free browser extension that brings your DiceCloud V2 characters to Roll20, Owlbear Rodeo and Foundry VTT.',
+  openGraph: { images: '/carmaclouds-die.png' },
 }
 
 export default function RootLayout({

@@ -1,6 +1,6 @@
 /**
  * System-agnostic render layer for the rebuild. DOM construction only (no
- * innerHTML); adapters mount the returned elements. See REBUILD.md.
+ * innerHTML); adapters mount the returned elements. See docs/archive/REBUILD.md.
  */
 export { h, setChildren } from './h';
 export type { HChild, HProps } from './h';
