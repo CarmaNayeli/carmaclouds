@@ -1874,21 +1874,27 @@ function renderCharacterSheet(ir, opts = {}) {
 (function(root) {
   "use strict";
   let closeOpen = null;
-  function open(title, content, { cancel = "Cancel", onClose = null } = {}) {
-    closeOpen?.();
+  let closeOver = null;
+  function open(title, content, { cancel = "Cancel", onClose = null, over = false } = {}) {
+    closeOver?.();
+    if (!over)
+      closeOpen?.();
     const { h: h2 } = root.CarmaCloudsCore;
     const before = document.activeElement;
     const close = (value) => {
-      if (closeOpen !== close)
+      if ((over ? closeOver : closeOpen) !== close)
         return;
-      closeOpen = null;
+      if (over)
+        closeOver = null;
+      else
+        closeOpen = null;
       overlay2.remove();
       document.removeEventListener("keydown", onKey);
       before?.focus?.({ preventScroll: true });
       onClose?.(value);
     };
     const onKey = (event) => {
-      if (event.key !== "Escape")
+      if (event.key !== "Escape" || !over && closeOver)
         return;
       event.stopPropagation();
       close();
@@ -1904,7 +1910,10 @@ function renderCharacterSheet(ir, opts = {}) {
       if (event.target === overlay2)
         close();
     } }, box);
-    closeOpen = close;
+    if (over)
+      closeOver = close;
+    else
+      closeOpen = close;
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay2);
     (box.querySelector("input") || box.querySelector("button"))?.focus({ preventScroll: true });
@@ -2622,7 +2631,133 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     const useAction = (action) => use(sheet.getCharacter(), action);
     return { render, update, shownTab, setView, getView: () => view, useAction };
   }
-  root.OwlSheetView = { create, createPlay, usesOfIn, costOf };
+  const featureNamed = (ir, pattern) => (ir.features || []).some((f) => f.active !== false && pattern.test(f.name || "")) || (ir.actions || []).some((a) => a.kind === "feature" && a.active !== false && pattern.test(a.name || ""));
+  function rollTraits(character) {
+    const ir = character?.ir;
+    if (!ir)
+      return {};
+    return {
+      halflingLuck: /halfling/i.test(character.race || "") || featureNamed(ir, /halfling luck/i),
+      // The Lucky feat's points. A halfling's own "Lucky" trait has none.
+      luckPool: (ir.attributes || []).find((a) => a.active && a.total > 0 && /^luck(y)?( points?)?$/i.test(String(a.name || "").trim())) || null,
+      elvenAccuracy: featureNamed(ir, /elven accuracy/i),
+      wildMagic: featureNamed(ir, /wild magic surge/i)
+    };
+  }
+  const d20sOf = (groups) => ((groups || []).find((g) => g.sides === 20 || /d20$/i.test(g.diceType || ""))?.dice || []).map((d) => Number(d.value)).filter(Number.isFinite);
+  const keptOf = (dice2, mode) => mode === "advantage" ? Math.max(...dice2) : mode === "disadvantage" ? Math.min(...dice2) : dice2[0];
+  function offersFor(character, roll) {
+    const dice2 = d20sOf(roll.groups);
+    if (!dice2.length || !character?.ir)
+      return [];
+    const traits = rollTraits(character);
+    const kept2 = keptOf(dice2, roll.mode);
+    const offers = [];
+    if (traits.halflingLuck && kept2 === 1) {
+      offers.push({
+        id: "halfling",
+        name: "Halfling Luck",
+        label: "Halfling Luck: reroll the 1",
+        about: "You must use the new roll.",
+        use: (die) => {
+          const next = [...dice2];
+          next[next.indexOf(1)] = die;
+          return { dice: next, kept: keptOf(next, roll.mode) };
+        }
+      });
+    }
+    const luck = traits.luckPool && root.CarmaCloudsCore.currentOf(character, character.ir, traits.luckPool);
+    if (luck > 0 && kept2 <= 10) {
+      offers.push({
+        id: "lucky",
+        name: "Lucky",
+        label: `Lucky: roll another d20 (${luck} ${traits.luckPool.name} left)`,
+        about: "You use whichever d20 is highest.",
+        pool: traits.luckPool,
+        use: (die) => ({ dice: [...dice2, die], kept: Math.max(...dice2, die) })
+      });
+    }
+    if (traits.elvenAccuracy && roll.mode === "advantage" && roll.type === "action" && dice2.length >= 2) {
+      offers.push({
+        id: "elven",
+        name: "Elven Accuracy",
+        label: "Elven Accuracy: reroll the lower die",
+        about: "For attacks with Dexterity, Intelligence, Wisdom or Charisma.",
+        use: (die) => {
+          const next = [...dice2];
+          next[next.indexOf(Math.min(...dice2))] = die;
+          return { dice: next, kept: Math.max(...next) };
+        }
+      });
+    }
+    return offers;
+  }
+  async function afterD20(sheet, character, roll) {
+    const offers = offersFor(character, roll);
+    if (!offers.length || !root.OwlDialogs)
+      return null;
+    const { h: h2 } = root.CarmaCloudsCore;
+    const dice2 = d20sOf(roll.groups);
+    const picked = await new Promise((resolve) => {
+      const close = root.OwlDialogs.open("Change this roll?", [
+        h2("div", { class: "cc-modal-sub", text: `${roll.label}: the d20 showed ${dice2.join(" and ")}.` }),
+        h2("div", { class: "cc-modal-choices" }, ...offers.map((offer) => h2("button", {
+          class: "cc-modal-choice cc-modal-use",
+          text: offer.label,
+          title: offer.about,
+          onClick: () => close(offer)
+        })))
+      ], { cancel: "Keep it", over: true, onClose: (value) => resolve(value || null) });
+    });
+    if (!picked || sheet.getCharacter?.() !== character)
+      return null;
+    const rolled = await sheet.rollDie("1d20");
+    const die = Number(rolled?.total);
+    if (!Number.isFinite(die))
+      return null;
+    let spent = "";
+    if (picked.pool) {
+      const left = root.CarmaCloudsCore.adjustPool(character, character.ir, picked.pool.id, -1);
+      spent = `, ${picked.pool.name}: ${left}/${picked.pool.total} left`;
+      sheet.save();
+    }
+    const { dice: now, kept: kept2 } = picked.use(die);
+    const total = kept2 + (Number(roll.bonus) || 0);
+    const natural = kept2 === 20 || kept2 === 1 ? ` (natural ${kept2})` : "";
+    const text = `${roll.label}: ${total}${natural} after ${picked.name}`;
+    sheet.notify(text);
+    await sheet.say(text, roll.type, `${picked.name}: rolled ${die}
+d20s: ${now.join(", ")}, using ${kept2}${spent}`);
+    return { total, kept: kept2 };
+  }
+  function sorcererSpell(character, action) {
+    const ir = character.ir;
+    const list = (ir.spellLists || []).find((l) => l.id && l.id === action.spell?.list);
+    if (list)
+      return /sorcer/i.test(list.name || "");
+    return (ir.classes || []).some((c) => /sorcer/i.test(c.name || ""));
+  }
+  async function afterCast(sheet, character, action, slotLevel) {
+    if (!character?.ir || !(slotLevel >= 1) || !rollTraits(character).wildMagic || !sorcererSpell(character, action))
+      return null;
+    const check = Number((await sheet.rollDie("1d20"))?.total);
+    if (!Number.isFinite(check))
+      return null;
+    let text = `Wild Magic Surge check: ${check}`;
+    let details = "A surge comes on a 1 under the 2014 rules, or on a 20 under the 2024 rules.";
+    if (check === 1 || check === 20) {
+      const table = Number((await sheet.rollDie("1d100"))?.total);
+      text += `. A surge under the ${check === 1 ? "2014" : "2024"} rules: roll ${table} on the Wild Magic Surge table`;
+      details += `
+d100: ${table}`;
+    } else {
+      text += ", no surge";
+    }
+    sheet.notify(text, check === 1 || check === 20 ? "WARNING" : void 0);
+    await sheet.say(text, "roll", details);
+    return check;
+  }
+  root.OwlSheetView = { create, createPlay, usesOfIn, costOf, rollTraits, offersFor, afterD20, afterCast };
 })(typeof window !== "undefined" ? window : globalThis);
 
 // src/common/sheet-sync.js

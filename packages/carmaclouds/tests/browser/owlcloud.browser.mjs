@@ -25,6 +25,8 @@ function stubs() {
   window.room = {};
   window.notices = [];
   window.dicePlus = false;
+  window.heights = {};
+  window.viewportHeight = 900;
   const listeners = [];
   const emit = (channel, data) => listeners.filter((l) => l[0] === channel).forEach((l) => l[1]({ data }));
   const broadcast = {
@@ -47,7 +49,9 @@ function stubs() {
     player: { getId: async () => 'p1', getName: async () => 'n', getMetadata: async () => ({}), setMetadata: async () => {}, onChange() {} },
     room: { getMetadata: async () => structuredClone(window.room), setMetadata: async (m) => { Object.assign(window.room, m); }, onMetadataChange() {} },
     broadcast,
-    popover: { setHeight: async () => {}, open: async () => {}, close: async () => {} },
+    popover: { setHeight: async (id, height) => { window.heights[id] = height; }, open: async (p) => { window.heights[p.id] = p.height; }, close: async () => {} },
+    action: { setHeight: async (height) => { window.heights.sheet = height; } },
+    viewport: { getHeight: async () => window.viewportHeight },
     notification: { show: async (text) => { window.notices.push(text); } },
     scene: {},
   };
@@ -598,6 +602,32 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   await page.evaluate(() => { const real = window.fetch; window.fetch = async (url, o) => (o?.method === 'POST' ? new Response('{}', { status: 500 }) : real(url, o)); });
   await page.evaluate(() => switchToCharacter('b2'));
   assert.equal((await state()).name, 'Bram');
+
+  // Traits offer to change a d20: here Halfling Luck, over the dialog already open.
+  await page.evaluate(() => { currentCharacter.race = 'Halfling'; Math.random = () => 0; adjustHP(); }); // eslint-disable-line no-undef
+  await page.waitForSelector('.cc-modal');
+  await page.evaluate(() => rollSkillCheck('Stealth', 3));
+  await page.waitForFunction(() => document.querySelectorAll('.cc-modal').length === 2, { timeout: 3000 });
+  assert.match(await page.evaluate(() => [...document.querySelectorAll('.cc-modal')].at(-1).textContent), /Stealth \(\+3\): the d20 showed 1\..*Halfling Luck: reroll the 1/);
+  await page.evaluate(() => { Math.random = () => 0.5; [...document.querySelectorAll('.cc-modal button')].find((b) => b.textContent.startsWith('Halfling Luck')).click(); });
+  await page.waitForFunction(() => window.notices.at(-1)?.includes('after Halfling Luck'), { timeout: 3000 });
+  assert.equal(await page.evaluate(() => window.notices.at(-1)), 'Stealth (+3): 14 after Halfling Luck');
+  assert.match(await page.evaluate(() => document.querySelector('.cc-modal').textContent), /Hit Points/, 'the HP dialog is still open');
+  // Escape closes only the dialog on top.
+  await page.evaluate(() => rollSkillCheck('Stealth', 3).then(() => {})); // 11: nothing to offer
+  await page.evaluate(() => { Math.random = () => 0; return rollSkillCheck('Stealth', 3); });
+  await page.waitForFunction(() => document.querySelectorAll('.cc-modal').length === 2, { timeout: 3000 });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.cc-modal').length), 1);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.cc-modal').length), 0);
+  await page.evaluate(() => { currentCharacter.race = 'Elf'; }); // eslint-disable-line no-undef
+
+  // The sheet fills Owlbear's window, and shares it with the chat window.
+  assert.equal(await page.evaluate(() => window.heights.sheet), 810);
+  await page.evaluate(() => { window.viewportHeight = 700; localStorage.setItem('owlcloud-chat-open', '1'); return fitPanels(); }); // eslint-disable-line no-undef
+  assert.deepEqual(await page.evaluate(() => [window.heights.sheet, window.heights['com.owlcloud.chat']]), [300, 299]); // the sheet stops at 300
+  await page.evaluate(() => { localStorage.removeItem('owlcloud-chat-open'); return fitPanels(); }); // eslint-disable-line no-undef
 
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(await page.evaluate(() => window.__errors), []);

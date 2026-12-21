@@ -669,16 +669,9 @@ OBR.onReady(async () => {
   debugLog('Owlbear SDK ready');
   if (statusText) statusText.textContent = 'Connected to Owlbear Rodeo';
 
-  // Set character sheet height to half viewport minus action bar
-  // TODO: Make this dynamic based on actual viewport height
-  // Currently using fixed 460px as workaround since window.innerHeight doesn't work in popovers
-  const sheetHeight = 460;
-
-  try {
-    await OBR.popover.setHeight(sheetHeight);
-  } catch (error) {
-    console.error('Error setting popover height:', error);
-  }
+  // Fit the sheet (and the chat window) to Owlbear's window, now and when it changes.
+  await fitPanels();
+  setInterval(fitPanels, 3000);
 
   roller = OwlDice.createRoller(OBR, OWLCLOUD_EXTENSION_ID);
   postToRoom = OwlRoomChat.createSender(OBR);
@@ -2270,8 +2263,9 @@ function cacheCharacter(character) {
   }
 }
 
-sheetView = OwlSheetView.create({
+const sheetHost = {
   getCharacter: () => currentCharacter,
+  rollDie: (formula) => roller?.roll(formula),
   save: () => saveLiveState(),
   showTab,
   rollD20: (...args) => rollD20(...args),
@@ -2287,7 +2281,8 @@ sheetView = OwlSheetView.create({
   syncSheets: () => syncSheets(),
   shortRest: () => takeShortRest(),
   longRest: () => takeLongRest(),
-});
+};
+sheetView = OwlSheetView.create(sheetHost);
 
 const oldTabsBox = document.getElementById('use-old-tabs');
 if (oldTabsBox) {
@@ -3236,11 +3231,41 @@ syncCharacterBtn.addEventListener('click', async () => {
  * Toggle chat window
  */
 const isChatOpen = () => localStorage.getItem('owlcloud-chat-open') === '1';
+const CHAT_POPOVER = 'com.owlcloud.chat';
+
+/**
+ * How tall the sheet and the chat window can be in Owlbear's window. The sheet
+ * opens under the toolbar at the top and the chat sits at the bottom left, so
+ * with the chat open they share the height.
+ */
+async function panelHeights(chatOpen = isChatOpen()) {
+  const room = Math.max(0, (await OBR.viewport.getHeight()) - 90); // the toolbar above, a margin below
+  if (!chatOpen) return { sheet: Math.min(1000, Math.max(320, room)), chat: 0 };
+  const half = Math.floor((room - 12) / 2);
+  return { sheet: Math.min(1000, Math.max(300, half)), chat: Math.min(700, Math.max(240, half)) };
+}
+
+let fitted = { sheet: 0, chat: 0 };
+/** Size the sheet and the chat window to Owlbear's window, when that has changed. */
+async function fitPanels() {
+  if (!isOwlbearReady) return;
+  try {
+    const chatOpen = isChatOpen();
+    const want = await panelHeights(chatOpen);
+    if (want.sheet !== fitted.sheet) await OBR.action.setHeight(want.sheet);
+    if (chatOpen && want.chat !== fitted.chat) await OBR.popover.setHeight(CHAT_POPOVER, want.chat);
+    fitted = { sheet: want.sheet, chat: chatOpen ? want.chat : 0 };
+  } catch (error) {
+    console.warn('Could not size the panels:', error);
+  }
+}
 const labelChatButton = () => { openChatWindowBtn.textContent = isChatOpen() ? 'Close Chat Window' : 'Open Chat Window'; };
 labelChatButton();
 // The chat window says when it opens and closes, also by its own close button.
 window.addEventListener('storage', (event) => {
-  if (event.key === 'owlcloud-chat-open') labelChatButton();
+  if (event.key !== 'owlcloud-chat-open') return;
+  labelChatButton();
+  fitPanels();
 });
 
 openChatWindowBtn.addEventListener('click', async () => {
@@ -3251,18 +3276,15 @@ openChatWindowBtn.addEventListener('click', async () => {
 
   if (isChatOpen()) {
     // Close the chat window
-    await OBR.popover.close('com.owlcloud.chat');
+    await OBR.popover.close(CHAT_POPOVER);
     localStorage.removeItem('owlcloud-chat-open');
     labelChatButton();
+    fitPanels();
   } else {
-    // Set chat height to match sheet height (half viewport minus action bar)
-    // TODO: Make this dynamic based on actual viewport height
-    // Currently using fixed 460px as workaround since window.innerHeight doesn't work in popovers
-    const chatHeight = 460;
-
-    // Open chat as a persistent popover at bottom-left
+    // Open chat as a persistent popover at bottom-left, the sheet making room
+    const { chat: chatHeight } = await panelHeights(true);
     await OBR.popover.open({
-      id: 'com.owlcloud.chat',
+      id: CHAT_POPOVER,
       url: '/extension/owlbear-extension/chat.html',
       height: chatHeight,
       width: 400,
@@ -3391,12 +3413,23 @@ async function rollAndShow(label, formula, { type = 'roll', mode = 'normal', fai
   return result;
 }
 
-/** Roll a d20 plus a modifier, e.g. ("Stealth", 5). */
-function rollD20(label, modifier = 0, { own = 0, fail = false, type = 'roll' } = {}) {
+/**
+ * Roll a d20 plus a modifier, e.g. ("Stealth", 5). Then the character's traits
+ * (Halfling Luck, Lucky, Elven Accuracy) may offer to change it.
+ */
+async function rollD20(label, modifier = 0, { own = 0, fail = false, type = 'roll' } = {}) {
   const bonus = Math.trunc(Number(modifier)) || 0;
   const mode = modeFor(own);
   const dice = { advantage: '2d20kh1', disadvantage: '2d20kl1', normal: '1d20' }[mode];
-  return rollAndShow(`${label} (${signedText(bonus)})`, `${dice}${bonus ? signedText(bonus) : ''}`, { type, mode, fail: !!fail });
+  const shown = `${label} (${signedText(bonus)})`;
+  const character = currentCharacter;
+  const result = await rollAndShow(shown, `${dice}${bonus ? signedText(bonus) : ''}`, { type, mode, fail: !!fail });
+  if (result && !fail && character?.ir) {
+    // Not awaited: whatever rolled this goes on while the player decides.
+    OwlSheetView.afterD20(sheetHost, character, { label: shown, bonus, mode, type, groups: result.groups })
+      .catch((error) => console.warn('Trait offer failed:', error));
+  }
+  return result;
 }
 
 window.rollAbilityCheck = (abilityName, modifier, own = 0) => rollD20(`${abilityName} Check`, modifier, { own });
@@ -3530,6 +3563,7 @@ async function castFromSheet(action, slot, costOf) {
     notify(`${action.name}: ${given}`, 'SUCCESS');
     await addChatMessage(`${action.name}: ${given}`, 'healing', character.name);
   }
+  if (currentCharacter === character) await OwlSheetView.afterCast(sheetHost, character, action, level);
   return [taken || 'Cast', given].filter(Boolean).join(', ');
 }
 

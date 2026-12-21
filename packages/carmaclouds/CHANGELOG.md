@@ -4,6 +4,15 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.33] - 2026-12-21
+
+### Added
+- **Trait prompts in OwlCloud**: after a d20 roll, a halfling who rolled a 1 can reroll it (Halfling Luck), a character with luck points can spend one to roll another d20 and keep the highest (Lucky), and an attack with advantage can reroll the lower die (Elven Accuracy). The offer shows over whatever dialog is open, and the new result goes to the chat. A Wild Magic sorcerer gets a surge check after each sorcerer spell of level 1 or higher, which says whether it surges under the 2014 rules (a 1) or the 2024 rules (a 20).
+- **OwlCloud fits the window**: the sheet takes the height of Owlbear's window, and shares it with the chat window when that is open. Before, it was always 460 pixels.
+
+### Fixed
+- **Signing out of the extension**: the account screen showed "Signed in as" with no email for the guest session the extension keeps for syncing, and Sign Out came straight back to it. It now shows the sign-in form instead.
+
 ## [2.8.32] - 2026-12-21
 
 ### Changed

@@ -9,25 +9,29 @@
   'use strict';
 
   let closeOpen = null;
+  let closeOver = null; // a dialog shown over the open one
 
   /**
    * Show a dialog. `content` is a list of elements. Returns close(value);
-   * `onClose` gets the value, undefined when the player backed out.
+   * `onClose` gets the value, undefined when the player backed out. With `over`
+   * it shows on top of the open dialog instead of closing it.
    */
-  function open(title, content, { cancel = 'Cancel', onClose = null } = {}) {
-    closeOpen?.();
+  function open(title, content, { cancel = 'Cancel', onClose = null, over = false } = {}) {
+    closeOver?.();
+    if (!over) closeOpen?.();
     const { h } = root.CarmaCloudsCore;
     const before = document.activeElement;
     const close = (value) => {
-      if (closeOpen !== close) return;
-      closeOpen = null;
+      if ((over ? closeOver : closeOpen) !== close) return;
+      if (over) closeOver = null;
+      else closeOpen = null;
       overlay.remove();
       document.removeEventListener('keydown', onKey);
       before?.focus?.({ preventScroll: true });
       onClose?.(value);
     };
     const onKey = (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || (!over && closeOver)) return; // the one on top closes first
       event.stopPropagation(); // in Foundry it would close the sheet, too
       close();
     };
@@ -36,7 +40,8 @@
       ...content,
       h('button', { class: 'cc-modal-cancel', text: cancel, onClick: () => close() }));
     const overlay = h('div', { class: 'cc-modal-overlay', onClick: (event) => { if (event.target === overlay) close(); } }, box);
-    closeOpen = close;
+    if (over) closeOver = close;
+    else closeOpen = close;
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
     (box.querySelector('input') || box.querySelector('button'))?.focus({ preventScroll: true });

@@ -409,5 +409,142 @@
     return { render, update, shownTab, setView, getView: () => view, useAction };
   }
 
-  root.OwlSheetView = { create, createPlay, usesOfIn, costOf };
+  // ===== Traits that change a d20 after it is rolled, and Wild Magic =====
+
+  const featureNamed = (ir, pattern) => (ir.features || []).some((f) => f.active !== false && pattern.test(f.name || ''))
+    || (ir.actions || []).some((a) => a.kind === 'feature' && a.active !== false && pattern.test(a.name || ''));
+
+  /** Which of Halfling Luck, Lucky, Elven Accuracy and Wild Magic Surge the character has. */
+  function rollTraits(character) {
+    const ir = character?.ir;
+    if (!ir) return {};
+    return {
+      halflingLuck: /halfling/i.test(character.race || '') || featureNamed(ir, /halfling luck/i),
+      // The Lucky feat's points. A halfling's own "Lucky" trait has none.
+      luckPool: (ir.attributes || []).find((a) => a.active && a.total > 0 && /^luck(y)?( points?)?$/i.test(String(a.name || '').trim())) || null,
+      elvenAccuracy: featureNamed(ir, /elven accuracy/i),
+      wildMagic: featureNamed(ir, /wild magic surge/i),
+    };
+  }
+
+  /** The d20s a roll's dice showed. */
+  const d20sOf = (groups) => ((groups || []).find((g) => g.sides === 20 || /d20$/i.test(g.diceType || ''))?.dice || [])
+    .map((d) => Number(d.value)).filter(Number.isFinite);
+
+  /** The d20 that counts among `dice`, rolled with `mode`. */
+  const keptOf = (dice, mode) => (mode === 'advantage' ? Math.max(...dice) : mode === 'disadvantage' ? Math.min(...dice) : dice[0]);
+
+  /**
+   * What the character's traits let them do with a d20 they just rolled: a list
+   * of { id, name, label, use(newDie) => { dice, kept } }. `roll` is
+   * { mode, type, groups }; type 'action' is an attack.
+   */
+  function offersFor(character, roll) {
+    const dice = d20sOf(roll.groups);
+    if (!dice.length || !character?.ir) return [];
+    const traits = rollTraits(character);
+    const kept = keptOf(dice, roll.mode);
+    const offers = [];
+    if (traits.halflingLuck && kept === 1) {
+      offers.push({
+        id: 'halfling', name: 'Halfling Luck', label: 'Halfling Luck: reroll the 1',
+        about: 'You must use the new roll.',
+        use: (die) => {
+          const next = [...dice];
+          next[next.indexOf(1)] = die;
+          return { dice: next, kept: keptOf(next, roll.mode) };
+        },
+      });
+    }
+    const luck = traits.luckPool && root.CarmaCloudsCore.currentOf(character, character.ir, traits.luckPool);
+    if (luck > 0 && kept <= 10) {
+      offers.push({
+        id: 'lucky', name: 'Lucky', label: `Lucky: roll another d20 (${luck} ${traits.luckPool.name} left)`,
+        about: 'You use whichever d20 is highest.',
+        pool: traits.luckPool,
+        use: (die) => ({ dice: [...dice, die], kept: Math.max(...dice, die) }),
+      });
+    }
+    if (traits.elvenAccuracy && roll.mode === 'advantage' && roll.type === 'action' && dice.length >= 2) {
+      offers.push({
+        id: 'elven', name: 'Elven Accuracy', label: 'Elven Accuracy: reroll the lower die',
+        about: 'For attacks with Dexterity, Intelligence, Wisdom or Charisma.',
+        use: (die) => {
+          const next = [...dice];
+          next[next.indexOf(Math.min(...dice))] = die;
+          return { dice: next, kept: Math.max(...next) };
+        },
+      });
+    }
+    return offers;
+  }
+
+  /**
+   * After a d20 roll: offer what the character's traits allow, and say the new
+   * result. `sheet` needs rollDie(formula), say, notify and save. `roll` is
+   * { label, bonus, mode, type, groups }.
+   */
+  async function afterD20(sheet, character, roll) {
+    const offers = offersFor(character, roll);
+    if (!offers.length || !root.OwlDialogs) return null;
+    const { h } = root.CarmaCloudsCore;
+    const dice = d20sOf(roll.groups);
+    const picked = await new Promise((resolve) => {
+      const close = root.OwlDialogs.open('Change this roll?', [
+        h('div', { class: 'cc-modal-sub', text: `${roll.label}: the d20 showed ${dice.join(' and ')}.` }),
+        h('div', { class: 'cc-modal-choices' }, ...offers.map((offer) => h('button', {
+          class: 'cc-modal-choice cc-modal-use', text: offer.label, title: offer.about, onClick: () => close(offer),
+        }))),
+      ], { cancel: 'Keep it', over: true, onClose: (value) => resolve(value || null) });
+    });
+    if (!picked || sheet.getCharacter?.() !== character) return null;
+    const rolled = await sheet.rollDie('1d20');
+    const die = Number(rolled?.total);
+    if (!Number.isFinite(die)) return null;
+    let spent = '';
+    if (picked.pool) {
+      const left = root.CarmaCloudsCore.adjustPool(character, character.ir, picked.pool.id, -1);
+      spent = `, ${picked.pool.name}: ${left}/${picked.pool.total} left`;
+      sheet.save();
+    }
+    const { dice: now, kept } = picked.use(die);
+    const total = kept + (Number(roll.bonus) || 0);
+    const natural = kept === 20 || kept === 1 ? ` (natural ${kept})` : '';
+    const text = `${roll.label}: ${total}${natural} after ${picked.name}`;
+    sheet.notify(text);
+    await sheet.say(text, roll.type, `${picked.name}: rolled ${die}\nd20s: ${now.join(', ')}, using ${kept}${spent}`);
+    return { total, kept };
+  }
+
+  /** Whether a spell is a sorcerer's: on a sorcerer list, or the character's only class is. */
+  function sorcererSpell(character, action) {
+    const ir = character.ir;
+    const list = (ir.spellLists || []).find((l) => l.id && l.id === action.spell?.list);
+    if (list) return /sorcer/i.test(list.name || '');
+    return (ir.classes || []).some((c) => /sorcer/i.test(c.name || ''));
+  }
+
+  /**
+   * After a spell of level 1 or higher: a Wild Magic sorcerer's surge check. The
+   * 2014 rules surge on a 1, the 2024 rules on a 20; the DM decides which counts.
+   */
+  async function afterCast(sheet, character, action, slotLevel) {
+    if (!character?.ir || !(slotLevel >= 1) || !rollTraits(character).wildMagic || !sorcererSpell(character, action)) return null;
+    const check = Number((await sheet.rollDie('1d20'))?.total);
+    if (!Number.isFinite(check)) return null;
+    let text = `Wild Magic Surge check: ${check}`;
+    let details = 'A surge comes on a 1 under the 2014 rules, or on a 20 under the 2024 rules.';
+    if (check === 1 || check === 20) {
+      const table = Number((await sheet.rollDie('1d100'))?.total);
+      text += `. A surge under the ${check === 1 ? '2014' : '2024'} rules: roll ${table} on the Wild Magic Surge table`;
+      details += `\nd100: ${table}`;
+    } else {
+      text += ', no surge';
+    }
+    sheet.notify(text, check === 1 || check === 20 ? 'WARNING' : undefined);
+    await sheet.say(text, 'roll', details);
+    return check;
+  }
+
+  root.OwlSheetView = { create, createPlay, usesOfIn, costOf, rollTraits, offersFor, afterD20, afterCast };
 })(typeof window !== 'undefined' ? window : globalThis);

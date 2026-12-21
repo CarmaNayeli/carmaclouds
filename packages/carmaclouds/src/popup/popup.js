@@ -844,7 +844,9 @@ function updateSupabaseAuthUI(user) {
   const loggedInView = document.getElementById('supabase-logged-in-view');
   const emailDisplay = document.getElementById('supabase-user-email');
 
-  if (user) {
+  // The service worker keeps a guest session (no email) so syncing works before
+  // anyone makes an account. That is not being signed in: show the sign-in form.
+  if (user && !user.is_anonymous && user.email) {
     // User is signed in
     debugLog('User signed in, showing logged in view');
     loginView.classList.add('hidden');

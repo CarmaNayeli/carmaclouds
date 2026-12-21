@@ -178,6 +178,14 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
   const cards = () => popup.evaluate(() => [...document.querySelectorAll('#pushedCharactersList > div')]
     .map((c) => c.querySelector('h4')?.textContent || ''));
 
+  // A guest session, as the service worker makes before anyone signs in.
+  await popup.evaluate(() => window.supabaseClient.auth.signInAnonymously());
+  assert.equal(await popup.evaluate(async () => (await window.supabaseClient.auth.getSession()).data.session?.user?.is_anonymous), true);
+  // The guest session the extension keeps (no email) is not being signed in: the
+  // account screen offers the sign-in form, not "Signed in as" and Sign Out.
+  await waitFor(() => popup.evaluate(() => document.getElementById('supabase-logged-in-view')?.classList.contains('hidden')
+    && !document.getElementById('supabase-login-view')?.classList.contains('hidden')), { what: 'sign-in form for a guest' });
+
   // The sign-in form offers a way back in.
   const forgot = await popup.evaluate(() => document.getElementById('forgot-password-link')?.getAttribute('href'));
   assert.equal(forgot, 'https://carmaclouds.vercel.app/reset-password');
