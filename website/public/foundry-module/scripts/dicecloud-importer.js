@@ -11,6 +11,17 @@ import { actionItem, featureItem, inventoryItem, isCoin, itemChanges, periodOf, 
 import { irOf } from './stored-ir.js';
 
 const NO_PICTURE = 'icons/svg/mystery-man.svg';
+
+/**
+ * A picture Foundry accepts. It refuses the whole character when the address
+ * doesn't end in a picture's extension, as many image hosts' don't. What follows
+ * a # stays in the browser, so the same picture loads with one added there.
+ */
+export function pictureFor(address) {
+  const url = String(address || '').trim();
+  if (!/^https?:\/\/\S+$/i.test(url)) return NO_PICTURE;
+  return /\.(apng|avif|bmp|gif|jpe?g|png|svg|tiff|webp)(\?.*)?$/i.test(url) ? url : `${url.split('#')[0]}#portrait.png`;
+}
 const INVENTORY = ['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container', 'backpack'];
 
 // DiceCloud's names for proficiencies, as Foundry knows them.
@@ -68,6 +79,13 @@ function trait(names, known) {
 }
 
 const textOf = (value) => (typeof value === 'string' ? value : value?.text || value?.value || '');
+
+/**
+ * The resources that get Foundry's three places: those with something to spend.
+ * "Spell Level" is a number some DiceCloud libraries work out, not a resource.
+ */
+const placed = (parsed) => (parsed?.resources || [])
+  .filter((r) => (r.max || r.total) > 0 && !/^spell level$/i.test(String(r.name || r.label || '').trim())).slice(0, 3);
 
 export class DiceCloudImporter {
   constructor(bridge, loadCore = () => import('./cc-core.js')) {
@@ -187,7 +205,7 @@ export class DiceCloudImporter {
     const data = {
       name: sb.character_name || 'Unnamed Character',
       type: 'character',
-      img: parsed.raw_dicecloud_data?.picture || parsed.raw_dicecloud_data?.creature?.picture || 'icons/svg/mystery-man.svg',
+      img: pictureFor(parsed.raw_dicecloud_data?.picture || parsed.raw_dicecloud_data?.creature?.picture),
       system: {
         abilities: this.mapAbilitiesFromSupabase(sb),
         attributes: this.mapAttributesFromSupabase(sb),
@@ -317,6 +335,9 @@ export class DiceCloudImporter {
     const dexterity = parsed.attributes?.dexterity || parsed.attributes?.DEX || 10;
     const dexMod = Math.floor((dexterity - 10) / 2);
 
+    // A speed nothing sets can be an empty entry in DiceCloud.
+    const speed = (value) => Math.max(0, Number(typeof value === 'object' ? value?.value : value) || 0);
+
     const attributes = {
       hp: {
         value: hp.current || 0,
@@ -335,9 +356,9 @@ export class DiceCloudImporter {
       },
       movement: {
         walk: parsed.speed ?? 30,
-        fly: extracted.flySpeed || 0,
-        swim: extracted.swimSpeed || 0,
-        climb: extracted.climbSpeed || 0
+        fly: speed(extracted.flySpeed),
+        swim: speed(extracted.swimSpeed),
+        climb: speed(extracted.climbSpeed)
       },
       death: {
         success: parsed.death_saves?.successes || 0,
@@ -621,7 +642,6 @@ export class DiceCloudImporter {
    */
   mapResourcesFromSupabase(sb) {
     const parsed = sb.foundcloud_parsed_data || {};
-    const resources = parsed.resources || [];
 
     const resourcesMap = {
       primary: { value: 0, max: 0, sr: false, lr: false, label: '' },
@@ -629,9 +649,8 @@ export class DiceCloudImporter {
       tertiary: { value: 0, max: 0, sr: false, lr: false, label: '' }
     };
 
-    // Map first 3 resources to D&D 5e's resource slots
     const slots = ['primary', 'secondary', 'tertiary'];
-    resources.slice(0, 3).forEach((res, index) => {
+    placed(parsed).forEach((res, index) => {
       resourcesMap[slots[index]] = {
         value: res.current || res.value || 0,
         max: res.max || res.total || 0,
@@ -703,8 +722,7 @@ export class DiceCloudImporter {
   itemsFor(sb, ir, { spells = true, items = true, features = true } = {}) {
     const has = systemFeatures();
     const resources = {};
-    const { resources: own = [] } = sb.foundcloud_parsed_data || {};
-    own.slice(0, 3).forEach((r, i) => { if (r.variableName) resources[r.variableName] = ['primary', 'secondary', 'tertiary'][i]; });
+    placed(sb.foundcloud_parsed_data).forEach((r, i) => { if (r.variableName) resources[r.variableName] = ['primary', 'secondary', 'tertiary'][i]; });
     const list = [];
     if (features) {
       const texts = new Map((ir.features || []).filter((f) => f.active).map((f) => [f.name.toLowerCase(), f]));

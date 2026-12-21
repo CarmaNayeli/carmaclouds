@@ -363,7 +363,7 @@ export function askWhich(h, name, here, sheets, rows) {
     const missing = Object.keys(SHEETS).filter((app) => !sheets.some((s) => s.app === app)).map((app) => SHEETS[app]);
     const notes = [
       rows.length > SHOWN ? `And ${rows.length - SHOWN} more.` : '',
-      sheets.some((s) => s.app === 'foundcloud') ? 'Foundry has no switches, and keeps three resources.' : '',
+      sheets.some((s) => s.app === 'foundcloud') ? 'Foundry has no switches.' : '',
       missing.length ? `Nothing to compare yet from ${missing.join(' or ')}.` : '',
     ].filter(Boolean).join(' ');
     const box = h('div', { class: 'cc-modal cc-sync', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Sync sheets' },

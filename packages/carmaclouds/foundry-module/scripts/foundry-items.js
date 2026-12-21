@@ -109,7 +109,13 @@ export function periodOf(reset) {
 const isHealing = (type) => /heal/i.test(type || '');
 const isTemp = (type) => /temp/i.test(type || '');
 const typeOf = (type) => (isTemp(type) ? 'temphp' : isHealing(type) ? 'healing' : String(type || '').toLowerCase().trim());
-const usable = (d) => /\d/.test(d.formula || '');
+/**
+ * Whether Foundry can roll it. DiceCloud leaves some names in formulas that only
+ * it knows ("2d4 + Creature max Hit Dice"), and Foundry refuses the whole item
+ * over one. The FoundCloud sheet still shows them.
+ */
+const usable = (d) => /\d/.test(d.formula || '')
+  && !/[^\d\s+\-*/().,]/.test(d.formula.replace(/\b(floor|ceil|round|abs|min|max)\(/gi, '(').replace(/(\d|\)|\b)d\d+(k[hl]\d*)?/gi, '$11'));
 
 /** The resource on the actor (Foundry has three) an action takes from: ['primary', amount] or null. */
 function resourceUsed(action, resources) {

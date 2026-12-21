@@ -12,9 +12,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { DIST_CHROME, closeBrowser, launchOptions, skipReason, stopServer, wait } from './browser.js';
+import { PACKAGE_DIR, closeBrowser, launchOptions, skipReason, stopServer, wait } from './browser.js';
 
-const POPOVER_DIR = path.join(DIST_CHROME, 'owlbear-extension');
+const POPOVER_DIR = path.join(PACKAGE_DIR, '..', '..', 'website', 'public', 'extension', 'owlbear-extension');
 
 // Runs in the page instead of the module script that loads the real SDKs.
 function stubs() {

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 }
 
 // Last substantive update. Bump when the practices described here change.
-const LAST_UPDATED = '17 December 2026'
+const LAST_UPDATED = '21 December 2026'
 const CONTACT_EMAIL = 'caitlyn.c.nayeli@gmail.com'
 
 export default function PrivacyPolicy() {
@@ -99,7 +99,8 @@ export default function PrivacyPolicy() {
             </ul>
             <p className="mt-3">
               The extension does <strong>not</strong> collect browsing history, and it only runs on
-              DiceCloud, D&amp;D Beyond, Roll20 and Owlbear Rodeo pages (the sites it integrates with).
+              DiceCloud, D&amp;D Beyond and Roll20 pages. The Owlbear Rodeo panel and the Foundry module are
+              separate add-ons that you install there yourself.
             </p>
             <p className="mt-3">
               <strong>Coyotes &amp; Candles</strong> is still here. Its virtual tabletop now imports

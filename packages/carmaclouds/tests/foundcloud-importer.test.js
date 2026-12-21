@@ -192,3 +192,15 @@ test('FoundCloud: a character that is not there is an error', async () => {
   fakeFoundry();
   await assert.rejects(new DiceCloudImporter({ getCharacter: async () => null }).importCharacter('zzz'), /not found/i);
 });
+
+test('what real Foundry refuses is made acceptable: pictures, speeds, formulas', async () => {
+  const { pictureFor } = await load('foundry-module/scripts/dicecloud-importer.js');
+  assert.equal(pictureFor('https://i.example/a.png?x=1'), 'https://i.example/a.png?x=1');
+  assert.equal(pictureFor('https://i.example/view?id=5#top'), 'https://i.example/view?id=5#portrait.png');
+  for (const none of ['', undefined, 'file:///C:/me.png', 'blob:x']) assert.equal(pictureFor(none), 'icons/svg/mystery-man.svg');
+
+  const { actionItem } = await load('foundry-module/scripts/foundry-items.js');
+  const heal = (formula) => Object.values(actionItem({ id: 'a', name: 'A', kind: 'action', actionType: 'action', consumes: [], tags: [], damage: [{ formula, type: 'healing' }] }, { activities: true }).system.activities)[0].type;
+  for (const good of ['2d4 + 2', 'floor(1d6 / 2)', '(2)d8kh1 + max(1, 3)', 'd6']) assert.equal(heal(good), 'heal', good);
+  for (const bad of ['1d6 + 4 + Creature max Hit Dice', '1 + d(monkDamageDie)', '2d4 + @x']) assert.equal(heal(bad), 'utility', bad);
+});

@@ -4,6 +4,21 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.36] - 2026-12-21
+
+### Changed
+- **The browser extension asks for less**: it no longer asks for access to Owlbear Rodeo or to your tabs, which it didn't need, so the browser no longer warns that it can read your browsing history. Websites can no longer load the extension's files, apart from the sheet window on Roll20.
+- **A smaller download**: the Owlbear Rodeo panel is no longer packed into the browser extension. Owlbear always loaded it from the website, and still does.
+
+### Fixed
+- **Importing into Foundry**: a character whose portrait link has no picture extension, or whose climbing speed is empty, couldn't be created at all in Foundry. About one in four real characters was affected.
+- **Actions with a formula Foundry can't roll** are now imported without that formula. Before, Foundry left out the whole action.
+- **Foundry's three resource places** go to resources that have uses, not to empty ones or spell levels.
+
+### Added
+- The real-Foundry tests cover Foundry 12, 13 and 14 with dnd5e 3.3, 4.4, 5.3 and 6.1, and pressing Sync with Roll20 and Owlbear against a stand-in for the cloud. `tests/foundry-real/characters.mjs` runs any number of characters through import, both sheets, play and re-import.
+- `docs/STORE-LISTING.md`: the texts and answers for listing the extension on the Chrome Web Store and Edge Add-ons.
+
 ## [2.8.35] - 2026-12-21
 
 ### Changed

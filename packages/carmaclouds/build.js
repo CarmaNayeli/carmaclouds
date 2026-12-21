@@ -58,7 +58,6 @@ await buildExtension({
     'src/popup/adapters/owlcloud/popup.css',
     'src/popup/adapters/foundcloud/popup.html',
     'src/popup/adapters/foundcloud/popup.css',
-    'owlbear-extension',
     // Copy popup-sheet dependencies from core package
     { from: '../core/src/common', to: 'common' },
     { from: '../core/src/modules', to: 'modules' },
@@ -119,7 +118,6 @@ await buildExtension({
     'src/popup/adapters/owlcloud/popup.css',
     'src/popup/adapters/foundcloud/popup.html',
     'src/popup/adapters/foundcloud/popup.css',
-    'owlbear-extension',
     // Copy popup-sheet dependencies from core package
     { from: '../core/src/common', to: 'common' },
     { from: '../core/src/modules', to: 'modules' },
@@ -135,20 +133,12 @@ console.log('Both builds complete!');
 console.log('   - Firefox (MV2): dist/');
 console.log('   - Chrome (MV3):  dist-chrome/');
 
-// Bundle the rebuild's IR + render layer (@carmaclouds/core) into the Owlbear
-// extension as a window global, since the popover loads as a classic script.
-console.log('\nBundling cc-core.js for the Owlbear extension...');
+// Bundle the IR + render layer (@carmaclouds/core) as a window global for the
+// extension's classic-script pages (src/popup-sheet.html -> ../cc-core.js), with
+// cc-sheet.css alongside it.
+console.log('\nBundling cc-core.js for the sheet window...');
 const esbuild = (await import('esbuild')).default;
 for (const out of ['dist', 'dist-chrome']) {
-  // Owlbear extension copy (loaded by its popover; also synced to the website).
-  await esbuild.build({
-    entryPoints: ['src/owlbear-cc-core-entry.js'],
-    bundle: true, format: 'iife', platform: 'browser', target: 'es2020',
-    outfile: path.join(out, 'owlbear-extension', 'cc-core.js'),
-    logLevel: 'silent',
-  });
-  // Shared copy at the dist root for other classic-script extension pages
-  // (e.g. src/popup-sheet.html -> ../cc-core.js). cc-sheet.css alongside it.
   await esbuild.build({
     entryPoints: ['src/owlbear-cc-core-entry.js'],
     bundle: true, format: 'iife', platform: 'browser', target: 'es2020',
@@ -160,7 +150,7 @@ for (const out of ['dist', 'dist-chrome']) {
     path.join(out, 'cc-sheet.css'),
   );
 }
-console.log('Bundled cc-core.js (owlbear-extension/ + dist root) and cc-sheet.css');
+console.log('Bundled cc-core.js and cc-sheet.css');
 
 // Bundle the IR + render layer for the Foundry module (ESM, imported by the
 // FoundCloud sheet), and provide cc-sheet.css as a module style.
@@ -243,26 +233,12 @@ try {
 
 // Firefox gets the signed .xpi from sign-firefox.ps1 instead of a zip.
 
-// Sync Owlbear extension to website directory
+// The Owlbear extension is served from the website only. It stays out of the
+// browser extension's packages: nothing in them uses it, and it loads libraries
+// from a CDN, which the Chrome Web Store doesn't allow in a package.
 console.log('\nSyncing Owlbear extension to website...');
-const owlbearExtensionSource = path.join('.', 'dist-chrome', 'owlbear-extension');
 const owlbearExtensionDest = path.join('..', '..', 'website', 'public', 'extension', 'owlbear-extension');
-
-if (fs.existsSync(owlbearExtensionSource)) {
-  // Remove existing destination if it exists
-  if (fs.existsSync(owlbearExtensionDest)) {
-    fs.rmSync(owlbearExtensionDest, { recursive: true, force: true });
-  }
-
-  // Ensure parent directory exists
-  const owlbearExtensionParent = path.dirname(owlbearExtensionDest);
-  if (!fs.existsSync(owlbearExtensionParent)) {
-    fs.mkdirSync(owlbearExtensionParent, { recursive: true });
-  }
-
-  // Copy owlbear extension to website
-  fs.cpSync(owlbearExtensionSource, owlbearExtensionDest, { recursive: true });
-  console.log('Synced Owlbear extension to website/public/extension/owlbear-extension/');
-} else {
-  console.log('Owlbear extension not found at dist-chrome/owlbear-extension/');
-}
+fs.rmSync(owlbearExtensionDest, { recursive: true, force: true });
+fs.cpSync('owlbear-extension', owlbearExtensionDest, { recursive: true });
+fs.copyFileSync(path.join('dist-chrome', 'cc-core.js'), path.join(owlbearExtensionDest, 'cc-core.js'));
+console.log('Synced Owlbear extension to website/public/extension/owlbear-extension/');
