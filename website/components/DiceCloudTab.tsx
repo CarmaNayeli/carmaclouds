@@ -31,13 +31,31 @@ export default function DiceCloudTab({ goHome }: { goHome: () => void }) {
             counts while it is up. Change one thing and everything that depends on it follows.
           </p>
           <p>
-            That makes it the best place I know to keep a character. These days I mostly run games in Coyotes &amp;
-            Candles, my own virtual tabletop, which reads DiceCloud characters by itself. But nearly everyone else plays
+            That makes it the best place I know to keep a character. These days I mostly run games in{' '}
+            <Link href="https://coyotesandcandles.com">Coyotes &amp; Candles</Link>, my own virtual tabletop, which reads DiceCloud characters by itself. But nearly everyone else plays
             on Roll20, Owlbear Rodeo or Foundry, and copying numbers over by hand loses exactly what makes DiceCloud good.
             So I keep CarmaClouds going for them: it brings the whole character along, with its switches, prepared
             spells and limited uses, and keeps it in step on every table.
           </p>
         </div>
+      </section>
+
+      <section className="bg-black border border-amber-400/60 rounded-lg p-6">
+        <h3 className="text-2xl font-semibold mb-3 text-amber-300">Looking for a game? Try Coyotes &amp; Candles</h3>
+        <p className="text-gray-400 leading-relaxed">
+          <Link href="https://coyotesandcandles.com">Coyotes &amp; Candles</Link> is where I run tabletop games online, with
+          Alli and a small team of game masters: one-shots and ongoing campaigns over video, beginner friendly and
+          welcoming to LGBTQ+ and neurodivergent players. Its own tabletop reads your DiceCloud character directly, so
+          you can bring the character you built here and play it there, with nothing else to install.
+        </p>
+        <a
+          href="https://coyotesandcandles.com/open-tables"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block mt-4 bg-amber-400 hover:bg-amber-300 text-black font-medium px-5 py-2.5 rounded-lg transition-colors"
+        >
+          See the open tables
+        </a>
       </section>
 
       <section>

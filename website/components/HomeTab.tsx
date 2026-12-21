@@ -137,6 +137,7 @@ export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => 
           <li><Bold>One character, every table.</Bold> Hit points, spell slots and resources can be synced between Roll20, Owlbear Rodeo and Foundry VTT with a button.</li>
           <li><Bold>Your data is yours.</Bold> No ads and no tracking, and you can delete everything we store from inside the extension. The <a href="/privacy" className="text-[#16a75a] hover:text-[#1ec96e]">privacy policy</a> has the details.</li>
           <li><Bold>Free and open source.</Bold> The code is on <a href="https://github.com/CarmaNayeli/carmaclouds" target="_blank" rel="noopener noreferrer" className="text-[#16a75a] hover:text-[#1ec96e]">GitHub</a>, along with <a href="https://github.com/CarmaNayeli/carmaclouds/releases" target="_blank" rel="noopener noreferrer" className="text-[#16a75a] hover:text-[#1ec96e]">what&rsquo;s new in each version</a>.</li>
+          <li><Bold>Want a table to play at?</Bold> I run games online at <a href="https://coyotesandcandles.com/open-tables" target="_blank" rel="noopener noreferrer" className="text-[#16a75a] hover:text-[#1ec96e]">Coyotes &amp; Candles</a>, and its tabletop reads DiceCloud characters directly.</li>
           <li><Bold>A fan project.</Bold> CarmaClouds isn&rsquo;t affiliated with DiceCloud, Roll20, Owlbear Rodeo or Foundry VTT.</li>
         </ul>
       </section>

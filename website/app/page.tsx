@@ -160,6 +160,24 @@ export default function Home() {
             >
               Carmabella
             </a>
+            {' • '}
+            <a
+              href="https://www.carmabella.dev/portfolio/carmaclouds"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#16a75a] hover:text-[#1ec96e]"
+            >
+              Portfolio
+            </a>
+            {' • '}
+            <a
+              href="https://coyotesandcandles.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#16a75a] hover:text-[#1ec96e]"
+            >
+              Coyotes &amp; Candles
+            </a>
           </p>
           <p className="mt-2">
             <a
