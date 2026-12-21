@@ -4,6 +4,15 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.32] - 2026-12-21
+
+### Changed
+- Spell cards in the old Roll20 sheet layout get their look from the sheet's stylesheet instead of inline styles. They look the same.
+
+### Removed
+- Two message handlers in the background script that nothing sent, and an old bundle file in the shared core package that nothing loaded.
+- Four database indexes that went unused for a year.
+
 ## [2.8.31] - 2026-12-20
 
 ### Added

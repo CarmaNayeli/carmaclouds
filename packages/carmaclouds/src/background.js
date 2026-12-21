@@ -633,12 +633,6 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle different message types
   switch (message.type) {
-    case 'CHARACTER_UPDATED':
-      handleCharacterUpdate(message.data);
-      return false; // No async response needed
-    case 'SYNC_REQUEST':
-      handleSyncRequest(message.data);
-      return false; // No async response needed
     case 'SYNC_CHARACTER_TO_CARMACLOUDS':
       debugLog('Starting SYNC_CHARACTER_TO_CARMACLOUDS handler...');
       // Handle async response properly for Manifest V3
@@ -1002,18 +996,6 @@ function extractRace(rawData) {
     }
   }
   return 'Unknown';
-}
-
-// Handle character updates
-async function handleCharacterUpdate(data) {
-  debugLog('Character updated:', data);
-  // TODO: Sync to Supabase
-}
-
-// Handle sync requests
-async function handleSyncRequest(data) {
-  debugLog('Sync requested:', data);
-  // TODO: Fetch from Supabase
 }
 
 // Handle sync to CarmaClouds from DiceCloud

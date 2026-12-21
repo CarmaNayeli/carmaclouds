@@ -8,10 +8,7 @@
  *
  * Loaded as a plain script (no ES6 modules) to export to globalThis.
  *
- * TODO: Refactor inline styles to CSS classes to fix CSP warnings
- * - Replace element.style assignments with classList.add()
- * - Replace inline event handlers with addEventListener()
- * - This will eliminate ~100+ CSP warnings in the browser console
+ * Styles live in popup-sheet.html (no inline styles or handlers).
  */
 
 (function() {
@@ -38,24 +35,24 @@
       tags += '<span class="concentration-tag">Concentration</span>';
     }
     if (spell.ritual) {
-      tags += `<button class="ritual-tag ritual-cast-btn" data-spell-index="${index}" style="padding: 4px 8px; background: #8e44ad; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s;" title="Cast as ritual (no spell slot required)">Ritual</button>`;
+      tags += `<button class="ritual-tag ritual-cast-btn" data-spell-index="${index}" title="Cast as ritual (no spell slot required)">Ritual</button>`;
     }
 
     // All spells get a single Cast button that opens a modal with options
-    const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Cast</button>`;
+    const castButtonHTML = `<button class="cast-spell-modal-btn" data-spell-index="${index}">Cast</button>`;
 
     // Custom macro override button (for magic items and custom spells) - only shown if setting is enabled
     const overrideButtonHTML = (typeof showCustomMacroButtons !== 'undefined' && showCustomMacroButtons)
-      ? `<button class="custom-macro-btn" data-spell-index="${index}" style="padding: 6px 12px; background: #34495e; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" title="Configure custom macros for this spell">Macro</button>`
+      ? `<button class="custom-macro-btn" data-spell-index="${index}" title="Configure custom macros for this spell">Macro</button>`
       : '';
 
     header.innerHTML = `
       <div>
-        <span style="font-weight: bold;">${escapeHTML(spell.name)}</span>
-        ${spell.level ? `<span style="margin-left: 10px; color: #666;">Level ${escapeHTML(spell.level)}</span>` : ''}
+        <span class="spell-name">${escapeHTML(spell.name)}</span>
+        ${spell.level ? `<span class="spell-level">Level ${escapeHTML(spell.level)}</span>` : ''}
         ${tags}
       </div>
-      <div style="display: flex; gap: 8px;">
+      <div class="spell-buttons">
         ${castButtonHTML}
         ${overrideButtonHTML}
         <button class="toggle-btn">${ccIcon('chevron-down')} Details</button>
@@ -98,7 +95,7 @@
       ${spell.duration ? `<div><strong>Duration:</strong> ${rv(spell.duration)}</div>` : ''}
       ${spell.school ? `<div><strong>School:</strong> ${escapeHTML(spell.school)}</div>` : ''}
       ${spell.source ? `<div><strong>Source:</strong> ${escapeHTML(spell.source)}</div>` : ''}
-      ${fullDescription ? `<div style="margin-top: 10px;"><strong>Summary:</strong> ${fullDescription}</div>` : ''}
+      ${fullDescription ? `<div class="spell-summary"><strong>Summary:</strong> ${fullDescription}</div>` : ''}
       ${spell.formula ? `<button class="roll-btn">Roll ${escapeHTML(spell.formula)}</button>` : ''}
     `;
 

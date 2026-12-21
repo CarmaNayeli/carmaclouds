@@ -17,10 +17,3 @@ Open items, most important first. Only `- [ ]` lines go out in the daily email.
 
 - [ ] Offer Lucky, Halfling Luck, Elven Accuracy, Bardic Inspiration and Wild Magic Surge, as the Roll20 sheet does (packages/core/src/modules/character-trait-popups.js:179)
 - [ ] Size the panel to the window instead of a fixed height (packages/carmaclouds/owlbear-extension/popover.js:673)
-
-## Clean-up
-
-- [ ] Fix the brief "Supabase not configured" flash when the config loads late (packages/core/src/browser.js:18)
-- [ ] Remove the unused CHARACTER_UPDATED and SYNC_REQUEST handlers; nothing sends them (packages/carmaclouds/src/background.js:1008)
-- [ ] Move spell cards' inline styles to CSS classes to stop CSP warnings (packages/core/src/modules/spell-cards.js:11)
-- [ ] Drop the database indexes still unused after some weeks of traffic: idx_auth_tokens_owlbear_player_id, idx_clouds_characters_platform, idx_clouds_character_ir_name, idx_clouds_character_ir_updated

@@ -24,7 +24,6 @@
     },
     "./common/*": "./src/common/*",
     "./modules/*": "./src/modules/*",
-    "./browser.js": "./src/browser.js",
     "./ir": {
       "import": "./dist/ir/index.js",
       "types": "./dist/ir/index.d.ts"

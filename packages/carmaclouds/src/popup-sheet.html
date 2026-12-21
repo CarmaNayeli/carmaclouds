@@ -1135,7 +1135,16 @@
 
     /* Hover effects (inline onmouseover handlers are blocked in extension pages) */
     .cc-lift:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important; }
-    .ritual-cast-btn:hover { background: #9b59b6 !important; }
+    /* Spell cards (spell-cards.js) */
+    .ritual-cast-btn { padding: 4px 8px; background: #8e44ad; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+    .ritual-cast-btn:hover { background: #9b59b6; }
+    .cast-spell-modal-btn, .custom-macro-btn { padding: 6px 12px; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .cast-spell-modal-btn { background: #9b59b6; }
+    .custom-macro-btn { background: #34495e; }
+    .spell-header .spell-name { font-weight: bold; }
+    .spell-header .spell-level { margin-left: 10px; color: #666; }
+    .spell-buttons { display: flex; gap: 8px; }
+    .spell-summary { margin-top: 10px; }
 
     /* Hide main content initially */
     .container {
