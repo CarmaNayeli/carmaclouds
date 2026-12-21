@@ -1022,7 +1022,7 @@ async function init() {
   }
 
   // Show success message that fades out after 2 seconds
-  function showSuccessMessage(message) {
+  function showSuccessMessage(message, ms = 2000) {
     const successDiv = document.getElementById('supabase-auth-success');
     const errorDiv = document.getElementById('supabase-auth-error');
 
@@ -1042,7 +1042,7 @@ async function init() {
       setTimeout(() => {
         successDiv.classList.add('hidden');
       }, 300); // Wait for fade animation to complete
-    }, 2000);
+    }, ms);
   }
 
   // Supabase auth handlers
@@ -1140,7 +1140,7 @@ async function init() {
 
       try {
         debugLog('Attempting sign up...');
-        const { data, error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: 'https://carmaclouds.com/confirmed' } });
         debugLog('Sign up:', error ? error.message : 'ok');
         if (error) throw error;
         errorDiv.classList.add('hidden');
@@ -1156,7 +1156,7 @@ async function init() {
           } catch (e) { console.warn('CC_AUTH_SET failed:', e); }
         }
         debugLog('Sign up successful, user:', data?.user);
-        showSuccessMessage('Account created successfully!');
+        showSuccessMessage(data?.session ? 'Account created successfully!' : 'Check your email and click the link from CarmaClouds to finish making your account. Then sign in here.', data?.session ? 2000 : 20000);
       } catch (error) {
         console.error('Sign up error:', error);
         errorDiv.textContent = formatAuthError(error);

@@ -4,6 +4,12 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.43] - 2026-12-22
+
+### Changed
+- **New CarmaClouds accounts confirm their email.** After Sign Up, the extension, Owlbear Rodeo and Foundry say to check your email; the link opens carmaclouds.com/confirmed, which says the account is ready, or sends a new link if it expired. Emails come from noreply@carmaclouds.com and look like the website.
+- Foundry explains what to do when you sign in before confirming.
+
 ## [2.8.42] - 2026-12-21
 
 ### Added

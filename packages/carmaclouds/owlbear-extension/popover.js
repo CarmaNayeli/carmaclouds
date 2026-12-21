@@ -765,13 +765,14 @@ async function signUp(email, password) {
   try {
     const { data, error } = await supabase.auth.signUp({
       email,
-      password
+      password,
+      options: { emailRedirectTo: 'https://carmaclouds.com/confirmed' }
     });
 
     if (error) throw error;
 
     debugLog('Signed up successfully');
-    return { success: true };
+    return { success: true, confirm: !data?.session };
   } catch (error) {
     console.error('Sign up error:', error);
     return { success: false, error: error.message };
@@ -945,7 +946,7 @@ function formatAuthError(error) {
 /**
  * Show success message that fades out after 2 seconds
  */
-function showAuthSuccess(message) {
+function showAuthSuccess(message, ms = 2000) {
   const successDiv = document.getElementById('auth-success');
   const errorDiv = document.getElementById('auth-error');
 
@@ -965,7 +966,7 @@ function showAuthSuccess(message) {
     setTimeout(() => {
       successDiv.style.display = 'none';
     }, 300); // Wait for fade animation to complete
-  }, 2000);
+  }, ms);
 }
 
 /**
@@ -1080,7 +1081,7 @@ window.handleSignUp = async function() {
     errorDiv.style.display = 'block';
   } else {
     errorDiv.style.display = 'none';
-    showAuthSuccess('Account created successfully!');
+    showAuthSuccess(result.confirm ? 'Check your email and click the link from CarmaClouds to finish making your account. Then sign in here.' : 'Account created successfully!', result.confirm ? 20000 : 2000);
   }
 };
 

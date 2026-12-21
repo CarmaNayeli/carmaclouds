@@ -73,6 +73,9 @@ export class SupabaseBridge {
 
     if (error) {
       console.error('FoundCloud | Sign in failed:', error);
+      if (/email not confirmed/i.test(error.message || '')) {
+        throw new Error('this email is not confirmed yet. Click the link in the email from CarmaClouds, then sign in again.');
+      }
       throw error;
     }
 
@@ -93,7 +96,8 @@ export class SupabaseBridge {
 
     const { data, error } = await this.supabase.auth.signUp({
       email: email,
-      password: password
+      password: password,
+      options: { emailRedirectTo: 'https://carmaclouds.com/confirmed' }
     });
 
     if (error) {

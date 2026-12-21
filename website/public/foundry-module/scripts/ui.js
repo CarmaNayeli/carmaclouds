@@ -77,8 +77,8 @@ export class FoundCloudUI {
             }
 
             try {
-              await this.foundcloud.bridge.signUp(email, password);
-              ui.notifications.info('Account created successfully! You can now sign in.');
+              const data = await this.foundcloud.bridge.signUp(email, password);
+              ui.notifications.info(data?.session ? 'Account created. You are signed in.' : 'Account created. Check your email and click the link from CarmaClouds, then sign in here.', { permanent: !data?.session });
             } catch (error) {
               console.error('FoundCloud | Sign up failed:', error);
               ui.notifications.error(`Sign up failed: ${error.message}`);

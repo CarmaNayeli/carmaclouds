@@ -409,8 +409,8 @@ Hooks.once('ready', () => {
 
           try {
             errorDiv.style.display = 'none';
-            await game.foundcloud.bridge.signUp(email, password);
-            ui.notifications.info('Account created successfully! You can now sign in.');
+            const data = await game.foundcloud.bridge.signUp(email, password);
+            ui.notifications.info(data?.session ? 'Account created. You are signed in.' : 'Account created. Check your email and click the link from CarmaClouds, then sign in here.', { permanent: !data?.session });
             errorDiv.style.display = 'none';
           } catch (error) {
             console.error('FoundCloud | Sign up failed:', error);
