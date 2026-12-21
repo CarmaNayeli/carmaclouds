@@ -153,7 +153,7 @@ export default function Home() {
           <p>
             Built by{' '}
             <a
-              href="https://carmabella.carrd.co"
+              href="https://www.carmabella.dev"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#16a75a] hover:text-[#1ec96e]"
@@ -162,12 +162,12 @@ export default function Home() {
             </a>
             {' • '}
             <a
-              href="https://www.carmabella.dev/portfolio/carmaclouds"
+              href="https://www.carmabella.dev/links"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#16a75a] hover:text-[#1ec96e]"
             >
-              Portfolio
+              Links
             </a>
             {' • '}
             <a
