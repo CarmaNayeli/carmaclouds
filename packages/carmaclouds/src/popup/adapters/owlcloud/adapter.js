@@ -114,7 +114,7 @@ export async function init(containerEl) {
                   class="delete-char-btn cc-danger-hover"
                   data-char-id="${char.dicecloud_character_id}"
                   style="position: absolute; top: 8px; right: 8px; background: rgba(239, 68, 68, 0.2); border: 1px solid #EF4444; color: #EF4444; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; transition: all 0.2s;"
-                  title="Delete character from database">
+                  title="Delete character from the cloud">
                   ×
                 </button>
                 <h4 style="color: #16a75a; margin: 0 0 6px 0; font-size: 14px; padding-right: 30px;">${escapeHtml(char.character_name || 'Unknown')}</h4>
@@ -133,7 +133,7 @@ export async function init(containerEl) {
                 deleteBtn.addEventListener('click', async (e) => {
                   e.stopPropagation();
 
-                  if (!confirm(`Delete ${char.character_name || 'this character'} from the database?\n\nThis cannot be undone.`)) {
+                  if (!confirm(`Delete ${char.character_name || 'this character'} from the cloud?\n\nThis cannot be undone.`)) {
                     return;
                   }
 
@@ -201,9 +201,9 @@ export async function init(containerEl) {
           }
         } else {
           // DiceCloud logged in but Supabase not - show "heads up" notification
-          if (titleEl) titleEl.textContent = 'Heads Up!';
+          if (titleEl) titleEl.textContent = 'CarmaClouds Account Needed';
           if (promptText) {
-            promptText.innerHTML = 'To auto-sync characters, you need a database username and password. <strong>It is NOT your DiceCloud login.</strong> Please register or sign in below.';
+            promptText.innerHTML = 'Owlbear Rodeo finds your characters through a free CarmaClouds account. <strong>This is not your DiceCloud login.</strong> Make one or sign in below.';
           }
           if (openAuthBtn) {
             openAuthBtn.textContent = 'Go to Account Tab';

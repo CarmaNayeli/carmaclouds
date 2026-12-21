@@ -9,7 +9,7 @@
 RollCloud, OwlCloud and FoundCloud have their own die and color (d12 magenta, d10 purple, d8 orange): `images/<cloud>-die.svg` and `.png` (128),
 the website's `public/<cloud>-die.png` (384), `owlbear-extension/icon.svg` and `foundry-module/foundcloud-logo.png` (256).
 
-The website's `public/logo.png` and `app/icon.png` are `icon.svg` at 512 pixels.
+The website's `public/carmaclouds-die.png` and `app/icon.png` are `icon.svg` at 512 pixels.
 
 The base color is `#16a75a`. The two Cs are cut from the same hexagon as the die, so all angles match.
 After changing an SVG, export its PNGs again with a transparent background.

@@ -12,13 +12,8 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
 const loadedAdapters = {
   rollcloud: null,
   owlcloud: null,
-  foundcloud: null,
-  dndbeyond: null
+  foundcloud: null
 };
-
-// Tabs that don't require a DiceCloud login (they sync via the extension's own
-// Supabase session). D&D Beyond pulls a public character through the background.
-const NO_LOGIN_TABS = new Set(['dndbeyond']);
 
 /** Text made safe to put inside HTML. */
 function escapeText(value) {
@@ -30,7 +25,7 @@ async function getSettings() {
   const result = await browserAPI.storage.local.get('carmaclouds_settings') || {};
   return result.carmaclouds_settings || {
     lastActiveTab: 'rollcloud',
-    enabledVTTs: ['rollcloud', 'owlcloud', 'foundcloud', 'dndbeyond']
+    enabledVTTs: ['rollcloud', 'owlcloud', 'foundcloud']
   };
 }
 
@@ -82,6 +77,8 @@ function showLoginRequired(contentEl, tabName) {
 
 // Switch to a tab
 async function switchTab(tabName) {
+  // The last used tab can be one that no longer exists.
+  if (!(tabName in loadedAdapters)) tabName = 'rollcloud';
   debugLog(`Switching to ${tabName} tab`);
 
   // Update tab buttons
@@ -96,9 +93,9 @@ async function switchTab(tabName) {
 
   const contentEl = document.getElementById(`${tabName}-content`);
 
-  // Check if user is authenticated (D&D Beyond syncs without a DiceCloud login)
+  // Check if user is authenticated
   const token = await getAuthToken();
-  if (!token && !NO_LOGIN_TABS.has(tabName)) {
+  if (!token) {
     // Show login required message
     showLoginRequired(contentEl, tabName);
     // Clear the loaded adapter so it can be reloaded after login
@@ -211,7 +208,7 @@ async function handleResetPositions() {
 async function handleClearCloudData() {
   const confirmed = confirm(
     'Clear Cloud Data?\n\n' +
-    'This will delete ALL character data from the cloud (Supabase).\n' +
+    'This will delete ALL character data from the cloud.\n' +
     'Local data will NOT be affected.\n\n' +
     'This action CANNOT be undone!\n\n' +
     'Are you sure you want to continue?'

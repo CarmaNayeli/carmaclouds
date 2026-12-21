@@ -2074,7 +2074,9 @@ ${d}`;
     }
     return rows;
   }
-  function actionEl(action, opts) {
+  var sameName = (name) => name.trim().toLowerCase();
+  var playable = (ir) => ir.actions.filter((a) => a.kind !== "spell" && a.active);
+  function actionEl(action, opts, features = []) {
     const meta = [];
     if (action.kind === "spell" && action.spell) {
       const s = action.spell;
@@ -2096,6 +2098,18 @@ ${d}`;
     ];
     if (desc)
       detailEls.push(h("div", { class: "cc-detail-desc", text: desc }));
+    const said = [desc];
+    for (const feature of features) {
+      const text = (feature.description || "").trim();
+      const news = text && !said.some((t) => t.includes(text));
+      if (news)
+        said.push(text);
+      const edit = editButton("feature", feature.id, feature.name, opts);
+      if (edit)
+        edit.textContent = "Edit feature";
+      if (news || edit)
+        detailEls.push(h("div", { class: "cc-detail-desc" }, news ? h("div", { text }) : null, edit));
+    }
     const descPanel = h("div", { class: "cc-action-desc", style: "display:none;" }, ...detailEls);
     const detailsBtn = h("button", {
       class: "cc-btn cc-btn-details",
@@ -2175,10 +2189,10 @@ ${d}`;
     return h("button", { class: "cc-btn cc-btn-add", text: `+ Add ${kind}`, onClick: () => opts.onAdd(kind) });
   }
   function actionsSection(ir, opts) {
-    const acts = ir.actions.filter((a) => a.kind !== "spell" && a.active);
+    const acts = playable(ir);
     if (acts.length === 0)
       return opts.onAdd ? h("div", {}, sectionHeader("Actions"), addButton("action", opts)) : null;
-    const list = h("div", { class: "cc-action-list" }, ...acts.map((a) => actionEl(a, opts)));
+    const list = h("div", { class: "cc-action-list" }, ...acts.map((a) => actionEl(a, opts, (ir.features || []).filter((f) => f.active && sameName(f.name) === sameName(a.name)))));
     const controls = filterControls(list, "Search actions...", [
       { key: "timing", chips: [
         { label: "Action", val: "action" },
@@ -2278,7 +2292,8 @@ ${d}`;
     return h("div", {}, sectionHeader("DiceCloud Notes"), list);
   }
   function featuresSection(ir, opts = {}) {
-    const features = (ir.features || []).filter((f) => f.active);
+    const acts = new Set(playable(ir).map((a) => sameName(a.name)));
+    const features = (ir.features || []).filter((f) => f.active && !acts.has(sameName(f.name)));
     if (features.length === 0)
       return opts.onAdd ? h("div", {}, sectionHeader("Features"), addButton("feature", opts)) : null;
     const list = h("div", { class: "cc-action-list" }, ...features.map((f) => {
@@ -2413,7 +2428,7 @@ ${d}`;
   // src/common/sheet-sync.js
   var SHEETS = { rollcloud: "Roll20", owlcloud: "Owlbear Rodeo", foundcloud: "Foundry VTT" };
   var num2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
-  var sameName = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  var sameName2 = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
   function poolsIn(ir) {
     const seen = /* @__PURE__ */ new Set();
     return ir.attributes.filter((a) => a.active && isPool(a)).map((a) => {
@@ -2441,7 +2456,7 @@ ${d}`;
       synced: synced || 0
     };
   }
-  var entryOf = (list, action) => (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName(x.name, action.name));
+  var entryOf = (list, action) => (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName2(x.name, action.name));
   function roll20Uses(sheet) {
     const find = (action) => {
       const entry = entryOf(action.kind === "spell" ? sheet.spells : sheet.actions, action);
@@ -2504,7 +2519,7 @@ ${d}`;
       // back as DiceCloud has it
     ];
   }
-  var match = (list, entry) => list.find((other) => other[0] === entry[0]) || list.find((other) => sameName(other[1], entry[1]));
+  var match = (list, entry) => list.find((other) => other[0] === entry[0]) || list.find((other) => sameName2(other[1], entry[1]));
   var sameAmount = ([a, aMax], [b, bMax]) => aMax === bMax ? a === b : Math.min(a, bMax) === Math.min(b, aMax);
   function fitting(left, from, max, isSlot2) {
     const over = isSlot2 && from === max && left <= max + 10;

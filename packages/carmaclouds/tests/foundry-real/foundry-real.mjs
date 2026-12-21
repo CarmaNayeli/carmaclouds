@@ -124,6 +124,12 @@ describe('FoundCloud in a real Foundry', { concurrency: 3 }, () => RUNS.forEach(
     // Fire Bolt with the level 1 slot.
     await page.evaluate(() => [...document.querySelectorAll('.foundcloud-view .cc-action')].find((a) => /Fire Bolt/.test(a.textContent)).querySelector('.cc-btn-do').click());
     await page.waitForSelector('.cc-modal select', { timeout: 10000 });
+    // Only the sheet dims behind the question, so the chat stays readable.
+    assert.deepEqual(await page.evaluate(() => [
+      getComputedStyle(document.querySelector('.cc-modal-overlay')).backgroundColor,
+      getComputedStyle(document.querySelector('.foundcloud-view')).filter,
+    ]), ['rgba(0, 0, 0, 0)', 'brightness(0.45)']);
+    if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, `foundry-${run.release.generation}-${version}-question.png`) });
     await click('.cc-modal-choice', 'Cast');
     assert.equal((await state()).slot, 0);
     await click('.cc-modal-cancel');

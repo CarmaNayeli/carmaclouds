@@ -7,9 +7,9 @@ Open items, most important first. Only `- [ ]` lines go out in the daily email.
 - [ ] List the extension on the Chrome Web Store and Edge Add-ons: needs your developer accounts; the texts, answers and pictures are ready in docs/STORE-LISTING.md
 - [ ] Set up an SMTP provider in Supabase with carmaclouds.com (the built-in one sends 2 emails an hour). Then decide whether new accounts must confirm their address
 
-## D&D Beyond
+## Later
 
-- [ ] Show synced D&D Beyond characters on the sheets, or remove the sync: they are saved in clouds_character_ir only, which no character list reads (packages/carmaclouds/src/background.js:1008)
+- [ ] D&D Beyond characters: build it properly (sync and all three sheets), or delete packages/core/src/ir/dndbeyond.ts. The sync was taken out in 2.8.40 because no sheet showed the characters
 
 ## FoundCloud
 

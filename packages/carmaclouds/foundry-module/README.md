@@ -2,7 +2,7 @@
 
 Brings your DiceCloud V2 characters into Foundry VTT, through the CarmaClouds browser extension.
 
-**Version:** 2.8.39
+**Version:** 2.8.40
 **Foundry VTT:** 11 to 14 (12, 13 and 14 are tested for every release)
 **Game system:** D&D 5e, versions 3.3 to 6.1 tested
 
@@ -47,7 +47,7 @@ Two buttons at the top of the sheet window:
 
 - **No characters in the list:** sync one from DiceCloud first, and check that Foundry and the extension are signed in to the same CarmaClouds account.
 - **The sheet is out of date:** click **Sync to CarmaClouds** on DiceCloud, then **Sync with DiceCloud** in Foundry.
-- **"Supabase Connection Failed":** Foundry can't reach the CarmaClouds database. Check your internet connection and reload the page.
+- **"Can't Reach the Cloud":** Foundry can't reach the place where your characters are saved. Check your internet connection and reload the page.
 - **Anything else:** [report it](https://github.com/CarmaNayeli/carmaclouds/issues) with what the browser's console (F12) says, or message @Carmabella on Discord.
 
 ## For developers

@@ -63,7 +63,7 @@ export class SupabaseBridge {
    */
   async signIn(email, password) {
     if (!this.supabase) {
-      throw new Error('Supabase not initialized');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     const { data, error } = await this.supabase.auth.signInWithPassword({
@@ -88,7 +88,7 @@ export class SupabaseBridge {
    */
   async signUp(email, password) {
     if (!this.supabase) {
-      throw new Error('Supabase not initialized');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     const { data, error } = await this.supabase.auth.signUp({
@@ -111,7 +111,7 @@ export class SupabaseBridge {
    */
   async signOut() {
     if (!this.supabase) {
-      throw new Error('Supabase not initialized');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     const { error } = await this.supabase.auth.signOut();
@@ -130,7 +130,7 @@ export class SupabaseBridge {
    */
   async getSession() {
     if (!this.supabase) {
-      throw new Error('Supabase not initialized');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     const { data: { session }, error } = await this.supabase.auth.getSession();
@@ -171,7 +171,7 @@ export class SupabaseBridge {
         resolve();
       };
       script.onerror = () => {
-        reject(new Error('Failed to load the Supabase client'));
+        reject(new Error('Failed to load a part of FoundCloud'));
       };
       document.head.appendChild(script);
     });
@@ -191,7 +191,7 @@ export class SupabaseBridge {
    */
   async getCharacters() {
     if (!this.isConnected()) {
-      throw new Error('Not connected to Supabase');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     try {
@@ -237,7 +237,7 @@ export class SupabaseBridge {
    */
   async getCharacter(diceCloudId) {
     if (!this.isConnected()) {
-      throw new Error('Not connected to Supabase');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     try {
@@ -253,7 +253,7 @@ export class SupabaseBridge {
       }
 
       if (!data) {
-        throw new Error('Character not found in Supabase');
+        throw new Error('Character not found in your CarmaClouds account');
       }
 
       console.log(`FoundCloud | Fetched character: ${data.character_name}`);
@@ -307,7 +307,7 @@ export class SupabaseBridge {
    */
   async getCharacterByUuid(uuid) {
     if (!this.isConnected()) {
-      throw new Error('Not connected to Supabase');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     try {
@@ -323,7 +323,7 @@ export class SupabaseBridge {
       }
 
       if (!data) {
-        throw new Error('Character not found in Supabase');
+        throw new Error('Character not found in your CarmaClouds account');
       }
 
       return data;
@@ -341,7 +341,7 @@ export class SupabaseBridge {
    */
   async searchCharacters(searchTerm) {
     if (!this.isConnected()) {
-      throw new Error('Not connected to Supabase');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
 
     try {

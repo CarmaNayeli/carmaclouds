@@ -10,8 +10,6 @@ Everything to paste when listing the browser extension. Both stores take the sam
 
 The name and the short description come from the manifest.
 
-The texts leave out D&D Beyond on purpose: those characters are saved, but no sheet shows them yet (see TODO.md).
-
 ## Listing
 
 **Category:** Chrome: Games (or Entertainment). Edge: Games or Entertainment.
@@ -60,7 +58,6 @@ The texts leave out D&D Beyond on purpose: those characters are saved, but no sh
 | `scripting` | Used only on an open dicecloud.com tab, when the user presses "Connect with DiceCloud": a small packaged function reads the user's DiceCloud login so the extension can fetch their characters. |
 | Host: `dicecloud.com` | Reads the characters the user chooses to sync and adds the sync button to their pages. |
 | Host: `app.roll20.net` | Opens the character sheet and posts the user's rolls to the Roll20 chat. |
-| Host: `dndbeyond.com` | Reads a public character the user chooses to sync, and adds the sync button to its page. |
 
 **Remote code:** No, I am not using remote code.
 

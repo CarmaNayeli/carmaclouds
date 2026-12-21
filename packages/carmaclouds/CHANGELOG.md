@@ -4,6 +4,23 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.40] - 2026-12-21
+
+### Removed
+- **The D&D Beyond tab and sync button.** They saved characters that no sheet could show. The extension no longer asks for access to dndbeyond.com. Anything you synced is still removed by "Delete all my data".
+
+### Changed
+- **Clearer messages**: the extension and the Foundry module say "CarmaClouds account" and "cloud" where they used to say "database" or "Supabase".
+- **No more doubles between Actions and Features**: a feature with an action of the same name shows once, under Actions, with the feature's text in its details. On Roll20 the feature is edited from there too.
+- A smaller download, without old icon files.
+
+### Added
+- **"Forgot your password?" in Foundry**, on both of its sign-in screens, as in the extension and the Owlbear panel.
+
+### Fixed
+- **Roll results in Foundry stay readable** while the attack and damage buttons are open: only the sheet dims behind them, not the chat.
+- The core package has the `cache`, `supabase` and `types` entry points it lists (thanks to Pugsin).
+
 ## [2.8.39] - 2026-12-21
 
 ### Changed

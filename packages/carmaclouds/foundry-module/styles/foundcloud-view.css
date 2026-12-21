@@ -47,6 +47,9 @@
 .foundcloud-view input[type="text"], .foundcloud-view input[type="search"], .cc-modal-overlay input[type="number"], .cc-modal-overlay select.cc-input {
   height: auto; line-height: 1.4; background: var(--bg-secondary); color: var(--theme-text-primary); border: 1px solid var(--theme-border);
 }
+/* Only the sheet dims behind a question: roll results in the chat stay readable. */
+.cc-modal-overlay { background: none; }
+body:has(> .cc-modal-overlay) .foundcloud-view { filter: brightness(0.45); }
 .cc-modal-overlay .cc-modal { background: #26262b; color: #ececec; }
 .cc-modal-overlay button.cc-modal-choice { width: 100%; }
 .cc-modal-overlay button.cc-modal-cancel { width: 100%; }

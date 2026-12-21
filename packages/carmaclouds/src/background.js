@@ -15,7 +15,7 @@ import { editsKey } from './common/sheet-edits.js';
 import { choicesIn, keepChosen, noteEdit, seedChosen } from './common/choice-sync.js';
 import { choicesOf, playOf, roll20Uses } from './common/sheet-sync.js';
 import { applyOp } from './common/sheet-ops.js';
-import { normalize, upsertCharacterIR, upsertCharacterIRFromDndBeyond } from '@carmaclouds/core/ir';
+import { normalize, upsertCharacterIR } from '@carmaclouds/core/ir';
 import { createClient } from '@supabase/supabase-js';
 
 // Detect browser API (Firefox uses 'browser', Chrome uses 'chrome')
@@ -646,18 +646,6 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse({ success: false, error: error.message });
         });
       return true; // Keep channel open for async response
-    case 'SYNC_DNDBEYOND_TO_CARMACLOUDS':
-      debugLog('Starting SYNC_DNDBEYOND_TO_CARMACLOUDS handler...');
-      handleSyncDndBeyond(message.characterId)
-        .then(result => {
-          debugLog('D&D Beyond sync completed:', result);
-          sendResponse(result);
-        })
-        .catch(error => {
-          console.error('D&D Beyond sync failed:', error);
-          sendResponse({ success: false, error: error.message });
-        });
-      return true; // Keep channel open for async response
     default:
       console.warn('Unknown message type:', message.type);
       return false; // No async response for unknown messages
@@ -999,36 +987,6 @@ function extractRace(rawData) {
 }
 
 // Handle sync to CarmaClouds from DiceCloud
-// Sync a public D&D Beyond character: fetch its character-service JSON, normalize
-// it to the system-agnostic IR, and upsert into clouds_character_ir (the same
-// central table the DiceCloud sync writes to). The character must be Public on
-// D&D Beyond. Mirrors the IR write in handleSyncToCarmaClouds; no legacy
-// clouds_characters row (that schema is DiceCloud-shaped).
-async function handleSyncDndBeyond(characterId) {
-  const id = String(characterId || '').match(/\d{1,20}/)?.[0];
-  if (!id) throw new Error('No D&D Beyond character id');
-
-  const res = await fetch(
-    `https://character-service.dndbeyond.com/character/v5/character/${id}`,
-    { headers: { Accept: 'application/json' } },
-  );
-  if (res.status === 404) throw new Error('Character not found');
-  if (!res.ok) throw new Error(`Could not reach D&D Beyond (HTTP ${res.status})`);
-  const json = await res.json();
-  if (json && json.success === false) throw new Error('That character is private on D&D Beyond');
-  const raw = json?.data ?? json;
-
-  const { token: sbToken, userId: sbUserId } = await getSupabaseAuth();
-  const ir = await upsertCharacterIRFromDndBeyond(raw, {
-    url: SUPABASE_URL,
-    anonKey: SUPABASE_ANON_KEY,
-    authToken: sbToken || undefined,
-    ownerId: sbUserId || undefined,
-  });
-  debugLog(`D&D Beyond IR synced to clouds_character_ir (${ir.name})`);
-  return { success: true, characterName: ir.name, characterId: id };
-}
-
 async function handleSyncToCarmaClouds(characterData) {
   try {
     debugLog('Step 1: Starting sync for character:', characterData.name);

@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
               CarmaClouds is a free, open-source (MIT) hobby project that syncs your
               Dungeons &amp; Dragons character data from{' '}
               <a className="text-[#16a75a] hover:text-[#1ec96e]" href="https://dicecloud.com" target="_blank" rel="noopener noreferrer">DiceCloud</a>{' '}
-              and D&amp;D Beyond to virtual tabletops (Roll20, Owlbear Rodeo and Foundry VTT).
+              to virtual tabletops (Roll20, Owlbear Rodeo and Foundry VTT).
               This policy explains what data it handles, why, and the choices you have.
               It is written to meet the EU General Data Protection Regulation (GDPR).
             </p>
@@ -60,8 +60,7 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-2xl font-semibold text-white mb-3">The browser extension</h2>
             <p className="mb-3">
-              The extension only syncs a character when you choose to, either from DiceCloud or from a
-              public D&amp;D Beyond character. When you do, it processes and stores the following so your characters can
+              The extension only syncs a character when you choose to. When you do, it processes and stores the following so your characters can
               appear on your virtual tabletop:
             </p>
             <ul className="list-disc pl-6 space-y-2">
@@ -99,7 +98,8 @@ export default function PrivacyPolicy() {
             </ul>
             <p className="mt-3">
               The extension does <strong>not</strong> collect browsing history, and it only runs on
-              DiceCloud, D&amp;D Beyond and Roll20 pages. The Owlbear Rodeo panel and the Foundry module are
+              DiceCloud and Roll20 pages. Versions before 2.8.40 could also sync public D&amp;D Beyond
+              characters; updating removes that access. The Owlbear Rodeo panel and the Foundry module are
               separate add-ons that you install there yourself.
             </p>
             <p className="mt-3">
@@ -136,7 +136,7 @@ export default function PrivacyPolicy() {
                 carmaclouds.vercel.app, to this one.
               </li>
               <li>
-                <strong>DiceCloud and D&amp;D Beyond</strong>: the sources of your character data,
+                <strong>DiceCloud</strong>: the source of your character data,
                 which you already use directly.
               </li>
               <li>

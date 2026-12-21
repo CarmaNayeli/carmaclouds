@@ -108,6 +108,26 @@ test('FoundCloud: the standard view plays a character in Foundry', { skip: reaso
     assert.ok(['Spells', 'Inventory'].every((s) => shown.sections.includes(s)), shown.sections.join());
     if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, 'foundry-view.png'), fullPage: true });
 
+    // A feature and its action of the same name show once, with the feature's text in the action's details.
+    const lists = (edit) => page.evaluate((edit) => {
+      const action = (id, name, description) => ({ id, name, description, kind: 'action', active: true, consumes: [], damage: [] });
+      const feature = (id, name, description) => ({ id, name, description, active: true });
+      const sheet = window.CarmaCloudsCore.renderCharacterSheet({
+        ...view.character.ir, inventory: [],
+        actions: [action('a1', 'Feline Agility', 'Double your speed.'), action('a2', 'Heal', 'Same text.')],
+        features: [feature('f1', 'Feline agility ', 'You are quick.'), feature('f2', 'Heal', 'Same text.'), feature('f3', 'Darkvision', 'You see.')],
+      }, edit ? { onEdit: () => {}, onAdd: () => {} } : {});
+      const of = (kind) => [...sheet.querySelectorAll(`.cc-action-${kind} > .cc-action-row .cc-action-name`)].map((e) => e.textContent);
+      return {
+        actions: of('action'), features: of('feature'),
+        texts: [...sheet.querySelectorAll('.cc-action-action')].map((e) => [...e.querySelectorAll('.cc-detail-desc')].map((d) => d.textContent)),
+      };
+    }, edit);
+    assert.deepEqual(await lists(false), {
+      actions: ['Feline Agility', 'Heal'], features: ['Darkvision'], texts: [['Double your speed.', 'You are quick.'], ['Same text.']],
+    });
+    assert.deepEqual((await lists(true)).texts, [['Double your speed.', 'You are quick.Edit feature'], ['Same text.', 'Edit feature']]);
+
     // Damage through the HP dialog.
     await click('.cc-stat-button', 'HP');
     await page.type('.cc-modal input', '5');

@@ -34,6 +34,9 @@ export class FoundCloudUI {
         <p style="margin-top: 12px; font-size: 12px; color: #999;">
           Don't have an account? Click "Sign Up" to create one.
         </p>
+        <p style="font-size: 12px;">
+          <a href="https://carmaclouds.com/reset-password" target="_blank" rel="noopener noreferrer" style="color: #ff8c5a;">Forgot your password?</a>
+        </p>
       </form>
     `;
 
@@ -114,7 +117,7 @@ export class FoundCloudUI {
       const characters = await this.foundcloud.getAvailableCharacters();
 
       if (!characters || characters.length === 0) {
-        ui.notifications.warn('No characters found in Supabase. Sync your characters using the browser extension first.');
+        ui.notifications.warn('No characters found in your account. Open one on dicecloud.com and click "Sync to CarmaClouds" first.');
         return;
       }
 
@@ -192,45 +195,32 @@ export class FoundCloudUI {
     const content = `
       <div style="text-align: center;">
         <p><i class="fas fa-exclamation-triangle" style="font-size: 3em; color: #ff6400;"></i></p>
-        <h2>Supabase Connection Failed</h2>
-        <p>FoundCloud could not connect to the Supabase database.</p>
-        <div style="background: rgba(255, 100, 0, 0.1); border: 1px solid rgba(255, 100, 0, 0.3); border-radius: 8px; padding: 12px; margin: 16px 0;">
-          <h3 style="margin-top: 0;">Browser Extension Required</h3>
-          <p style="text-align: left;">FoundCloud is not standalone. You need the CarmaClouds browser extension to sync your DiceCloud characters.</p>
-          <p><a href="https://carmaclouds.com" target="_blank" style="color: #ff6400; font-weight: bold;">Download CarmaClouds Extension <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="1em" height="1em" style="vertical-align: -0.125em;"><path d="M9 3h4v4M13 3L7 9M11 9v4H3V5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
-        </div>
-        <h3>Troubleshooting:</h3>
+        <h2>Can't Reach the Cloud</h2>
+        <p>FoundCloud could not connect to the CarmaClouds cloud, where your characters are.</p>
         <ol style="text-align: left;">
           <li>Check your internet connection</li>
-          <li>Verify Supabase service is online</li>
-          <li>Check browser console for detailed errors</li>
-          <li>Try refreshing the Foundry page</li>
-        </ol>
-        <h3>Once Connected:</h3>
-        <ol style="text-align: left;">
-          <li>Install the CarmaClouds browser extension</li>
-          <li>Open your character on dicecloud.com and click "Sync to CarmaClouds"</li>
-          <li>Import them here in Foundry</li>
+          <li>Reload the Foundry page</li>
+          <li>If you block scripts or trackers in this browser, allow supabase.co</li>
         </ol>
         <p><strong>Help:</strong> <a href="https://carmaclouds.com" target="_blank">CarmaClouds Website</a></p>
       </div>
     `;
 
     new DialogV1({
-      title: 'Supabase Not Connected',
+      title: 'FoundCloud Not Connected',
       content: content,
       buttons: {
         retry: {
           icon: '<i class="fas fa-sync"></i>',
           label: 'Retry Connection',
           callback: async () => {
-            ui.notifications.info('Testing Supabase connection...');
+            ui.notifications.info('Trying to connect...');
             const connected = await this.foundcloud.bridge.testConnection();
             if (connected) {
-              ui.notifications.info('Supabase connected!');
+              ui.notifications.info('Connected!');
               location.reload(); // Reload to reinitialize
             } else {
-              ui.notifications.error('Still cannot connect to Supabase');
+              ui.notifications.error('Still not connected');
             }
           }
         },

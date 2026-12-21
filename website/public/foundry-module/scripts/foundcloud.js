@@ -55,7 +55,7 @@ class FoundCloud {
       this.supabaseClient = this.bridge.supabase;
     } catch (error) {
       console.error('FoundCloud | Failed to initialize Supabase bridge:', error);
-      ui.notifications.warn('FoundCloud: Supabase connection failed. Import from cloud will not work.');
+      ui.notifications.warn("FoundCloud can't reach the CarmaClouds cloud, so importing won't work.");
     }
 
     try {
@@ -156,7 +156,7 @@ class FoundCloud {
    */
   async getAvailableCharacters() {
     if (!this.isSupabaseConnected()) {
-      throw new Error('Supabase not connected');
+      throw new Error('Not connected to the CarmaClouds cloud');
     }
     return await this.bridge.getCharacters();
   }
@@ -222,7 +222,7 @@ Hooks.once('ready', async () => {
   // Check Supabase connection
   if (!game.foundcloud.isSupabaseConnected()) {
     console.warn('FoundCloud | Supabase connection failed');
-    ui.notifications.error('FoundCloud: Failed to connect to Supabase. Check console for details.');
+    ui.notifications.error("FoundCloud can't reach the CarmaClouds cloud. Check your internet connection and reload the page.");
   } else {
     console.log('FoundCloud | Supabase connected successfully');
   }
@@ -333,8 +333,8 @@ Hooks.once('ready', () => {
           <div class="foundcloud-auth-container" style="padding: 20px;">
             <div style="text-align: center; margin-bottom: 20px;">
               <i class="fas fa-lock" style="font-size: 2.5em; color: #16a75a; margin-bottom: 8px;"></i>
-              <h3 style="margin-bottom: 4px; font-size: 16px;">Sign In to FoundCloud</h3>
-              <p style="color: #999; font-size: 12px;">Access your synced characters</p>
+              <h3 style="margin-bottom: 4px; font-size: 16px;">Sign In to CarmaClouds</h3>
+              <p style="color: #999; font-size: 12px;">Use the same account as in the browser extension</p>
             </div>
             <form id="foundcloud-inline-auth-form" style="display: flex; flex-direction: column; gap: 12px;">
               <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -356,6 +356,9 @@ Hooks.once('ready', () => {
               </div>
               <p style="color: #888; font-size: 11px; text-align: center; margin-top: 4px;">
                 Don't have an account? Click "Sign Up" to create one.
+              </p>
+              <p style="font-size: 11px; text-align: center; margin: 0;">
+                <a href="https://carmaclouds.com/reset-password" target="_blank" rel="noopener noreferrer" style="color: #ff8c5a;">Forgot your password?</a>
               </p>
             </form>
           </div>

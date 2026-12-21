@@ -7,7 +7,7 @@
  * D&D or not - also gets generic Resources / Attributes / Actions sections, which
  * is where custom stats and charge-with-reset abilities finally show up.
  */
-import type { IRAction, IRAttribute, IRCharacter, IRCondition, IRSpellMeta } from '../ir/types';
+import type { IRAction, IRAttribute, IRCharacter, IRCondition, IRFeature, IRSpellMeta } from '../ir/types';
 import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
 import { isPool } from './live';
@@ -373,7 +373,11 @@ function baseRows(action: IRAction): [string, string][] {
 }
 
 /** Build one action/spell element: name + meta + do/details buttons + description. */
-function actionEl(action: IRAction, opts: RenderOpts): HTMLElement {
+/** DiceCloud often has a feature and, inside it, an action with the same name. */
+const sameName = (name: string) => name.trim().toLowerCase();
+const playable = (ir: IRCharacter) => ir.actions.filter((a) => a.kind !== 'spell' && a.active);
+
+function actionEl(action: IRAction, opts: RenderOpts, features: IRFeature[] = []): HTMLElement {
   const meta: HTMLElement[] = [];
   if (action.kind === 'spell' && action.spell) {
     const s = action.spell;
@@ -399,6 +403,16 @@ function actionEl(action: IRAction, opts: RenderOpts): HTMLElement {
         h('span', { class: 'cc-detail-val', text: v })))),
   ];
   if (desc) detailEls.push(h('div', { class: 'cc-detail-desc', text: desc }));
+  // The feature it belongs to, when they share a name: its text, unless it's the same.
+  const said = [desc];
+  for (const feature of features) {
+    const text = (feature.description || '').trim();
+    const news = text && !said.some((t) => t.includes(text));
+    if (news) said.push(text);
+    const edit = editButton('feature', feature.id, feature.name, opts);
+    if (edit) edit.textContent = 'Edit feature';
+    if (news || edit) detailEls.push(h('div', { class: 'cc-detail-desc' }, news ? h('div', { text }) : null, edit));
+  }
 
   const descPanel = h('div', { class: 'cc-action-desc', style: 'display:none;' }, ...detailEls);
   const detailsBtn = h('button', {
@@ -501,9 +515,9 @@ function addButton(kind: 'action' | 'spell' | 'feature', opts: RenderOpts): HTML
 /** Actions & features (non-spell). Inactive entries (DiceCloud internal sub-effects
  *  like "End Effect -", conditional branches, toggled-off variants) are hidden. */
 function actionsSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
-  const acts = ir.actions.filter((a) => a.kind !== 'spell' && a.active);
+  const acts = playable(ir);
   if (acts.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Actions'), addButton('action', opts)) : null;
-  const list = h('div', { class: 'cc-action-list' }, ...acts.map((a) => actionEl(a, opts)));
+  const list = h('div', { class: 'cc-action-list' }, ...acts.map((a) => actionEl(a, opts, (ir.features || []).filter((f) => f.active && sameName(f.name) === sameName(a.name)))));
   const controls = filterControls(list, 'Search actions...', [
     { key: 'timing', chips: [
       { label: 'Action', val: 'action' },
@@ -639,9 +653,10 @@ function notesSection(ir: IRCharacter): HTMLElement | null {
   return h('div', {}, sectionHeader('DiceCloud Notes'), list);
 }
 
-/** Features, each opening to its description. */
+/** Features, each opening to its description. One with an action of the same name is in that action's details instead. */
 function featuresSection(ir: IRCharacter, opts: RenderOpts = {}): HTMLElement | null {
-  const features = (ir.features || []).filter((f) => f.active);
+  const acts = new Set(playable(ir).map((a) => sameName(a.name)));
+  const features = (ir.features || []).filter((f) => f.active && !acts.has(sameName(f.name)));
   if (features.length === 0) return opts.onAdd ? h('div', {}, sectionHeader('Features'), addButton('feature', opts)) : null;
   const list = h('div', { class: 'cc-action-list' }, ...features.map((f) => {
     const desc = h('div', { class: 'cc-action-desc', style: 'display:none;', text: (f.description || '').trim() || 'No description.' });

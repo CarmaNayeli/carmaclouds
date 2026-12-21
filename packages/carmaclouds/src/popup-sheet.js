@@ -981,11 +981,11 @@ async function switchToCharacter(characterId) {
           debug.log('Loaded database character:', newCharacterData.name);
           showNotification(`Loaded ${newCharacterData.name} from cloud`, 'info');
         } else {
-          throw new Error(dbResponse.error || 'Failed to load database character');
+          throw new Error(dbResponse.error || 'Failed to load the character from the cloud');
         }
       } catch (dbError) {
         debug.error('Failed to load database character:', dbError);
-        showNotification('Failed to load character from database', 'error');
+        showNotification('Failed to load the character from the cloud', 'error');
         return;
       }
     } else {

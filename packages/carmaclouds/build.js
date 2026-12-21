@@ -32,14 +32,12 @@ await buildExtension({
     'src/content/dicecloud': './src/content/dicecloud.js',
     'src/content/roll20': './src/content/roll20.js',
     'src/content/character-sheet-overlay': './src/content/character-sheet-overlay.js',
-    'src/content/dndbeyond': './src/content/dndbeyond.js',
     // Shared modules (for dynamic imports)
     'src/content/dicecloud-extraction': './src/content/dicecloud-extraction.js',
     // Adapters (lazy loaded, but need to be bundled)
     'src/popup/adapters/rollcloud/adapter': './src/popup/adapters/rollcloud/adapter.js',
     'src/popup/adapters/owlcloud/adapter': './src/popup/adapters/owlcloud/adapter.js',
     'src/popup/adapters/foundcloud/adapter': './src/popup/adapters/foundcloud/adapter.js',
-    'src/popup/adapters/dndbeyond/adapter': './src/popup/adapters/dndbeyond/adapter.js',
   },
   copyFiles: [
     'manifest_firefox.json',
@@ -92,14 +90,12 @@ await buildExtension({
     'src/content/dicecloud': './src/content/dicecloud.js',
     'src/content/roll20': './src/content/roll20.js',
     'src/content/character-sheet-overlay': './src/content/character-sheet-overlay.js',
-    'src/content/dndbeyond': './src/content/dndbeyond.js',
     // Shared modules (for dynamic imports)
     'src/content/dicecloud-extraction': './src/content/dicecloud-extraction.js',
     // Adapters (lazy loaded, but need to be bundled)
     'src/popup/adapters/rollcloud/adapter': './src/popup/adapters/rollcloud/adapter.js',
     'src/popup/adapters/owlcloud/adapter': './src/popup/adapters/owlcloud/adapter.js',
     'src/popup/adapters/foundcloud/adapter': './src/popup/adapters/foundcloud/adapter.js',
-    'src/popup/adapters/dndbeyond/adapter': './src/popup/adapters/dndbeyond/adapter.js',
   },
   copyFiles: [
     'manifest.json',
