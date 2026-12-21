@@ -122,7 +122,8 @@
         stat('Init', `${signed(initiative)}${mode.own > 0 ? ' Adv' : mode.own < 0 ? ' Dis' : ''}`, 'Roll initiative', () => (sheet.rollInitiative || ((...how) => sheet.rollD20('Initiative', ...how)))(initiative, mode)),
         stat('Prof', signed(character.proficiencyBonus || 2)),
         list?.dc ? stat('Spell DC', String(list.dc), allLists) : null,
-        list?.attack != null ? stat('Spell Atk', signed(list.attack), `Roll a spell attack\n${allLists}`, () => sheet.rollD20('Spell Attack', list.attack, { type: 'action' })) : null)];
+        list?.attack != null ? stat('Spell Atk', signed(list.attack), `Roll a spell attack\n${allLists}`, () => sheet.rollD20('Spell Attack', list.attack, { type: 'action' })) : null,
+        sheet.rollDie ? stat('Inspired', character.inspirationDie || 'No', 'A Bardic Inspiration die a bard gave you: the sheet offers it after your next d20 rolls', () => setInspiration(character)) : null)];
 
       if (hp.max > 0 && !hp.current) {
         const { successes = 0, failures = 0 } = character.deathSaves || {};
@@ -136,6 +137,23 @@
         h('button', { class: 'cc-btn', text: 'Long Rest', onClick: sheet.longRest }),
         h('button', { class: 'cc-btn', text: 'Sync', title: 'Make this character the same on Roll20, Owlbear Rodeo and Foundry', onClick: sheet.syncSheets })));
       return parts;
+    }
+
+    /** Note the Bardic Inspiration die a bard gave this character, or take it away. */
+    function setInspiration(character) {
+      const { h } = core();
+      const pick = (die) => {
+        close();
+        if (die) character.inspirationDie = die;
+        else delete character.inspirationDie;
+        sheet.save();
+      };
+      const close = root.OwlDialogs.open('Bardic Inspiration', [
+        h('div', { class: 'cc-modal-sub', text: 'Which die did a bard give you? The sheet offers to add it after your next d20 roll.' }),
+        h('div', { class: 'cc-modal-choices' },
+          ...['d6', 'd8', 'd10', 'd12'].map((die) => h('button', { class: 'cc-modal-choice cc-modal-use', text: die, onClick: () => pick(die) })),
+          character.inspirationDie ? h('button', { class: 'cc-modal-choice', text: 'None', onClick: () => pick(null) }) : null),
+      ]);
     }
 
     // ---- using things ----
@@ -414,6 +432,14 @@
   const featureNamed = (ir, pattern) => (ir.features || []).some((f) => f.active !== false && pattern.test(f.name || ''))
     || (ir.actions || []).some((a) => a.kind === 'feature' && a.active !== false && pattern.test(a.name || ''));
 
+  /** A bard's Bardic Inspiration die, or null. */
+  function bardDie(ir) {
+    const sides = Number((ir.attributes || []).find((a) => /^bardic inspiration die$/i.test(String(a.name || '').trim()))?.total);
+    if ([6, 8, 10, 12].includes(sides)) return `d${sides}`;
+    const level = (ir.classes || []).filter((c) => /\bbard\b/i.test(c.name || '')).reduce((n, c) => n + (Number(c.level) || 0), 0);
+    return level >= 15 ? 'd12' : level >= 10 ? 'd10' : level >= 5 ? 'd8' : level >= 1 ? 'd6' : null;
+  }
+
   /** Which of Halfling Luck, Lucky, Elven Accuracy and Wild Magic Surge the character has. */
   function rollTraits(character) {
     const ir = character?.ir;
@@ -423,6 +449,9 @@
       // The Lucky feat's points. A halfling's own "Lucky" trait has none.
       luckPool: (ir.attributes || []).find((a) => a.active && a.total > 0 && /^luck(y)?( points?)?$/i.test(String(a.name || '').trim())) || null,
       elvenAccuracy: featureNamed(ir, /elven accuracy/i),
+      // A bard's own uses, and their die by bard level.
+      inspirationPool: (ir.attributes || []).find((a) => a.active && a.total > 0 && /^bardic inspiration$/i.test(String(a.name || '').trim())) || null,
+      bardDie: bardDie(ir),
       wildMagic: featureNamed(ir, /wild magic surge/i),
     };
   }
@@ -465,6 +494,17 @@
         use: (die) => ({ dice: [...dice, die], kept: Math.max(...dice, die) }),
       });
     }
+    // Bardic Inspiration adds a die: one a bard gave this character, or with the
+    // house rule a bard's own (offered on a low roll, as Lucky is).
+    const held = /^d(6|8|10|12)$/.test(character.inspirationDie || '') ? character.inspirationDie : null;
+    if (held) {
+      offers.push({ id: 'inspired', name: 'Bardic Inspiration', label: `Bardic Inspiration: add your ${held}`, about: 'The die a bard gave you. It is used up.', adds: held, held: true });
+    }
+    const own = traits.inspirationPool && traits.bardDie && character.houseRules?.ownInspiration === true
+      && root.CarmaCloudsCore.currentOf(character, character.ir, traits.inspirationPool);
+    if (!held && own > 0 && kept <= 10) {
+      offers.push({ id: 'own-inspiration', name: 'Bardic Inspiration', label: `Bardic Inspiration: add your own ${traits.bardDie} (${own} left)`, about: 'House rule: bards can inspire themselves.', adds: traits.bardDie, pool: traits.inspirationPool });
+    }
     if (traits.elvenAccuracy && roll.mode === 'advantage' && roll.type === 'action' && dice.length >= 2) {
       offers.push({
         id: 'elven', name: 'Elven Accuracy', label: 'Elven Accuracy: reroll the lower die',
@@ -498,21 +538,26 @@
       ], { cancel: 'Keep it', over: true, onClose: (value) => resolve(value || null) });
     });
     if (!picked || sheet.getCharacter?.() !== character) return null;
-    const rolled = await sheet.rollDie('1d20');
+    const rolled = await sheet.rollDie(picked.adds ? `1${picked.adds}` : '1d20');
     const die = Number(rolled?.total);
     if (!Number.isFinite(die)) return null;
+    if (picked.held) {
+      delete character.inspirationDie;
+      sheet.save();
+    }
     let spent = '';
     if (picked.pool) {
       const left = root.CarmaCloudsCore.adjustPool(character, character.ir, picked.pool.id, -1);
       spent = `, ${picked.pool.name}: ${left}/${picked.pool.total} left`;
       sheet.save();
     }
-    const { dice: now, kept } = picked.use(die);
-    const total = kept + (Number(roll.bonus) || 0);
+    const { dice: now, kept } = picked.adds ? { dice, kept: keptOf(dice, roll.mode) } : picked.use(die);
+    const total = kept + (Number(roll.bonus) || 0) + (picked.adds ? die : 0);
     const natural = kept === 20 || kept === 1 ? ` (natural ${kept})` : '';
     const text = `${roll.label}: ${total}${natural} after ${picked.name}`;
     sheet.notify(text);
-    await sheet.say(text, roll.type, `${picked.name}: rolled ${die}\nd20s: ${now.join(', ')}, using ${kept}${spent}`);
+    const what = picked.adds ? `${picked.name}: ${picked.adds} rolled ${die}, added` : `${picked.name}: rolled ${die}\nd20s: ${now.join(', ')}, using ${kept}`;
+    await sheet.say(text, roll.type, `${what}${spent}`);
     return { total, kept };
   }
 

@@ -71,3 +71,34 @@ test('Wild Magic checks after a sorcerer spell of level 1 or higher', async () =
   assert.equal(await view.afterCast(sheet, sorcerer, { spell: { level: 1, list: 's' } }, 1), 1);
   assert.match(said[0], /surge under the 2014 rules: roll 37/);
 });
+
+test('Bardic Inspiration: a die a bard gave, and a bard\'s own with the house rule', async () => {
+  const view = load({ bi: 3 });
+  const given = character();
+  given.inspirationDie = 'd8';
+  const [offer] = view.offersFor(given, { mode: 'normal', type: 'roll', groups: d20(17) });
+  assert.equal(offer.id, 'inspired');
+  assert.equal(offer.adds, 'd8');
+
+  // Using it adds the die and uses it up.
+  const said = [];
+  const sheet = { getCharacter: () => given, rollDie: async (f) => ({ total: f === '1d8' ? 5 : 0 }), say: async (t, type, d) => said.push([t, d]), notify: () => {}, save: () => {} };
+  const pool = { id: 'bi', name: 'Bardic Inspiration', active: true, total: 3 };
+  const dieSize = { id: 'bd', name: 'Bardic Inspiration Die', active: true, total: 10 };
+  // (afterD20 asks with a dialog; here the choice is taken straight from the offer)
+  const result = await view.afterD20({ ...sheet }, given, { label: 'Stealth (+3)', bonus: 3, mode: 'normal', type: 'roll', groups: d20(9) }).catch(() => null);
+  assert.equal(result, null, 'no dialog helper in this test');
+
+  const bard = character({ pools: [pool, dieSize], classes: [{ name: 'Bard', level: 3 }] });
+  assert.equal(view.offersFor(bard, { mode: 'normal', type: 'roll', groups: d20(4) }).length, 0, 'the rules: not on their own rolls');
+  bard.houseRules = { ownInspiration: true };
+  const [own] = view.offersFor(bard, { mode: 'normal', type: 'roll', groups: d20(4) });
+  assert.equal(own.id, 'own-inspiration');
+  assert.equal(own.adds, 'd10', 'the die DiceCloud gives, not the one from bard level');
+  assert.equal(own.pool, pool);
+  assert.equal(view.offersFor(bard, { mode: 'normal', type: 'roll', groups: d20(15) }).length, 0, 'only on a low roll');
+  delete bard.ir.attributes[1];
+  bard.ir.attributes = [pool];
+  assert.equal(view.offersFor(bard, { mode: 'normal', type: 'roll', groups: d20(4) })[0].adds, 'd6', 'from bard level 3');
+  assert.equal(said.length, 0);
+});

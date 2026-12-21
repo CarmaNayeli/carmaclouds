@@ -124,6 +124,7 @@
     }
     if (Number.isFinite(state.tempHP)) character.temporaryHP = state.tempHP;
     if (state.deathSaves) character.deathSaves = { ...state.deathSaves };
+    if (/^d(6|8|10|12)$/.test(state.inspiration || '')) character.inspirationDie = state.inspiration;
     if (state.pools) character.sheetPools = { ...state.pools };
     if (Array.isArray(state.choices)) setChoices(character, state.choices);
     if (Array.isArray(state.chosen)) setSync(character, { chosen: state.chosen });
@@ -209,6 +210,7 @@
     const state = capture(character);
     // Not in capture(): that is also the fingerprint, which must stay the same.
     if (character.deathSaves) state.deathSaves = character.deathSaves;
+    if (character.inspirationDie) state.inspiration = character.inspirationDie;
     if (character.sheetPools) state.pools = character.sheetPools;
     if (character.sheetChoices?.length) state.choices = character.sheetChoices;
     if (character.sheetChosen?.length) state.chosen = character.sheetChosen;
@@ -320,6 +322,7 @@
     }
     character.temporaryHP = long ? 0 : character.temporaryHP || 0;
     if (character.hitPoints?.current > 0) delete character.deathSaves;
+    delete character.inspirationDie; // it lasts 10 minutes (an hour in the 2024 rules), less than any rest
     return [...new Set(refilled)];
   }
 

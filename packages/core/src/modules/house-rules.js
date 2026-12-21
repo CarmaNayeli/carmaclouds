@@ -36,6 +36,10 @@
       choices: [['half', 'Half of them'], ['all', 'All of them']],
       help: 'How many spent hit dice a long rest brings back.',
     },
+    {
+      key: 'ownInspiration', label: 'Bards can inspire themselves', fallback: false,
+      help: 'On, a bard can spend a use of Bardic Inspiration to add the die to their own attack, check or save. The rules only let them give it to others.',
+    },
   ];
 
   function get(sheet, key) {

@@ -1678,6 +1678,8 @@ function renderCharacterSheet(ir, opts = {}) {
       character.temporaryHP = state2.tempHP;
     if (state2.deathSaves)
       character.deathSaves = { ...state2.deathSaves };
+    if (/^d(6|8|10|12)$/.test(state2.inspiration || ""))
+      character.inspirationDie = state2.inspiration;
     if (state2.pools)
       character.sheetPools = { ...state2.pools };
     if (Array.isArray(state2.choices))
@@ -1760,6 +1762,8 @@ function renderCharacterSheet(ir, opts = {}) {
     const state2 = capture(character);
     if (character.deathSaves)
       state2.deathSaves = character.deathSaves;
+    if (character.inspirationDie)
+      state2.inspiration = character.inspirationDie;
     if (character.sheetPools)
       state2.pools = character.sheetPools;
     if (character.sheetChoices?.length)
@@ -1865,6 +1869,7 @@ function renderCharacterSheet(ir, opts = {}) {
     character.temporaryHP = long ? 0 : character.temporaryHP || 0;
     if (character.hitPoints?.current > 0)
       delete character.deathSaves;
+    delete character.inspirationDie;
     return [...new Set(refilled)];
   }
   root.OwlLiveState = { setChoices, setSync, restore, save, forget, rest, normalizeUses, changeHP, deathSave, slotFor, slotsFor };
@@ -2344,7 +2349,8 @@ function renderCharacterSheet(ir, opts = {}) {
         stat("Prof", signed2(character.proficiencyBonus || 2)),
         list?.dc ? stat("Spell DC", String(list.dc), allLists) : null,
         list?.attack != null ? stat("Spell Atk", signed2(list.attack), `Roll a spell attack
-${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" })) : null
+${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" })) : null,
+        sheet.rollDie ? stat("Inspired", character.inspirationDie || "No", "A Bardic Inspiration die a bard gave you: the sheet offers it after your next d20 rolls", () => setInspiration(character)) : null
       )];
       if (hp.max > 0 && !hp.current) {
         const { successes = 0, failures = 0 } = character.deathSaves || {};
@@ -2364,6 +2370,26 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         h2("button", { class: "cc-btn", text: "Sync", title: "Make this character the same on Roll20, Owlbear Rodeo and Foundry", onClick: sheet.syncSheets })
       ));
       return parts;
+    }
+    function setInspiration(character) {
+      const { h: h2 } = core();
+      const pick = (die) => {
+        close();
+        if (die)
+          character.inspirationDie = die;
+        else
+          delete character.inspirationDie;
+        sheet.save();
+      };
+      const close = root.OwlDialogs.open("Bardic Inspiration", [
+        h2("div", { class: "cc-modal-sub", text: "Which die did a bard give you? The sheet offers to add it after your next d20 roll." }),
+        h2(
+          "div",
+          { class: "cc-modal-choices" },
+          ...["d6", "d8", "d10", "d12"].map((die) => h2("button", { class: "cc-modal-choice cc-modal-use", text: die, onClick: () => pick(die) })),
+          character.inspirationDie ? h2("button", { class: "cc-modal-choice", text: "None", onClick: () => pick(null) }) : null
+        )
+      ]);
     }
     function pickChoice(character, action) {
       const { h: h2, mainSlot: mainSlot2, currentOf: currentOf2 } = core();
@@ -2632,6 +2658,13 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     return { render, update, shownTab, setView, getView: () => view, useAction };
   }
   const featureNamed = (ir, pattern) => (ir.features || []).some((f) => f.active !== false && pattern.test(f.name || "")) || (ir.actions || []).some((a) => a.kind === "feature" && a.active !== false && pattern.test(a.name || ""));
+  function bardDie(ir) {
+    const sides = Number((ir.attributes || []).find((a) => /^bardic inspiration die$/i.test(String(a.name || "").trim()))?.total);
+    if ([6, 8, 10, 12].includes(sides))
+      return `d${sides}`;
+    const level = (ir.classes || []).filter((c) => /\bbard\b/i.test(c.name || "")).reduce((n, c) => n + (Number(c.level) || 0), 0);
+    return level >= 15 ? "d12" : level >= 10 ? "d10" : level >= 5 ? "d8" : level >= 1 ? "d6" : null;
+  }
   function rollTraits(character) {
     const ir = character?.ir;
     if (!ir)
@@ -2641,6 +2674,9 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       // The Lucky feat's points. A halfling's own "Lucky" trait has none.
       luckPool: (ir.attributes || []).find((a) => a.active && a.total > 0 && /^luck(y)?( points?)?$/i.test(String(a.name || "").trim())) || null,
       elvenAccuracy: featureNamed(ir, /elven accuracy/i),
+      // A bard's own uses, and their die by bard level.
+      inspirationPool: (ir.attributes || []).find((a) => a.active && a.total > 0 && /^bardic inspiration$/i.test(String(a.name || "").trim())) || null,
+      bardDie: bardDie(ir),
       wildMagic: featureNamed(ir, /wild magic surge/i)
     };
   }
@@ -2677,6 +2713,14 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         use: (die) => ({ dice: [...dice2, die], kept: Math.max(...dice2, die) })
       });
     }
+    const held = /^d(6|8|10|12)$/.test(character.inspirationDie || "") ? character.inspirationDie : null;
+    if (held) {
+      offers.push({ id: "inspired", name: "Bardic Inspiration", label: `Bardic Inspiration: add your ${held}`, about: "The die a bard gave you. It is used up.", adds: held, held: true });
+    }
+    const own = traits.inspirationPool && traits.bardDie && character.houseRules?.ownInspiration === true && root.CarmaCloudsCore.currentOf(character, character.ir, traits.inspirationPool);
+    if (!held && own > 0 && kept2 <= 10) {
+      offers.push({ id: "own-inspiration", name: "Bardic Inspiration", label: `Bardic Inspiration: add your own ${traits.bardDie} (${own} left)`, about: "House rule: bards can inspire themselves.", adds: traits.bardDie, pool: traits.inspirationPool });
+    }
     if (traits.elvenAccuracy && roll.mode === "advantage" && roll.type === "action" && dice2.length >= 2) {
       offers.push({
         id: "elven",
@@ -2711,23 +2755,28 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     });
     if (!picked || sheet.getCharacter?.() !== character)
       return null;
-    const rolled = await sheet.rollDie("1d20");
+    const rolled = await sheet.rollDie(picked.adds ? `1${picked.adds}` : "1d20");
     const die = Number(rolled?.total);
     if (!Number.isFinite(die))
       return null;
+    if (picked.held) {
+      delete character.inspirationDie;
+      sheet.save();
+    }
     let spent = "";
     if (picked.pool) {
       const left = root.CarmaCloudsCore.adjustPool(character, character.ir, picked.pool.id, -1);
       spent = `, ${picked.pool.name}: ${left}/${picked.pool.total} left`;
       sheet.save();
     }
-    const { dice: now, kept: kept2 } = picked.use(die);
-    const total = kept2 + (Number(roll.bonus) || 0);
+    const { dice: now, kept: kept2 } = picked.adds ? { dice: dice2, kept: keptOf(dice2, roll.mode) } : picked.use(die);
+    const total = kept2 + (Number(roll.bonus) || 0) + (picked.adds ? die : 0);
     const natural = kept2 === 20 || kept2 === 1 ? ` (natural ${kept2})` : "";
     const text = `${roll.label}: ${total}${natural} after ${picked.name}`;
     sheet.notify(text);
-    await sheet.say(text, roll.type, `${picked.name}: rolled ${die}
-d20s: ${now.join(", ")}, using ${kept2}${spent}`);
+    const what = picked.adds ? `${picked.name}: ${picked.adds} rolled ${die}, added` : `${picked.name}: rolled ${die}
+d20s: ${now.join(", ")}, using ${kept2}`;
+    await sheet.say(text, roll.type, `${what}${spent}`);
     return { total, kept: kept2 };
   }
   function sorcererSpell(character, action) {

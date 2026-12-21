@@ -623,6 +623,19 @@ test('OwlCloud keeps live state and resets it at the right times', { skip: skipR
   assert.equal(await page.evaluate(() => document.querySelectorAll('.cc-modal').length), 0);
   await page.evaluate(() => { currentCharacter.race = 'Elf'; }); // eslint-disable-line no-undef
 
+  // A Bardic Inspiration die a bard gave: noted on the play bar, offered after a roll, then gone.
+  await page.evaluate(() => [...document.querySelectorAll('.cc-stat-button')].find((b) => b.textContent.startsWith('Inspired')).click());
+  await page.waitForSelector('.cc-modal');
+  await page.evaluate(() => [...document.querySelectorAll('.cc-modal button')].find((b) => b.textContent === 'd8').click());
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('owlcloud_state_') && k.endsWith('b1')))).state.inspiration)), 'd8');
+  assert.match(await page.evaluate(() => [...document.querySelectorAll('.cc-stat-button')].find((b) => b.textContent.startsWith('Inspired')).textContent), /d8/);
+  await page.evaluate(() => { Math.random = () => 0.5; return rollSkillCheck('Stealth', 3); }); // 11, and 5 on the d8
+  await page.waitForSelector('.cc-modal');
+  await page.evaluate(() => [...document.querySelectorAll('.cc-modal button')].find((b) => b.textContent.startsWith('Bardic Inspiration')).click());
+  await page.waitForFunction(() => window.notices.at(-1)?.includes('after Bardic Inspiration'), { timeout: 3000 });
+  assert.equal(await page.evaluate(() => window.notices.at(-1)), 'Stealth (+3): 19 after Bardic Inspiration');
+  assert.equal(await page.evaluate(() => currentCharacter.inspirationDie), undefined); // eslint-disable-line no-undef
+
   // The sheet fills Owlbear's window, and shares it with the chat window.
   assert.equal(await page.evaluate(() => window.heights.sheet), 810);
   await page.evaluate(() => { window.viewportHeight = 700; localStorage.setItem('owlcloud-chat-open', '1'); return fitPanels(); }); // eslint-disable-line no-undef

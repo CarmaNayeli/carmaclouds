@@ -606,7 +606,8 @@
     }
 
     // Bardic Inspiration (Bard)
-    if (characterClass.includes('bard') && level >= 1) {
+    // Only on their own rolls when the table allows it (house rule)
+    if (characterClass.includes('bard') && level >= 1 && globalThis.HouseRules?.get(characterData, 'ownInspiration')) {
       debug.log('Bard detected, adding Bardic Inspiration');
       activeFeatTraits.push(BardicInspiration);
     }

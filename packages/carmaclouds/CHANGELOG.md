@@ -4,6 +4,12 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.34] - 2026-12-21
+
+### Added
+- **Bardic Inspiration in OwlCloud**: the play bar's new Inspired box notes the die a bard gave the character (d6 to d12). The sheet offers to add it after the next d20 roll and then it is used up; a rest clears it.
+- **House rule: bards can inspire themselves** (off by default, in the Roll20 sheet's house rules). On, OwlCloud offers a bard their own die after a low roll (10 or less on the d20) and spends a use. The die is DiceCloud's Bardic Inspiration Die, or the one for the bard's level. Roll20's old layout offered this always; it now follows the rule too.
+
 ## [2.8.33] - 2026-12-21
 
 ### Added

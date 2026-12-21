@@ -11,9 +11,7 @@ Open items, most important first. Only `- [ ]` lines go out in the daily email.
 ## Accounts and stores
 
 - [ ] List the extension on the Chrome Web Store and Edge Add-ons
-- [ ] Set up an SMTP provider in Supabase (the built-in one sends 2 emails an hour); it needs a domain you own, not vercel.app. Then decide whether new accounts must confirm their address
+- [ ] Get a domain for CarmaClouds and point the website at it (Vercel), so email can be sent from it
+- [ ] Set up an SMTP provider in Supabase with that domain (the built-in one sends 2 emails an hour). Then decide whether new accounts must confirm their address
 - [ ] Turn on Supabase's CAPTCHA (Cloudflare Turnstile) for guest sign-ups
 
-## OwlCloud
-
-- [ ] Decide on Bardic Inspiration: Roll20's old layout lets a bard spend it on their own rolls, which the rules don't allow, so OwlCloud doesn't offer it. Tracking a die a player was given would need new work
