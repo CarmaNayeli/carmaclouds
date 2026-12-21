@@ -20,7 +20,7 @@ const updates = {
     [id]: {
       updates: [{
         version: manifest.version,
-        update_link: 'https://carmaclouds.vercel.app/carmaclouds-firefox.xpi',
+        update_link: 'https://carmaclouds.com/carmaclouds-firefox.xpi',
         update_hash: `sha256:${crypto.createHash('sha256').update(xpi).digest('hex')}`,
         applications: { gecko: { strict_min_version } },
       }],

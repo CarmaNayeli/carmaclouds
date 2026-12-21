@@ -213,7 +213,7 @@ export class FoundCloudUI {
           <li>Click "Sync to Cloud" on your characters</li>
           <li>Import them here in Foundry</li>
         </ol>
-        <p><strong>Help:</strong> <a href="https://carmaclouds.vercel.app" target="_blank">CarmaClouds Website</a></p>
+        <p><strong>Help:</strong> <a href="https://carmaclouds.com" target="_blank">CarmaClouds Website</a></p>
       </div>
     `;
 

@@ -897,7 +897,7 @@ function updateAuthUI() {
             New? Click <strong>Sign Up</strong> to create an account
           </div>
           <div style="font-size: 11px; text-align: center;">
-            <a href="https://carmaclouds.vercel.app/reset-password" target="_blank" rel="noopener noreferrer" style="color: var(--theme-primary-light);">Forgot your password?</a>
+            <a href="https://carmaclouds.com/reset-password" target="_blank" rel="noopener noreferrer" style="color: var(--theme-primary-light);">Forgot your password?</a>
           </div>
           <div id="auth-error" style="color: #EF4444; font-size: 12px; margin-top: 4px; display: none;"></div>
           <div id="auth-success" style="color: #10B981; font-size: 12px; margin-top: 4px; padding: 8px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 4px; display: none; transition: opacity 0.3s ease-out;"></div>

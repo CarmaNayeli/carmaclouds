@@ -188,7 +188,7 @@ test('extension: RollCloud cards, sheet, kept HP, remove, delete all', { skip: s
 
   // The sign-in form offers a way back in.
   const forgot = await popup.evaluate(() => document.getElementById('forgot-password-link')?.getAttribute('href'));
-  assert.equal(forgot, 'https://carmaclouds.vercel.app/reset-password');
+  assert.equal(forgot, 'https://carmaclouds.com/reset-password');
 
   await showTab('rollcloud');
   const names = await waitFor(async () => { const c = await cards(); return c.length === 2 && c; }, { what: 'two cloud characters' });

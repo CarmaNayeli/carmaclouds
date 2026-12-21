@@ -2,7 +2,7 @@
 
 Companion module for the FoundCloud browser extension. Syncs DiceCloud V2 characters to Foundry VTT.
 
-**Version:** 2.8.36
+**Version:** 2.8.37
 **Compatibility:** Foundry VTT v11-v13. v14 can install it, but it has not been tested there yet.
 **System:** D&D 5e
 
@@ -42,19 +42,19 @@ FoundCloud uses **cloud sync** to bring your DiceCloud characters into Foundry V
 3. Click **Install Module**
 4. Paste this manifest URL:
    ```
-   https://carmaclouds.vercel.app/foundry-module/module.json
+   https://carmaclouds.com/foundry-module/module.json
    ```
 5. Click **Install**
 
 #### Method 2: Manual Installation
-1. Download [foundry-module.zip](https://carmaclouds.vercel.app/foundry-module.zip)
+1. Download [foundry-module.zip](https://carmaclouds.com/foundry-module.zip)
 2. Extract to `Data/modules/foundcloud/`
 3. Restart Foundry VTT
 4. Enable the module in your world
 
 ### Install the Browser Extension
 
-1. Download from [carmaclouds.vercel.app](https://carmaclouds.vercel.app)
+1. Download from [carmaclouds.com](https://carmaclouds.com)
 2. Install CarmaClouds in Chrome/Firefox/Edge
 3. Login to DiceCloud via the extension
 4. Sync your characters to the cloud

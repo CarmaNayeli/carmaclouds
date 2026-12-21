@@ -2,7 +2,7 @@
 
 Everything to paste when listing the browser extension. Both stores take the same zip.
 
-- **Package:** `website/public/carmaclouds-chrome.zip` (made by `npm run build`, also at https://carmaclouds.vercel.app/carmaclouds-chrome.zip)
+- **Package:** `website/public/carmaclouds-chrome.zip` (made by `npm run build`, also at https://carmaclouds.com/carmaclouds-chrome.zip)
 - **Chrome:** https://chrome.google.com/webstore/devconsole (Google charges a one-time registration fee)
 - **Edge:** https://partner.microsoft.com/dashboard/microsoftedge
 - **Pictures:** `docs/store/` (1280x800 screenshots for both stores; `node tests/browser/store-shots.mjs` in packages/carmaclouds makes them again after a build)
@@ -18,11 +18,11 @@ The texts leave out D&D Beyond on purpose: those characters are saved, but no sh
 
 **Language:** English
 
-**Website:** https://carmaclouds.vercel.app
+**Website:** https://carmaclouds.com
 
 **Support:** https://github.com/CarmaNayeli/carmaclouds/issues
 
-**Privacy policy:** https://carmaclouds.vercel.app/privacy
+**Privacy policy:** https://carmaclouds.com/privacy
 
 **Description:**
 
@@ -37,7 +37,7 @@ The texts leave out D&D Beyond on purpose: those characters are saved, but no sh
 > - Equip items and see your armor class and attacks change
 > - Turn house rules on or off, such as counting ammunition or coin weight
 >
-> For Owlbear Rodeo and Foundry VTT there are free add-ons at carmaclouds.vercel.app. Sign in to the same account in both, and your characters show up there. You can sync hit points, spell slots and resources between them with a button.
+> For Owlbear Rodeo and Foundry VTT there are free add-ons at carmaclouds.com. Sign in to the same account in both, and your characters show up there. You can sync hit points, spell slots and resources between them with a button.
 >
 > CarmaClouds is free and open source. There are no ads and no tracking, and you can delete everything it stores about you from inside the extension.
 >

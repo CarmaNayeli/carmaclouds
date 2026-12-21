@@ -7,7 +7,7 @@ export default function FoundCloudTab() {
   const [copied, setCopied] = useState(false)
 
   const copyManifestUrl = async () => {
-    const url = 'https://carmaclouds.vercel.app/foundry-module/module.json'
+    const url = 'https://carmaclouds.com/foundry-module/module.json'
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -52,7 +52,7 @@ export default function FoundCloudTab() {
             <span className="text-orange-400 font-semibold mr-3 text-xl">1.</span>
             <div>
               <strong className="text-white">Install Foundry Module</strong>
-              <p className="mt-1">In Foundry VTT, install the FoundCloud module using manifest URL: <code className="bg-gray-800 px-2 py-1 rounded text-sm">https://carmaclouds.vercel.app/foundry-module/module.json</code></p>
+              <p className="mt-1">In Foundry VTT, install the FoundCloud module using manifest URL: <code className="bg-gray-800 px-2 py-1 rounded text-sm">https://carmaclouds.com/foundry-module/module.json</code></p>
             </div>
           </li>
           <li className="flex items-start">
@@ -92,7 +92,7 @@ export default function FoundCloudTab() {
           <div className="flex gap-2">
             <input
               type="text"
-              value="https://carmaclouds.vercel.app/foundry-module/module.json"
+              value="https://carmaclouds.com/foundry-module/module.json"
               readOnly
               className="flex-1 bg-black border border-gray-600 rounded px-3 py-2 text-gray-300 font-mono text-sm"
             />

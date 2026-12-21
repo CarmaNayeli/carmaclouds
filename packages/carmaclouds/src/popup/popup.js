@@ -1218,11 +1218,11 @@ async function init() {
   // Set up external links
   document.getElementById('forgot-password-link')?.addEventListener('click', (e) => {
     e.preventDefault();
-    browserAPI.tabs.create({ url: 'https://carmaclouds.vercel.app/reset-password' });
+    browserAPI.tabs.create({ url: 'https://carmaclouds.com/reset-password' });
   });
   document.getElementById('open-website').addEventListener('click', (e) => {
     e.preventDefault();
-    browserAPI.tabs.create({ url: 'https://carmaclouds.vercel.app' });
+    browserAPI.tabs.create({ url: 'https://carmaclouds.com' });
   });
 
   document.getElementById('open-github').addEventListener('click', (e) => {

@@ -4,6 +4,11 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.37] - 2026-12-21
+
+### Changed
+- **CarmaClouds has its own address: carmaclouds.com.** Links, install addresses, updates and password reset emails use it. carmaclouds.vercel.app keeps working, so nothing that is installed needs to change.
+
 ## [2.8.36] - 2026-12-21
 
 ### Changed

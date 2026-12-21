@@ -41,7 +41,7 @@ First, install the OwlCloud browser extension in Chrome/Firefox/Edge/Safari.
 1. Open Owlbear Rodeo ([owlbear.rodeo](https://www.owlbear.rodeo))
 2. Click the Extensions menu (puzzle piece icon)
 3. Click "Browse" or "Install Extension"
-4. Paste this URL: `https://carmaclouds.vercel.app/extension/owlbear-extension/manifest.json`
+4. Paste this URL: `https://carmaclouds.com/extension/owlbear-extension/manifest.json`
 5. The OwlCloud extension will install and appear in your extensions bar
 
 **Option B: Manual Upload**

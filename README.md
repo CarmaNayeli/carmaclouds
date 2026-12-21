@@ -7,11 +7,11 @@ One extension. Multiple VTT platforms. Seamless character sync from DiceCloud V2
 ## Quick Downloads
 
 Always the latest release:
-- [Chrome/Edge Extension](https://carmaclouds.vercel.app/carmaclouds-chrome.zip)
-- [Firefox Extension](https://carmaclouds.vercel.app/carmaclouds-firefox.xpi)
-- Foundry VTT module: install it inside Foundry with the manifest URL `https://carmaclouds.vercel.app/foundry-module/module.json`
+- [Chrome/Edge Extension](https://carmaclouds.com/carmaclouds-chrome.zip)
+- [Firefox Extension](https://carmaclouds.com/carmaclouds-firefox.xpi)
+- Foundry VTT module: install it inside Foundry with the manifest URL `https://carmaclouds.com/foundry-module/module.json`
 
-## [Visit the Website →](https://carmaclouds.vercel.app)
+## [Visit the Website →](https://carmaclouds.com)
 
 Get started with installation guides and documentation.
 
@@ -36,7 +36,7 @@ CarmaClouds is a browser extension that syncs your DiceCloud V2 characters to vi
 
 ### Chrome/Edge
 
-1. Visit [carmaclouds.vercel.app](https://carmaclouds.vercel.app)
+1. Visit [carmaclouds.com](https://carmaclouds.com)
 2. Download the latest CarmaClouds Chrome extension
 3. Extract the ZIP file
 4. Open Chrome → Extensions → Enable "Developer mode"
@@ -45,7 +45,7 @@ CarmaClouds is a browser extension that syncs your DiceCloud V2 characters to vi
 
 ### Firefox
 
-1. Visit [carmaclouds.vercel.app](https://carmaclouds.vercel.app)
+1. Visit [carmaclouds.com](https://carmaclouds.com)
 2. Download the latest CarmaClouds Firefox add-on
 3. Open Firefox → Add-ons → Install from file
 4. Select the downloaded `.xpi` file
@@ -83,7 +83,7 @@ CarmaClouds is a browser extension that syncs your DiceCloud V2 characters to vi
 #### Foundry VTT (FoundCloud)
 
 1. Install the FoundCloud module in Foundry VTT:
-   - Manifest URL: `https://carmaclouds.vercel.app/foundry-module/module.json`
+   - Manifest URL: `https://carmaclouds.com/foundry-module/module.json`
 2. Click the CarmaClouds extension icon
 3. Go to the **FoundCloud** tab
 4. Click **"Sync to Cloud"** on any character
@@ -161,7 +161,7 @@ Contributions are welcome! Please check existing issues or open a new one to dis
 ## Support
 
 - **Issues:** [GitHub Issues](https://github.com/CarmaNayeli/carmaclouds/issues)
-- **Website:** [carmaclouds.vercel.app](https://carmaclouds.vercel.app)
+- **Website:** [carmaclouds.com](https://carmaclouds.com)
 - **Discord:** If all else fails, contact @Carmabella
 
 ---

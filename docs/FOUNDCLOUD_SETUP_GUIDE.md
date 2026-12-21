@@ -86,7 +86,7 @@ supabase db push
 
 2. **Or Use Manifest URL**
    - In Foundry: Add-on Modules → Install Module
-   - Paste: `https://carmaclouds.vercel.app/foundry-module/module.json`
+   - Paste: `https://carmaclouds.com/foundry-module/module.json`
    - Click Install
 
 3. **Enable Module**
