@@ -3,9 +3,9 @@
     "carmaclouds@carmabella.com": {
       "updates": [
         {
-          "version": "2.8.38",
+          "version": "2.8.39",
           "update_link": "https://carmaclouds.com/carmaclouds-firefox.xpi",
-          "update_hash": "sha256:b2110e25e8df88b5acd9faeb8cb6f369d0ae32f7089971039c7b93b1a8c5c8b2",
+          "update_hash": "sha256:f1bdd02fb0b11231913f8f706be89c703f7fa03c9438959965bfdbc6fd54b353",
           "applications": {
             "gecko": {
               "strict_min_version": "109.0"
