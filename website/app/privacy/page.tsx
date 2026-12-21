@@ -131,7 +131,8 @@ export default function PrivacyPolicy() {
                 characters and account. Data is stored in the <strong>European Union</strong>.
               </li>
               <li>
-                <strong>Vercel</strong>: hosts this website and the extension downloads.
+                <strong>UpCloud</strong> (servers in Finland) and <strong>Vercel</strong>: host this
+                website and the extension downloads.
               </li>
               <li>
                 <strong>DiceCloud and D&amp;D Beyond</strong>: the sources of your character data,

@@ -52,3 +52,32 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno test --no-lock --node-modules-dir=none --allow-net --allow-env --allow-read supabase/tests/functions.test.ts
+
+  # Publish the website to carmaclouds.com. Vercel publishes the same files to
+  # carmaclouds.vercel.app by itself; installed copies still update from there.
+  publish:
+    needs: [extension, website, functions]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency: publish-website
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      # The key can only write to the website's own folder on the server.
+      - name: Copy to the server
+        env:
+          KEY: ${{ secrets.CNC_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/publish)
+          echo '94.237.118.29 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIUdYO99iT9hAkR77YfSElzVi0aprPQpKQQC4kVh5VFt' > ~/.ssh/publish_hosts
+          rsync -rltz --checksum --delete-delay --delay-updates --chmod=D755,F644 \
+            -e "ssh -i ~/.ssh/publish -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/publish_hosts" \
+            out/ carmaclouds@94.237.118.29:/
