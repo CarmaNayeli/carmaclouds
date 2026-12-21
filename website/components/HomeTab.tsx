@@ -22,12 +22,9 @@ function InstallCard({ title, href, download, button, steps, note }: {
       >
         {button}
       </a>
-      <ol className="space-y-2 text-gray-400 text-sm">
+      <ol className="space-y-2 text-gray-400 text-sm list-decimal pl-5 marker:text-[#16a75a] marker:font-bold">
         {steps.map((step, i) => (
-          <li key={i} className="flex items-start">
-            <span className="text-[#16a75a] mr-2 font-bold">{i + 1}.</span>
-            <span>{step}</span>
-          </li>
+          <li key={i} className="pl-1">{step}</li>
         ))}
       </ol>
       <p className="text-gray-500 text-sm mt-3">{note}</p>
