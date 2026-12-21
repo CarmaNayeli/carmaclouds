@@ -5,8 +5,8 @@ Open items, most important first. Only `- [ ]` lines go out in the daily email.
 ## Accounts and stores
 
 - [ ] List the extension on the Chrome Web Store and Edge Add-ons: needs your developer accounts; the texts, answers and pictures are ready in docs/STORE-LISTING.md
-- [ ] Buy a domain for CarmaClouds and point the website at it (Vercel), so email can be sent from it
-- [ ] Set up an SMTP provider in Supabase with that domain (the built-in one sends 2 emails an hour). Then decide whether new accounts must confirm their address
+- [ ] carmaclouds.com: point the DNS in Cloudflare at 94.237.118.29 (DNS only), then get the certificate on cnc and move the links from carmaclouds.vercel.app. Keep the Vercel site up: installed copies update from it
+- [ ] Set up an SMTP provider in Supabase with carmaclouds.com (the built-in one sends 2 emails an hour). Then decide whether new accounts must confirm their address
 
 ## D&D Beyond
 
