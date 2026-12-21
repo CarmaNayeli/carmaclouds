@@ -31,10 +31,11 @@ export default function DiceCloudTab({ goHome }: { goHome: () => void }) {
             counts while it is up. Change one thing and everything that depends on it follows.
           </p>
           <p>
-            That makes it the best place I know to keep a character. But my games happen on Roll20, Owlbear Rodeo and
-            Foundry, and copying numbers over by hand loses exactly what makes DiceCloud good. So CarmaClouds brings the
-            whole character along, with its switches, prepared spells and limited uses, and keeps it in step on every
-            table.
+            That makes it the best place I know to keep a character. These days I mostly run games in Coyotes &amp;
+            Candles, my own virtual tabletop, which reads DiceCloud characters by itself. But nearly everyone else plays
+            on Roll20, Owlbear Rodeo or Foundry, and copying numbers over by hand loses exactly what makes DiceCloud good.
+            So I keep CarmaClouds going for them: it brings the whole character along, with its switches, prepared
+            spells and limited uses, and keeps it in step on every table.
           </p>
         </div>
       </section>
