@@ -1,5 +1,5 @@
 (() => {
-  // ../core/dist/ir/pools.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/pools.js
   var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
   var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
   function isPool(a) {
@@ -23,7 +23,7 @@
     return SHORT_BY_NAME.test(name) || kind === "long" && LONG_BY_NAME.test(name);
   }
 
-  // ../core/dist/ir/normalize.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/normalize.js
   var NORMALIZE_VERSION = 6;
   var DND_ABILITIES = [
     "strength",
@@ -780,11 +780,11 @@ ${d}`;
     };
   }
 
-  // ../core/dist/ir/prepare.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/prepare.js
   var isPreparable = (action) => action.kind === "spell" && typeof action.spell?.prepared === "boolean";
   var canPrepare = (ir) => ir.actions.some((a) => isPreparable(a) && a.spell.level > 0);
 
-  // ../core/dist/ir/views/dnd5e.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/views/dnd5e.js
   var DND_ABILITIES2 = [
     "strength",
     "dexterity",
@@ -840,7 +840,7 @@ ${d}`;
     };
   }
 
-  // ../core/dist/ir/quick.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/quick.js
   var COMMON = /^(unarmed (strike|attack)|improvised (weapon|attack)|grapple|shove)\b/i;
   var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
   var signed = (n) => `${n >= 0 ? "+" : "-"}${Math.abs(n)}`;
@@ -1714,7 +1714,7 @@ ${d}`;
     return said.slice(0, 4).join(", ") + (said.length > 4 ? ` and ${said.length - 4} more` : "");
   }
 
-  // ../core/dist/render/h.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/h.js
   function append(el, child) {
     if (child == null || child === false || child === true)
       return;
@@ -1760,7 +1760,7 @@ ${d}`;
     return el;
   }
 
-  // ../core/dist/render/live.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/live.js
   function mainSlot(ir, level) {
     return ir.attributes.filter((a) => a.type === "spellSlot" && a.active && a.spellSlotLevel === level && !isPactSlot(a)).sort((a, b) => Number(/^slotLevel\d$/.test(b.variableName)) - Number(/^slotLevel\d$/.test(a.variableName)) || b.total - a.total)[0];
   }
@@ -1937,7 +1937,7 @@ ${d}`;
     return [...new Set(filled)];
   }
 
-  // ../core/dist/render/character.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/character.js
   var onHitText = (action) => action.damage.map((d) => d.type ? `${d.formula} ${d.type}` : d.formula).join(" + ");
   function actionChoices(action, opts) {
     const choices = [];
@@ -2653,7 +2653,7 @@ ${d}`;
     return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, quickSection(ir, opts), abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, switchesSection(ir, opts), resourcesSection(ir, opts), attributesSection(ir), featuresSection(ir, opts), spellsSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null, notesSection(ir));
   }
 
-  // ../core/dist/render/mount.js
+  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/mount.js
   async function fetchCharacterIR(charId, target, auth = {}) {
     if (auth.shareToken) {
       const res2 = await fetch(`${target.url}/rest/v1/rpc/get_character_ir`, {
@@ -2978,7 +2978,6 @@ ${d}`;
       const missing = Object.keys(SHEETS).filter((app) => !sheets.some((s) => s.app === app)).map((app) => SHEETS[app]);
       const notes = [
         rows.length > SHOWN ? `And ${rows.length - SHOWN} more.` : "",
-        sheets.some((s) => s.app === "foundcloud") ? "Foundry has no switches." : "",
         missing.length ? `Nothing to compare yet from ${missing.join(" or ")}.` : ""
       ].filter(Boolean).join(" ");
       const box = h2(

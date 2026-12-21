@@ -4,6 +4,12 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.42] - 2026-12-21
+
+### Added
+- **Switches in Foundry**: Rage, Bless, Barkskin and the other switches from DiceCloud can be turned on and off on the FoundCloud sheet, and the numbers they change follow, as on Roll20 and Owlbear Rodeo. Hit points, slots and uses stay as they were in play. Flipping a switch needs you signed in to the account the character belongs to, as Sync does.
+- **Foundry joins the sync of switches**: with Sync sheets, and by itself when "Keep switches and prepared spells the same" is on. "Sync with DiceCloud" keeps the switches you flipped.
+
 ## [2.8.41] - 2026-12-21
 
 ### Added

@@ -158,8 +158,21 @@ export class StandardView {
   /** Prepare these spells, or stop: on their items, so Foundry's own sheet has it too. */
   prepare(spells, on) {
     const choices = spells.map((s) => [s.id, on]);
-    game.foundcloud?.playSync?.chose(this.actor, choices);
+    game.foundcloud?.playSync?.chose(this.actor, choices.map(([id, is]) => ['prepare', id, is]));
     return this.write(() => this.core.prepareUpdates(this.actor, choices));
+  }
+
+  /** Flip one of DiceCloud's switches: the character is worked out again, as on the other sheets. */
+  async flip(toggle, on) {
+    const sync = game.foundcloud?.playSync;
+    if (!sync) return;
+    this.writing += 1;
+    try {
+      if (await sync.switchTo(this.actor, [[toggle.id, on]])) await sync.chose(this.actor, [['switch', toggle.id, on]]);
+    } finally {
+      this.writing -= 1;
+      this.refresh();
+    }
   }
 
   /** The setting the Roll20 and Owlbear sheets have, too: the same spells prepared on all of them. */
@@ -173,7 +186,7 @@ export class StandardView {
       if (!await sync.setSameSpells(this.actor, on)) box.checked = !on;
     });
     return h('label', { class: 'cc-switch cc-same-spells' }, box,
-      h('span', { class: 'cc-switch-name', text: 'Keep prepared spells the same on Roll20 and Owlbear Rodeo, for this character' }));
+      h('span', { class: 'cc-switch-name', text: 'Keep switches and prepared spells the same on Roll20 and Owlbear Rodeo, for this character' }));
   }
 
   /** Put what changed on the actor. Until that's done, what we have is newer than the actor. */
@@ -263,6 +276,7 @@ export class StandardView {
     return {
       ...buttons,
       onPrepare: (spells, on) => this.prepare(spells, on),
+      ...(this.actor.getFlag('foundcloud', 'diceCloudId') ? { onSwitch: (toggle, on) => this.flip(toggle, on) } : {}),
       prepareSetting: () => this.syncSetting(),
       onRoll: (label, modifier, mode) => {
         if (mode?.notes?.length) ui.notifications.info(mode.notes.join(' '));

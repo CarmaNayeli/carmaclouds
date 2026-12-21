@@ -26,5 +26,5 @@ window.CarmaCloudsCore = {
 export const { OwlSheetView: rules, OwlLiveState: state, OwlDialogs: dialogs, OwlDice: dice } = window;
 export { normalize, deriveDnd, comesBack, h, offerPrepare, setChildren, renderCharacterSheet, updateLiveValues, hitDicePools, restPools, usesNow };
 export { describeChosen, fromOthers, keepChosen, noteChosen, seedChosen, setSync } from './common/choice-sync.js';
-export { syncSheets, waitingSync } from './common/sheet-sync.js';
-export { actorPlay, actorUpdates, diceCloudPlay, keepPlayed, preparedIR, preparedChoices, prepareUpdates, sheetOf, updatesFor } from './common/foundry-sheet.js';
+export { choicesToTake, syncSheets, waitingSync } from './common/sheet-sync.js';
+export { actorPlay, actorUpdates, diceCloudPlay, keepPlayed, preparedIR, preparedChoices, prepareUpdates, sheetOf, switchesOf, withSwitches, updatesFor } from './common/foundry-sheet.js';

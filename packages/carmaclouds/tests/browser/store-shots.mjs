@@ -20,8 +20,8 @@ const v = (value) => ({ value, total: value });
 const ABILITIES = { strength: 8, dexterity: 14, constitution: 14, intelligence: 12, wisdom: 13, charisma: 18 };
 const mod = (n) => Math.floor((n - 10) / 2);
 const SKILLS = [['Arcana', 'intelligence', 4], ['Deception', 'charisma', 7], ['Insight', 'wisdom', 4], ['Perception', 'wisdom', 1], ['Persuasion', 'charisma', 7], ['Stealth', 'dexterity', 2]];
-const spell = (id, name, level, school, range, damage) => [
-  prop(id, 'spell', name, { level, prepared: true, school, castingTime: 'action', range, duration: 'Instantaneous', verbal: true, somatic: true, ...under('list'), description: { text: `${name}.` } }),
+const spell = (id, name, level, school, range, damage, prepared = true) => [
+  prop(id, 'spell', name, { level, prepared, ...(prepared ? {} : { inactive: true, deactivatedBySelf: true }), school, castingTime: 'action', range, duration: 'Instantaneous', verbal: true, somatic: true, ...under('list'), description: { text: `${name}.` } }),
   ...(damage ? [prop(`${id}d`, 'damage', 'Damage', { parent: { id }, ancestors: [{ id: 'list' }, { id }], amount: { value: damage[0] }, damageType: damage[1] })] : []),
 ];
 const raw = (id, name, cls, hp) => ({
@@ -39,18 +39,22 @@ const raw = (id, name, cls, hp) => ({
     })),
     ...SKILLS.map(([label, ability, value]) => prop(label, 'skill', label, { skillType: 'skill', ability, variableName: label.toLowerCase(), value, proficiency: value > 2 ? 1 : 0 })),
     prop('hp', 'attribute', 'Hit Points', { attributeType: 'healthBar', variableName: 'hitPoints', value: hp - 9, total: hp }),
+    attribute('prof', 'Proficiency Bonus', 'proficiencyBonus', 'stat', 3),
     attribute('hd', 'Hit Dice', 'd6HitDice', 'hitDice', 6, { hitDiceSize: 'd6' }),
     ...[4, 3, 3].map((n, i) => attribute(`slot${i}`, ['1st', '2nd', '3rd'][i], `slotLevel${i + 1}`, 'spellSlot', n, { spellSlotLevel: { value: i + 1 } })),
-    attribute('sp', 'Sorcery Points', 'sorceryPoints', 'resource', 6, { reset: 'longRest' }),
-    prop('list', 'spellList', 'Spells', { ability: 'charisma', dc: { value: 15 }, attackRollBonus: { value: 7 } }),
+    attribute('ar', 'Arcane Recovery', 'arcaneRecovery', 'resource', 1, { reset: 'longRest' }),
+    prop('list', 'spellList', 'Wizard Spells', { ability: 'intelligence', dc: { value: 15 }, attackRollBonus: { value: 7 }, maxPrepared: { value: 5 } }),
     ...spell('bolt', 'Fire Bolt', 0, 'evocation', '120 feet', ['2d10', 'fire']),
     ...spell('missile', 'Magic Missile', 1, 'evocation', '120 feet', ['3d4 + 3', 'force']),
     ...spell('shield', 'Shield', 1, 'abjuration', 'Self'),
     ...spell('misty', 'Misty Step', 2, 'conjuration', 'Self'),
     ...spell('ball', 'Fireball', 3, 'evocation', '150 feet', ['8d6', 'fire']),
+    ...spell('sleep', 'Sleep', 1, 'enchantment', '90 feet', null, false),
+    ...spell('web', 'Web', 2, 'conjuration', '60 feet', null, false),
+    ...spell('counter', 'Counterspell', 3, 'abjuration', '60 feet', null, false),
+    ...spell('detect', 'Detect Magic', 1, 'divination', 'Self', null, false),
     prop('dagger', 'action', 'Dagger', { actionType: 'action', attackRoll: { value: 5 } }),
     prop('daggerD', 'damage', 'Damage', { ...under('dagger'), amount: { value: '1d4 + 2' }, damageType: 'piercing' }),
-    prop('quick', 'action', 'Quickened Spell', { actionType: 'bonus', resources: { attributesConsumed: [{ variableName: 'sorceryPoints', quantity: { value: 2 } }] } }),
     prop('mage', 'item', 'Ring of Protection', { quantity: 1, equipped: true, attuned: true, requiresAttunement: true }),
     prop('knife', 'item', 'Dagger', { quantity: 2, weight: 1, equipped: true }),
     prop('potion', 'item', 'Potion of Healing', { quantity: 3, weight: 0.5 }),
@@ -60,7 +64,7 @@ const raw = (id, name, cls, hp) => ({
     prop('fey', 'feature', 'Fey Ancestry', { description: { text: 'Advantage on saves against being charmed.' } }),
   ],
 });
-const rows = [['d1', 'Isolde Thorn', 'Sorcerer', 38], ['d2', 'Borin Stonehand', 'Fighter', 58]].map(([id, name, cls, hp]) => ({
+const rows = [['d1', 'Isolde Thorn', 'Wizard', 38], ['d2', 'Borin Stonehand', 'Fighter', 58]].map(([id, name, cls, hp]) => ({
   dicecloud_character_id: id, character_name: name, level: 6, class: cls, race: 'Half-Elf', updated_at: '2026-01-01T00:00:00Z',
   raw_dicecloud_data: raw(id, name, cls, hp), supabase_user_id: 'demo',
 }));
@@ -114,9 +118,19 @@ try {
     return shot(sheet);
   };
   const top = await at(null);
-  const actions = await at('actions');
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-quick-toggle').click());
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-quick').scrollIntoView());
+  await wait(200);
+  const quick = await shot(sheet);
+  const features = await at('features');
+  const resources = await at('resources');
   const spells = await at('spells');
   const inventory = await at('inventory');
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-start').click());
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-preparing').scrollIntoView());
+  await wait(200);
+  const preparing = await shot(sheet);
+  await sheet.evaluate(() => document.querySelector('#ir-sheet-host .cc-prepare-done').click());
   await sheet.evaluate(() => { document.getElementById('settings-btn')?.click(); });
   await wait(300);
   await sheet.evaluate(() => { [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'House Rules')?.click(); });
@@ -127,10 +141,11 @@ try {
   const frame = await browser.newPage();
   await frame.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
   const pictures = [
-    ['1-sheet', 'Your DiceCloud character, ready to play on Roll20', [top, actions]],
+    ['1-sheet', 'Your DiceCloud character, ready to play on Roll20', [top, quick]],
     ['2-spells', 'Cast spells, track slots and manage your gear', [spells, inventory]],
-    ['3-sync', 'Pick a character and open its sheet', [popupShot, top]],
-    ['4-house-rules', 'Play by your table\'s rules', [rules, actions]],
+    ['3-prepare', 'Choose your prepared spells, as many as you like', [preparing, resources]],
+    ['4-sync', 'Pick a character and open its sheet', [popupShot, top]],
+    ['5-house-rules', 'Play by your table\'s rules', [rules, features]],
   ];
   for (const [file, title, images] of pictures) {
     await frame.setContent(`<body style="margin:0;width:1280px;height:800px;background:#17121f;color:#fff;font-family:Segoe UI,Arial,sans-serif;display:flex;flex-direction:column;align-items:center">

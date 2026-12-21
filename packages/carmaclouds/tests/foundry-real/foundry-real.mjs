@@ -46,7 +46,10 @@ const cloud = () => {
     }
     if (url.includes('/clouds_characters')) {
       if (url.includes('sharedAt')) return answer([{ sharedAt: live.shared?.at ?? null, offered: live.foundcloud?.play?.hp ?? null, roll20Chosen: live.rollcloud?.state?.lists?.chosen ?? null, roll20Sync: live.rollcloud?.state?.lists?.switchSync ?? null }]);
-      return answer(url.includes('select=live_state') ? [{ live_state: live }] : []);
+      if (url.includes('select=live_state')) return answer([{ live_state: live }]);
+      // The character, read again to flip a switch.
+      if (url.includes('select=*') && window.cloud.row) return answer(window.cloud.row);
+      return answer([]);
     }
     window.cloud.unknown.push(url);
     return answer([]);
@@ -183,13 +186,26 @@ describe('FoundCloud in a real Foundry', { concurrency: 3 }, () => RUNS.forEach(
       return item.update(typeof item.system.prepared === 'number' ? { 'system.prepared': 1 } : { 'system.preparation.prepared': true });
     });
     await page.waitForFunction(() => ['bane', 'aid'].every((id) => window.cloud.live.foundcloud?.state?.chosen?.some((c) => c[1] === id && c[2])), { timeout: 15000 });
-    assert.deepEqual(await page.evaluate(() => window.cloud.live.foundcloud.play.prepared.map((c) => c.slice(1, 3))), [['bane', true], ['aid', true]]);
+    assert.deepEqual(await page.evaluate(() => window.cloud.live.foundcloud.play.choices.map((c) => c.slice(1, 3))), [['bane', true], ['aid', true]]);
     // Chosen on Roll20 later, with the setting on: this sheet follows by itself.
     await page.evaluate(() => {
       window.cloud.live.rollcloud = { savedAt: Date.now(), state: { lists: { switchSync: [true, Date.now()], chosen: [['prepare', 'bless', false, Date.now() + 1], ['prepare', 'aid', false, 5]] } } };
       return game.foundcloud.playSync.look(game.actors.getName('Mira'));
     });
     assert.deepEqual(await inFoundry(), { Bless: false, Bane: true, Aid: true }, 'only what was chosen later');
+
+    // A switch flipped here: the character is worked out again, keeping what was played, and the others hear of it.
+    const ac = () => page.evaluate(() => game.actors.getName('Mira').system.attributes.ac.value);
+    const acBefore = await ac();
+    const hpBefore = (await state()).hp;
+    await page.evaluate((row) => { window.cloud.row = row; }, ROW);
+    await page.evaluate(() => [...document.querySelectorAll('.foundcloud-view .cc-switch')].find((r) => r.textContent.startsWith('Barkskin')).querySelector('input').click());
+    await page.waitForFunction((n) => game.actors.getName('Mira').system.attributes.ac.value === n, { timeout: 20000 }, acBefore + 2);
+    await page.evaluate(() => game.foundcloud.playSync.switching);
+    assert.equal((await state()).hp, hpBefore, 'what was played stays');
+    await page.waitForFunction(() => window.cloud.live.foundcloud?.state?.chosen?.some((c) => c[0] === 'switch' && c[1] === 'bark' && c[2]), { timeout: 15000 });
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.foundcloud-view .cc-switch')].find((r) => r.textContent.startsWith('Barkskin')).querySelector('input').checked));
+    if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, `foundry-${run.release.generation}-${version}-switch.png`) });
     assert.equal(await page.evaluate(() => game.foundcloud.playSync.sameSpells(game.actors.getName('Mira'))), true);
     // Roll20 has other HP and one less slot: the button asks which is right.
     await page.evaluate(() => {

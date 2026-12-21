@@ -2,7 +2,7 @@
 
 Brings your DiceCloud V2 characters into Foundry VTT, through the CarmaClouds browser extension.
 
-**Version:** 2.8.41
+**Version:** 2.8.42
 **Foundry VTT:** 11 to 14 (12, 13 and 14 are tested for every release)
 **Game system:** D&D 5e, versions 3.3 to 6.1 tested
 
@@ -31,6 +31,7 @@ The FoundCloud sheet shows the whole character on one page, as on Roll20 and Owl
 Two buttons at the top of the sheet window:
 
 - **Sync with DiceCloud** fetches your latest changes from DiceCloud. HP, slots, uses, coins, equipped items, notes and the picture stay as they are in Foundry, unless they changed in DiceCloud too. Items you removed in DiceCloud go away; items you added in Foundry stay.
+- **Switches** such as Rage or Bless are on the sheet too. Flipping one changes the numbers it affects and keeps what happened in play. It needs you signed in to the account the character belongs to.
 - **Sync sheets** makes HP, hit dice, spell slots, resources and limited uses the same on Roll20, Owlbear Rodeo and Foundry. Where they differ, it asks which sheet is right.
 
 ## Settings

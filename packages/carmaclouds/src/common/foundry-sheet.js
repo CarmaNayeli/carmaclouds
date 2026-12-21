@@ -9,6 +9,10 @@
  */
 import { isPreparable, withPrepared } from '@carmaclouds/core/ir';
 import { hitDicePools, isPactSlot } from '@carmaclouds/core/render';
+import { parseForFoundCloud } from '../content/dicecloud-extraction.js';
+import { choicesIn } from './choice-sync.js';
+import { applyEdits, emptyEdits } from './sheet-edits.js';
+import { applyOp } from './sheet-ops.js';
 import { choicesToTake, diceSpent, foundryPlay, foundryUpdates, owlbearUses, playOf, writePlay } from './sheet-sync.js';
 
 const SCOPE = 'foundcloud';
@@ -86,6 +90,40 @@ export function prepareUpdates(actor, choices) {
 /** The spells that aren't as DiceCloud has them, for the other sheets. */
 export const preparedChoices = (ir) => ir.actions.filter((a) => isPreparable(a) && a.spell.dicePrepared !== undefined && a.spell.dicePrepared !== a.spell.prepared)
   .map((a) => ['prepare', a.id, a.spell.prepared, a.name]);
+
+// ---- switches ----
+
+/** The player's switches, [[id, on]], kept with the actor where they aren't as DiceCloud has them. */
+export const switchesOf = (actor) => {
+  const list = parsed(actor.getFlag(SCOPE, 'switches'));
+  return Array.isArray(list) ? list.filter((c) => Array.isArray(c) && typeof c[0] === 'string' && typeof c[1] === 'boolean') : [];
+};
+
+/**
+ * The cloud's row with these switches flipped, worked out the way the Roll20 and
+ * Owlbear sheets do it: what they govern follows, and the numbers with it.
+ * Gives { row, kept }: kept are the switches not as DiceCloud has them.
+ */
+export function withSwitches(row, switches) {
+  const raw = row?.foundcloud_parsed_data?.raw_dicecloud_data;
+  if (!switches?.length || !Array.isArray(raw?.properties)) return { row, kept: [] };
+  let edits = emptyEdits();
+  for (const [id, on] of switches) {
+    try {
+      edits = applyOp(edits, raw, { op: 'switch', id, on });
+    } catch { /* no longer on the character */ }
+  }
+  const kept = choicesIn(edits).filter(([op]) => op === 'switch').map(([, id, on]) => [id, on]);
+  if (!kept.length) return { row, kept };
+  const parsedNow = parseForFoundCloud(applyEdits(raw, edits).raw, row.dicecloud_character_id);
+  return { row: { ...row, foundcloud_parsed_data: { ...row.foundcloud_parsed_data, ...parsedNow } }, kept };
+}
+
+/** The switches that aren't as DiceCloud has them, for the other sheets. */
+const switchChoices = (actor, ir) => {
+  const names = new Map((ir.conditions || []).map((c) => [c.id, c.name]));
+  return switchesOf(actor).map(([id, on]) => ['switch', id, on, names.get(id) || '']);
+};
 
 /** What the actor has now, as a sheet the shared rules can work with. */
 export function sheetOf(actor, ir) {
@@ -166,7 +204,7 @@ export const actorPlay = (actor, ir, synced = 0) => {
   if (!ir) return foundryPlay(actor, synced);
   const now = preparedIR(actor, ir);
   const sheet = sheetOf(actor, now);
-  return { ...playOf(sheet, now, owlbearUses(sheet), { synced }), prepared: preparedChoices(now) };
+  return { ...playOf(sheet, now, owlbearUses(sheet), { synced }), choices: [...switchChoices(actor, ir), ...preparedChoices(now)] };
 };
 
 /** The updates that put another sheet's `play` on the actor. */

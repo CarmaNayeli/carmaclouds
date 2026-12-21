@@ -224,12 +224,12 @@ for (const [version, now] of [[4, (i) => i.system.preparation.prepared], [5, (i)
     assert.deepEqual([now(item('Bane')), now(item('Aid')), names()], [true, true, ['Bless', 'Bane', 'Aid']]);
     assert.equal(core.preparedIR(actor, base).spellLists.find((l) => l.name === 'Paladin Spells').prepared, 3, 'more than allowed');
     assert.equal(core.preparedIR(actor, base), core.preparedIR(actor, base));
-    assert.deepEqual(core.actorPlay(actor, base).prepared, [['prepare', 'bane', true, 'Bane'], ['prepare', 'aid', true, 'Aid']]);
+    assert.deepEqual(core.actorPlay(actor, base).choices, [['prepare', 'bane', true, 'Bane'], ['prepare', 'aid', true, 'Aid']]);
 
     // Importing again keeps it, and another sheet's choices come over by Sync. Its switches aren't for here.
     await importer(current).importCharacter('abc');
     assert.deepEqual(names(), ['Bless', 'Bane', 'Aid']);
-    const { prepared, ...play } = core.actorPlay(actor, base);
+    const { choices: prepared, ...play } = core.actorPlay(actor, base);
     await put(core.actorUpdates(actor, base, { ...play, choices: [['prepare', 'bless', false, 'Bless'], ['switch', 'x', true, 'X'], ['prepare', 'elsewhere', true, 'Y']] }));
     assert.deepEqual([prepared.length, names()], [2, []]);
     // An older sheet says nothing about spells: they stay.
@@ -242,3 +242,29 @@ for (const [version, now] of [[4, (i) => i.system.preparation.prepared], [5, (i)
     assert.deepEqual(names(), ['Bane']);
   });
 }
+
+test('FoundCloud: a switch flipped in Foundry works the character out again, and stays over a new import', async () => {
+  fakeFoundry({ version: 5 });
+  const current = { row: row() };
+  const maker = importer(current);
+  const actor = await maker.importCharacter('abc');
+  const switchOf = () => JSON.parse(actor.getFlag('foundcloud', 'ir')).conditions.find((c) => c.id === 'bark');
+  assert.deepEqual([switchOf().isSwitch, switchOf().active, actor.system.attributes.ac.flat], [true, false, 17]);
+  await actor.update({ 'system.attributes.hp.value': 11 });
+
+  const flip = async (on) => {
+    const mine = new Map(core.switchesOf(actor));
+    mine.set('bark', on);
+    await actor.setFlag('foundcloud', 'switches', JSON.stringify([...mine]));
+    await maker.updateActor(actor, current.row, { keep: true });
+  };
+  await flip(true);
+  assert.deepEqual([switchOf().active, actor.system.attributes.ac.flat, actor.system.attributes.hp.value], [true, 19, 11], 'what was played stays');
+  assert.deepEqual(core.actorPlay(actor, JSON.parse(actor.getFlag('foundcloud', 'ir'))).choices.filter(([op]) => op === 'switch'), [['switch', 'bark', true, 'Barkskin']]);
+
+  // Synced from DiceCloud again: still on. Back as DiceCloud has it: nothing kept.
+  await maker.importCharacter('abc');
+  assert.deepEqual([switchOf().active, actor.system.attributes.ac.flat], [true, 19]);
+  await flip(false);
+  assert.deepEqual([switchOf().active, actor.system.attributes.ac.flat, core.switchesOf(actor)], [false, 17, []]);
+});

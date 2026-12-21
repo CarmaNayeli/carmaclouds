@@ -11,7 +11,7 @@
  *     uses: [[id, name, left, max]],           limited uses of actions and spells
  *     choices: [['switch' | 'prepare', id, on, name]] | null,   where it differs
  *                                              from DiceCloud; null: has none
- *     prepared: the same list from Foundry, which has only the spells
+ *     prepared: the same list from Foundry before 2.8.42, with only the spells
  *     synced: time of the last sync this sheet took
  *   }
  *
@@ -383,7 +383,6 @@ export function askWhich(h, name, here, sheets, rows) {
     const missing = Object.keys(SHEETS).filter((app) => !sheets.some((s) => s.app === app)).map((app) => SHEETS[app]);
     const notes = [
       rows.length > SHOWN ? `And ${rows.length - SHOWN} more.` : '',
-      sheets.some((s) => s.app === 'foundcloud') ? 'Foundry has no switches.' : '',
       missing.length ? `Nothing to compare yet from ${missing.join(' or ')}.` : '',
     ].filter(Boolean).join(' ');
     const box = h('div', { class: 'cc-modal cc-sync', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Sync sheets' },

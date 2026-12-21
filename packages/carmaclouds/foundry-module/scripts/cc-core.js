@@ -1,4 +1,4 @@
-// ../core/dist/ir/pools.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/ir/pools.js
 var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
 var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
 function isPool(a) {
@@ -22,7 +22,7 @@ function comesBack(kind, reset, name = "") {
   return SHORT_BY_NAME.test(name) || kind === "long" && LONG_BY_NAME.test(name);
 }
 
-// ../core/dist/ir/normalize.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/ir/normalize.js
 var NORMALIZE_VERSION = 6;
 var DND_ABILITIES = [
   "strength",
@@ -49,15 +49,15 @@ function numOf(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
-function attackOf(calc) {
-  const attack = { bonus: numOf(calc) };
-  if (calc && typeof calc === "object") {
-    const adv = numOf(calc.advantage);
-    const dis = numOf(calc.disadvantage);
+function attackOf(calc2) {
+  const attack = { bonus: numOf(calc2) };
+  if (calc2 && typeof calc2 === "object") {
+    const adv = numOf(calc2.advantage);
+    const dis = numOf(calc2.disadvantage);
     const advantage = adv && !dis ? 1 : dis && !adv ? -1 : 0;
     if (advantage)
       attack.advantage = advantage;
-    if (numOf(calc.fail) > 0)
+    if (numOf(calc2.fail) > 0)
       attack.fail = true;
   }
   return attack;
@@ -160,10 +160,10 @@ function evalArith(s) {
           return Math.abs(args[0]);
       }
     }
-    const num3 = /^\d+(\.\d+)?/.exec(s.slice(i));
-    if (num3) {
-      i += num3[0].length;
-      return parseFloat(num3[0]);
+    const num4 = /^\d+(\.\d+)?/.exec(s.slice(i));
+    if (num4) {
+      i += num4[0].length;
+      return parseFloat(num4[0]);
     }
     throw new Error("parse");
   }
@@ -361,9 +361,9 @@ function resolveDamageFormula(value, slotLevel) {
         continue;
       }
     }
-    const num3 = safeArith(t);
-    if (num3 != null) {
-      flat += sign * num3;
+    const num4 = safeArith(t);
+    if (num4 != null) {
+      flat += sign * num4;
       continue;
     }
     symbolic.push(`${sign < 0 ? "- " : "+ "}${term}`);
@@ -399,8 +399,8 @@ function damageOf(props, spellLevel, vars, rolls) {
     const amount = String(d.amount?.value ?? d.amount?.calculation ?? "");
     const bare = /^(?:~target\.)?([a-zA-Z_]\w*)$/.exec(amount.trim());
     const versions = bare ? nearestRolls(bare[1], owners, rolls) : [];
-    return (versions.length ? versions : [amount]).map((version) => {
-      let raw = withRolls(version, owners, rolls);
+    return (versions.length ? versions : [amount]).map((version2) => {
+      let raw = withRolls(version2, owners, rolls);
       if (vars.level)
         raw = raw.replace(/~target\.level\b/g, String(vars.level));
       raw = raw.replace(/(?<![a-zA-Z_])d\(([a-zA-Z_]\w*)\)/g, (all, name) => vars[name] > 0 ? `d${vars[name]}` : all);
@@ -779,18 +779,18 @@ function normalize(raw) {
   };
 }
 
-// ../core/dist/ir/prepare.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/ir/prepare.js
 var isPreparable = (action) => action.kind === "spell" && typeof action.spell?.prepared === "boolean";
 var canPrepare = (ir) => ir.actions.some((a) => isPreparable(a) && a.spell.level > 0);
 function withPrepared(ir, wanted) {
   const changed = ir.actions.filter((a) => isPreparable(a) && wanted.has(a.id) && wanted.get(a.id) !== a.spell.prepared);
   if (!changed.length)
     return ir;
-  const ids = new Set(changed.map((a) => a.id));
+  const ids2 = new Set(changed.map((a) => a.id));
   return {
     ...ir,
     actions: ir.actions.map((a) => {
-      if (!ids.has(a.id))
+      if (!ids2.has(a.id))
         return a;
       const on = wanted.get(a.id);
       return { ...a, active: on, spell: { ...a.spell, prepared: on, dicePrepared: a.spell.dicePrepared ?? !on } };
@@ -807,7 +807,7 @@ function withPrepared(ir, wanted) {
   };
 }
 
-// ../core/dist/ir/views/dnd5e.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/ir/views/dnd5e.js
 var DND_ABILITIES2 = [
   "strength",
   "dexterity",
@@ -863,7 +863,7 @@ function deriveDnd(ir) {
   };
 }
 
-// ../core/dist/ir/quick.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/ir/quick.js
 var COMMON = /^(unarmed (strike|attack)|improvised (weapon|attack)|grapple|shove)\b/i;
 var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 var signed = (n) => `${n >= 0 ? "+" : "-"}${Math.abs(n)}`;
@@ -932,7 +932,7 @@ function quickActions(ir) {
   return quick;
 }
 
-// ../core/dist/render/h.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/render/h.js
 function append(el, child) {
   if (child == null || child === false || child === true)
     return;
@@ -978,7 +978,7 @@ function setChildren(el, ...children) {
   return el;
 }
 
-// ../core/dist/render/live.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/render/live.js
 function mainSlot(ir, level) {
   return ir.attributes.filter((a) => a.type === "spellSlot" && a.active && a.spellSlotLevel === level && !isPactSlot(a)).sort((a, b) => Number(/^slotLevel\d$/.test(b.variableName)) - Number(/^slotLevel\d$/.test(a.variableName)) || b.total - a.total)[0];
 }
@@ -1155,7 +1155,7 @@ function restPools(data, ir, kind, usesOf) {
   return [...new Set(filled)];
 }
 
-// ../core/dist/render/character.js
+// ../../../../../../../../../../carmaclouds/packages/core/dist/render/character.js
 var onHitText = (action) => action.damage.map((d) => d.type ? `${d.formula} ${d.type}` : d.formula).join(" + ");
 function actionChoices(action, opts) {
   const choices = [];
@@ -2105,20 +2105,20 @@ function renderCharacterSheet(ir, opts = {}) {
       delete character.deathSaves;
     return absorbed;
   }
-  function deathSave(character, d20) {
-    if (d20 === 20) {
+  function deathSave(character, d202) {
+    if (d202 === 20) {
       changeHP(character, 1);
       return "Natural 20: regains 1 HP!";
     }
     const saves = { successes: 0, failures: 0, ...character.deathSaves };
     character.deathSaves = saves;
-    const kind = d20 >= 10 ? "successes" : "failures";
-    saves[kind] = Math.min(3, saves[kind] + (d20 === 1 ? 2 : 1));
+    const kind = d202 >= 10 ? "successes" : "failures";
+    saves[kind] = Math.min(3, saves[kind] + (d202 === 1 ? 2 : 1));
     if (saves.successes >= 3)
       return "Third success: stable";
     if (saves.failures >= 3)
       return "Third failure: dead";
-    const what = d20 === 1 ? "Natural 1: two failures" : d20 >= 10 ? "Success" : "Failure";
+    const what = d202 === 1 ? "Natural 1: two failures" : d202 >= 10 ? "Success" : "Failure";
     return `${what} (successes ${saves.successes}/3, failures ${saves.failures}/3)`;
   }
   function slotsFor(character, level) {
@@ -2274,7 +2274,7 @@ function renderCharacterSheet(ir, opts = {}) {
 // owlbear-extension/dice.js
 (function(root) {
   "use strict";
-  const FUNCTIONS = {
+  const FUNCTIONS3 = {
     floor: Math.floor,
     ceil: Math.ceil,
     round: Math.round,
@@ -2283,7 +2283,7 @@ function renderCharacterSheet(ir, opts = {}) {
     max: Math.max
   };
   const MAX_DICE = 100;
-  function tokenize(text) {
+  function tokenize2(text) {
     const pattern = /\s*(?:(\d+(?:\.\d+)?)|(?:math\.)?(floor|ceil|round|abs|min|max)(?![a-z])|(kh|kl|d)(?=[\s\d(])|([-+*/(),]))/gy;
     const tokens = [];
     let end = 0;
@@ -2300,7 +2300,7 @@ function renderCharacterSheet(ir, opts = {}) {
     return text.slice(end).trim() === "" ? tokens : null;
   }
   function parse(formula) {
-    const tokens = tokenize(String(formula ?? "").toLowerCase());
+    const tokens = tokenize2(String(formula ?? "").toLowerCase());
     if (!tokens || !tokens.length)
       return null;
     let i = 0;
@@ -2379,7 +2379,7 @@ function renderCharacterSheet(ir, opts = {}) {
         args.push(sum());
       }
       expect(")");
-      return args.every(isNumber) ? number(FUNCTIONS[token.value](...args.map((a) => a.value))) : { kind: "function", name: token.value, args };
+      return args.every(isNumber) ? number(FUNCTIONS3[token.value](...args.map((a) => a.value))) : { kind: "function", name: token.value, args };
     }
     try {
       const node = sum();
@@ -2429,7 +2429,7 @@ function renderCharacterSheet(ir, opts = {}) {
         return dice2.reduce((total2, d) => total2 + (d.kept ? d.value : 0), 0);
       }
       if (node.kind === "function")
-        return FUNCTIONS[node.name](...node.args.map(value));
+        return FUNCTIONS3[node.name](...node.args.map(value));
       const left = value(node.left);
       const right = value(node.right);
       return node.op === "+" ? left + right : node.op === "-" ? left - right : node.op === "*" ? left * right : left / right;
@@ -2835,7 +2835,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     let view = localStorage.getItem(VIEW_KEY) === "tabs" ? "tabs" : "sheet";
     const core = () => root.CarmaCloudsCore;
     const { live, playBar, use, buttons } = createPlay(sheet);
-    const isOn = () => view === "sheet" && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
+    const isOn2 = () => view === "sheet" && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
     const jumps = () => [...nav.querySelectorAll(".tab-jump")];
     const mark = (button) => {
       for (const b of jumps())
@@ -2887,7 +2887,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     }, { passive: true });
     function render() {
       const character = sheet.getCharacter();
-      const on = isOn();
+      const on = isOn2();
       document.body.classList.toggle("sheet-mode", on);
       if (!on) {
         shown = null;
@@ -2904,7 +2904,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         return;
       }
       const top = window.scrollY;
-      const same2 = shown?.character.id === character.id;
+      const same3 = shown?.character.id === character.id;
       const play = h2("div", { class: "cc-play" }, ...playBar(character));
       const body = core().renderCharacterSheet(live(character), {
         sections: { header: false, combat: false },
@@ -2925,7 +2925,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       if (!document.querySelector(".tab-content.active#tab-sheet, .tab-content.active#tab-settings"))
         sheet.showTab("sheet");
       measure();
-      if (same2)
+      if (same3)
         window.scrollTo(0, top);
     }
     function update() {
@@ -3148,6 +3148,21 @@ function fromOthers(chosen, sync, others) {
   return { sync: setting, choices: found.map(({ c }) => c), from: [...new Set(found.map(({ name }) => name))].join(" and ") };
 }
 var setSync = (before, on, now = Date.now()) => [!!on, Math.max(now, (isSetting(before) ? before[1] : 0) + 1)];
+function choicesIn(edits) {
+  const found = [];
+  const look = (id, fields) => {
+    if (fields && "enabled" in fields)
+      found.push(["switch", id, !!fields.enabled]);
+    if (fields && "prepared" in fields)
+      found.push(["prepare", id, !!fields.prepared]);
+  };
+  for (const [id, edit] of Object.entries(edits?.props || {}))
+    look(id, edit.set);
+  for (const p of edits?.added || [])
+    if (p.type === "spell" || p.type === "toggle")
+      look(p._id, p);
+  return found;
+}
 function describeChosen(choices, nameOf) {
   const words = { switch: ["off", "on"], prepare: ["not prepared", "prepared"] };
   const said = choices.map(([op, id, on]) => [nameOf(id), words[op][Number(on)]]).filter(([name]) => name).map((x) => x.join(" "));
@@ -3255,9 +3270,9 @@ function overlay(sheet, play) {
 function differences(sheets) {
   const plays = sheets.map((s) => s.play);
   const rows = [];
-  const add = (label, amounts, same2, text) => {
+  const add = (label, amounts, same3, text) => {
     const there = amounts.filter((a) => a !== null);
-    if (there.some((a, i) => there.slice(i + 1).some((b) => !same2(a, b))))
+    if (there.some((a, i) => there.slice(i + 1).some((b) => !same3(a, b))))
       rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
   };
   const amount = (a) => `${a[0]}/${a[1]}`;
@@ -3456,7 +3471,6 @@ function askWhich(h2, name, here, sheets, rows) {
     const missing = Object.keys(SHEETS).filter((app) => !sheets.some((s) => s.app === app)).map((app) => SHEETS[app]);
     const notes = [
       rows.length > SHOWN ? `And ${rows.length - SHOWN} more.` : "",
-      sheets.some((s) => s.app === "foundcloud") ? "Foundry has no switches." : "",
       missing.length ? `Nothing to compare yet from ${missing.join(" or ")}.` : ""
     ].filter(Boolean).join(" ");
     const box = h2(
@@ -3519,9 +3533,2244 @@ async function syncSheets(sheet) {
   }
 }
 
+// src/common/ir-align.js
+var d20 = (bonus) => `1d20${bonus >= 0 ? "+" : ""}${bonus}`;
+var modeOf2 = ({ advantage, fail }) => advantage || fail ? { advantage: advantage || 0, fail: !!fail } : null;
+var rollOf = ({ formula, type, scaling }) => ({
+  formula,
+  damage: formula,
+  type: type || "",
+  damageType: type || "",
+  name: "",
+  ...scaling ? { scaling } : {}
+});
+var isHealing = (roll) => /heal/i.test(roll.damageType);
+function alignSpell(spell, entry, spellAttackBonus) {
+  const told = spell.attackRoll === "use_spell_attack_bonus";
+  const attackRoll = entry.attack ? d20(entry.attack.bonus) : told && typeof spellAttackBonus === "number" ? d20(spellAttackBonus) : told ? spell.attackRoll : "";
+  const damageRolls = entry.damage.map(rollOf);
+  return {
+    ...spell,
+    attackRoll,
+    attackMode: entry.attack ? modeOf2(entry.attack) : null,
+    damageRolls,
+    damage: damageRolls[0]?.damage || "",
+    damageType: damageRolls[0]?.damageType || "",
+    isLifesteal: !!spell.isLifesteal && damageRolls.some(isHealing) && !damageRolls.every(isHealing),
+    castWithoutSpellSlots: entry.spell?.castWithoutSpellSlots === true
+  };
+}
+function alignAction(action, entry) {
+  const [first, ...more] = entry.damage.map(rollOf);
+  return {
+    ...action,
+    attackRoll: entry.attack ? d20(entry.attack.bonus) : "",
+    attackMode: entry.attack ? modeOf2(entry.attack) : null,
+    ...first ? { damage: first.damage, damageType: first.damageType } : {},
+    // Rolled together with the first: a flaming sword's fire, say.
+    ...more.length ? { moreDamage: more } : {}
+  };
+}
+function barResources(ir) {
+  return ir.attributes.filter((a) => a.type === "healthBar" && isPool(a)).map((a) => ({
+    id: a.id,
+    name: a.name,
+    current: a.total - a.damage,
+    max: a.total,
+    reset: a.reset || "",
+    variableName: a.variableName
+  }));
+}
+function align(ir, { spells, actions, spellAttackBonus }) {
+  const byId = new Map(ir.actions.map((a) => [a.id, a]));
+  const each = (items, change) => items.map((item) => byId.has(item.id) ? change(item, byId.get(item.id)) : item);
+  return {
+    spells: each(spells, (spell, entry) => alignSpell(spell, entry, spellAttackBonus)),
+    actions: each(actions, alignAction)
+  };
+}
+
+// src/common/log.js
+var FLAG = "carmaclouds_debug";
+function readLocal() {
+  try {
+    return globalThis.localStorage?.getItem(FLAG) === "on";
+  } catch {
+    return false;
+  }
+}
+var enabled = readLocal();
+try {
+  const storage = (globalThis.browser ?? globalThis.chrome)?.storage?.local;
+  storage?.get(FLAG)?.then?.((saved) => {
+    if (saved?.[FLAG] === "on")
+      enabled = true;
+  }, () => {
+  });
+} catch {
+}
+function debugLog(...args) {
+  if (enabled)
+    console.log(...args);
+}
+
+// src/common/safe-math.js
+var FUNCTIONS = {
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round,
+  abs: Math.abs,
+  min: Math.min,
+  max: Math.max
+};
+function tokenize(text) {
+  const tokens = [];
+  const pattern = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(?:Math\.)?(floor|ceil|round|abs|min|max)\b|([-+*/(),]))/gy;
+  let match2;
+  let end = 0;
+  while ((match2 = pattern.exec(text)) !== null && match2[0] !== "") {
+    if (match2[1] !== void 0)
+      tokens.push({ type: "number", value: Number(match2[1]) });
+    else if (match2[2] !== void 0)
+      tokens.push({ type: "function", value: match2[2] });
+    else
+      tokens.push({ type: match2[3] });
+    end = pattern.lastIndex;
+  }
+  return text.slice(end).trim() === "" ? tokens : null;
+}
+function evaluateArithmetic(text) {
+  if (typeof text !== "string" || text.trim() === "")
+    return null;
+  const tokens = tokenize(text);
+  if (!tokens)
+    return null;
+  let i = 0;
+  const peek = () => tokens[i]?.type;
+  const fail = () => {
+    throw new Error("not arithmetic");
+  };
+  const expect = (type) => peek() === type ? tokens[i++] : fail();
+  function expression() {
+    let value = term();
+    while (peek() === "+" || peek() === "-")
+      value = tokens[i++].type === "+" ? value + term() : value - term();
+    return value;
+  }
+  function term() {
+    let value = factor();
+    while (peek() === "*" || peek() === "/")
+      value = tokens[i++].type === "*" ? value * factor() : value / factor();
+    return value;
+  }
+  function factor() {
+    const token = tokens[i++] || fail();
+    if (token.type === "-")
+      return -factor();
+    if (token.type === "+")
+      return factor();
+    if (token.type === "number")
+      return token.value;
+    if (token.type === "(") {
+      const value = expression();
+      expect(")");
+      return value;
+    }
+    if (token.type === "function") {
+      expect("(");
+      const args = [expression()];
+      while (peek() === ",") {
+        i++;
+        args.push(expression());
+      }
+      expect(")");
+      return FUNCTIONS[token.value](...args);
+    }
+    return fail();
+  }
+  try {
+    const value = expression();
+    return i === tokens.length && Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+function simplifyBetweenDice(piece) {
+  const match2 = /^(\s*[-+*/]\s*)?([\s\S]*?)(\s*[-+*/]\s*)?$/.exec(piece);
+  const [, lead = "", middle, trail = ""] = match2;
+  const value = evaluateArithmetic(middle);
+  return value === null ? piece : `${lead.trim()}${value}${trail.trim()}`;
+}
+
+// src/content/dicecloud-extraction.js
+var STANDARD_VARS = {
+  abilities: ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
+  abilityMods: ["strengthMod", "dexterityMod", "constitutionMod", "intelligenceMod", "wisdomMod", "charismaMod"],
+  saves: ["strengthSave", "dexteritySave", "constitutionSave", "intelligenceSave", "wisdomSave", "charismaSave"],
+  skills: [
+    "acrobatics",
+    "animalHandling",
+    "arcana",
+    "athletics",
+    "deception",
+    "history",
+    "insight",
+    "intimidation",
+    "investigation",
+    "medicine",
+    "nature",
+    "perception",
+    "performance",
+    "persuasion",
+    "religion",
+    "sleightOfHand",
+    "stealth",
+    "survival"
+  ],
+  combat: ["armorClass", "hitPoints", "speed", "initiative", "proficiencyBonus"]
+};
+function numberOf(field2) {
+  if (typeof field2 === "number")
+    return Number.isFinite(field2) ? field2 : void 0;
+  if (field2 && typeof field2 === "object")
+    return numberOf(field2.value ?? field2.total);
+  const n = Number(field2);
+  return field2 !== "" && field2 != null && Number.isFinite(n) ? n : void 0;
+}
+function attackFormula(roll) {
+  const text = String(roll ?? "").trim();
+  if (!text || /d20/i.test(text) || !/^[+-]?\s*\d+$/.test(text))
+    return text;
+  const bonus = parseInt(text.replace(/\s/g, ""), 10);
+  return bonus >= 0 ? `1d20+${bonus}` : `1d20${bonus}`;
+}
+function spellComponents(spell) {
+  if (typeof spell.components === "string" && spell.components)
+    return spell.components;
+  const parts = [];
+  if (spell.verbal)
+    parts.push("V");
+  if (spell.somatic)
+    parts.push("S");
+  if (spell.material)
+    parts.push(typeof spell.material === "string" ? `M (${spell.material})` : "M");
+  return parts.join(", ");
+}
+var ACTION_TYPES = { action: "action", bonus: "bonus", reaction: "reaction", free: "free", long: "action", event: "free" };
+function extractHitDice(properties, variables, className, level) {
+  const normDie = (s) => {
+    const m = String(s ?? "").match(/d?\s*(\d+)/i);
+    return m ? `d${m[1]}` : null;
+  };
+  const pools = (properties || []).filter((p) => p && p.type === "attribute" && p.attributeType === "hitDice" && !/wildshape/i.test(p.variableName || "") && isValidProperty(p));
+  if (pools.length > 0) {
+    let current = 0;
+    let max = 0;
+    for (const p of pools) {
+      current += numberOf(p.value) ?? 0;
+      max += numberOf(p.total) ?? numberOf(p.value) ?? 0;
+    }
+    const biggest = pools.slice().sort((a, b) => (numberOf(normDie(b.hitDiceSize)?.slice(1)) || 0) - (numberOf(normDie(a.hitDiceSize)?.slice(1)) || 0))[0];
+    return {
+      current,
+      max,
+      type: normDie(biggest.hitDiceSize) || normDie(biggest.name) || "d8",
+      pools: pools.map((p) => ({ type: normDie(p.hitDiceSize) || "d8", current: numberOf(p.value) ?? 0, max: numberOf(p.total) ?? 0 }))
+    };
+  }
+  const classLower = (className || "").toLowerCase();
+  const hitDieMap = {
+    barbarian: 12,
+    fighter: 10,
+    paladin: 10,
+    ranger: 10,
+    bard: 8,
+    cleric: 8,
+    druid: 8,
+    monk: 8,
+    rogue: 8,
+    warlock: 8,
+    artificer: 8,
+    sorcerer: 6,
+    wizard: 6
+  };
+  let hitDieType = 8;
+  for (const [cls, die] of Object.entries(hitDieMap)) {
+    if (classLower.includes(cls)) {
+      hitDieType = die;
+      break;
+    }
+  }
+  const used = numberOf(variables?.hitDiceUsed) ?? 0;
+  return { current: Math.max(0, (level || 1) - used), max: level || 1, type: `d${hitDieType}` };
+}
+function extractOtherVariables(variables) {
+  const out = {};
+  for (const [name, variable] of Object.entries(variables || {})) {
+    if (name.startsWith("_"))
+      continue;
+    const value = variable && typeof variable === "object" ? variable.value : variable;
+    if (typeof value === "number" || typeof value === "string" || typeof value === "boolean")
+      out[name] = value;
+  }
+  for (const [name, variable] of Object.entries(variables || {})) {
+    const spendable = ["resource", "healthBar", "hitDice", "spellSlot"].includes(variable?.attributeType);
+    const total = numberOf(variable?.total);
+    if (spendable && total !== void 0 && out[`${name}Max`] === void 0)
+      out[`${name}Max`] = total;
+  }
+  return out;
+}
+function extractDamageMultipliers(properties) {
+  const result = { resistances: [], immunities: [], vulnerabilities: [] };
+  for (const p of properties || []) {
+    if (!p || p.type !== "damageMultiplier" || !isValidProperty(p) || !Array.isArray(p.damageTypes))
+      continue;
+    const list = p.value === 0 ? result.immunities : p.value === 0.5 ? result.resistances : p.value === 2 ? result.vulnerabilities : null;
+    if (!list)
+      continue;
+    for (const type of p.damageTypes)
+      if (type && !list.includes(type))
+        list.push(type);
+  }
+  return result;
+}
+function extractProficiencies(properties) {
+  const kinds = { language: "languages", armor: "armor", weapon: "weapons", tool: "tools" };
+  const result = { languages: [], armor: [], weapons: [], tools: [] };
+  for (const p of properties || []) {
+    const key = p && p.type === "skill" && kinds[p.skillType];
+    if (!key || !p.name || !isValidProperty(p))
+      continue;
+    if ((numberOf(p.proficiency) ?? 1) <= 0)
+      continue;
+    if (!result[key].includes(p.name))
+      result[key].push(p.name);
+  }
+  return result;
+}
+function parentNamed(property, byId, types) {
+  const ancestors = Array.isArray(property.ancestors) ? property.ancestors : [];
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const id = typeof ancestors[i] === "object" ? ancestors[i].id : ancestors[i];
+    const parent = byId.get(id);
+    if (parent && types.includes(parent.type))
+      return parent;
+  }
+  return null;
+}
+function isValidProperty(property) {
+  if (!property)
+    return false;
+  if (property.inactive === true || property.disabled === true)
+    return false;
+  if (property.removed === true || property.soft_removed === true)
+    return false;
+  if (!property._id && !property.id)
+    return false;
+  return true;
+}
+function normalizeNameForDedupe(name) {
+  if (!name)
+    return "";
+  return name.toLowerCase().trim().replace(/\b(a|an|the)\b/g, "").replace(/ing\b/g, "").replace(/dice/g, "die").replace(/ies\b/g, "y").replace(/s\b/g, "").replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+}
+var spellKind = (s) => JSON.stringify([s.level, s.castWithoutSpellSlots, s.uses, s.damage]);
+var costsOf = (a) => [...a.resources?.attributesConsumed || [], ...a.resources?.itemsConsumed || []].map((c) => [c.variableName || c.itemId || c.tag, numberOf(c.quantity)]);
+var actionKind = (a) => JSON.stringify([a.attackRoll, a.damage, a.moreDamage, a.uses, costsOf(a)]);
+function deduplicateByName(items, kindOf = () => "") {
+  const seen = /* @__PURE__ */ new Set();
+  return items.filter((item) => {
+    if (String(item.id || "").startsWith("custom-"))
+      return true;
+    const normalized = normalizeNameForDedupe(item.name) + kindOf(item);
+    if (seen.has(normalized)) {
+      return false;
+    }
+    seen.add(normalized);
+    return true;
+  });
+}
+var COIN_DENOMINATIONS = { copper: "cp", silver: "sp", electrum: "ep", gold: "gp", platinum: "pp" };
+function coinDenomination(name) {
+  const m = String(name || "").trim().match(/^(copper|silver|electrum|gold|platinum)\s+pieces?\b/i);
+  return m ? COIN_DENOMINATIONS[m[1].toLowerCase()] : null;
+}
+function extractCurrency(properties) {
+  const currency = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+  if (!Array.isArray(properties))
+    return currency;
+  for (const p of properties) {
+    if (!p || p.type !== "item")
+      continue;
+    const denom = coinDenomination(p.name);
+    if (!denom)
+      continue;
+    const qty = typeof p.quantity === "number" ? p.quantity : Number(p.quantity) || 0;
+    currency[denom] += qty;
+  }
+  return currency;
+}
+function extractBackground(properties) {
+  if (!Array.isArray(properties))
+    return "";
+  const slot = properties.find((p) => p && p.type === "propertySlot" && (p.name === "Background" || Array.isArray(p.tags) && p.tags.includes("backgroundSlot")));
+  if (!slot || !slot._id)
+    return "";
+  const fillers = properties.filter((p) => p && p.type === "folder" && p.parent && p.parent.id === slot._id);
+  const filler = fillers.find((p) => Array.isArray(p.tags) && p.tags.includes("background")) || fillers[0];
+  return filler && filler.name ? String(filler.name).trim() : "";
+}
+function evaluateConditionals(text, variables = {}) {
+  if (!text || typeof text !== "string")
+    return text;
+  const conditionalPattern = /\[([^\[\]]+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"\]/g;
+  let result = text;
+  let match2;
+  while ((match2 = conditionalPattern.exec(text)) !== null) {
+    const fullMatch = match2[0];
+    const condition = match2[1].trim();
+    const trueText = match2[2];
+    const falseText = match2[3];
+    let shouldShow = false;
+    const comparisonMatch = condition.match(/^(\w+)\s*(>|<|>=|<=|==|!=)\s*(.+)$/);
+    if (comparisonMatch) {
+      const varName = comparisonMatch[1];
+      const operator = comparisonMatch[2];
+      const compareValue = comparisonMatch[3].trim();
+      let varValue = variables[varName];
+      if (varValue === void 0) {
+        varValue = variables[varName.toLowerCase()];
+      }
+      const numVarValue = parseFloat(varValue);
+      const numCompareValue = parseFloat(compareValue);
+      if (!isNaN(numVarValue) && !isNaN(numCompareValue)) {
+        switch (operator) {
+          case ">":
+            shouldShow = numVarValue > numCompareValue;
+            break;
+          case "<":
+            shouldShow = numVarValue < numCompareValue;
+            break;
+          case ">=":
+            shouldShow = numVarValue >= numCompareValue;
+            break;
+          case "<=":
+            shouldShow = numVarValue <= numCompareValue;
+            break;
+          case "==":
+            shouldShow = numVarValue === numCompareValue;
+            break;
+          case "!=":
+            shouldShow = numVarValue !== numCompareValue;
+            break;
+        }
+      } else {
+        switch (operator) {
+          case "==":
+            shouldShow = varValue == compareValue;
+            break;
+          case "!=":
+            shouldShow = varValue != compareValue;
+            break;
+        }
+      }
+    } else {
+      const varName = condition;
+      let varValue = variables[varName];
+      if (varValue === void 0) {
+        varValue = variables[varName.toLowerCase()];
+      }
+      shouldShow = !!(varValue && varValue !== 0 && varValue !== "0" && varValue !== false);
+    }
+    result = result.replace(fullMatch, shouldShow ? trueText : falseText);
+  }
+  return result;
+}
+function evaluateDamageFormula(formula, variables = {}) {
+  if (!formula || typeof formula !== "string")
+    return formula;
+  let result = formula;
+  const getVar = (name) => {
+    if (!name)
+      return void 0;
+    let v = variables[name];
+    if (v === void 0)
+      v = variables[name.toLowerCase()];
+    if (v === void 0)
+      return void 0;
+    if (v !== null && typeof v === "object")
+      return v.value ?? v.total ?? void 0;
+    return v;
+  };
+  const variablePattern = /\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g;
+  result = result.replace(variablePattern, (match2, varName) => {
+    if (varName === "d" || varName === "D")
+      return match2;
+    if (["floor", "ceil", "round", "abs", "min", "max"].includes(varName.toLowerCase())) {
+      return match2;
+    }
+    const value = getVar(varName);
+    if (value !== void 0) {
+      const numValue = parseFloat(value);
+      return isNaN(numValue) ? match2 : String(numValue);
+    }
+    return match2;
+  });
+  try {
+    if (/[\(\)\+\-\*\/]/.test(result)) {
+      let evalFormula = result.replace(/\bfloor\s*\(/gi, "Math.floor(").replace(/\bceil\s*\(/gi, "Math.ceil(").replace(/\bround\s*\(/gi, "Math.round(").replace(/\babs\s*\(/gi, "Math.abs(").replace(/\bmin\s*\(/gi, "Math.min(").replace(/\bmax\s*\(/gi, "Math.max(");
+      const diceParts = [];
+      evalFormula = evalFormula.replace(/(\d+)d(\d+)/gi, (match2) => {
+        diceParts.push(match2);
+        return `__DICE${diceParts.length - 1}__`;
+      });
+      const parts = evalFormula.split(/(__DICE\d+__)/);
+      const evaluatedParts = parts.map((part) => {
+        if (part.startsWith("__DICE")) {
+          const index = parseInt(part.match(/\d+/)[0]);
+          return diceParts[index];
+        }
+        return simplifyBetweenDice(part);
+      });
+      result = evaluatedParts.join("");
+    }
+  } catch (e) {
+    console.warn("Failed to evaluate damage formula:", formula, e);
+  }
+  result = result.replace(/\)\s*d\s*s/gi, "d10").replace(/\(\s*\)/g, "").replace(/\+\s*\+/g, "+").replace(/\s+/g, " ").trim();
+  return result;
+}
+function evalArith2(expr) {
+  if (typeof expr !== "string" || !/^[\d+\-*/.\s]+$/.test(expr))
+    return null;
+  const tokens = expr.replace(/\s+/g, "").match(/\d+\.?\d*|[+\-*/]/g);
+  if (!tokens || tokens.length === 0)
+    return null;
+  const terms = [parseFloat(tokens[0])];
+  if (isNaN(terms[0]))
+    return null;
+  for (let i = 1; i < tokens.length; i += 2) {
+    const op = tokens[i];
+    const n = parseFloat(tokens[i + 1]);
+    if (isNaN(n))
+      return null;
+    if (op === "*")
+      terms[terms.length - 1] *= n;
+    else if (op === "/")
+      terms[terms.length - 1] /= n;
+    else if (op === "+")
+      terms.push(n);
+    else if (op === "-")
+      terms.push(-n);
+    else
+      return null;
+  }
+  const sum = terms.reduce((a, b) => a + b, 0);
+  return isFinite(sum) ? sum : null;
+}
+function bestFormula(obj) {
+  if (obj == null)
+    return "";
+  if (typeof obj === "string")
+    return obj;
+  if (typeof obj === "number")
+    return String(obj);
+  const val = obj.value;
+  const calc2 = obj.calculation;
+  if (typeof val === "number")
+    return String(val);
+  if (typeof val === "string" && val && !/[\[\]]/.test(val) && /^[0-9dD+\-*/(). ]+$/.test(val.replace(/\s/g, ""))) {
+    return val;
+  }
+  return calc2 || (typeof val === "string" ? val : "");
+}
+function buildRollVarMap(properties) {
+  const map = {};
+  for (const p of properties || []) {
+    if (!p)
+      continue;
+    if (p.type === "roll" && p.variableName && p.roll) {
+      const calc2 = bestFormula(p.roll);
+      if (calc2)
+        map[p.variableName] = calc2;
+    }
+  }
+  return map;
+}
+function resolveDiceCloudScaling(formula, rollVarMap, slotLevel, depth = 0) {
+  if (!formula || typeof formula !== "string" || depth > 6)
+    return formula;
+  let out = formula;
+  out = out.replace(/\bslotLevel\b/g, String(slotLevel));
+  out = out.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g, (name) => {
+    if (name === "d" || name === "D")
+      return name;
+    if (rollVarMap && Object.prototype.hasOwnProperty.call(rollVarMap, name)) {
+      const sub = resolveDiceCloudScaling(rollVarMap[name], rollVarMap, slotLevel, depth + 1);
+      return /[+\-]/.test(sub) ? `(${sub})` : sub;
+    }
+    return name;
+  });
+  out = out.replace(/\[\s*([^\[\]]+?)\s*\]\s*\[\s*(\d+)\s*\]/g, (m, list, idx) => {
+    const arr = list.split(",").map((s) => s.trim());
+    const i = parseInt(idx, 10) - 1;
+    return i >= 0 && i < arr.length ? arr[i] : m;
+  });
+  out = out.replace(/\(\s*([0-9+\-*/.\s]+?)\s*\)/g, (m, expr) => {
+    const v = evalArith2(expr);
+    return v !== null ? String(v) : m;
+  });
+  return out;
+}
+var PARSER_VERSION = 3;
+function parseForRollCloud(rawData) {
+  if (!rawData || !rawData.creature || !rawData.variables || !rawData.properties) {
+    throw new Error("Invalid raw data format");
+  }
+  const { creature, variables, properties } = rawData;
+  const rollVarMap = buildRollVarMap(properties);
+  const characterName = creature.name || "";
+  let race = "Unknown";
+  let characterClass = "";
+  let level = 0;
+  const uniqueClasses = /* @__PURE__ */ new Set();
+  let raceFound = false;
+  for (const prop of properties) {
+    if (!prop)
+      continue;
+    if (!raceFound && prop.type === "folder" && prop.name) {
+      const commonRaces = ["half-elf", "half-orc", "dragonborn", "tiefling", "halfling", "human", "elf", "dwarf", "gnome", "orc", "goblin", "kobold", "warforged", "tabaxi", "kenku", "aarakocra", "genasi", "aasimar", "firbolg", "goliath", "triton", "yuan-ti", "tortle", "lizardfolk", "bugbear", "hobgoblin", "changeling", "shifter", "kalashtar"];
+      const nameMatchesRace = commonRaces.some((r) => new RegExp(`\\b${r}\\b`, "i").test(prop.name));
+      if (nameMatchesRace) {
+        const parentDepth = prop.ancestors ? prop.ancestors.length : 0;
+        if (parentDepth <= 2) {
+          race = prop.name;
+          raceFound = true;
+        }
+      }
+    }
+    if (!raceFound && (prop.type === "race" || prop.type === "species" || prop.type === "characterRace")) {
+      if (prop.name) {
+        race = prop.name;
+        raceFound = true;
+      }
+    }
+    if (!raceFound && prop.type === "constant" && prop.name && prop.name.toLowerCase() === "race") {
+      if (prop.value) {
+        race = prop.value;
+        raceFound = true;
+      }
+    }
+    if (prop.type === "class" && prop.name && isValidProperty(prop)) {
+      const cleanName = prop.name.replace(/\s*\[Multiclass\]/i, "").trim();
+      const normalizedClassName = cleanName.toLowerCase().trim();
+      if (!uniqueClasses.has(normalizedClassName)) {
+        uniqueClasses.add(normalizedClassName);
+        characterClass = characterClass ? `${characterClass} / ${cleanName}` : cleanName;
+      }
+    }
+    if (prop.type === "classLevel" && !prop.inactive && !prop.disabled) {
+      level += 1;
+    }
+  }
+  const levelVariable = numberOf(variables.level);
+  if (levelVariable > 0)
+    level = levelVariable;
+  if (!raceFound && (!race || race === "Unknown")) {
+    const raceVars = Object.keys(variables).filter(
+      (key) => key.toLowerCase().includes("race") || key.toLowerCase().includes("species")
+    );
+    if (raceVars.length > 0) {
+      raceVars.forEach((varName) => {
+        debugLog(`parseForRollCloud: Raw data for "${varName}":`, variables[varName]);
+      });
+      const formatRaceName = (name) => {
+        if (!name)
+          return null;
+        if (name.toLowerCase() === "custom" || name.toLowerCase() === "customlineage") {
+          return "Custom Lineage";
+        }
+        let formatted = name.replace(/([a-z])([A-Z])/g, "$1 $2");
+        formatted = formatted.split(" ").map(
+          (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+        ).join(" ");
+        return formatted;
+      };
+      const extractRaceFromVarName = (varName) => {
+        const raceName2 = varName.replace(/race$/i, "").replace(/^race$/i, "");
+        if (raceName2 && raceName2 !== varName.toLowerCase()) {
+          return raceName2.charAt(0).toUpperCase() + raceName2.slice(1);
+        }
+        return null;
+      };
+      let raceName = null;
+      let subraceName = null;
+      const subRaceVar = raceVars.find((key) => key.toLowerCase() === "subrace");
+      if (subRaceVar) {
+        const subRaceValue = variables[subRaceVar];
+        if (typeof subRaceValue === "object" && subRaceValue !== null) {
+          if (subRaceValue.name) {
+            subraceName = formatRaceName(subRaceValue.name);
+          } else if (subRaceValue.text) {
+            subraceName = formatRaceName(subRaceValue.text);
+          } else if (subRaceValue.value) {
+            subraceName = formatRaceName(subRaceValue.value);
+          }
+        } else if (typeof subRaceValue === "string") {
+          subraceName = formatRaceName(subRaceValue);
+        }
+      }
+      const raceVar = raceVars.find((key) => key.toLowerCase() === "race");
+      if (raceVar) {
+        const raceValue = variables[raceVar];
+        if (typeof raceValue === "object" && raceValue !== null) {
+          if (raceValue.value && typeof raceValue.value === "object" && raceValue.value.value) {
+            raceName = formatRaceName(raceValue.value.value);
+          } else if (raceValue.value && typeof raceValue.value === "string") {
+            raceName = formatRaceName(raceValue.value);
+          } else if (raceValue.name) {
+            raceName = formatRaceName(raceValue.name);
+          } else if (raceValue.text) {
+            raceName = formatRaceName(raceValue.text);
+          }
+        } else if (typeof raceValue === "string") {
+          raceName = formatRaceName(raceValue);
+        }
+      }
+      if (!raceName) {
+        for (const varName of raceVars) {
+          const varValue = variables[varName];
+          if (typeof varValue === "object" && varValue !== null && varValue.value === true) {
+            const extracted = extractRaceFromVarName(varName);
+            if (extracted) {
+              raceName = extracted;
+              break;
+            }
+          }
+        }
+      }
+      if (raceName && subraceName) {
+        race = `${raceName} - ${subraceName}`;
+      } else if (subraceName) {
+        race = subraceName;
+      } else if (raceName) {
+        race = raceName;
+      }
+    }
+  }
+  const attributes = {};
+  STANDARD_VARS.abilities.forEach((ability) => {
+    attributes[ability] = variables[ability]?.total || variables[ability]?.value || 10;
+  });
+  const attributeMods = {};
+  Object.keys(attributes).forEach((attr) => {
+    attributeMods[attr] = Math.floor((attributes[attr] - 10) / 2);
+  });
+  const saves = {};
+  STANDARD_VARS.saves.forEach((save) => {
+    if (variables[save]) {
+      const abilityName = save.replace("Save", "");
+      saves[abilityName] = variables[save].total || variables[save].value || 0;
+    }
+  });
+  const skills = {};
+  STANDARD_VARS.skills.forEach((skill) => {
+    if (variables[skill]) {
+      skills[skill] = variables[skill].total || variables[skill].value || 0;
+    }
+  });
+  const rollModes = {};
+  [...STANDARD_VARS.abilities, ...STANDARD_VARS.saves, ...STANDARD_VARS.skills].forEach((name) => {
+    const v = variables[name];
+    if (!v || typeof v !== "object")
+      return;
+    const advantage = Math.sign(numberOf(v.advantage) ?? 0);
+    const fail = numberOf(v.fail) ?? 0;
+    const notes = (Array.isArray(v.conditionalBenefits) ? v.conditionalBenefits : []).map((n) => typeof n === "string" ? n : n?.value ?? n?.text ?? "").filter((n) => typeof n === "string" && n.trim());
+    if (advantage || fail || notes.length)
+      rollModes[name] = { advantage, fail, notes };
+  });
+  const calculateAC = () => {
+    const extractNumeric = (val) => {
+      if (val === null || val === void 0)
+        return null;
+      if (typeof val === "number" && !isNaN(val))
+        return val;
+      if (typeof val === "string") {
+        const parsed2 = parseFloat(val);
+        return isNaN(parsed2) ? null : parsed2;
+      }
+      if (typeof val === "object") {
+        if (val.total !== void 0 && typeof val.total === "number")
+          return val.total;
+        if (val.value !== void 0 && typeof val.value === "number")
+          return val.value;
+      }
+      return null;
+    };
+    const statNamed = (name) => properties.some((p) => p?.type === "attribute" && p.variableName === name && isValidProperty(p));
+    const armor = numberOf(variables.armor);
+    if (armor && !statNamed("armorClass"))
+      return armor;
+    if (variables.armorClass?.total || variables.armorClass?.value) {
+      return variables.armorClass.total || variables.armorClass.value;
+    }
+    if (creature.denormalizedStats) {
+      const tryKeys = ["armorClass", "ac", "armor"];
+      for (const k of tryKeys) {
+        if (creature.denormalizedStats.hasOwnProperty(k)) {
+          const num4 = extractNumeric(creature.denormalizedStats[k]);
+          if (num4 !== null)
+            return num4;
+        }
+      }
+    }
+    const varNamesToCheck = ["armor", "armorClass", "armor_class", "ac", "acTotal"];
+    for (const vn of varNamesToCheck) {
+      if (variables.hasOwnProperty(vn)) {
+        const candidate = extractNumeric(variables[vn]?.total ?? variables[vn]?.value ?? variables[vn]);
+        if (candidate !== null)
+          return candidate;
+      }
+    }
+    let baseAC = 10;
+    let armorAC = null;
+    const acBonuses = [];
+    properties.forEach((prop) => {
+      if (prop.inactive || prop.disabled)
+        return;
+      const hasArmorStat = prop.stat === "armor" || Array.isArray(prop.stats) && prop.stats.includes("armor");
+      if (hasArmorStat) {
+        let amount = typeof prop.amount === "number" ? prop.amount : parseFloat(prop.amount);
+        if (!isNaN(amount)) {
+          const operation = prop.operation || "";
+          if (operation === "base" || operation === "Base value") {
+            if (armorAC === null || amount > armorAC)
+              armorAC = amount;
+          } else if (operation === "add" || operation === "Add") {
+            acBonuses.push({ name: prop.name, amount });
+          }
+        }
+      }
+    });
+    let finalAC = armorAC !== null ? armorAC : baseAC;
+    acBonuses.forEach((bonus) => finalAC += bonus.amount);
+    return finalAC;
+  };
+  const extractText = (field2) => {
+    if (!field2)
+      return "";
+    let text = "";
+    if (typeof field2 === "string") {
+      text = field2;
+    } else if (typeof field2 === "object") {
+      text = typeof field2.value === "string" && field2.value.trim() ? field2.value : field2.text || "";
+    }
+    return evaluateConditionals(text, variables).replace(/\*\*/g, "");
+  };
+  const byId = new Map(properties.filter(Boolean).map((p) => [p._id, p]));
+  const spells = properties.filter((p) => p.type === "spell" && isValidProperty(p)).map((spell) => {
+    const spellChildren = properties.filter((p) => {
+      if (p.type !== "roll" && p.type !== "damage" && p.type !== "attack")
+        return false;
+      if (p.ancestors && Array.isArray(p.ancestors)) {
+        return p.ancestors.some((ancestor) => {
+          const ancestorId = typeof ancestor === "object" ? ancestor.id : ancestor;
+          return ancestorId === spell._id;
+        });
+      }
+      return false;
+    });
+    let attackRoll = spell.attackRoll ? bestFormula(spell.attackRoll) : "";
+    const attackChild = spellChildren.find((c) => c.type === "attack" || c.type === "roll" && c.name && c.name.toLowerCase().includes("attack"));
+    if (!attackRoll && attackChild && attackChild.roll) {
+      attackRoll = bestFormula(attackChild.roll) || "use_spell_attack_bonus";
+    }
+    if (!attackRoll) {
+      const spellDescription = extractText(spell.description).toLowerCase();
+      const spellSummary = extractText(spell.summary).toLowerCase();
+      const fullText = `${spellDescription} ${spellSummary}`;
+      const hasSpellAttack = /\b(ranged spell attack|melee spell attack|spell attack roll)\b/.test(fullText);
+      if (hasSpellAttack) {
+        attackRoll = "use_spell_attack_bonus";
+        debugLog(`Detected spell attack in description for "${spell.name}", using spell attack bonus`);
+      }
+    }
+    if (attackRoll && attackRoll !== "use_spell_attack_bonus") {
+      attackRoll = attackFormula(evaluateDamageFormula(resolveDiceCloudScaling(attackRoll, rollVarMap, spell.level || 1), variables));
+    }
+    const damageRolls = [];
+    spellChildren.filter((c) => c.type === "damage" || c.type === "roll" && c.name && (c.name.toLowerCase().includes("damage") || c.name.toLowerCase().includes("heal"))).forEach((damageChild2) => {
+      let formula = "";
+      if (damageChild2.amount) {
+        if (typeof damageChild2.amount === "string") {
+          formula = damageChild2.amount;
+        } else if (typeof damageChild2.amount === "object") {
+          formula = bestFormula(damageChild2.amount);
+        }
+      } else if (damageChild2.roll) {
+        if (typeof damageChild2.roll === "string") {
+          formula = damageChild2.roll;
+        } else if (typeof damageChild2.roll === "object") {
+          formula = bestFormula(damageChild2.roll);
+        }
+      } else if (damageChild2.damage) {
+        if (typeof damageChild2.damage === "string") {
+          formula = damageChild2.damage;
+        } else if (typeof damageChild2.damage === "object") {
+          formula = bestFormula(damageChild2.damage);
+        }
+      }
+      if (formula) {
+        const evaluatedFormula = evaluateDamageFormula(resolveDiceCloudScaling(formula, rollVarMap, spell.level || 1), variables);
+        damageRolls.push({
+          formula: evaluatedFormula,
+          type: damageChild2.damageType || "",
+          name: damageChild2.name || ""
+        });
+      }
+    });
+    const damage = damageRolls.length > 0 ? damageRolls[0].formula : "";
+    const damageType = damageRolls.length > 0 ? damageRolls[0].type : "";
+    let spellType = "utility";
+    if (damageRolls.length > 0) {
+      const hasHealingRoll = damageRolls.some(
+        (roll) => roll.name.toLowerCase().includes("heal") || roll.type.toLowerCase().includes("heal")
+      );
+      const spellName = (spell.name || "").toLowerCase();
+      const hasHealingName = spellName.includes("heal") || spellName.includes("cure") || spellName.includes("regenerat") || spellName.includes("revivif") || spellName.includes("restoration") || spellName.includes("raise") || spellName.includes("resurrect");
+      const spellDesc = extractText(spell.description).toLowerCase();
+      const hasHealingDesc = spellDesc.includes("regain") && spellDesc.includes("hit point");
+      spellType = hasHealingRoll || hasHealingName || hasHealingDesc ? "healing" : "damage";
+    }
+    let isLifesteal = false;
+    if (damageRolls.length >= 2) {
+      const hasDamageRoll = damageRolls.some(
+        (roll) => roll.type && roll.type.toLowerCase() !== "healing"
+      );
+      const hasHealingRoll = damageRolls.some(
+        (roll) => roll.type && roll.type.toLowerCase() === "healing"
+      );
+      const spellName = (spell.name || "").toLowerCase();
+      const spellDesc = extractText(spell.description).toLowerCase();
+      const isVampiric = spellName.includes("vampiric") || spellDesc.includes("regain") && spellDesc.includes("damage");
+      isLifesteal = hasDamageRoll && hasHealingRoll && isVampiric;
+    }
+    return {
+      id: spell._id,
+      name: spell.name || "Unnamed Spell",
+      level: spell.level || 0,
+      school: spell.school || "",
+      spellType,
+      castingTime: spell.castingTime || "",
+      range: spell.range || "",
+      components: spellComponents(spell),
+      verbal: !!spell.verbal,
+      somatic: !!spell.somatic,
+      material: typeof spell.material === "string" ? spell.material : "",
+      actionType: ACTION_TYPES[spell.actionType] || "action",
+      castWithoutSpellSlots: spell.castWithoutSpellSlots === true,
+      uses: numberOf(spell.uses) || 0,
+      usesUsed: spell.usesUsed || 0,
+      reset: spell.reset || "",
+      resources: spell.resources || {},
+      source: parentNamed(spell, byId, ["spellList", "item", "class", "feature"])?.name || "",
+      duration: spell.duration || "",
+      description: extractText(spell.description),
+      summary: extractText(spell.summary),
+      ritual: spell.ritual || false,
+      concentration: spell.concentration || false,
+      prepared: spell.prepared !== false,
+      alwaysPrepared: spell.alwaysPrepared || false,
+      attackRoll,
+      damage,
+      damageType,
+      damageRolls,
+      isLifesteal
+    };
+  });
+  const actions = properties.filter((p) => (p.type === "action" || p.type === "attack") && p.name && isValidProperty(p)).map((action) => {
+    const actionChildren = properties.filter((p) => {
+      if (p.type !== "roll" && p.type !== "damage" && p.type !== "attack")
+        return false;
+      if (p.ancestors && Array.isArray(p.ancestors)) {
+        return p.ancestors.some((ancestor) => {
+          const ancestorId = typeof ancestor === "object" ? ancestor.id : ancestor;
+          return ancestorId === action._id;
+        });
+      }
+      return false;
+    });
+    let attackRoll = "";
+    let attackCalc = null;
+    if (action.attackRoll) {
+      attackCalc = action.attackRoll;
+      attackRoll = bestFormula(action.attackRoll);
+    } else if (action.type === "attack" && action.roll) {
+      attackCalc = action.roll;
+      attackRoll = bestFormula(action.roll);
+    } else {
+      const attackChild = actionChildren.find((c) => c.type === "attack" || c.type === "roll" && c.name && c.name.toLowerCase().includes("attack"));
+      if (attackChild && attackChild.roll) {
+        attackCalc = attackChild.roll;
+        attackRoll = bestFormula(attackChild.roll);
+      }
+    }
+    if (attackRoll) {
+      attackRoll = attackFormula(evaluateDamageFormula(resolveDiceCloudScaling(attackRoll, rollVarMap, 1), variables));
+    }
+    let damage = "";
+    let damageType = "";
+    if (action.damage) {
+      damage = bestFormula(action.damage);
+    } else {
+      const damageChild2 = actionChildren.find((c) => c.type === "damage" || c.type === "roll" && c.name && c.name.toLowerCase().includes("damage"));
+      if (damageChild2) {
+        if (damageChild2.amount) {
+          if (typeof damageChild2.amount === "string") {
+            damage = damageChild2.amount;
+          } else if (typeof damageChild2.amount === "object") {
+            damage = bestFormula(damageChild2.amount);
+          }
+        } else if (damageChild2.roll) {
+          if (typeof damageChild2.roll === "string") {
+            damage = damageChild2.roll;
+          } else if (typeof damageChild2.roll === "object") {
+            damage = bestFormula(damageChild2.roll);
+          }
+        } else if (damageChild2.damage) {
+          if (typeof damageChild2.damage === "string") {
+            damage = damageChild2.damage;
+          } else if (typeof damageChild2.damage === "object") {
+            damage = bestFormula(damageChild2.damage);
+          }
+        }
+        if (damageChild2.damageType) {
+          damageType = damageChild2.damageType;
+        }
+      }
+    }
+    if (damage) {
+      damage = evaluateDamageFormula(resolveDiceCloudScaling(damage, rollVarMap, 1), variables);
+    }
+    if (!damageType && action.damageType) {
+      damageType = action.damageType;
+    }
+    let actionType = "action";
+    const tags = action.tags || [];
+    const nameLower = (action.name || "").toLowerCase();
+    const summaryLower = extractText(action.summary).toLowerCase();
+    if (ACTION_TYPES[action.actionType] && action.actionType !== "action") {
+      actionType = ACTION_TYPES[action.actionType];
+    } else if (tags.some((t) => typeof t === "string" && t.toLowerCase().includes("bonus"))) {
+      actionType = "bonus";
+    } else if (tags.some((t) => typeof t === "string" && t.toLowerCase().includes("reaction"))) {
+      actionType = "reaction";
+    } else if (tags.some((t) => typeof t === "string" && t.toLowerCase().includes("free"))) {
+      actionType = "free";
+    } else if (tags.some((t) => typeof t === "string" && (t.toLowerCase().includes("legendary") || t.toLowerCase().includes("lair")))) {
+      actionType = "free";
+    } else if (tags.some((t) => typeof t === "string" && t.toLowerCase().includes("attack"))) {
+      actionType = "action";
+    } else if (nameLower.includes("bonus action") || summaryLower.includes("bonus action")) {
+      actionType = "bonus";
+    } else if (nameLower.includes("reaction") || summaryLower.includes("reaction")) {
+      actionType = "reaction";
+    } else if (nameLower.includes("free action") || summaryLower.includes("free action")) {
+      actionType = "free";
+    } else if (attackRoll || damage) {
+      actionType = "action";
+    }
+    return {
+      id: action._id,
+      name: action.name,
+      actionType,
+      description: extractText(action.description),
+      summary: extractText(action.summary),
+      attackRoll,
+      // Advantage, disadvantage or failing that effects aimed at this attack give it.
+      attackMode: calcRollMode(attackCalc),
+      damage,
+      damageType,
+      uses: numberOf(action.uses) || 0,
+      usesUsed: action.usesUsed || 0,
+      reset: action.reset || "",
+      resources: action.resources || {},
+      tags: action.tags || [],
+      source: parentNamed(action, byId, ["item", "class", "feature"])?.name || ""
+    };
+  });
+  const spellSlots = {};
+  const slotRanks = {};
+  debugLog("Parsing spell slots...");
+  debugLog("Available slot variables:", Object.keys(variables).filter((k) => k.toLowerCase().includes("slot")));
+  const spellSlotProps = properties.filter((p) => p.type === "attribute" && p.attributeType === "spellSlot");
+  debugLog("spellSlot properties:", spellSlotProps);
+  for (const prop of spellSlotProps) {
+    const level2 = numberOf(prop.spellSlotLevel) || prop.level || parseInt((prop.variableName || "").replace(/\D/g, ""), 10);
+    if (prop.variableName === "pactSlot" || Array.isArray(prop.tags) && prop.tags.includes("pactSpellSlot"))
+      continue;
+    if (level2 >= 1 && level2 <= 9) {
+      const slots = { current: prop.value ?? prop.total ?? 0, max: prop.total ?? prop.value ?? 0 };
+      const rank = [isValidProperty(prop) ? 1 : 0, /^slotLevel\d$/.test(prop.variableName || "") ? 1 : 0, slots.max];
+      const other = slotRanks[level2];
+      const difference = other ? rank.map((r, i) => r - other[i]).find((d) => d !== 0) : 1;
+      if (!(difference > 0))
+        continue;
+      slotRanks[level2] = rank;
+      spellSlots[`level${level2}`] = slots;
+    }
+  }
+  for (let level2 = 1; level2 <= 9; level2++) {
+    if (spellSlots[`level${level2}`])
+      continue;
+    const slotVar = variables[`slotLevel${level2}`] || variables[`spellSlot${level2}`];
+    if (slotVar) {
+      const current = slotVar.value ?? 0;
+      const max = slotVar.total ?? slotVar.max ?? slotVar.value ?? 0;
+      debugLog(`Level ${level2} spell slots (variable fallback):`, { current, max, slotVar });
+      spellSlots[`level${level2}`] = { current, max };
+    }
+  }
+  const numOf2 = (v) => {
+    if (v == null)
+      return void 0;
+    if (typeof v === "number")
+      return v;
+    if (typeof v === "object")
+      return v.value ?? v.total ?? void 0;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : void 0;
+  };
+  const pactProp = spellSlotProps.find((p) => p.variableName === "pactSlot" || Array.isArray(p.tags) && p.tags.includes("pactSpellSlot"));
+  const pactMax = (pactProp && (pactProp.total ?? pactProp.value)) ?? numOf2(variables.pactSlot);
+  if (pactMax && pactMax > 0) {
+    const pactCurrent = (pactProp && (pactProp.value ?? pactProp.total)) ?? numOf2(variables.pactSlot) ?? pactMax;
+    const pactLevel = numOf2(variables.pactSlotLevelVisible) ?? numOf2(variables.pactSlotLevel) ?? numOf2(variables.pactCasterLevel) ?? 1;
+    spellSlots.pactMagicSlots = pactCurrent;
+    spellSlots.pactMagicSlotsMax = pactMax;
+    spellSlots.pactMagicSlotLevel = pactLevel;
+    debugLog(`Pact Magic: ${pactCurrent}/${pactMax} at level ${pactLevel}`);
+  }
+  debugLog("Final spell slots:", spellSlots);
+  const resources = properties.filter((p) => (p.type === "resource" || p.type === "attribute" && p.attributeType === "resource") && isValidProperty(p)).map((resource) => ({
+    id: resource._id,
+    name: resource.name || "Unnamed Resource",
+    current: resource.value || resource.currentValue || 0,
+    max: resource.total || resource.max || 0,
+    reset: resource.reset || "",
+    variableName: resource.variableName || resource.varName || ""
+  }));
+  const weighsNothing = (item) => item.type === "container" && !item.carried || (item.ancestors || []).map((a) => byId.get(typeof a === "object" ? a.id : a)).some((c) => c?.type === "container" && (!c.carried || c.contentsWeightless));
+  const inventory = properties.filter((p) => (p.type === "item" || p.type === "equipment" || p.type === "container") && isValidProperty(p)).map((item) => ({
+    id: item._id,
+    name: item.name || "Unnamed Item",
+    quantity: item.quantity ?? 1,
+    weight: item.weight || 0,
+    value: item.value || 0,
+    description: extractText(item.description),
+    summary: extractText(item.summary),
+    // Not carried, or in something that carries it weightlessly (a bag of holding)
+    ...weighsNothing(item) ? { uncounted: true } : {},
+    equipped: item.equipped || false,
+    attuned: item.attuned || false,
+    requiresAttunement: item.requiresAttunement || false
+  }));
+  const triggers = properties.filter((p) => p.type === "trigger" && isValidProperty(p)).map((trigger) => {
+    debugLog("Found trigger:", {
+      name: trigger.name,
+      condition: trigger.condition,
+      effects: trigger.effects,
+      raw: trigger
+    });
+    return {
+      id: trigger._id,
+      name: trigger.name || "Unnamed Trigger",
+      condition: trigger.condition || "",
+      description: extractText(trigger.description),
+      summary: extractText(trigger.summary),
+      tags: trigger.tags || [],
+      // Store raw trigger data for edge case handlers
+      raw: trigger
+    };
+  });
+  debugLog(`Parsed ${triggers.length} triggers:`, triggers.map((t) => t.name));
+  const features = properties.filter((p) => p && p.type === "feature" && p.name && isValidProperty(p)).map((f) => ({
+    id: f._id,
+    name: f.name,
+    description: extractText(f.description),
+    summary: extractText(f.summary),
+    source: Array.isArray(f.tags) ? f.tags.join(", ") : "",
+    uses: f.uses && (f.uses.max ?? 0) > 0 ? { current: f.uses.value ?? f.uses.currentValue ?? 0, max: f.uses.max ?? 0 } : void 0
+  }));
+  const companions = extractCompanions(properties);
+  const ir = normalize(rawData);
+  const mainList = ir.spellLists.find((list) => list.dc);
+  const spellList = mainList && properties.find((p) => p && p.type === "spellList" && isValidProperty(p) && numberOf(p.dc) === mainList.dc && (p.name ?? "") === mainList.name);
+  const spellAttackBonus = numberOf(spellList?.attackRollBonus) ?? numberOf(variables.spellAttackBonus) ?? null;
+  const aligned = align(ir, { spells, actions, spellAttackBonus });
+  const perception = variables.perception;
+  const passiveFromSkill = perception && typeof perception === "object" ? 10 + (numberOf(perception.value) ?? 0) + (numberOf(perception.passiveBonus) ?? 0) : void 0;
+  const deathSave = creature.deathSave || {};
+  const multipliers = extractDamageMultipliers(properties);
+  const proficiencyLists = extractProficiencies(properties);
+  return {
+    parserVersion: PARSER_VERSION,
+    name: characterName,
+    race,
+    class: characterClass || "Unknown",
+    level,
+    picture: creature.picture || creature.avatarPicture || null,
+    xp: numberOf(creature.denormalizedStats?.xp) ?? 0,
+    hitDice: extractHitDice(properties, variables, characterClass, level),
+    deathSaves: {
+      successes: numberOf(deathSave.pass) ?? 0,
+      failures: numberOf(deathSave.fail) ?? 0,
+      stable: !!deathSave.stable
+    },
+    savingThrows: saves,
+    passivePerception: numberOf(variables.passivePerception) ?? passiveFromSkill ?? 10 + Math.floor(((attributes.wisdom ?? 10) - 10) / 2),
+    spellSaveDC: numberOf(spellList?.dc) ?? numberOf(variables.spellSaveDC) ?? null,
+    spellAttackBonus,
+    spellcastingAbility: spellList?.ability || "",
+    speeds: {
+      walk: numberOf(variables.speed) ?? 30,
+      fly: numberOf(variables.flySpeed) ?? 0,
+      swim: numberOf(variables.swimSpeed) ?? 0,
+      climb: numberOf(variables.climbSpeed) ?? 0
+    },
+    ...multipliers,
+    ...proficiencyLists,
+    otherVariables: extractOtherVariables(variables),
+    conditions: [],
+    background: extractBackground(properties),
+    alignment: creature.alignment || "",
+    attributes,
+    attributeMods,
+    saves,
+    skills,
+    rollModes,
+    hitPoints: {
+      current: variables.hitPoints?.currentValue ?? variables.hitPoints?.value ?? 0,
+      max: variables.hitPoints?.total ?? variables.hitPoints?.max ?? 0
+    },
+    // DiceCloud calls it tempHP; some sheets temporaryHitPoints.
+    temporaryHP: numberOf(variables.tempHP) ?? numberOf(variables.temporaryHitPoints) ?? 0,
+    armorClass: calculateAC(),
+    speed: numberOf(variables.speed) ?? 30,
+    initiative: variables.initiative?.total || variables.initiative?.value || 0,
+    proficiencyBonus: variables.proficiencyBonus?.total || variables.proficiencyBonus?.value || 0,
+    spellSlots,
+    resources: [...resources, ...barResources(ir)],
+    // Same name is not the same item: two purses, arrows in two quivers.
+    inventory: inventory.filter((item, i) => inventory.findIndex((other) => other.id === item.id) === i),
+    spells: deduplicateByName(aligned.spells, spellKind),
+    actions: deduplicateByName(aligned.actions, actionKind),
+    features: deduplicateByName(features),
+    triggers: deduplicateByName(triggers),
+    companions
+  };
+}
+function extractCompanions(properties) {
+  debugLog("Extracting companions from features...");
+  debugLog("Total properties to check:", properties.length);
+  const propertyTypes = /* @__PURE__ */ new Set();
+  properties.forEach((p) => {
+    if (p && p.type)
+      propertyTypes.add(p.type);
+  });
+  debugLog("Property types available:", Array.from(propertyTypes).sort());
+  const companionPatterns = [
+    /companion/i,
+    /beast of/i,
+    /familiar/i,
+    /summon/i,
+    /mount/i,
+    /steel defender/i,
+    /homunculus/i,
+    /drake/i,
+    /primal companion/i,
+    /beast master/i,
+    /ranger's companion/i
+  ];
+  const companions = [];
+  const potentialCompanions = properties.filter((p) => {
+    if (!p || !p.name || p.inactive)
+      return false;
+    return companionPatterns.some((pattern) => pattern.test(p.name));
+  });
+  debugLog(`Found ${potentialCompanions.length} properties matching companion patterns`);
+  potentialCompanions.forEach((prop) => {
+    debugLog(`Potential companion: "${prop.name}" (type: ${prop.type})`);
+  });
+  const seenCompanions = /* @__PURE__ */ new Set();
+  potentialCompanions.forEach((feature) => {
+    if (feature.description) {
+      debugLog(`Parsing companion: ${feature.name}`);
+      const companion = parseCompanionStatBlock(feature.name, feature.description);
+      if (companion) {
+        if (!seenCompanions.has(companion.name)) {
+          companions.push(companion);
+          seenCompanions.add(companion.name);
+          debugLog(`Added companion: ${companion.name}`);
+        } else {
+          debugLog(`Skipping duplicate companion: ${companion.name}`);
+        }
+      } else {
+        debugLog(`Failed to parse companion stat block for: ${feature.name}`);
+      }
+    } else {
+      debugLog(`No description for potential companion: ${feature.name}`);
+    }
+  });
+  debugLog(`Total companions found: ${companions.length} (after deduplication)`);
+  return companions;
+}
+function calcRollMode(calc2) {
+  if (!calc2 || typeof calc2 !== "object")
+    return null;
+  const adv = Number(calc2.advantage) || 0;
+  const dis = Number(calc2.disadvantage) || 0;
+  const advantage = adv && !dis ? 1 : dis && !adv ? -1 : 0;
+  const fail = (Number(calc2.fail) || 0) > 0;
+  return advantage || fail ? { advantage, fail } : null;
+}
+function plainLine(line) {
+  return String(line || "").replace(/^[\s>]*(?:[-*]\s+)?/, "").replace(/\*\*|__|\*|_(?=\S)|(?<=\S)_/g, "").replace(/\s+/g, " ").trim();
+}
+function parseCompanionAttack(name, text) {
+  const kind = text.match(/^((?:Melee or Ranged|Melee|Ranged)\s+(?:Weapon|Spell)\s+Attack)\s*:/i);
+  if (!kind)
+    return null;
+  const bonus = text.match(/([+\-\u2212])\s*(\d+)\s*to hit/i);
+  const where = text.match(/\b(reach\s+\d+\s*ft\.?|range\s+[\d/]+\s*ft\.?)/i);
+  const hit = text.match(/Hit:\s*(.+)$/i);
+  const hitText = hit ? hit[1].trim() : "";
+  const dice2 = hitText.match(/^\d+\s*\(\s*(\d*d\d+(?:\s*[+\-]\s*\d+)*)\s*\)/i) || hitText.match(/^(\d*d\d+(?:\s*[+\-]\s*\d+(?!\s*d))*)/i) || hitText.match(/^(\d+)\b/);
+  const type = hitText.match(/(\w+)\s+damage/i);
+  return {
+    name,
+    type: "attack",
+    kind: kind[1].replace(/\s+/g, " "),
+    attackBonus: bonus ? (bonus[1] === "+" ? 1 : -1) * parseInt(bonus[2], 10) : null,
+    reach: where ? where[1].replace(/\s+/g, " ").trim() : "",
+    damage: dice2 ? dice2[1].replace(/\s+/g, " ").trim() : "",
+    damageType: type ? type[1].toLowerCase() : "",
+    hitText
+  };
+}
+function parseCompanionStatBlock(name, description) {
+  let descText = typeof description === "object" ? description.value || description.text || "" : description;
+  if (!descText || descText.trim() === "")
+    return null;
+  const companion = {
+    id: `dc-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    name,
+    size: "",
+    type: "",
+    alignment: "",
+    ac: 0,
+    hp: "",
+    speed: "",
+    abilities: {},
+    senses: "",
+    languages: "",
+    proficiencyBonus: 0,
+    features: [],
+    actions: []
+  };
+  const sizeTypeMatch = descText.match(/(Tiny|Small|Medium|Large|Huge|Gargantuan)\s+(\w+),\s*(\w+)/i);
+  if (sizeTypeMatch) {
+    companion.size = sizeTypeMatch[1];
+    companion.type = sizeTypeMatch[2];
+    companion.alignment = sizeTypeMatch[3];
+  }
+  const lines = descText.split(/\r?\n/).map(plainLine);
+  const field2 = (label) => {
+    for (const line of lines) {
+      const m = line.match(new RegExp(`^(?:${label})\\s*:?\\s+(.+)$`, "i"));
+      if (m)
+        return m[1].trim();
+    }
+    return "";
+  };
+  const ac = field2("AC|Armou?r Class");
+  if (ac)
+    companion.ac = parseInt(ac, 10) || 0;
+  const hp = field2("HP|Hit Points");
+  if (hp) {
+    companion.hp = hp;
+    companion.hpMax = parseInt(hp, 10) || 0;
+  }
+  companion.speed = field2("Speed");
+  companion.senses = field2("Senses");
+  companion.languages = field2("Languages");
+  const pb = field2("Proficiency Bonus");
+  if (pb)
+    companion.proficiencyBonus = parseInt(pb.replace(/^\+/, ""), 10) || 0;
+  const header = lines.findIndex((line) => /\|\s*STR\s*\|/i.test(line) && /CHA/i.test(line));
+  const row = header < 0 ? null : lines.slice(header + 1).find((line) => (line.match(/\d+\s*\([^)]*\)/g) || []).length >= 6);
+  if (row) {
+    const cells = [...row.matchAll(/(\d+)\s*\(\s*([+\-\u2212]?)\s*(\d+)\s*\)/g)].slice(0, 6);
+    ["str", "dex", "con", "int", "wis", "cha"].forEach((ability, i) => {
+      const cell = cells[i];
+      if (cell)
+        companion.abilities[ability] = { score: parseInt(cell[1], 10), modifier: (cell[2] && cell[2] !== "+" ? -1 : 1) * parseInt(cell[3], 10) };
+    });
+  }
+  for (const line of descText.split(/\r?\n/)) {
+    const m = line.replace(/^[\s>*-]*(?=\*\*\*|_\*\*|\*\*_)/, "").match(/^(?:\*\*\*|\*\*_|_\*\*)\s*(.+?)\s*[.:]?\s*(?:\*\*\*|_\*\*|\*\*_)\s*[.:]?\s*(.*)$/);
+    if (!m)
+      continue;
+    const name2 = m[1].replace(/[.:]$/, "").trim();
+    const text = plainLine(m[2]);
+    const attack = parseCompanionAttack(name2, text);
+    if (attack)
+      companion.actions.push(attack);
+    else if (text)
+      companion.features.push({ name: name2, description: text });
+  }
+  if (companion.ac > 0 || companion.hp || Object.keys(companion.abilities).length > 0) {
+    return companion;
+  }
+  return null;
+}
+function parseForFoundCloud(rawData, characterId = null) {
+  debugLog("Parsing character for Foundry VTT...");
+  const rollCloudData = parseForRollCloud(rawData, characterId);
+  const foundryData = {
+    // Basic info
+    id: characterId || rollCloudData.id,
+    name: rollCloudData.name,
+    type: "character",
+    // Attributes (abilities)
+    attributes: {
+      strength: rollCloudData.attributes?.strength || 10,
+      dexterity: rollCloudData.attributes?.dexterity || 10,
+      constitution: rollCloudData.attributes?.constitution || 10,
+      intelligence: rollCloudData.attributes?.intelligence || 10,
+      wisdom: rollCloudData.attributes?.wisdom || 10,
+      charisma: rollCloudData.attributes?.charisma || 10,
+      STR: rollCloudData.attributes?.strength || 10,
+      DEX: rollCloudData.attributes?.dexterity || 10,
+      CON: rollCloudData.attributes?.constitution || 10,
+      INT: rollCloudData.attributes?.intelligence || 10,
+      WIS: rollCloudData.attributes?.wisdom || 10,
+      CHA: rollCloudData.attributes?.charisma || 10
+    },
+    // Hit points
+    hit_points: {
+      current: rollCloudData.hitPoints?.current || 0,
+      max: rollCloudData.hitPoints?.max || 0
+    },
+    // Core stats
+    armor_class: rollCloudData.armorClass || 10,
+    speed: rollCloudData.speed ?? 30,
+    initiative: rollCloudData.initiative || 0,
+    proficiency_bonus: rollCloudData.proficiencyBonus || 2,
+    // Character details
+    level: rollCloudData.level || 1,
+    race: rollCloudData.race || "Unknown",
+    class: rollCloudData.class || "Unknown",
+    alignment: rollCloudData.alignment || "",
+    background: rollCloudData.background || "",
+    // Skills (map to Foundry format)
+    skills: rollCloudData.skills || {},
+    // Saves
+    saves: rollCloudData.saves || {},
+    // Advantage, disadvantage and automatic failure on checks, saves and skills
+    roll_modes: rollCloudData.rollModes || {},
+    // Death saves
+    death_saves: rollCloudData.deathSaves || { successes: 0, failures: 0 },
+    // Inspiration
+    inspiration: rollCloudData.inspiration || false,
+    // Temporary HP
+    temporary_hp: rollCloudData.temporaryHP || 0,
+    // Spells (keep full spell data)
+    spells: rollCloudData.spells || [],
+    spell_slots: rollCloudData.spellSlots || {},
+    // Actions (keep full action data)
+    actions: rollCloudData.actions || [],
+    // Inventory
+    inventory: rollCloudData.inventory || [],
+    // Resources
+    resources: rollCloudData.resources || [],
+    // Companions
+    companions: rollCloudData.companions || [],
+    // Raw DiceCloud data for advanced features
+    raw_dicecloud_data: {
+      creature: rawData.creature || {},
+      variables: rawData.variables || {},
+      properties: rawData.properties || [],
+      picture: rawData.creature?.picture,
+      description: rawData.creature?.description,
+      flySpeed: extractVariable(rawData.variables, "flySpeed"),
+      swimSpeed: extractVariable(rawData.variables, "swimSpeed"),
+      climbSpeed: extractVariable(rawData.variables, "climbSpeed"),
+      damageImmunities: extractVariable(rawData.variables, "damageImmunities"),
+      damageResistances: extractVariable(rawData.variables, "damageResistances"),
+      damageVulnerabilities: extractVariable(rawData.variables, "damageVulnerabilities"),
+      conditionImmunities: extractVariable(rawData.variables, "conditionImmunities"),
+      languages: extractVariable(rawData.variables, "languages"),
+      size: extractVariable(rawData.variables, "size") || "medium",
+      // Coins live as inventory items ("Gold piece", etc.), not as variables.
+      currency: extractCurrency(rawData.properties),
+      experiencePoints: extractVariable(rawData.variables, "experiencePoints") || 0
+    }
+  };
+  debugLog("Parsed for Foundry VTT:", foundryData.name);
+  return foundryData;
+}
+function extractVariable(variables, varName) {
+  if (!variables || !variables[varName])
+    return null;
+  const varData = variables[varName];
+  return varData.value !== void 0 ? varData.value : varData;
+}
+
+// src/common/sheet-stats.js
+var FUNCTIONS2 = {
+  abs: Math.abs,
+  ceil: Math.ceil,
+  floor: Math.floor,
+  max: Math.max,
+  min: Math.min,
+  round: Math.round,
+  trunc: Math.trunc
+};
+var PRECEDENCE = [["||", "|"], ["&&", "&"], ["==", "!=", "===", "!=="], ["<", ">", "<=", ">="], ["+", "-"], ["*", "/", "%"]];
+var TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|==|!=|<=|>=|&&|\|\||[-+*/%^<>!?:(),&|]))/y;
+function evaluate(formula, look) {
+  const source = String(formula ?? "").replace(/\b\d*d\d+\b/gi, "0");
+  const tokens = [];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < source.trimEnd().length) {
+    const m = TOKEN.exec(source);
+    if (!m)
+      return null;
+    tokens.push(m[1] !== void 0 ? { n: Number(m[1]) } : m[2] !== void 0 ? { id: m[2] } : { op: m[3] });
+  }
+  if (!tokens.length)
+    return null;
+  let at = 0;
+  const is = (op) => tokens[at]?.op === op;
+  const need = (op) => {
+    if (!is(op))
+      throw new Error("syntax");
+    at += 1;
+  };
+  function ternary() {
+    const test = binary(0);
+    if (!is("?"))
+      return test;
+    at += 1;
+    const yes = ternary();
+    need(":");
+    const no = ternary();
+    return test ? yes : no;
+  }
+  function binary(level) {
+    if (level === PRECEDENCE.length)
+      return unary();
+    let left = binary(level + 1);
+    while (PRECEDENCE[level].includes(tokens[at]?.op)) {
+      const { op } = tokens[at];
+      at += 1;
+      const right = binary(level + 1);
+      left = Number({
+        "||": () => left || right,
+        "|": () => left || right,
+        "&&": () => left && right,
+        "&": () => left && right,
+        "==": () => left === right,
+        "===": () => left === right,
+        "!=": () => left !== right,
+        "!==": () => left !== right,
+        "<": () => left < right,
+        ">": () => left > right,
+        "<=": () => left <= right,
+        ">=": () => left >= right,
+        "+": () => left + right,
+        "-": () => left - right,
+        "*": () => left * right,
+        "/": () => left / right,
+        "%": () => left % right
+      }[op]());
+    }
+    return left;
+  }
+  function unary() {
+    if (is("-")) {
+      at += 1;
+      return -unary();
+    }
+    if (is("+")) {
+      at += 1;
+      return unary();
+    }
+    if (is("!")) {
+      at += 1;
+      return Number(!unary());
+    }
+    const base = primary();
+    if (!is("^"))
+      return base;
+    at += 1;
+    return base ** unary();
+  }
+  function primary() {
+    const token = tokens[at];
+    at += 1;
+    if (!token)
+      throw new Error("syntax");
+    if (token.n !== void 0)
+      return token.n;
+    if (token.op === "(") {
+      const value = ternary();
+      need(")");
+      return value;
+    }
+    if (!token.id)
+      throw new Error("syntax");
+    if (is("(")) {
+      const fn = Object.hasOwn(FUNCTIONS2, token.id) ? FUNCTIONS2[token.id] : null;
+      if (!fn)
+        throw new Error("unknown function");
+      at += 1;
+      const args = [ternary()];
+      while (is(",")) {
+        at += 1;
+        args.push(ternary());
+      }
+      need(")");
+      return fn(...args);
+    }
+    if (token.id === "true")
+      return 1;
+    if (token.id === "false")
+      return 0;
+    return look(token.id);
+  }
+  try {
+    const value = ternary();
+    return at === tokens.length && Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+var ids = (p) => (p.ancestors || []).map((a) => typeof a === "object" ? a.id : a);
+var isActive = (p) => !p.inactive && !p.deactivatedBySelf && !p.deactivatedByAncestor && !p.deactivatedByToggle && !p.removed;
+var num2 = (v) => {
+  const n = v && typeof v === "object" ? v.value ?? v.total : v;
+  if (typeof n === "boolean")
+    return Number(n);
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+};
+var MODIFIERS = ["effect", "proficiency"];
+var STATS = ["attribute", "skill"];
+var FIELDS = {
+  action: ["attackRoll", "uses"],
+  attack: ["roll", "attackRoll"],
+  spell: ["attackRoll", "uses"],
+  damage: ["amount"],
+  savingThrow: ["dc"],
+  spellList: ["attackRollBonus", "dc"]
+};
+var DEFAULT_FIELD = { action: "attackRoll", damage: "amount", savingThrow: "dc", spellList: "attackRollBonus", roll: "roll" };
+var ROLL_OPERATIONS = ["advantage", "disadvantage", "fail", "conditional"];
+function tagsOf(p) {
+  if (!p.tags)
+    return [];
+  return [
+    ...p.tags,
+    p.type === "damage" && p.damageType === "healing" ? "#healing" : `#${p.type}`,
+    p.variableName,
+    p.damageType,
+    p.skillType,
+    p.actionType,
+    p.attributeType,
+    p.reset
+  ].filter(Boolean);
+}
+function aimedAt(modifier, p, tags) {
+  const has2 = (wanted) => wanted?.length > 0 && wanted.every((tag) => tags.includes(tag));
+  if (modifier._id === p._id)
+    return false;
+  const extra = modifier.extraTags || [];
+  if (extra.some((e) => e.operation === "NOT" && (e.tags || []).some((tag) => tags.includes(tag))))
+    return false;
+  return has2(modifier.targetTags) || extra.some((e) => e.operation === "OR" && has2(e.tags));
+}
+function modifiersByTarget(props) {
+  const targets = /* @__PURE__ */ new Map();
+  const add = (key, modifier) => {
+    const list = targets.get(key) || [];
+    if (!list.includes(modifier))
+      list.push(modifier);
+    targets.set(key, list);
+  };
+  let tagged = null;
+  for (const m of props) {
+    if (!MODIFIERS.includes(m.type) || !isActive(m))
+      continue;
+    if (!m.targetByTags) {
+      for (const stat of m.stats || [])
+        if (stat)
+          add(stat, m);
+      continue;
+    }
+    tagged ?? (tagged = props.map((p) => [p, tagsOf(p)]));
+    for (const [p, tags] of tagged) {
+      if (!aimedAt(m, p, tags))
+        continue;
+      if (STATS.includes(p.type) && p.variableName && !m.targetField)
+        add(p.variableName, m);
+      else if (m.targetField || DEFAULT_FIELD[p.type])
+        add(`${p._id}.${m.targetField || DEFAULT_FIELD[p.type]}`, m);
+    }
+  }
+  return targets;
+}
+function version(props, variables) {
+  const byId = new Map(props.map((p) => [p._id, p]));
+  const defining = /* @__PURE__ */ new Map();
+  for (const p of props) {
+    if (!STATS.includes(p.type) || !p.variableName || !isActive(p))
+      continue;
+    const list = defining.get(p.variableName) || [];
+    list.push(p);
+    defining.set(p.variableName, list);
+  }
+  const values = /* @__PURE__ */ new Map();
+  for (const [name, v] of Object.entries(variables || {})) {
+    const value = num2(v && typeof v === "object" && v.total !== void 0 ? v.total : v);
+    if (value !== null)
+      values.set(name, { value, proficiency: num2(v?.proficiency) ?? 0 });
+  }
+  return { props, byId, defining, values, targets: modifiersByTarget(props) };
+}
+var modifierOf = (value) => Math.floor((value - 10) / 2);
+function reader(v, prop, depth = 0) {
+  return (name) => {
+    const [head, ...path] = name.split(".");
+    if (head.startsWith("#")) {
+      const owner = ids(prop).reverse().map((id) => v.byId.get(id)).find((p) => p?.type === head.slice(1));
+      if (!owner || depth > 4)
+        return 0;
+      if (STATS.includes(owner.type) && owner.variableName)
+        return reader(v, prop, depth)([owner.variableName, ...path].join("."));
+      if (path[0] === "abilityMod")
+        return modifierOf(v.values.get(owner.ability)?.value ?? 10);
+      const field2 = owner[path[0]];
+      if (field2?.calculation === void 0)
+        return num2(field2) ?? 0;
+      return formulaValue(v, owner, path[0], depth + 1);
+    }
+    const stat = v.values.get(head);
+    if (!stat)
+      return 0;
+    if (path[0] === "modifier")
+      return modifierOf(stat.value);
+    if (path[0] === "proficiency")
+      return stat.proficiency;
+    return stat.value;
+  };
+}
+function aggregate(base, effects, amount) {
+  const of = (op) => effects.filter((e) => e.type === "effect" && e.operation === op).map(amount).filter((n) => n !== null);
+  const set = of("set");
+  if (set.length)
+    return Math.max(...set);
+  let result = Math.max(base, ...of("base")) + of("add").reduce((sum, n) => sum + n, 0);
+  for (const n of of("mul"))
+    result *= n || 1;
+  for (const n of of("min"))
+    result = Math.max(result, n);
+  for (const n of of("max"))
+    result = Math.min(result, n);
+  return result;
+}
+var proficient = (bonus, level) => level === 0.49 ? Math.floor(bonus / 2) : Math.ceil(bonus * level);
+function formulaValue(v, prop, field2, depth = 0) {
+  const calc2 = prop[field2];
+  const aimed = v.targets.get(`${prop._id}.${field2}`) || [];
+  const own = evaluate(calc2?.calculation, reader(v, prop, depth)) ?? num2(calc2?.unaffected) ?? num2(calc2?.value) ?? 0;
+  const levels = aimed.filter((m) => m.type === "proficiency").map((m) => num2(m.value) ?? 0);
+  return aggregate(own, aimed, (e) => amountOf(v, e, depth + 1)) + (levels.length ? proficient(v.values.get("proficiencyBonus")?.value ?? 0, Math.max(...levels)) : 0);
+}
+function amountOf(v, effect, depth = 0) {
+  const now = effect.amount?.calculation === void 0 || depth > 4 ? null : evaluate(effect.amount.calculation, reader(v, effect, depth));
+  const stored = num2(effect.amount);
+  if (stored === null)
+    return now;
+  if (now === null || !v.before)
+    return stored;
+  const was = evaluate(effect.amount.calculation, reader(v.before, effect, depth));
+  return was === null ? stored : stored + now - was;
+}
+function statValue(v, name) {
+  const definitions = v.defining.get(name) || [];
+  const aimed = v.targets.get(name) || [];
+  const skill = definitions.find((p) => p.type === "skill");
+  const bases = definitions.map((p) => {
+    const stored = num2(p.baseValue);
+    const now = p.baseValue?.calculation === void 0 ? null : evaluate(p.baseValue.calculation, reader(v, p));
+    if (now === null || stored === null)
+      return stored ?? now ?? 0;
+    const was = v.before ? evaluate(p.baseValue.calculation, reader(v.before, p)) : now;
+    return was === null ? stored : stored + now - was;
+  });
+  const base = Math.max(0, ...bases);
+  let proficiency = 0;
+  let extra = 0;
+  if (skill) {
+    const fromAbility = skill.skillType !== "save" ? v.targets.get(skill.ability) || [] : [];
+    proficiency = Math.max(
+      0,
+      num2(skill.baseProficiency) ?? 0,
+      ...[...aimed, ...fromAbility].filter((m) => m.type === "proficiency").map((m) => num2(m.value) ?? 0)
+    );
+    const ability = v.values.get(skill.ability);
+    extra = (ability ? modifierOf(ability.value) : 0) + proficient(v.values.get("proficiencyBonus")?.value ?? 0, proficiency);
+  }
+  const effects = extra ? [...aimed, { type: "effect", operation: "add", amount: { value: extra } }] : aimed;
+  const result = aggregate(base, effects, (e) => amountOf(v, e));
+  const passive = aimed.filter((e) => e.operation === "passiveAdd").reduce((sum, e) => sum + (amountOf(v, e) ?? 0), 0);
+  return { value: definitions.some((p) => p.decimal) ? result : Math.floor(result), proficiency, passive };
+}
+function rollState(v, name) {
+  const skill = v.defining.get(name)?.find((p) => p.type === "skill");
+  const fromAbility = skill && skill.skillType !== "save" ? v.targets.get(skill.ability) || [] : [];
+  const effects = [...v.targets.get(name) || [], ...fromAbility].filter((e, i, all) => e.type === "effect" && ROLL_OPERATIONS.includes(e.operation) && all.indexOf(e) === i);
+  const count = (op) => effects.filter((e) => e.operation === op).length;
+  const adv = count("advantage");
+  const dis = count("disadvantage");
+  return {
+    advantage: adv && !dis ? 1 : dis && !adv ? -1 : 0,
+    fail: skill ? count("fail") : 0,
+    notes: !skill ? [] : effects.filter((e) => e.operation === "conditional").map((e) => e.text?.value ?? e.text ?? "").filter(Boolean)
+  };
+}
+function calcRollCounts(v, prop, field2) {
+  const aimed = (v.targets.get(`${prop._id}.${field2}`) || []).filter((e) => e.type === "effect");
+  const count = (op) => aimed.filter((e) => e.operation === op).length;
+  return { advantage: count("advantage"), disadvantage: count("disadvantage"), fail: count("fail") };
+}
+function shift(calc2, change) {
+  if (typeof calc2.value === "number")
+    return { ...calc2, value: calc2.value + change };
+  if (typeof calc2.value !== "string" || !calc2.value.trim())
+    return calc2;
+  const m = /^(.*?)\s*([+-])\s*(\d+)\s*$/.exec(calc2.value);
+  const body = m && m[1].trim() ? m[1] : calc2.value;
+  const fixed = (m && m[1].trim() ? Number(m[2] + m[3]) : 0) + change;
+  return { ...calc2, value: fixed ? `${body} ${fixed < 0 ? "-" : "+"} ${Math.abs(fixed)}` : body };
+}
+var sources = (props) => new Set(props.filter((p) => isActive(p) && [...MODIFIERS, ...STATS].includes(p.type)).map((p) => p._id));
+function withStats(before, after) {
+  const was = sources(before.properties);
+  const is = sources(after.properties);
+  if (before.variables === after.variables && was.size === is.size && [...is].every((id) => was.has(id)))
+    return after;
+  const old = version(before.properties, before.variables);
+  const now = version(after.properties, after.variables);
+  now.before = old;
+  const names = new Set([...old.targets.keys(), ...now.targets.keys()].filter((key) => !key.includes(".")));
+  for (const v of [old, now])
+    for (const name of v.defining.keys())
+      names.add(name);
+  const start = new Map([...names].map((name) => [name, statValue(old, name)]));
+  const changed = /* @__PURE__ */ new Map();
+  for (let round = 0, moved = true; moved && round < 8; round += 1) {
+    moved = false;
+    for (const name of names) {
+      const first = start.get(name);
+      const next = statValue(now, name);
+      const dicecloud = old.values.get(name);
+      const value = (dicecloud ? dicecloud.value : first.value) + next.value - first.value;
+      const current = now.values.get(name);
+      const result = {
+        value,
+        passive: next.passive - first.passive,
+        proficiency: next.proficiency === first.proficiency ? dicecloud?.proficiency ?? next.proficiency : next.proficiency
+      };
+      const isNew = !dicecloud && now.defining.has(name) && !old.defining.has(name) && !changed.has(name);
+      if (!dicecloud && value === first.value && !isNew && !changed.has(name))
+        continue;
+      if (isNew || current?.value !== value || result.proficiency !== (current?.proficiency ?? 0) || result.passive && !changed.has(name)) {
+        now.values.set(name, result);
+        changed.set(name, result);
+        moved = true;
+      }
+    }
+  }
+  const variables = { ...after.variables };
+  const write = (target, { value, passive, proficiency }, kind) => {
+    const next = { ...target };
+    if (kind === "skill") {
+      next.value = value;
+      next.proficiency = proficiency;
+      if (passive)
+        next.passiveBonus = (num2(target.passiveBonus) ?? 0) + passive;
+      return next;
+    }
+    const damage = num2(target.damage) ?? 0;
+    next.total = value;
+    next.value = damage ? Math.max(0, value - damage) : value;
+    if (kind === "ability")
+      next.modifier = modifierOf(value);
+    return next;
+  };
+  const kindOf = (p) => p?.type === "skill" ? "skill" : p?.attributeType;
+  for (const [name, result] of changed) {
+    const old0 = variables[name];
+    const definition = now.defining.get(name)?.at(-1);
+    const target = old0 && typeof old0 === "object" ? old0 : { ...definition || {} };
+    variables[name] = write(target, result, kindOf(definition || target));
+  }
+  const rolls = /* @__PURE__ */ new Map();
+  for (const name of names) {
+    const was2 = rollState(old, name);
+    const is2 = rollState(now, name);
+    if (JSON.stringify(was2) !== JSON.stringify(is2))
+      rolls.set(name, { was: was2, is: is2 });
+  }
+  const withRoll = (target, name) => {
+    const { was: was2, is: is2 } = rolls.get(name);
+    const next = { ...target, advantage: is2.advantage, fail: is2.fail, conditionalBenefits: is2.notes };
+    const passive = (is2.advantage - was2.advantage) * 5;
+    const skill = target.type === "skill" || now.defining.get(name)?.some((p) => p.type === "skill");
+    if (passive && skill) {
+      next.passiveBonus = (num2(target.passiveBonus) ?? 0) + passive;
+    }
+    return next;
+  };
+  for (const name of rolls.keys()) {
+    if (variables[name] && typeof variables[name] === "object")
+      variables[name] = withRoll(variables[name], name);
+  }
+  if (changed.has("armor") && !changed.has("armorClass") && num2(variables.armorClass) !== null) {
+    const change = changed.get("armor").value - (old.values.get("armor")?.value ?? 0);
+    const value = num2(variables.armorClass) + change;
+    variables.armorClass = typeof variables.armorClass === "object" ? { ...variables.armorClass, value, ..."total" in variables.armorClass ? { total: value } : {} } : value;
+  }
+  const properties = after.properties.map((p) => {
+    if (STATS.includes(p.type)) {
+      if (!isActive(p))
+        return p;
+      const next2 = changed.has(p.variableName) ? write(p, changed.get(p.variableName), kindOf(p)) : p;
+      return rolls.has(p.variableName) ? withRoll(next2, p.variableName) : next2;
+    }
+    let next = p;
+    for (const field2 of FIELDS[p.type] || []) {
+      if (!p[field2] || typeof p[field2] !== "object")
+        continue;
+      const change = formulaValue(now, p, field2) - formulaValue(old, p, field2);
+      if (change)
+        next = { ...next, [field2]: shift(p[field2], change) };
+      const is2 = calcRollCounts(now, p, field2);
+      const was2 = calcRollCounts(old, p, field2);
+      const counts = {};
+      for (const op of ["advantage", "disadvantage", "fail"]) {
+        if (is2[op] !== was2[op])
+          counts[op] = Math.max(0, (num2(next[field2][op]) ?? 0) + is2[op] - was2[op]);
+      }
+      if (Object.keys(counts).length)
+        next = { ...next, [field2]: { ...next[field2], ...counts } };
+    }
+    return next;
+  });
+  return { ...after, variables, properties };
+}
+
+// src/common/sheet-edits.js
+var emptyEdits = () => ({ props: {}, added: [] });
+function authored(value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if ("calculation" in value)
+      return value.calculation ?? null;
+    if ("text" in value)
+      return value.text ?? null;
+  }
+  return value === void 0 ? null : JSON.parse(JSON.stringify(value));
+}
+var same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+var ancestorIds = (p) => (p.ancestors || []).map((a) => typeof a === "object" ? a.id : a);
+var worn = (item) => !!item.equipped && item.quantity !== 0;
+var toggledOff = (p) => p.type === "toggle" && !p.enabled && !!p.condition && "value" in p.condition && !p.condition.value;
+var blocks = (p) => !!p && (p.disabled || p.deactivatedBySelf || p.deactivatedByToggle || toggledOff(p) || ["action", "spell", "trigger"].includes(p.type) || p.type === "item" && !worn(p));
+function cascade(props, byId, itemIds) {
+  for (const d of props) {
+    const ids2 = ancestorIds(d);
+    if (!ids2.some((id) => itemIds.has(id)))
+      continue;
+    const blocked = ids2.some((id) => blocks(byId.get(id)));
+    const self = !!(d.deactivatedBySelf || d.deactivatedByToggle);
+    if (blocked || self) {
+      d.inactive = true;
+      if (blocked)
+        d.deactivatedByAncestor = true;
+      else
+        delete d.deactivatedByAncestor;
+    } else {
+      delete d.inactive;
+      delete d.deactivatedByAncestor;
+    }
+  }
+}
+var isOn = (toggle) => !toggle.disabled && (!!toggle.enabled || !!toggle.condition?.value);
+function flipToggles(patched, byId, flipped) {
+  const { properties: props } = patched;
+  const touched = /* @__PURE__ */ new Set();
+  let waiting = [...flipped];
+  const before = patched.variables || {};
+  for (let round = 0; waiting.length && round < 5; round += 1) {
+    const variables = { ...patched.variables };
+    for (const toggle of waiting) {
+      const on = isOn(toggle);
+      if (on)
+        delete toggle.deactivatedBySelf;
+      else
+        toggle.deactivatedBySelf = true;
+      toggle.inactive = !isActive({ ...toggle, inactive: false });
+      if (toggle.variableName)
+        variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
+      touched.add(toggle._id);
+      const governs = (p) => toggle.targetByTags ? aimedAt(toggle, p, tagsOf(p)) : ancestorIds(p).includes(toggle._id);
+      for (const p of props) {
+        if (p === toggle)
+          continue;
+        if (!on && governs(p) && !p.deactivatedByToggle) {
+          Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: toggle._id, inactive: true });
+          touched.add(p._id);
+        } else if (on && p.deactivatingToggleId === toggle._id) {
+          delete p.deactivatedByToggle;
+          delete p.deactivatingToggleId;
+          const other = props.find((t) => t.type === "toggle" && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle && (t.targetByTags ? aimedAt(t, p, tagsOf(p)) : ancestorIds(p).includes(t._id)));
+          if (other)
+            Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
+          p.inactive = !isActive({ ...p, inactive: false });
+          touched.add(p._id);
+        }
+      }
+    }
+    const look = (from) => (name) => {
+      const v = from?.[name.split(".")[0]];
+      const n = Number(v && typeof v === "object" ? v.total ?? v.value : v);
+      return Number.isFinite(n) ? n : 0;
+    };
+    waiting = props.filter((t) => {
+      if (t.type !== "toggle" || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t))
+        return false;
+      const was = evaluate(t.condition.calculation, look(patched.variables));
+      const is = evaluate(t.condition.calculation, look(variables));
+      if (was === null || is === null || !!was !== !!t.condition.value || !!is === !!was)
+        return false;
+      t.condition = { ...t.condition, value: !!is };
+      return true;
+    });
+    patched.variables = variables;
+  }
+  return touched;
+}
+function applyEdits(raw, edits) {
+  if (!raw?.properties || !edits)
+    return { raw, edits: edits || emptyEdits(), overwritten: [] };
+  const patched = { ...raw, properties: structuredClone(raw.properties) };
+  const props = patched.properties;
+  const byId = new Map(props.map((p) => [p._id, p]));
+  const kept2 = { props: {}, added: structuredClone(edits.added || []) };
+  const overwritten = [];
+  const equipChanged = /* @__PURE__ */ new Set();
+  const flipped = [];
+  const removed = /* @__PURE__ */ new Set();
+  for (const [id, edit] of Object.entries(edits.props || {})) {
+    const p = byId.get(id);
+    const label = edit.label || p?.name || id;
+    if (!p) {
+      overwritten.push(`${label} (deleted in DiceCloud)`);
+      continue;
+    }
+    const changedSince = Object.entries(edit.dc || {}).some(([field2, was]) => !same2(authored(p[field2]), was));
+    if (changedSince) {
+      overwritten.push(label);
+      continue;
+    }
+    kept2.props[id] = edit;
+    const before = p.type === "item" && worn(p);
+    const wasOn = p.type === "toggle" && isOn(p);
+    for (const [field2, value] of Object.entries(edit.set || {}))
+      p[field2] = value;
+    if (p.type === "item" && before !== worn(p))
+      equipChanged.add(id);
+    if (wasOn !== (p.type === "toggle" && isOn(p)))
+      flipped.push(p);
+    if (p.type === "spell" && "prepared" in (edit.set || {})) {
+      p.preparable = true;
+      if (p.prepared || p.alwaysPrepared)
+        delete p.deactivatedBySelf;
+      else
+        p.deactivatedBySelf = true;
+      p.inactive = !isActive({ ...p, inactive: false });
+    }
+    if (edit.removed)
+      removed.add(id);
+  }
+  for (const added of kept2.added) {
+    props.push(structuredClone(added));
+    byId.set(added._id, props[props.length - 1]);
+  }
+  if (equipChanged.size)
+    cascade(props, byId, equipChanged);
+  if (flipped.length)
+    cascade(props, byId, flipToggles(patched, byId, flipped));
+  if (removed.size) {
+    patched.properties = props.filter((p) => !removed.has(p._id) && !ancestorIds(p).some((id) => removed.has(id)));
+  }
+  return { raw: withStats(raw, patched), edits: kept2, overwritten };
+}
+var customId = (kind) => `custom-${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+function setFields(edits, original2, fields, label) {
+  const next = structuredClone(edits || emptyEdits());
+  const added = next.added.find((p) => p._id === original2._id);
+  if (added) {
+    Object.assign(added, structuredClone(fields));
+    return next;
+  }
+  const edit = next.props[original2._id] || { label: label || original2.name || original2._id };
+  edit.set = { ...edit.set, ...structuredClone(fields) };
+  edit.dc = { ...edit.dc };
+  for (const field2 of Object.keys(fields)) {
+    if (!(field2 in edit.dc))
+      edit.dc[field2] = authored(original2[field2]);
+  }
+  for (const field2 of Object.keys(edit.set)) {
+    if (same2(authored(edit.set[field2]), edit.dc[field2])) {
+      delete edit.set[field2];
+      delete edit.dc[field2];
+    }
+  }
+  if (Object.keys(edit.set).length || edit.removed)
+    next.props[original2._id] = edit;
+  else
+    delete next.props[original2._id];
+  return next;
+}
+function removeProp(edits, original2, label) {
+  const next = structuredClone(edits || emptyEdits());
+  if (next.added.some((p) => p._id === original2._id)) {
+    next.added = next.added.filter((p) => p._id !== original2._id && !ancestorIds(p).includes(original2._id));
+    return next;
+  }
+  next.props[original2._id] = { ...next.props[original2._id], removed: true, label: label || original2.name || original2._id };
+  return next;
+}
+function undoProp(edits, id) {
+  const next = structuredClone(edits || emptyEdits());
+  delete next.props[id];
+  return next;
+}
+
+// src/common/sheet-ops.js
+var ancestorIds2 = (p) => (p.ancestors || []).map((a) => typeof a === "object" ? a.id : a);
+var calc = (formula) => ({ calculation: String(formula), value: formula });
+function original(raw, edits, id) {
+  return (raw?.properties || []).find((p) => p._id === id) || (edits.added || []).find((p) => p._id === id) || null;
+}
+function damageUnder(raw, edits, ownerId) {
+  const all = [...raw?.properties || [], ...edits.added || []];
+  return all.find((p) => p.type === "damage" && ancestorIds2(p).includes(ownerId) && !edits.props?.[p._id]?.removed) || null;
+}
+function damageChild(owner, damage) {
+  return {
+    _id: customId("damage"),
+    type: "damage",
+    name: "",
+    amount: calc(damage.formula),
+    damageType: damage.type || "",
+    parent: { id: owner._id, collection: "creatureProperties" },
+    ancestors: [...owner.ancestors || [], { id: owner._id, collection: "creatureProperties" }]
+  };
+}
+function toDiceCloud(fields) {
+  const out = { ...fields };
+  delete out.damage;
+  if ("description" in fields)
+    out.description = { text: fields.description || "", value: fields.description || "" };
+  if ("attack" in fields) {
+    delete out.attack;
+    const n = Number(fields.attack);
+    out.attackRoll = fields.attack === null || fields.attack === "" || !Number.isFinite(n) ? null : calc(n);
+  }
+  if ("uses" in fields)
+    out.uses = fields.uses === null || fields.uses === "" ? null : calc(Number(fields.uses) || 0);
+  return out;
+}
+function setDamage(edits, raw, owner, damage) {
+  const existing = damageUnder(raw, edits, owner._id);
+  if (!damage?.formula)
+    return existing ? removeProp(edits, existing, `${owner.name} damage`) : edits;
+  if (existing) {
+    return setFields(edits, existing, { amount: calc(damage.formula), damageType: damage.type || existing.damageType || "" }, `${owner.name} damage`);
+  }
+  const next = structuredClone(edits);
+  next.added.push(damageChild(owner, damage));
+  return next;
+}
+function applyOp(edits, raw, request) {
+  let next = structuredClone(edits || emptyEdits());
+  const { op } = request;
+  if (op === "add") {
+    const prop2 = { ...structuredClone(request.prop), _id: customId(request.prop.type || "prop"), ancestors: [] };
+    Object.assign(prop2, toDiceCloud(request.fields || {}));
+    next.added.push(prop2);
+    if (request.fields?.damage?.formula)
+      next.added.push(damageChild(prop2, request.fields.damage));
+    return next;
+  }
+  if (op === "undo") {
+    const under = (p) => p.type === "damage" && ancestorIds2(p).includes(request.id);
+    for (const p of (raw?.properties || []).filter(under))
+      next = undoProp(next, p._id);
+    next.added = next.added.filter((p) => !under(p));
+    return undoProp(next, request.id);
+  }
+  if (op === "prepare" && request.ids) {
+    return request.ids.filter((id) => original(raw, next, id)).reduce((all, id) => applyOp(all, raw, { op, id, on: request.on }), next);
+  }
+  const prop = original(raw, next, request.id);
+  if (!prop)
+    throw new Error("That is no longer on this character");
+  if (op === "remove")
+    return removeProp(next, prop, request.label);
+  if (op === "switch") {
+    if (!!request.on === !!prop.enabled && !next.added.includes(prop))
+      return undoProp(next, prop._id);
+    return setFields(next, prop, { enabled: !!request.on, disabled: !request.on }, request.label);
+  }
+  if (op === "prepare") {
+    const prepared = !!request.on === !!prop.prepared ? prop.prepared ?? null : !!request.on;
+    next = setFields(next, prop, { prepared }, request.label);
+    const edit = next.props[prop._id];
+    if (edit && Object.keys(edit.set).length === 1)
+      delete edit.label;
+    return next;
+  }
+  if (op === "set") {
+    const fields = toDiceCloud(request.fields || {});
+    if (Object.keys(fields).length)
+      next = setFields(next, prop, fields, request.label);
+    if ("damage" in (request.fields || {}))
+      next = setDamage(next, raw, prop, request.fields.damage);
+    return next;
+  }
+  throw new Error(`Unknown edit: ${op}`);
+}
+
 // src/common/foundry-sheet.js
 var SCOPE = "foundcloud";
-var num2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
+var num3 = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 var sidesOf = (text) => parseInt(String(text || "").replace(/\D/g, ""), 10) || 0;
 function parsed(text) {
   try {
@@ -3530,7 +5779,7 @@ function parsed(text) {
     return {};
   }
 }
-var classes = (actor) => [...actor.items].filter((i) => i.type === "class" && num2(i.system?.levels) > 0);
+var classes = (actor) => [...actor.items].filter((i) => i.type === "class" && num3(i.system?.levels) > 0);
 var classDie = (item) => sidesOf(item.system.hd?.denomination ?? item.system.hitDice);
 function diceBySize(actor, ir) {
   const sizes = /* @__PURE__ */ new Map();
@@ -3582,6 +5831,31 @@ function prepareUpdates(actor, choices) {
   return { actor: changed ? { [`flags.${SCOPE}.prepared`]: JSON.stringify(own) } : {}, items: updates };
 }
 var preparedChoices = (ir) => ir.actions.filter((a) => isPreparable(a) && a.spell.dicePrepared !== void 0 && a.spell.dicePrepared !== a.spell.prepared).map((a) => ["prepare", a.id, a.spell.prepared, a.name]);
+var switchesOf = (actor) => {
+  const list = parsed(actor.getFlag(SCOPE, "switches"));
+  return Array.isArray(list) ? list.filter((c) => Array.isArray(c) && typeof c[0] === "string" && typeof c[1] === "boolean") : [];
+};
+function withSwitches(row, switches) {
+  const raw = row?.foundcloud_parsed_data?.raw_dicecloud_data;
+  if (!switches?.length || !Array.isArray(raw?.properties))
+    return { row, kept: [] };
+  let edits = emptyEdits();
+  for (const [id, on] of switches) {
+    try {
+      edits = applyOp(edits, raw, { op: "switch", id, on });
+    } catch {
+    }
+  }
+  const kept2 = choicesIn(edits).filter(([op]) => op === "switch").map(([, id, on]) => [id, on]);
+  if (!kept2.length)
+    return { row, kept: kept2 };
+  const parsedNow = parseForFoundCloud(applyEdits(raw, edits).raw, row.dicecloud_character_id);
+  return { row: { ...row, foundcloud_parsed_data: { ...row.foundcloud_parsed_data, ...parsedNow } }, kept: kept2 };
+}
+var switchChoices = (actor, ir) => {
+  const names = new Map((ir.conditions || []).map((c) => [c.id, c.name]));
+  return switchesOf(actor).map(([id, on]) => ["switch", id, on, names.get(id) || ""]);
+};
 function sheetOf(actor, ir) {
   const { attributes = {}, spells = {} } = actor.system;
   const play = foundryPlay(actor);
@@ -3593,13 +5867,13 @@ function sheetOf(actor, ir) {
   const spellSlots = {};
   for (let n = 1; n <= 9; n++) {
     const slot = spells[`spell${n}`];
-    if (!(num2(slot?.max) > 0))
+    if (!(num3(slot?.max) > 0))
       continue;
-    spellSlots[`level${n}SpellSlots`] = num2(slot.value);
+    spellSlots[`level${n}SpellSlots`] = num3(slot.value);
     spellSlots[`level${n}SpellSlotsMax`] = slot.max;
   }
-  if (num2(spells.pact?.max) > 0) {
-    spellSlots.pactMagicSlots = num2(spells.pact.value);
+  if (num3(spells.pact?.max) > 0) {
+    spellSlots.pactMagicSlots = num3(spells.pact.value);
     spellSlots.pactMagicSlotsMax = spells.pact.max;
     spellSlots.pactMagicSlotLevel = ir.attributes.find((a) => isPactSlot(a) && a.spellSlotLevel)?.spellSlotLevel || spells.pact.level || 1;
   }
@@ -3616,14 +5890,14 @@ function sheetOf(actor, ir) {
     deathSaves: { successes: play.death[0], failures: play.death[1] },
     hitDice: { current: play.hitDice[0], max: play.hitDice[1] },
     spellSlots,
-    resources: ["primary", "secondary", "tertiary"].map((key) => actor.system.resources?.[key]).filter((r) => num2(r?.max) > 0 && r.label).map((r) => ({ name: r.label, variableName: ir.attributes.find((a) => a.active && a.name === r.label)?.variableName, current: num2(r.value), max: r.max })),
+    resources: ["primary", "secondary", "tertiary"].map((key) => actor.system.resources?.[key]).filter((r) => num3(r?.max) > 0 && r.label).map((r) => ({ name: r.label, variableName: ir.attributes.find((a) => a.active && a.name === r.label)?.variableName, current: num3(r.value), max: r.max })),
     actions: entries("action"),
     features: entries("feature"),
     sheetPools,
-    armorClass: num2(attributes.ac?.value) || 10,
+    armorClass: num3(attributes.ac?.value) || 10,
     speed: Number(attributes.movement?.walk) || 0,
-    proficiencyBonus: num2(attributes.prof) || 2,
-    initiative: num2(ir.byVar.initiative?.value ?? ir.skills.find((s) => s.variableName === "initiative")?.value) || num2(attributes.init?.total)
+    proficiencyBonus: num3(attributes.prof) || 2,
+    initiative: num3(ir.byVar.initiative?.value ?? ir.skills.find((s) => s.variableName === "initiative")?.value) || num3(attributes.init?.total)
   };
 }
 function updatesFor(actor, sheet, ir) {
@@ -3654,7 +5928,7 @@ var actorPlay = (actor, ir, synced = 0) => {
     return foundryPlay(actor, synced);
   const now = preparedIR(actor, ir);
   const sheet = sheetOf(actor, now);
-  return { ...playOf(sheet, now, owlbearUses(sheet), { synced }), prepared: preparedChoices(now) };
+  return { ...playOf(sheet, now, owlbearUses(sheet), { synced }), choices: [...switchChoices(actor, ir), ...preparedChoices(now)] };
 };
 function actorUpdates(actor, ir, play) {
   if (!ir)
@@ -3668,9 +5942,9 @@ function actorUpdates(actor, ir, play) {
   writePlay(sheet, next, owlbearUses(sheet), play);
   const { actor: update, items } = updatesFor(actor, sheet, next);
   for (const item of spells.items) {
-    const same2 = items.find((i) => i._id === item._id);
-    if (same2)
-      Object.assign(same2, item);
+    const same3 = items.find((i) => i._id === item._id);
+    if (same3)
+      Object.assign(same3, item);
     else
       items.push(item);
   }
@@ -3733,6 +6007,7 @@ var { OwlSheetView: rules, OwlLiveState: state, OwlDialogs: dialogs, OwlDice: di
 export {
   actorPlay,
   actorUpdates,
+  choicesToTake,
   comesBack,
   deriveDnd,
   describeChosen,
@@ -3758,9 +6033,11 @@ export {
   setSync,
   sheetOf,
   state,
+  switchesOf,
   syncSheets,
   updateLiveValues,
   updatesFor,
   usesNow,
-  waitingSync
+  waitingSync,
+  withSwitches
 };

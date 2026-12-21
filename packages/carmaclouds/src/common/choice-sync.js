@@ -1,6 +1,6 @@
 /**
  * Keeping switches and prepared spells the same on the Roll20, Owlbear and Foundry
- * sheets. Foundry has only the spells.
+ * sheets.
  *
  * Each sheet notes what the player last chose there, and when, in its own play
  * record in the cloud (live_state):

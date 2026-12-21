@@ -54,6 +54,7 @@ export default function FoundCloudTab({ goHome }: { goHome: () => void }) {
       <Features color="text-orange-400" hover="hover:border-orange-400" items={[
         ['A complete import', 'Abilities, skills, hit points, armor class, classes, spells, features, items, languages, resistances and the portrait'],
         ['Works with Foundry', 'Rolls go to the Foundry chat and initiative to the combat tracker, and attacks and spells use the D&D 5e system'],
+        ['Switches and prepared spells', 'Turn Rage or Bless on and the numbers follow. Prepare spells from a list. Both stay the same on Roll20 and Owlbear Rodeo if you like'],
         ['Two sheets', "The FoundCloud sheet shows everything on one page. The D&D 5e system's own sheet works too"],
         ['Keeps what happened in play', 'Syncing again keeps hit points, spell slots, coins, notes and items you added in Foundry'],
       ]} />

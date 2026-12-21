@@ -1,6 +1,6 @@
 /**
  * Keeps what a character has now (HP, hit dice, spell slots, resources, limited
- * uses, prepared spells) with the character in the cloud, so the Sync button on the Roll20,
+ * uses, switches, prepared spells) with the character in the cloud, so the Sync button on the Roll20,
  * Owlbear Rodeo and Foundry sheets can make them the same.
  *
  * What is compared and written is worked out in cc-core.js (sheet-sync.js in the
@@ -41,7 +41,7 @@ export class PlaySync {
     Hooks.on('updateItem', (item, changes, options, userId) => {
       const id = item.type === 'spell' && item.getFlag('foundcloud', 'id');
       const on = changes.system?.prepared ?? changes.system?.preparation?.prepared;
-      if (id && on !== undefined && userId === game.user.id && !options?.foundcloud) this.chose(item.parent, [[id, !!on]]);
+      if (id && on !== undefined && userId === game.user.id && !options?.foundcloud) this.chose(item.parent, [['prepare', id, !!on]]);
     });
     for (const hook of ['createItem', 'updateItem', 'deleteItem']) {
       Hooks.on(hook, (item) => this.changed(item.parent));
@@ -96,13 +96,50 @@ export class PlaySync {
     return this.keeping;
   }
 
-  /** The player prepared these spells or not, [[id, on]], here and now. */
+  /** The player flipped these switches or prepared these spells, [[op, id, on]], here and now. */
   chose(actor, choices) {
     if (!this.idOf(actor)) return undefined;
     const now = Date.now();
     return this.keep(actor, ({ chosen, sync }, core) => ({
-      chosen: choices.reduce((list, [id, on]) => core.noteChosen(list, 'prepare', id, on, now), chosen), sync,
+      chosen: choices.reduce((list, [op, id, on]) => core.noteChosen(list, op, id, on, now), chosen), sync,
     }));
+  }
+
+  /**
+   * Flip DiceCloud's switches, [[id, on]]: the character is read from the cloud
+   * (once a session), worked out again with them, and imported again keeping what
+   * was played. Resolves to whether it could be done.
+   */
+  async switchTo(actor, changes) {
+    if (!changes.length) return true;
+    if (!await this.canSync(actor).catch(() => false)) {
+      ui.notifications.warn('FoundCloud: sign in to the account this character belongs to, to flip its switches.');
+      return false;
+    }
+    this.switching = (this.switching || Promise.resolve()).then(async () => {
+      const core = await this.loadCore();
+      const row = await this.rowOf(actor);
+      const mine = new Map(core.switchesOf(actor));
+      for (const [id, on] of changes) mine.set(id, on);
+      await actor.setFlag('foundcloud', 'switches', JSON.stringify([...mine]));
+      await this.foundcloud.importer.updateActor(actor, row, { keep: true });
+      return true;
+    }).catch((error) => {
+      console.error('FoundCloud | Could not flip the switch:', error);
+      ui.notifications.error(`FoundCloud: could not flip that switch: ${error.message}`);
+      return false;
+    });
+    return this.switching;
+  }
+
+  /** The character as the cloud has it, kept until it is synced from DiceCloud again. */
+  async rowOf(actor) {
+    this.rows = this.rows || new Map();
+    const known = this.rows.get(actor.id);
+    if (known && known.updated_at === actor.getFlag('foundcloud', 'supabaseUpdatedAt')) return known;
+    const row = await this.bridge.getCharacter(this.idOf(actor));
+    this.rows.set(actor.id, row);
+    return row;
   }
 
   sameSpells(actor) {
@@ -122,7 +159,9 @@ export class PlaySync {
 
   /** Turned on: what was prepared here before counts too, as older than anything chosen since. */
   withSetting(core, actor, chosen, sync) {
-    return { chosen: sync?.[0] ? core.seedChosen(chosen, core.preparedChoices(core.preparedIR(actor, irOf(actor)) || { actions: [] })) : chosen, sync };
+    const ir = irOf(actor);
+    const own = ir ? core.actorPlay(actor, ir).choices || [] : [];
+    return { chosen: sync?.[0] ? core.seedChosen(chosen, own) : chosen, sync };
   }
 
   /** Take the spells that were prepared later on another sheet, if the setting says so. */
@@ -131,20 +170,27 @@ export class PlaySync {
     const core = await this.loadCore();
     await this.keeping;
     const { chosen, sync } = this.choicesOf(actor);
-    const taken = core.fromOthers(chosen, sync, others.map((o) => ({ ...o, chosen: (o.chosen || []).filter(([op]) => op === 'prepare') })));
+    const taken = core.fromOthers(chosen, sync, others);
     const turned = JSON.stringify(taken.sync) !== JSON.stringify(sync);
     if (!turned && !taken.choices.length) return;
     await this.keep(actor, (now) => {
       const next = turned ? this.withSetting(core, actor, now.chosen, taken.sync) : now;
       return { ...next, chosen: core.keepChosen(next.chosen, taken.choices) };
     });
+    const ir = irOf(actor);
+    const switches = new Map((ir.conditions || []).filter((c) => c.isSwitch).map((c) => [c.id, c]));
+    const flips = taken.choices.filter(([op, id, on]) => op === 'switch' && switches.has(id) && switches.get(id).active !== on);
+    if (flips.length && !await this.switchTo(actor, flips.map(([, id, on]) => [id, on]))) return;
     const prepared = new Map(core.preparedIR(actor, irOf(actor)).actions.filter((a) => typeof a.spell?.prepared === 'boolean').map((a) => [a.id, a]));
-    const change = taken.choices.filter(([, id, on]) => prepared.has(id) && prepared.get(id).spell.prepared !== on);
-    if (!change.length) return;
-    const { actor: update, items } = core.prepareUpdates(actor, change.map(([, id, on]) => [id, on]));
-    if (Object.keys(update).length) await actor.update(update);
-    if (items.length) await actor.updateEmbeddedDocuments('Item', items, { foundcloud: true });
-    ui.notifications.info(`FoundCloud: from ${taken.from}: ${core.describeChosen(change, (id) => prepared.get(id).name)}`);
+    const change = taken.choices.filter(([op, id, on]) => op === 'prepare' && prepared.has(id) && prepared.get(id).spell.prepared !== on);
+    if (change.length) {
+      const { actor: update, items } = core.prepareUpdates(actor, change.map(([, id, on]) => [id, on]));
+      if (Object.keys(update).length) await actor.update(update);
+      if (items.length) await actor.updateEmbeddedDocuments('Item', items, { foundcloud: true });
+    }
+    const names = new Map([...switches.values(), ...prepared.values()].map((x) => [x.id, x.name]));
+    const said = core.describeChosen([...flips, ...change], (id) => names.get(id));
+    if (said) ui.notifications.info(`FoundCloud: from ${taken.from}: ${said}`);
   }
 
   /** Take what another sheet sent, and see that there is something saved to compare with. */
@@ -176,6 +222,12 @@ export class PlaySync {
   async take(actor, play, at) {
     if (play) {
       const core = await this.loadCore();
+      // Switches first: they work the character out again.
+      const flips = irOf(actor) ? core.choicesToTake(core.actorPlay(actor, irOf(actor)), play).filter(([op]) => op === 'switch') : [];
+      if (flips.length) {
+        if (!await this.switchTo(actor, flips.map(([, id, on]) => [id, on]))) throw new Error('the switches could not be flipped');
+        await this.chose(actor, flips);
+      }
       const ir = irOf(actor);
       const before = ir && core.preparedIR(actor, ir);
       const { actor: update, items } = core.actorUpdates(actor, ir, play);
@@ -184,7 +236,7 @@ export class PlaySync {
       // The spells it changed count as chosen now, as on the other sheets.
       const was = new Map((before?.actions || []).map((a) => [a.id, a.spell?.prepared]));
       const changed = ir ? core.preparedIR(actor, ir).actions.filter((a) => a.spell?.prepared !== was.get(a.id)) : [];
-      if (changed.length) await this.chose(actor, changed.map((a) => [a.id, a.spell.prepared]));
+      if (changed.length) await this.chose(actor, changed.map((a) => ['prepare', a.id, a.spell.prepared]));
     }
     if (at) await actor.setFlag('foundcloud', 'syncedAt', at);
   }

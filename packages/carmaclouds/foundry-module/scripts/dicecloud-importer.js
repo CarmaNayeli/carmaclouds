@@ -154,8 +154,15 @@ export class DiceCloudImporter {
     return actor;
   }
 
-  async updateActor(actor, sb, what) {
-    const replace = !!game.settings.get('foundcloud', 'overrideExisting');
+  /**
+   * `what.keep`: keep what was played even when the setting says to replace it
+   * (a switch was flipped here, nothing new came from DiceCloud).
+   */
+  async updateActor(actor, sb, what = {}) {
+    const replace = !what.keep && !!game.settings.get('foundcloud', 'overrideExisting');
+    // The switches flipped in Foundry, on what came from the cloud.
+    const switched = (await this.loadCore()).withSwitches(sb, (await this.loadCore()).switchesOf(actor));
+    sb = switched.row;
     const ir = await this.readIR(sb);
     const core = ir && await this.loadCore();
     const before = irOf(actor);
@@ -177,7 +184,10 @@ export class DiceCloudImporter {
     for (const key of ['race', 'background', 'alignment']) if (leave(key, !dice[key])) delete system.details[key];
     if (leave('inspiration', false)) delete system.attributes.inspiration;
 
-    await actor.update({ name: data.name, ...(data.img ? { img: data.img } : {}), system, 'flags.foundcloud': { ...await this.flagsFor(sb, ir), pools: '{}' } });
+    await actor.update({
+      name: data.name, ...(data.img ? { img: data.img } : {}), system,
+      'flags.foundcloud': { ...await this.flagsFor(sb, ir), pools: '{}', switches: JSON.stringify(switched.kept) },
+    });
     await this.syncClassItems(actor, sb, ir);
     if (ir) {
       await this.syncItems(actor, sb, ir, what, replace);
