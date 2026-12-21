@@ -114,6 +114,10 @@ npm test
 # Build all packages
 npm run build
 
+# FoundCloud in a real Foundry (needs Foundry installed and activated on this
+# machine; see packages/carmaclouds/tests/foundry-real/foundry-real.mjs)
+npm run test:foundry -w packages/carmaclouds
+
 # Run in development mode
 npm run dev
 

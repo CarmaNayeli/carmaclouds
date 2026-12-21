@@ -4,6 +4,14 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.35] - 2026-12-21
+
+### Changed
+- **FoundCloud is verified for Foundry 14**, with dnd5e 5.3 and 6.1: Foundry no longer warns when it is installed there.
+
+### Added
+- **Tests in a real Foundry** (`npm run test:foundry`): start the Foundry installed on the machine with a throwaway data folder, put in each dnd5e version it runs and the built module, import a character, play it in the standard view (damage, a skill roll, casting with a slot, a long rest through the system's own window), import it again, and open the old layout, the legacy sheet and the system's own sheet. Other Foundry versions unzipped into ~/FoundryVTT-versions are tested too.
+
 ## [2.8.34] - 2026-12-21
 
 ### Added
