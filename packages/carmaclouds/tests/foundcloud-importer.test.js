@@ -18,6 +18,12 @@ const row = (change = () => {}) => {
 };
 const importer = (current) => new DiceCloudImporter({ getCharacter: async () => current.row }, async () => core);
 console.log = () => {};
+/** The actor item a feat uses up when Foundry rolls it, in either way the system stores it. */
+const ammoTarget = (item) => {
+  const acts = item?.system.activities;
+  if (acts) return (acts instanceof Map ? [...acts.values()] : Object.values(acts)).flatMap((a) => a.consumption?.targets || []).find((t) => t.type === 'material')?.target;
+  return item?.system.consume?.type === 'material' ? item.system.consume.target : undefined;
+};
 
 test('FoundCloud: DiceCloud stats become a Foundry character', async () => {
   fakeFoundry();
@@ -103,9 +109,12 @@ for (const version of [2, 3, 4, 5]) {
     const maker = importer(current);
     const actor = await maker.importCharacter('abc');
     const names = () => actor.items.map((item) => `${item.type}:${item.name}`).sort();
-    const all = ['class:Paladin', 'class:Sorcerer', 'consumable:Potion of Healing', 'equipment:Rope', 'feat:Dragon Wings', 'feat:Rapier', 'spell:Aid', 'spell:Bane', 'spell:Bless', 'spell:Divine Smite', 'spell:Fire Bolt'];
+    const all = ['class:Paladin', 'class:Sorcerer', 'consumable:Arrows', 'consumable:Potion of Healing', 'equipment:Rope', 'feat:Dragon Wings', 'feat:Rapier', 'feat:Shortbow', 'feat:Sling', 'spell:Aid', 'spell:Bane', 'spell:Bless', 'spell:Divine Smite', 'spell:Fire Bolt'];
     assert.deepEqual(names(), all);
     const item = (name) => actor.items.find((i) => i.name === name);
+    // Foundry's own attack uses up the arrows picked in DiceCloud, made in the same import.
+    assert.equal(ammoTarget(item('Shortbow')), item('Arrows').id);
+    assert.equal(ammoTarget(item('Sling')), undefined);
     const usesLeft = () => item('Rapier').system.uses.value;
     const dice = () => ['Sorcerer', 'Paladin'].map((name) => item(name).system.hd?.spent ?? item(name).system.hitDiceUsed ?? 0);
     assert.deepEqual([usesLeft(), dice()], [2, [1, 0]]);
@@ -160,7 +169,21 @@ test('FoundCloud: a character from an older import gets its items matched by nam
 test('FoundCloud: what is chosen in the import window counts instead of the settings', async () => {
   fakeFoundry();
   const actor = await importer({ row: row() }).importCharacter('abc', { spells: false, items: false });
-  assert.deepEqual(actor.items.map((i) => i.type).sort(), ['class', 'class', 'feat', 'feat']);
+  assert.deepEqual(actor.items.map((i) => i.type).sort(), ['class', 'class', 'feat', 'feat', 'feat', 'feat']);
+  // No arrows on the actor: the shortbow uses up nothing.
+  assert.equal(ammoTarget(actor.items.find((i) => i.name === 'Shortbow')), undefined);
+});
+
+test('FoundCloud: the table\'s house rules come along, and can switch ammunition off', async () => {
+  for (const version of [3, 5]) {
+    fakeFoundry({ version });
+    const actor = await importer({ row: { ...row(), owlcloud_parsed_data: { houseRules: { ammo: false } } } }).importCharacter('abc');
+    assert.equal(ammoTarget(actor.items.find((i) => i.name === 'Shortbow')), undefined);
+    assert.deepEqual(core.sheetOf(actor, JSON.parse(actor.getFlag('foundcloud', 'ir'))).houseRules, { ammo: false });
+  }
+  fakeFoundry({ version: 5 });
+  const actor = await importer({ row: row() }).importCharacter('abc');
+  assert.equal(core.sheetOf(actor, JSON.parse(actor.getFlag('foundcloud', 'ir'))).houseRules, undefined);
 });
 
 test('FoundCloud: the actor and the shared sheet say the same, and what Foundry has no place for is kept', async () => {

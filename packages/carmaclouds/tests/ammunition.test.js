@@ -38,6 +38,8 @@ const action = (name) => ir.actions.find((a) => a.name === name);
 test('the IR has the item an action uses up, only when one is picked in DiceCloud', () => {
   assert.deepEqual(action('Longbow').itemsConsumed, [{ itemId: 'arrows', name: 'Arrows', amount: 1 }]);
   assert.equal(action('Sling').itemsConsumed, undefined);
+  assert.deepEqual(action('Sling').itemsUnpicked, [{ tag: 'bullet', amount: 1 }]);
+  assert.equal(action('Longbow').itemsUnpicked, undefined);
   assert.deepEqual(action('Revivify').itemsConsumed, [{ itemId: 'diamond', name: 'Diamond', amount: 1 }]);
 });
 
@@ -105,4 +107,20 @@ test('the house rules can switch it off, and Foundry counts its own items', () =
   fp.act(action('Longbow'));
   assert.equal(counts.arrows, 4);
   assert.equal(foundry.sheetPools, undefined);
+});
+
+test('an action with nothing picked says how to fix it in DiceCloud', async () => {
+  const { parseHTML } = await import('linkedom');
+  const dom = parseHTML('<!doctype html><html><body></body></html>');
+  const names = ['document', 'Node', 'HTMLElement'];
+  for (const name of names) globalThis[name] = dom[name];
+  try {
+    const sheet = render.renderCharacterSheet(ir, {});
+    const card = (name) => [...sheet.querySelectorAll('.cc-action')].find((a) => a.dataset.name === name);
+    const hint = card('sling').querySelector('.cc-action-hint');
+    assert.equal(hint.textContent, 'Pick ammo');
+    assert.match(hint.getAttribute('title'), /No item is picked for "bullet" in DiceCloud.*Open Sling in DiceCloud and pick one under Items consumed/);
+    assert.match(card('sling').querySelector('.cc-detail-hint').textContent, /Items consumed/);
+    assert.equal(card('longbow').querySelector('.cc-action-hint'), null);
+  } finally { for (const name of names) delete globalThis[name]; }
 });

@@ -114,6 +114,14 @@
   font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 4px;
   background: var(--theme-bg-accent, rgba(139,92,246,0.18)); color: var(--theme-primary-lighter, #C4B5FD);
 }
+.cc-action-hint {
+  font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; white-space: nowrap; cursor: help;
+  border: 1px solid rgba(245,158,11,0.6); background: rgba(245,158,11,0.15); color: var(--theme-text-primary, #e0e0e0);
+}
+.cc-detail-hint {
+  margin-bottom: 6px; padding: 5px 8px; border-radius: 6px;
+  border-left: 3px solid rgba(245,158,11,0.8); background: rgba(245,158,11,0.10); color: var(--theme-text-primary, #e0e0e0);
+}
 .cc-action-desc {
   padding: 6px 10px 8px; font-size: 12px; line-height: 1.4;
   color: var(--theme-text-secondary, #cbd5e1); border-top: 1px solid var(--theme-border, rgba(255,255,255,0.08));

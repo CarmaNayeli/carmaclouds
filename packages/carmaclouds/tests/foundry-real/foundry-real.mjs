@@ -81,11 +81,29 @@ describe('FoundCloud in a real Foundry', { concurrency: 3 }, () => RUNS.forEach(
     for (const name of ['Rapier', 'Dragon Wings', 'Rope']) assert.ok(imported.names.some((n) => n.endsWith(`:${name}`)), `${name} in ${imported.names}`);
     assert.ok(!imported.names.some((n) => /Gold/.test(n)), 'coins are currency, not an item');
 
+    // Foundry's own attack uses up the arrows picked in DiceCloud.
+    const arrows = await page.evaluate(async () => {
+      const actor = game.actors.getName('Mira');
+      const bow = actor.items.find((i) => i.flags?.foundcloud?.id === 'bow');
+      const quiver = actor.items.find((i) => i.flags?.foundcloud?.id === 'arrows');
+      const activity = bow.system.activities?.contents?.[0];
+      const target = activity ? activity.consumption.targets.find((t) => t.type === 'material')?.target : bow.system.consume?.target;
+      const before = quiver.system.quantity;
+      if (activity) await activity.use({}, { configure: false }, { create: false });
+      else await bow.use({}, { configureDialog: false, createMessage: false });
+      return { target, quiver: quiver.id, before, after: actor.items.get(quiver.id).system.quantity };
+    });
+    t.diagnostic(`arrows: ${JSON.stringify(arrows)}`);
+    assert.equal(arrows.target, arrows.quiver, 'the shortbow uses up the arrows');
+    assert.equal(arrows.after, arrows.before - 1, 'an arrow is gone');
+
     // The standard view shows the character.
     await page.evaluate(() => game.actors.getName('Mira').sheet.render(true));
     await page.waitForSelector('.foundcloud-view .cc-sheet, .foundcloud-view [class*="cc-"]', { timeout: 30000 });
     const shown = await page.evaluate(() => document.querySelector('.foundcloud-view')?.textContent.replace(/\s+/g, ' ').slice(0, 200));
     assert.match(shown, /Mira/);
+    // The sling has nothing picked in DiceCloud: the card says so.
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.foundcloud-view .cc-action')].find((a) => a.dataset.name === 'sling')?.querySelector('.cc-action-hint')?.textContent), 'Pick ammo');
     if (process.env.CC_SHOT) await page.screenshot({ path: path.join(process.env.CC_SHOT, `foundry-${version}.png`) });
 
     // Play it, as a player does, and see it land on the actor and in the chat.

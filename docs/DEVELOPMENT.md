@@ -12,7 +12,8 @@
 | `packages/core/src/modules` | Plain scripts for the Roll20 sheet window |
 | `website` | carmaclouds.com (Next.js, exported as static files) |
 | `supabase` | Database migrations, edge functions and their tests |
-| `deprecated-versions` | The separate extensions from before CarmaClouds. Not built |
+
+The separate extensions from before CarmaClouds (RollCloud, OwlCloud, FoundCloud, CoyoteCloud) and the Pip Discord bot were kept in `deprecated-versions/` until 2.8.47. They are still in git history: `git show 6ef6e29:deprecated-versions/...`.
 
 Generated, so don't edit: `packages/carmaclouds/dist*`, `foundry-module/scripts/cc-core.js`, `foundry-module/styles/cc-sheet.css`, and in `website/public`: the zips, the `.xpi`, `firefox-updates.json`, `foundry-module/` and `extension/owlbear-extension/`.
 

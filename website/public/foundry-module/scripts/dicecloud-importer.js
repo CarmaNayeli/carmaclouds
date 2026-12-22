@@ -124,9 +124,17 @@ export class DiceCloudImporter {
       className: parsed.class || sb.class || 'Unknown',
       lastSync: Date.now(),
       supabaseUpdatedAt: sb.updated_at || null,
+      // The table's house rules (ammunition, components and the rest), as text.
+      rules: JSON.stringify(this.rulesOf(sb)),
       // As text, so Foundry doesn't look for changes inside it on every update.
       ...(ir ? { ir: JSON.stringify(ir), dc: JSON.stringify({ play: core.diceCloudPlay(ir, parsed), fields: this.ownFields(sb, ir) }) } : {}),
     };
+  }
+
+  /** The house rules the extension's sheet set for this character; they travel with Owlbear's copy. */
+  rulesOf(sb) {
+    const rules = sb?.owlcloud_parsed_data?.houseRules;
+    return rules && typeof rules === 'object' ? rules : {};
   }
 
   /** Fields people also change in Foundry. */
@@ -729,8 +737,9 @@ export class DiceCloudImporter {
    * Everything DiceCloud lists, as Foundry items: [[kind, data]], where kind is
    * 'feat', 'spell' or 'equipment'.
    */
-  itemsFor(sb, ir, { spells = true, items = true, features = true } = {}) {
+  itemsFor(sb, ir, { spells = true, items = true, features = true } = {}, itemIds = {}) {
     const has = systemFeatures();
+    const more = { itemIds: items ? itemIds : {}, rules: this.rulesOf(sb) };
     const resources = {};
     placed(sb.foundcloud_parsed_data).forEach((r, i) => { if (r.variableName) resources[r.variableName] = ['primary', 'secondary', 'tertiary'][i]; });
     const list = [];
@@ -742,13 +751,13 @@ export class DiceCloudImporter {
         // The feature an action belongs to often has the text.
         const feature = texts.get(a.name.toLowerCase());
         texts.delete(a.name.toLowerCase());
-        list.push(['feat', actionItem({ ...a, description: a.description || feature?.description }, has, resources)]);
+        list.push(['feat', actionItem({ ...a, description: a.description || feature?.description }, has, resources, more)]);
       }
       for (const feature of texts.values()) if (feature.name) list.push(['feat', featureItem(feature)]);
     }
     if (spells) {
       for (const s of ir.actions.filter((x) => x.kind === 'spell' && x.name && (x.active || x.spell?.prepared === false))) {
-        list.push(['spell', spellItem(s, has, resources)]);
+        list.push(['spell', spellItem(s, has, resources, more)]);
       }
     }
     // Coins are the actor's currency.
@@ -765,7 +774,10 @@ export class DiceCloudImporter {
     const left = new Set([...actor.items].filter((i) => i.type !== 'class'));
     const create = [];
     const update = [];
-    const list = this.itemsFor(sb, ir, wanted);
+    // The actor's copies of DiceCloud's items, for the arrows an attack uses up.
+    const itemIdsOf = () => Object.fromEntries([...actor.items].filter((i) => i.flags?.foundcloud?.id).map((i) => [i.flags.foundcloud.id, i.id]));
+    const itemIds = itemIdsOf();
+    const list = this.itemsFor(sb, ir, wanted, itemIds);
     const found = new Map();
     // By DiceCloud's id first; older imports only have the name.
     const look = (test) => {
@@ -787,5 +799,15 @@ export class DiceCloudImporter {
     if (gone.length) await actor.deleteEmbeddedDocuments('Item', gone.map((i) => i.id));
     if (update.length) await actor.updateEmbeddedDocuments('Item', update, { foundcloud: true });
     if (create.length) await actor.createEmbeddedDocuments('Item', create);
+
+    // Arrows made just now: point what uses them up at them.
+    const now = itemIdsOf();
+    const late = (ir.actions || []).filter((a) => (a.itemsConsumed || []).some((c) => now[c.itemId] && !itemIds[c.itemId]));
+    if (!late.length) return;
+    const lateIds = new Set(late.map((a) => a.id));
+    const again = this.itemsFor(sb, ir, wanted, now).filter(([, data]) => lateIds.has(data.flags.foundcloud.id));
+    const mine = new Map([...actor.items].filter((i) => i.flags?.foundcloud?.id).map((i) => [i.flags.foundcloud.id, i]));
+    const fix = again.map(([, data]) => mine.get(data.flags.foundcloud.id) && itemChanges(mine.get(data.flags.foundcloud.id), data, replace)).filter(Boolean);
+    if (fix.length) await actor.updateEmbeddedDocuments('Item', fix, { foundcloud: true });
   }
 }

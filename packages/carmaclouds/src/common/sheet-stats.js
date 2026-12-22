@@ -22,7 +22,7 @@ const FUNCTIONS = {
   abs: Math.abs, ceil: Math.ceil, floor: Math.floor, max: Math.max, min: Math.min, round: Math.round, trunc: Math.trunc,
 };
 const PRECEDENCE = [['||', '|'], ['&&', '&'], ['==', '!=', '===', '!=='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
-const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|==|!=|<=|>=|&&|\|\||[-+*/%^<>!?:(),&|]))/y;
+const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|==|!=|<=|>=|&&|\|\||[-+*/%^<>!?:(),&|[\]])|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/y;
 
 /**
  * Work out a DiceCloud formula. `look(name)` gives a variable's number.
@@ -30,13 +30,29 @@ const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|=
  * null when the formula has something in it we don't know.
  */
 export function evaluate(formula, look) {
-  const source = String(formula ?? '').replace(/\b\d*d\d+\b/gi, '0');
+  return run(formula, look, false);
+}
+
+/**
+ * The same for the formulas in DiceCloud's text ({rage ? "Raging" : "Calm"}):
+ * gives text or a number, or null.
+ */
+export function evaluateText(formula, look) {
+  return run(formula, look, true);
+}
+
+function run(formula, look, text) {
+  // Dice outside quotes; "1d8 fire" in quotes is words.
+  const source = String(formula ?? '').split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/)
+    .map((part, i) => (i % 2 ? part : part.replace(/\b\d*d\d+\b/gi, '0'))).join('');
   const tokens = [];
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < source.trimEnd().length) {
     const m = TOKEN.exec(source);
     if (!m) return null;
-    tokens.push(m[1] !== undefined ? { n: Number(m[1]) } : m[2] !== undefined ? { id: m[2] } : { op: m[3] });
+    const said = m[4] ?? m[5];
+    if (said !== undefined && !text) return null;
+    tokens.push(m[1] !== undefined ? { n: Number(m[1]) } : m[2] !== undefined ? { id: m[2] } : said !== undefined ? { s: said.replace(/\\(.)/g, '$1') } : { op: m[3] });
   }
   if (!tokens.length) return null;
   let at = 0;
@@ -59,6 +75,11 @@ export function evaluate(formula, look) {
       const { op } = tokens[at];
       at += 1;
       const right = binary(level + 1);
+      const words = typeof left === 'string' || typeof right === 'string';
+      if (words && ['||', '|', '&&', '&', '+'].includes(op)) {
+        left = op === '+' ? `${left}${right}` : ['||', '|'].includes(op) ? left || right : left && right;
+        continue;
+      }
       left = Number({
         '||': () => left || right, '|': () => left || right, '&&': () => left && right, '&': () => left && right,
         '==': () => left === right, '===': () => left === right, '!=': () => left !== right, '!==': () => left !== right,
@@ -82,6 +103,19 @@ export function evaluate(formula, look) {
     at += 1;
     if (!token) throw new Error('syntax');
     if (token.n !== undefined) return token.n;
+    if (token.s !== undefined) return token.s;
+    if (token.op === '[') {
+      // A list, and which one of it: [a, b, c][2] is b, counting from 1 as DiceCloud does.
+      const list = is(']') ? [] : [ternary()];
+      while (is(',')) { at += 1; list.push(ternary()); }
+      need(']');
+      if (!is('[')) throw new Error('a list by itself');
+      at += 1;
+      const n = ternary();
+      need(']');
+      if (!Number.isInteger(n) || n < 1 || n > list.length) throw new Error('out of range');
+      return list[n - 1];
+    }
     if (token.op === '(') {
       const value = ternary();
       need(')');
@@ -103,7 +137,8 @@ export function evaluate(formula, look) {
   }
   try {
     const value = ternary();
-    return at === tokens.length && Number.isFinite(value) ? value : null;
+    if (at !== tokens.length) return null;
+    return Number.isFinite(value) || (text && typeof value === 'string') ? value : null;
   } catch {
     return null;
   }

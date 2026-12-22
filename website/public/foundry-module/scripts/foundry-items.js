@@ -126,8 +126,18 @@ function resourceUsed(action, resources) {
   return null;
 }
 
+/**
+ * The actor's items it uses up (arrows, a diamond): [[Foundry item id, amount]].
+ * `itemIds` maps DiceCloud's item ids to the actor's; the table's house rules can
+ * switch ammunition or components off.
+ */
+export function itemsUsed(action, { itemIds = {}, rules = {} } = {}) {
+  if (rules?.[action.kind === 'spell' ? 'components' : 'ammo'] === false) return [];
+  return (action.itemsConsumed || []).filter((c) => c.amount > 0 && itemIds[c.itemId]).map((c) => [itemIds[c.itemId], c.amount]);
+}
+
 /** Version 4.0 and later: what the item does, as activities. */
-function activitiesOf(action, { resources, spell }) {
+function activitiesOf(action, { resources, spell, itemIds, rules }) {
   const damage = (action.damage || []).filter(usable);
   const hurts = damage.filter((d) => !isHealing(d.type) && !isTemp(d.type));
   const heals = damage.filter((d) => isHealing(d.type) || isTemp(d.type));
@@ -136,6 +146,7 @@ function activitiesOf(action, { resources, spell }) {
   if (action.uses) targets.push({ type: 'itemUses', target: '', value: '1' });
   const resource = resourceUsed(action, resources);
   if (resource) targets.push({ type: 'attribute', target: `resources.${resource[0]}.value`, value: String(resource[1]) });
+  for (const [id, amount] of itemsUsed(action, { itemIds, rules })) targets.push({ type: 'material', target: id, value: String(amount) });
 
   const made = {};
   const add = (kind, more) => {
@@ -171,18 +182,21 @@ function attackKind(action) {
 }
 
 /** Before 4.0: one attack, save and list of damage on the item itself. */
-function legacyAction(action, { resources, spell }) {
+function legacyAction(action, { resources, spell, itemIds, rules }) {
   const damage = (action.damage || []).filter(usable);
   const heal = damage.length && damage.every((d) => isHealing(d.type) || isTemp(d.type));
   const far = attackKind(action) === 'ranged';
   const resource = resourceUsed(action, resources);
+  // There is room for one cost: a resource first, else the item it uses up.
+  const [thing] = resource ? [] : itemsUsed(action, { itemIds, rules });
   return {
     actionType: action.attack ? (spell ? (far ? 'rsak' : 'msak') : far ? 'rwak' : 'mwak') : action.save ? 'save' : heal ? 'heal' : damage.length ? 'other' : 'util',
     attack: { bonus: action.attack ? String(action.attack.bonus) : '', flat: true },
     attackBonus: action.attack ? String(action.attack.bonus) : '',
     damage: { parts: damage.map((d) => [d.formula, typeOf(d.type)]), versatile: '' },
     save: { ability: ABILITIES[action.save?.ability] || '', dc: action.save?.dc ?? null, scaling: 'flat' },
-    consume: resource ? { type: 'attribute', target: `resources.${resource[0]}.value`, amount: resource[1] } : { type: '', target: null, amount: null },
+    consume: resource ? { type: 'attribute', target: `resources.${resource[0]}.value`, amount: resource[1] }
+      : thing ? { type: 'material', target: thing[0], amount: thing[1] } : { type: '', target: null, amount: null },
   };
 }
 
@@ -213,14 +227,17 @@ function acting(action, said, context) {
   };
 }
 
-/** An action, or a feature with uses, as a feat. */
-export const actionItem = (action, has, resources = {}) =>
-  base(action, 'feat', 'icons/svg/upgrade.svg', acting(action, action.actionType, { has, resources }), {});
+/**
+ * An action, or a feature with uses, as a feat. `more` is { itemIds, rules }: the
+ * actor's copies of DiceCloud's items and the table's house rules, for what it uses up.
+ */
+export const actionItem = (action, has, resources = {}, more = {}) =>
+  base(action, 'feat', 'icons/svg/upgrade.svg', acting(action, action.actionType, { has, resources, ...more }), {});
 
 /** A feature that only says something. */
 export const featureItem = (feature) => base(feature, 'feat', 'icons/svg/book.svg', {}, {});
 
-export function spellItem(spell, has, resources = {}) {
+export function spellItem(spell, has, resources = {}, more = {}) {
   const about = spell.spell || { level: 0 };
   const parts = Object.entries({ vocal: about.components?.verbal ?? about.components?.vocal, somatic: about.components?.somatic, material: about.components?.material, ritual: about.ritual, concentration: about.concentration });
   const always = about.prepared === undefined || about.prepared === 'always' || about.level === 0;
@@ -241,7 +258,7 @@ export function spellItem(spell, has, resources = {}) {
     ...(range ? { range: has.activities ? { value: range.value === null ? '' : String(range.value), units: range.units } : { value: range.value, long: range.long ?? null, units: range.units } } : {}),
     ...(area ? { target: has.activities ? { template: { type: area.type, size: String(area.size), units: 'ft' } } : { value: area.size, units: 'ft', type: area.type } } : {}),
     ...(duration ? { duration: { value: has.activities && duration.value !== null ? String(duration.value) : duration.value ?? (has.activities ? '' : null), units: duration.units } } : {}),
-    ...acting(spell, about.castingTime || 'action', { has, resources, spell: !free && about.level > 0 }),
+    ...acting(spell, about.castingTime || 'action', { has, resources, ...more, spell: !free && about.level > 0 }),
   };
   return base(spell, 'spell', 'icons/svg/book.svg', system, { prepared: about.prepared ?? null });
 }

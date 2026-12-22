@@ -18,7 +18,7 @@
  * sheet-stats.js works out what that does to the numbers.
  * Pure functions, no browser APIs.
  */
-import { aimedAt, evaluate, isActive, tagsOf, withStats } from './sheet-stats.js';
+import { aimedAt, evaluate, evaluateText, isActive, tagsOf, withStats } from './sheet-stats.js';
 
 export const emptyEdits = () => ({ props: {}, added: [] });
 
@@ -84,6 +84,22 @@ function governedBy(toggle, p, byId) {
 }
 
 /**
+ * A variable's number, as formulas read it. `switches` has the switches' own
+ * on and off (1 or 0): DiceCloud's copy of their variables leaves it out.
+ */
+const look = (from, switches = {}) => (name) => {
+  const key = name.split('.')[0];
+  const v = from?.[key];
+  const n = Number(v && typeof v === 'object' ? v.total ?? v.value : v);
+  if (Number.isFinite(n) && !(v && typeof v === 'object' && v.total === undefined && v.value === undefined)) return n;
+  return switches[key] ?? (Number.isFinite(n) ? n : 0);
+};
+
+/** Each switch's value as DiceCloud works it out: on when switched on, or its condition holds. */
+const switchValues = (props) => Object.fromEntries(props.filter((p) => p.type === 'toggle' && p.variableName)
+  .map((p) => [p.variableName, Number(!!p.enabled || (!p.disabled && !!p.condition?.value))]));
+
+/**
  * Put flipped toggles through: to what is under each one, or what it aims at by
  * tag, then to toggles whose condition reads it. DiceCloud notes on each property
  * which toggle switched it off. Returns the ids whose surroundings need a look.
@@ -120,11 +136,6 @@ function flipToggles(patched, byId, flipped) {
         }
       }
     }
-    const look = (from) => (name) => {
-      const v = from?.[name.split('.')[0]];
-      const n = Number(v && typeof v === 'object' ? v.total ?? v.value : v);
-      return Number.isFinite(n) ? n : 0;
-    };
     waiting = props.filter((t) => {
       if (t.type !== 'toggle' || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t)) return false;
       const was = evaluate(t.condition.calculation, look(patched.variables));
@@ -140,12 +151,47 @@ function flipToggles(patched, byId, flipped) {
 }
 
 /**
+ * Text that works something out from a flipped switch ({rage ? "Raging" : "Calm"}
+ * in a note) says it again with the switch's new state. Only where we read the
+ * old state the way DiceCloud did; anything else keeps DiceCloud's words.
+ */
+function retext(props, before, after, names, wasOn) {
+  if (!names.length) return;
+  const isOn = switchValues(props);
+  const reads = new RegExp(`\\b(${names.map((n) => n.replace(/\W/g, '')).join('|')})\\b`);
+  const shown = (v) => String(v);
+  for (const p of props) {
+    for (const field of ['summary', 'description']) {
+      const d = p[field];
+      const calcs = d && typeof d === 'object' && typeof d.text === 'string' ? d.inlineCalculations || [] : [];
+      if (!calcs.some((c) => reads.test(c?.calculation || ''))) continue;
+      const parts = [...d.text.matchAll(/\{([^{}]*)\}/g)];
+      if (parts.length !== calcs.length || parts.some((m, i) => m[1].trim() !== String(calcs[i]?.calculation ?? '').trim())) continue;
+      const values = calcs.map((c) => {
+        if (!reads.test(c.calculation || '')) return c.value;
+        const was = evaluateText(c.calculation, look(before, wasOn));
+        if (was === null || shown(was) !== String(c.value)) return undefined;
+        return evaluateText(c.calculation, look(after, isOn));
+      });
+      if (values.some((v) => v === undefined || v === null)) continue;
+      let i = 0;
+      p[field] = {
+        ...d,
+        value: d.text.replace(/\{([^{}]*)\}/g, () => shown(values[i++])),
+        inlineCalculations: calcs.map((c, n) => ({ ...c, value: shown(values[n]) })),
+      };
+    }
+  }
+}
+
+/**
  * The DiceCloud copy with the edits in.
  * Returns { raw, edits (the ones that still apply), overwritten: [labels] }.
  */
 export function applyEdits(raw, edits) {
   if (!raw?.properties || !edits) return { raw, edits: edits || emptyEdits(), overwritten: [] };
   const patched = { ...raw, properties: structuredClone(raw.properties) };
+  const wasOn = switchValues(raw.properties);
   const props = patched.properties;
   const byId = new Map(props.map((p) => [p._id, p]));
   const kept = { props: {}, added: structuredClone(edits.added || []) };
@@ -186,7 +232,13 @@ export function applyEdits(raw, edits) {
     byId.set(added._id, props[props.length - 1]);
   }
   if (equipChanged.size) cascade(props, byId, equipChanged);
-  if (flipped.length) cascade(props, byId, flipToggles(patched, byId, flipped));
+  if (flipped.length) {
+    const before = patched.variables;
+    cascade(props, byId, flipToggles(patched, byId, flipped));
+    const isOn = switchValues(props);
+    const names = Object.keys(isOn).filter((n) => isOn[n] !== wasOn[n]);
+    retext(props, before, patched.variables, names, wasOn);
+  }
   if (removed.size) {
     patched.properties = props.filter((p) => !removed.has(p._id) && !ancestorIds(p).some((id) => removed.has(id)));
   }

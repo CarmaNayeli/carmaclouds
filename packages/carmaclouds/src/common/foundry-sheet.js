@@ -172,7 +172,14 @@ export function sheetOf(actor, ir) {
     speed: Number(attributes.movement?.walk) || 0,
     proficiencyBonus: num(attributes.prof) || 2,
     initiative: num(ir.byVar.initiative?.value ?? ir.skills.find((s) => s.variableName === 'initiative')?.value) || num(attributes.init?.total),
+    ...houseRulesOf(actor),
   };
+}
+
+/** The table's house rules, as the last import brought them. */
+function houseRulesOf(actor) {
+  const rules = parsed(actor.getFlag(SCOPE, 'rules'));
+  return Object.keys(rules).length ? { houseRules: rules } : {};
 }
 
 /** The updates that put `sheet` back on the actor: { actor: {...}, items: [{ _id, ... }] }. */

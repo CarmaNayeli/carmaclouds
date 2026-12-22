@@ -24,7 +24,7 @@
   }
 
   // ../core/dist/ir/normalize.js
-  var NORMALIZE_VERSION = 8;
+  var NORMALIZE_VERSION = 9;
   var DND_ABILITIES = [
     "strength",
     "dexterity",
@@ -630,6 +630,9 @@ ${d}`;
       const costs = (propById[a.id]?.resources?.itemsConsumed ?? []).map((c) => ({ c, item: c?.itemId ? propById[c.itemId] : void 0 })).filter(({ c, item }) => item?.type === "item" && numOf(c.quantity) > 0).map(({ c, item }) => ({ itemId: item._id, name: item.name || c.itemName || "item", amount: numOf(c.quantity) }));
       if (costs.length)
         a.itemsConsumed = costs;
+      const unpicked = (propById[a.id]?.resources?.itemsConsumed ?? []).filter((c) => c && !(c.itemId && propById[c.itemId]?.type === "item") && (c.tag || c.itemId)).map((c) => ({ tag: String(c.tag || c.itemName || "item").trim(), amount: numOf(c.quantity) || 1 }));
+      if (unpicked.length)
+        a.itemsUnpicked = unpicked;
     }
     const actionById = new Map(actions.map((a) => [a.id, a]));
     for (const p of props) {
@@ -934,15 +937,23 @@ ${d}`;
     trunc: Math.trunc
   };
   var PRECEDENCE = [["||", "|"], ["&&", "&"], ["==", "!=", "===", "!=="], ["<", ">", "<=", ">="], ["+", "-"], ["*", "/", "%"]];
-  var TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|==|!=|<=|>=|&&|\|\||[-+*/%^<>!?:(),&|]))/y;
-  function evaluate(formula, look) {
-    const source = String(formula ?? "").replace(/\b\d*d\d+\b/gi, "0");
+  var TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(#?[A-Za-z_]\w*(?:\.\w+)*)|(===|!==|==|!=|<=|>=|&&|\|\||[-+*/%^<>!?:(),&|[\]])|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/y;
+  function evaluate(formula, look2) {
+    return run(formula, look2, false);
+  }
+  function evaluateText(formula, look2) {
+    return run(formula, look2, true);
+  }
+  function run(formula, look2, text) {
+    const source = String(formula ?? "").split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/).map((part, i) => i % 2 ? part : part.replace(/\b\d*d\d+\b/gi, "0")).join("");
     const tokens = [];
     TOKEN.lastIndex = 0;
     while (TOKEN.lastIndex < source.trimEnd().length) {
       const m = TOKEN.exec(source);
       if (!m) return null;
-      tokens.push(m[1] !== void 0 ? { n: Number(m[1]) } : m[2] !== void 0 ? { id: m[2] } : { op: m[3] });
+      const said = m[4] ?? m[5];
+      if (said !== void 0 && !text) return null;
+      tokens.push(m[1] !== void 0 ? { n: Number(m[1]) } : m[2] !== void 0 ? { id: m[2] } : said !== void 0 ? { s: said.replace(/\\(.)/g, "$1") } : { op: m[3] });
     }
     if (!tokens.length) return null;
     let at = 0;
@@ -967,6 +978,11 @@ ${d}`;
         const { op } = tokens[at];
         at += 1;
         const right = binary(level + 1);
+        const words = typeof left === "string" || typeof right === "string";
+        if (words && ["||", "|", "&&", "&", "+"].includes(op)) {
+          left = op === "+" ? `${left}${right}` : ["||", "|"].includes(op) ? left || right : left && right;
+          continue;
+        }
         left = Number({
           "||": () => left || right,
           "|": () => left || right,
@@ -1012,6 +1028,21 @@ ${d}`;
       at += 1;
       if (!token) throw new Error("syntax");
       if (token.n !== void 0) return token.n;
+      if (token.s !== void 0) return token.s;
+      if (token.op === "[") {
+        const list = is("]") ? [] : [ternary()];
+        while (is(",")) {
+          at += 1;
+          list.push(ternary());
+        }
+        need("]");
+        if (!is("[")) throw new Error("a list by itself");
+        at += 1;
+        const n = ternary();
+        need("]");
+        if (!Number.isInteger(n) || n < 1 || n > list.length) throw new Error("out of range");
+        return list[n - 1];
+      }
       if (token.op === "(") {
         const value = ternary();
         need(")");
@@ -1032,11 +1063,12 @@ ${d}`;
       }
       if (token.id === "true") return 1;
       if (token.id === "false") return 0;
-      return look(token.id);
+      return look2(token.id);
     }
     try {
       const value = ternary();
-      return at === tokens.length && Number.isFinite(value) ? value : null;
+      if (at !== tokens.length) return null;
+      return Number.isFinite(value) || text && typeof value === "string" ? value : null;
     } catch {
       return null;
     }
@@ -1365,6 +1397,14 @@ ${d}`;
     if (toggle.targetByTags && [p, ...ids2.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x)))) return true;
     return !toggle.enabled && !toggle.disabled && ids2.includes(toggle._id);
   }
+  var look = (from, switches = {}) => (name) => {
+    const key = name.split(".")[0];
+    const v = from?.[key];
+    const n = Number(v && typeof v === "object" ? v.total ?? v.value : v);
+    if (Number.isFinite(n) && !(v && typeof v === "object" && v.total === void 0 && v.value === void 0)) return n;
+    return switches[key] ?? (Number.isFinite(n) ? n : 0);
+  };
+  var switchValues = (props) => Object.fromEntries(props.filter((p) => p.type === "toggle" && p.variableName).map((p) => [p.variableName, Number(!!p.enabled || !p.disabled && !!p.condition?.value)]));
   function flipToggles(patched, byId, flipped) {
     const { properties: props } = patched;
     const touched = /* @__PURE__ */ new Set();
@@ -1395,11 +1435,6 @@ ${d}`;
           }
         }
       }
-      const look = (from) => (name) => {
-        const v = from?.[name.split(".")[0]];
-        const n = Number(v && typeof v === "object" ? v.total ?? v.value : v);
-        return Number.isFinite(n) ? n : 0;
-      };
       waiting = props.filter((t) => {
         if (t.type !== "toggle" || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t)) return false;
         const was = evaluate(t.condition.calculation, look(patched.variables));
@@ -1412,9 +1447,38 @@ ${d}`;
     }
     return touched;
   }
+  function retext(props, before, after, names, wasOn) {
+    if (!names.length) return;
+    const isOn2 = switchValues(props);
+    const reads = new RegExp(`\\b(${names.map((n) => n.replace(/\W/g, "")).join("|")})\\b`);
+    const shown = (v) => String(v);
+    for (const p of props) {
+      for (const field2 of ["summary", "description"]) {
+        const d = p[field2];
+        const calcs = d && typeof d === "object" && typeof d.text === "string" ? d.inlineCalculations || [] : [];
+        if (!calcs.some((c) => reads.test(c?.calculation || ""))) continue;
+        const parts = [...d.text.matchAll(/\{([^{}]*)\}/g)];
+        if (parts.length !== calcs.length || parts.some((m, i2) => m[1].trim() !== String(calcs[i2]?.calculation ?? "").trim())) continue;
+        const values = calcs.map((c) => {
+          if (!reads.test(c.calculation || "")) return c.value;
+          const was = evaluateText(c.calculation, look(before, wasOn));
+          if (was === null || shown(was) !== String(c.value)) return void 0;
+          return evaluateText(c.calculation, look(after, isOn2));
+        });
+        if (values.some((v) => v === void 0 || v === null)) continue;
+        let i = 0;
+        p[field2] = {
+          ...d,
+          value: d.text.replace(/\{([^{}]*)\}/g, () => shown(values[i++])),
+          inlineCalculations: calcs.map((c, n) => ({ ...c, value: shown(values[n]) }))
+        };
+      }
+    }
+  }
   function applyEdits(raw, edits) {
     if (!raw?.properties || !edits) return { raw, edits: edits || emptyEdits(), overwritten: [] };
     const patched = { ...raw, properties: structuredClone(raw.properties) };
+    const wasOn = switchValues(raw.properties);
     const props = patched.properties;
     const byId = new Map(props.map((p) => [p._id, p]));
     const kept2 = { props: {}, added: structuredClone(edits.added || []) };
@@ -1436,10 +1500,10 @@ ${d}`;
       }
       kept2.props[id] = edit;
       const before = p.type === "item" && worn(p);
-      const wasOn = p.type === "toggle" && isOn(p);
+      const wasOn2 = p.type === "toggle" && isOn(p);
       for (const [field2, value] of Object.entries(edit.set || {})) p[field2] = value;
       if (p.type === "item" && before !== worn(p)) equipChanged.add(id);
-      if (wasOn !== (p.type === "toggle" && isOn(p))) flipped.push(p);
+      if (wasOn2 !== (p.type === "toggle" && isOn(p))) flipped.push(p);
       if (p.type === "spell" && "prepared" in (edit.set || {})) {
         p.preparable = true;
         if (p.prepared || p.alwaysPrepared) delete p.deactivatedBySelf;
@@ -1453,7 +1517,13 @@ ${d}`;
       byId.set(added._id, props[props.length - 1]);
     }
     if (equipChanged.size) cascade(props, byId, equipChanged);
-    if (flipped.length) cascade(props, byId, flipToggles(patched, byId, flipped));
+    if (flipped.length) {
+      const before = patched.variables;
+      cascade(props, byId, flipToggles(patched, byId, flipped));
+      const isOn2 = switchValues(props);
+      const names = Object.keys(isOn2).filter((n) => isOn2[n] !== wasOn[n]);
+      retext(props, before, patched.variables, names, wasOn);
+    }
     if (removed.size) {
       patched.properties = props.filter((p) => !removed.has(p._id) && !ancestorIds(p).some((id) => removed.has(id)));
     }
@@ -1627,12 +1697,12 @@ ${d}`;
   var setSync = (before, on, now = Date.now()) => [!!on, Math.max(now, (isSetting(before) ? before[1] : 0) + 1)];
   function choicesIn(edits) {
     const found = [];
-    const look = (id, fields) => {
+    const look2 = (id, fields) => {
       if (fields && "enabled" in fields) found.push(["switch", id, !!fields.enabled]);
       if (fields && "prepared" in fields) found.push(["prepare", id, !!fields.prepared]);
     };
-    for (const [id, edit] of Object.entries(edits?.props || {})) look(id, edit.set);
-    for (const p of edits?.added || []) if (p.type === "spell" || p.type === "toggle") look(p._id, p);
+    for (const [id, edit] of Object.entries(edits?.props || {})) look2(id, edit.set);
+    for (const p of edits?.added || []) if (p.type === "spell" || p.type === "toggle") look2(p._id, p);
     return found;
   }
   function describeChosen(choices, nameOf) {
@@ -2130,6 +2200,13 @@ ${d}`;
     });
     return button;
   }
+  function unpickedText(action) {
+    const tags = [...new Set((action.itemsUnpicked || []).map((u) => u.tag))];
+    if (!tags.length)
+      return null;
+    const said = tags.map((t) => `"${t}"`).join(" and ");
+    return `No item is picked for ${said} in DiceCloud, so it isn't counted here and DiceCloud won't use it. Open ${action.name} in DiceCloud and pick one under Items consumed.`;
+  }
   var sameName = (name) => name.trim().toLowerCase();
   var playable = (ir) => ir.actions.filter((a) => a.kind !== "spell" && a.active);
   var isEvent = (a) => a.actionType === "event";
@@ -2148,11 +2225,16 @@ ${d}`;
         meta.push(h("span", { class: "cc-action-flag", title: "Ritual", text: "R" }));
     }
     const usesEl = action.uses ? h("span", { class: "cc-action-uses" }, poolPill(action.uses.current, action.uses.max), resetBadge(action.uses.reset)) : null;
+    const unpicked = unpickedText(action);
+    if (unpicked)
+      meta.push(h("span", { class: "cc-action-hint", title: unpicked, text: action.kind === "spell" ? "Pick item" : "Pick ammo" }));
     const desc = (action.description || "").trim();
     const rows = detailRows(action);
     const detailEls = [
       h("div", { class: "cc-detail-grid" }, ...rows.map(([k, v]) => h("div", { class: "cc-detail-row" }, h("span", { class: "cc-detail-key", text: k }), h("span", { class: "cc-detail-val", text: v }))))
     ];
+    if (unpicked)
+      detailEls.push(h("div", { class: "cc-detail-hint", text: unpicked }));
     if (desc)
       detailEls.push(h("div", { class: "cc-detail-desc", text: desc }));
     const said = [desc];

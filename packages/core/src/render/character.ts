@@ -390,6 +390,15 @@ function detailsButton(panel: HTMLElement): HTMLElement {
   return button;
 }
 
+/** What to do about items it wants that the player hasn't picked in DiceCloud, or null. */
+function unpickedText(action: IRAction): string | null {
+  const tags = [...new Set((action.itemsUnpicked || []).map((u) => u.tag))];
+  if (!tags.length) return null;
+  const said = tags.map((t) => `"${t}"`).join(' and ');
+  return `No item is picked for ${said} in DiceCloud, so it isn't counted here and DiceCloud won't use it. `
+    + `Open ${action.name} in DiceCloud and pick one under Items consumed.`;
+}
+
 /** DiceCloud often has a feature and, inside it, an action with the same name. */
 const sameName = (name: string) => name.trim().toLowerCase();
 const playable = (ir: IRCharacter) => ir.actions.filter((a) => a.kind !== 'spell' && a.active);
@@ -409,6 +418,8 @@ function actionEl(action: IRAction, opts: RenderOpts, features: IRFeature[] = []
   const usesEl = action.uses
     ? h('span', { class: 'cc-action-uses' }, poolPill(action.uses.current, action.uses.max), resetBadge(action.uses.reset))
     : null;
+  const unpicked = unpickedText(action);
+  if (unpicked) meta.push(h('span', { class: 'cc-action-hint', title: unpicked, text: action.kind === 'spell' ? 'Pick item' : 'Pick ammo' }));
 
   // "Details" panel; always present (uniform across actions and spells): a detail
   // block (spell casting info, or timing/consumes) plus any free-text description.
@@ -421,6 +432,7 @@ function actionEl(action: IRAction, opts: RenderOpts, features: IRFeature[] = []
         h('span', { class: 'cc-detail-key', text: k }),
         h('span', { class: 'cc-detail-val', text: v })))),
   ];
+  if (unpicked) detailEls.push(h('div', { class: 'cc-detail-hint', text: unpicked }));
   if (desc) detailEls.push(h('div', { class: 'cc-detail-desc', text: desc }));
   // The feature it belongs to, when they share a name: its text, unless it's the same.
   const said = [desc];

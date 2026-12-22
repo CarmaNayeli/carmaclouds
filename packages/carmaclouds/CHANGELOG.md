@@ -4,6 +4,17 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+### Added
+- **Foundry's own attack buttons use up ammunition too**: an imported attack or spell takes the arrows, bolts or components picked for it in DiceCloud from the matching Foundry item, on every supported version of the D&D system. The "Track ammunition" and "Use up costly spell components" house rules switch it off there as well.
+- **A "Pick ammo" note on attacks with nothing picked**: when an attack in DiceCloud only names a kind of ammunition ("arrow") and no item is picked, DiceCloud won't let it be used and nothing can be counted. The card says so, and its details say where to pick one in DiceCloud (Items consumed).
+
+### Fixed
+- **Text that reads a switch changes when the switch is flipped**: a note or feature that says something different with a switch on ({raging ? "Raging" : "Calm"}) now says it on the sheet, Owlbear and Foundry as DiceCloud would.
+- **The table's house rules now reach the FoundCloud sheet in Foundry**; before, its sheet always tracked ammunition and components.
+
+### Removed
+- The old separate extensions (RollCloud, OwlCloud, FoundCloud, CoyoteCloud) and the Pip bot are gone from the code. They are still in the project's history.
+
 ### Changed
 - Build tools updated (esbuild 0.28, plus patched minimatch and css-what), which closes the last security alerts. Nothing changes in how the extension, Owlbear or Foundry work.
 

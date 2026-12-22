@@ -27,7 +27,7 @@ import type {
 import { isPool } from './pools';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 8;
+export const NORMALIZE_VERSION = 9;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -702,6 +702,11 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
       .filter(({ c, item }: any) => item?.type === 'item' && numOf(c.quantity) > 0)
       .map(({ c, item }: any): IRItemCost => ({ itemId: item._id, name: item.name || c.itemName || 'item', amount: numOf(c.quantity) }));
     if (costs.length) a.itemsConsumed = costs;
+    // A row with no item picked (or one since dropped): DiceCloud won't use the action like that.
+    const unpicked = (propById[a.id]?.resources?.itemsConsumed ?? [])
+      .filter((c: any) => c && !(c.itemId && propById[c.itemId]?.type === 'item') && (c.tag || c.itemId))
+      .map((c: any) => ({ tag: String(c.tag || c.itemName || 'item').trim(), amount: numOf(c.quantity) || 1 }));
+    if (unpicked.length) a.itemsUnpicked = unpicked;
   }
 
   // The save each one calls for: its savingThrow property, wherever it's nested.

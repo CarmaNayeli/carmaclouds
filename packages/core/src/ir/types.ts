@@ -187,6 +187,11 @@ export interface IRAction {
   consumes: IRConsumes[];
   /** Items spent on use: only those the player picked in DiceCloud, which spends nothing without one either. */
   itemsConsumed?: IRItemCost[];
+  /**
+   * Items it wants where the player hasn't picked one in DiceCloud yet (only a tag,
+   * such as "arrow"). DiceCloud won't use the action until they do; nothing is counted.
+   */
+  itemsUnpicked?: { tag: string; amount: number }[];
   /** advantage: 1 or -1 from effects aimed at the attack (by tag); fail when one says it fails. */
   attack?: { bonus: number; advantage?: number; fail?: boolean };
   damage: IRDamage[];
