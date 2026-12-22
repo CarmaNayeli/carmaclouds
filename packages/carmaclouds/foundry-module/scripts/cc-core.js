@@ -1912,12 +1912,10 @@ function renderCharacterSheet(ir, opts = {}) {
   const idOf = (character) => character && (character.dicecloud_character_id || character.id);
   function normalizeUses(character) {
     for (const item of [...character.actions || [], ...character.features || []]) {
-      if (!item || item.uses == null || item.uses === 0)
-        continue;
+      if (!item || item.uses == null || item.uses === 0) continue;
       const uses = typeof item.uses === "object" ? item.uses : { value: item.uses };
       const max = Number(uses.max ?? uses.value);
-      if (!Number.isFinite(max) || max <= 0)
-        continue;
+      if (!Number.isFinite(max) || max <= 0) continue;
       const left = uses.current ?? (uses.max !== void 0 ? uses.value : max - (Number(item.usesUsed) || 0));
       item.uses = { ...uses, value: Math.max(0, Math.min(max, Number(left) || 0)), max };
     }
@@ -1927,8 +1925,7 @@ function renderCharacterSheet(ir, opts = {}) {
     const slots = character.spellSlots;
     for (const n of slots ? LEVELS : []) {
       const nested = slots[`level${n}`];
-      if (!nested || typeof nested !== "object" || slots[`level${n}SpellSlotsMax`] !== void 0)
-        continue;
+      if (!nested || typeof nested !== "object" || slots[`level${n}SpellSlotsMax`] !== void 0) continue;
       const max = Math.max(0, Number(nested.max) || 0);
       slots[`level${n}SpellSlotsMax`] = max;
       slots[`level${n}SpellSlots`] = Math.max(0, Math.min(max, Number(nested.current ?? max) || 0));
@@ -1938,15 +1935,13 @@ function renderCharacterSheet(ir, opts = {}) {
   function capture(character) {
     const slots = {};
     for (const key of SLOT_KEYS) {
-      if (character.spellSlots?.[key] !== void 0)
-        slots[key] = character.spellSlots[key];
+      if (character.spellSlots?.[key] !== void 0) slots[key] = character.spellSlots[key];
     }
     const byName = (items, read) => {
       const out = [];
       for (const item of items || []) {
         const value = read(item);
-        if (value !== void 0 && !out.some(([name]) => name === item.name))
-          out.push([item.name, value]);
+        if (value !== void 0 && !out.some(([name]) => name === item.name)) out.push([item.name, value]);
       }
       return out;
     };
@@ -1980,18 +1975,14 @@ function renderCharacterSheet(ir, opts = {}) {
     }
   }
   function diceCloudKey(raw, level) {
-    if (!Array.isArray(raw?.properties))
-      return null;
+    if (!Array.isArray(raw?.properties)) return null;
     const text = JSON.stringify(raw.properties.filter((p) => !p.removed).map((p) => {
-      if (p.type === "class" || p.type === "classLevel")
-        return [p._id, p.level];
-      if (p.type === "attribute" && ["healthBar", "hitDice", "spellSlot", "resource"].includes(p.attributeType))
-        return [p._id, p.total, p.value, p.damage];
+      if (p.type === "class" || p.type === "classLevel") return [p._id, p.level];
+      if (p.type === "attribute" && ["healthBar", "hitDice", "spellSlot", "resource"].includes(p.attributeType)) return [p._id, p.total, p.value, p.damage];
       return p.uses ? [p._id, p.uses.value ?? p.uses, p.usesUsed] : null;
     }).filter(Boolean));
     let hash = 5381;
-    for (let i = 0; i < text.length; i += 1)
-      hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+    for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
     return `${level}.${text.length}.${hash.toString(36)}`;
   }
   const clamp = (value, max) => Math.max(0, Number.isFinite(max) ? Math.min(max, value) : value);
@@ -1999,18 +1990,12 @@ function renderCharacterSheet(ir, opts = {}) {
     if (character.hitPoints && Number.isFinite(state2.hp)) {
       character.hitPoints.current = clamp(state2.hp, character.hitPoints.max);
     }
-    if (Number.isFinite(state2.tempHP))
-      character.temporaryHP = state2.tempHP;
-    if (state2.deathSaves)
-      character.deathSaves = { ...state2.deathSaves };
-    if (/^d(6|8|10|12)$/.test(state2.inspiration || ""))
-      character.inspirationDie = state2.inspiration;
-    if (state2.pools)
-      character.sheetPools = { ...state2.pools };
-    if (Array.isArray(state2.choices))
-      setChoices(character, state2.choices);
-    if (Array.isArray(state2.chosen))
-      setSync2(character, { chosen: state2.chosen });
+    if (Number.isFinite(state2.tempHP)) character.temporaryHP = state2.tempHP;
+    if (state2.deathSaves) character.deathSaves = { ...state2.deathSaves };
+    if (/^d(6|8|10|12)$/.test(state2.inspiration || "")) character.inspirationDie = state2.inspiration;
+    if (state2.pools) character.sheetPools = { ...state2.pools };
+    if (Array.isArray(state2.choices)) setChoices(character, state2.choices);
+    if (Array.isArray(state2.chosen)) setSync2(character, { chosen: state2.chosen });
     if (character.hitDice && Number.isFinite(state2.hitDice)) {
       character.hitDice.current = clamp(state2.hitDice, character.hitDice.max);
     }
@@ -2023,8 +2008,7 @@ function renderCharacterSheet(ir, opts = {}) {
     const restore2 = (items, saved, write) => {
       for (const [name, value] of saved || []) {
         const item = (items || []).find((i) => i.name === name);
-        if (item && Number.isFinite(value))
-          write(item, value);
+        if (item && Number.isFinite(value)) write(item, value);
       }
     };
     restore2(character.resources, state2.resources, (r, v) => {
@@ -2032,16 +2016,14 @@ function renderCharacterSheet(ir, opts = {}) {
     });
     for (const list of ["actions", "features"]) {
       restore2(character[list], state2[list], (i, v) => {
-        if (i.uses)
-          i.uses.value = clamp(v, i.uses.max);
+        if (i.uses) i.uses.value = clamp(v, i.uses.max);
       });
     }
   }
   const savedAt = (record) => Number(record?.savedAt) || 0;
   function restore(storage, userId, character, { fresh = false, cloud = null } = {}) {
     const id = idOf(character);
-    if (!id || !userId)
-      return character;
+    if (!id || !userId) return character;
     normalizeUses(character);
     const earlierBase = fingerprint(character);
     normalizeSlots(character);
@@ -2082,26 +2064,17 @@ function renderCharacterSheet(ir, opts = {}) {
   }
   function save(storage, userId, character, now = Date.now()) {
     const id = idOf(character);
-    if (!id || !userId || !character.liveStateBase)
-      return null;
+    if (!id || !userId || !character.liveStateBase) return null;
     const state2 = capture(character);
-    if (character.deathSaves)
-      state2.deathSaves = character.deathSaves;
-    if (character.inspirationDie)
-      state2.inspiration = character.inspirationDie;
-    if (character.sheetPools)
-      state2.pools = character.sheetPools;
-    if (character.sheetChoices?.length)
-      state2.choices = character.sheetChoices;
-    if (character.sheetChosen?.length)
-      state2.chosen = character.sheetChosen;
-    if (character.sheetSync)
-      state2.sync = character.sheetSync;
-    if (character.sheetSynced)
-      state2.synced = character.sheetSynced;
+    if (character.deathSaves) state2.deathSaves = character.deathSaves;
+    if (character.inspirationDie) state2.inspiration = character.inspirationDie;
+    if (character.sheetPools) state2.pools = character.sheetPools;
+    if (character.sheetChoices?.length) state2.choices = character.sheetChoices;
+    if (character.sheetChosen?.length) state2.chosen = character.sheetChosen;
+    if (character.sheetSync) state2.sync = character.sheetSync;
+    if (character.sheetSynced) state2.synced = character.sheetSynced;
     const record = { base: character.liveStateBase, state: state2, savedAt: now };
-    if (character.liveStateKey)
-      record.dc = character.liveStateKey;
+    if (character.liveStateKey) record.dc = character.liveStateKey;
     setSync2(character, { savedAt: now });
     try {
       storage.setItem(keyFor(userId, id), JSON.stringify(record));
@@ -2112,8 +2085,7 @@ function renderCharacterSheet(ir, opts = {}) {
   }
   function forget(storage, userId, character) {
     const id = idOf(character);
-    if (id && userId)
-      storage.removeItem(keyFor(userId, id));
+    if (id && userId) storage.removeItem(keyFor(userId, id));
   }
   const SHORT2 = /^short[ _]?rest$|^shortOrLongRest$/i;
   const LONG2 = /^long[ _]?rest$|^(dawn|dusk|midnight|sunrise|sunset)/i;
@@ -2121,20 +2093,16 @@ function renderCharacterSheet(ir, opts = {}) {
   const LONG_BY_NAME2 = /sorcery|\brages?\b|bardic inspiration|lay on hands|\bluck(y)?\b|arcane recovery|hit dice/i;
   function comesBack2(kind, item) {
     const name = item.name || "";
-    if (item.reset)
-      return SHORT2.test(item.reset) || kind === "long" && LONG2.test(item.reset);
+    if (item.reset) return SHORT2.test(item.reset) || kind === "long" && LONG2.test(item.reset);
     return SHORT_BY_NAME2.test(name) || kind === "long" && (item.reset === void 0 || LONG_BY_NAME2.test(name));
   }
   function changeHP(character, amount) {
-    if (!character.hitPoints)
-      character.hitPoints = { current: 0, max: 0 };
+    if (!character.hitPoints) character.hitPoints = { current: 0, max: 0 };
     const hp = character.hitPoints;
     const absorbed = amount < 0 ? Math.min(character.temporaryHP || 0, -amount) : 0;
-    if (absorbed)
-      character.temporaryHP -= absorbed;
+    if (absorbed) character.temporaryHP -= absorbed;
     hp.current = clamp((hp.current || 0) + amount + absorbed, hp.max || 0);
-    if (hp.current > 0)
-      delete character.deathSaves;
+    if (hp.current > 0) delete character.deathSaves;
     return absorbed;
   }
   function deathSave(character, d202) {
@@ -2146,10 +2114,8 @@ function renderCharacterSheet(ir, opts = {}) {
     character.deathSaves = saves;
     const kind = d202 >= 10 ? "successes" : "failures";
     saves[kind] = Math.min(3, saves[kind] + (d202 === 1 ? 2 : 1));
-    if (saves.successes >= 3)
-      return "Third success: stable";
-    if (saves.failures >= 3)
-      return "Third failure: dead";
+    if (saves.successes >= 3) return "Third success: stable";
+    if (saves.failures >= 3) return "Third failure: dead";
     const what = d202 === 1 ? "Natural 1: two failures" : d202 >= 10 ? "Success" : "Failure";
     return `${what} (successes ${saves.successes}/3, failures ${saves.failures}/3)`;
   }
@@ -2169,12 +2135,10 @@ function renderCharacterSheet(ir, opts = {}) {
     const slots = character.spellSlots || {};
     for (const key of long ? SLOT_KEYS : ["pactMagicSlots"]) {
       const max = slots[`${key}Max`];
-      if (long && slots[key] > max)
-        slots[key] = max;
+      if (long && slots[key] > max) slots[key] = max;
       if (max > 0 && (slots[key] || 0) < max) {
         slots[key] = max;
-        if (key === "pactMagicSlots")
-          refilled.push("Pact Magic");
+        if (key === "pactMagicSlots") refilled.push("Pact Magic");
       }
     }
     for (const resource of character.resources || []) {
@@ -2184,16 +2148,14 @@ function renderCharacterSheet(ir, opts = {}) {
       }
     }
     for (const item of [...character.actions || [], ...character.features || []]) {
-      if (!item.uses || !(item.uses.value < item.uses.max))
-        continue;
+      if (!item.uses || !(item.uses.value < item.uses.max)) continue;
       if (comesBack2(kind, item)) {
         item.uses.value = item.uses.max;
         refilled.push(item.name);
       }
     }
     character.temporaryHP = long ? 0 : character.temporaryHP || 0;
-    if (character.hitPoints?.current > 0)
-      delete character.deathSaves;
+    if (character.hitPoints?.current > 0) delete character.deathSaves;
     delete character.inspirationDie;
     return [...new Set(refilled)];
   }
@@ -2207,25 +2169,20 @@ function renderCharacterSheet(ir, opts = {}) {
   let closeOver = null;
   function open(title, content, { cancel = "Cancel", onClose = null, over = false } = {}) {
     closeOver?.();
-    if (!over)
-      closeOpen?.();
+    if (!over) closeOpen?.();
     const { h: h2 } = root.CarmaCloudsCore;
     const before = document.activeElement;
     const close = (value) => {
-      if ((over ? closeOver : closeOpen) !== close)
-        return;
-      if (over)
-        closeOver = null;
-      else
-        closeOpen = null;
+      if ((over ? closeOver : closeOpen) !== close) return;
+      if (over) closeOver = null;
+      else closeOpen = null;
       overlay2.remove();
       document.removeEventListener("keydown", onKey);
       before?.focus?.({ preventScroll: true });
       onClose?.(value);
     };
     const onKey = (event) => {
-      if (event.key !== "Escape" || !over && closeOver)
-        return;
+      if (event.key !== "Escape" || !over && closeOver) return;
       event.stopPropagation();
       close();
     };
@@ -2237,13 +2194,10 @@ function renderCharacterSheet(ir, opts = {}) {
       h2("button", { class: "cc-modal-cancel", text: cancel, onClick: () => close() })
     );
     const overlay2 = h2("div", { class: "cc-modal-overlay", onClick: (event) => {
-      if (event.target === overlay2)
-        close();
+      if (event.target === overlay2) close();
     } }, box);
-    if (over)
-      closeOver = close;
-    else
-      closeOpen = close;
+    if (over) closeOver = close;
+    else closeOpen = close;
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay2);
     (box.querySelector("input") || box.querySelector("button"))?.focus({ preventScroll: true });
@@ -2285,8 +2239,7 @@ function renderCharacterSheet(ir, opts = {}) {
         close({ choice: choice.id, amount: n });
       };
       input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter")
-          pick(choices[0]);
+        if (event.key === "Enter") pick(choices[0]);
       });
       const close = open(title, [
         textLines(text),
@@ -2321,20 +2274,16 @@ function renderCharacterSheet(ir, opts = {}) {
     let end = 0;
     let match2;
     while ((match2 = pattern.exec(text)) !== null) {
-      if (match2[1] !== void 0)
-        tokens.push({ type: "number", value: Number(match2[1]) });
-      else if (match2[2])
-        tokens.push({ type: "function", value: match2[2] });
-      else
-        tokens.push({ type: match2[3] || match2[4] });
+      if (match2[1] !== void 0) tokens.push({ type: "number", value: Number(match2[1]) });
+      else if (match2[2]) tokens.push({ type: "function", value: match2[2] });
+      else tokens.push({ type: match2[3] || match2[4] });
       end = pattern.lastIndex;
     }
     return text.slice(end).trim() === "" ? tokens : null;
   }
   function parse(formula) {
     const tokens = tokenize2(String(formula ?? "").toLowerCase());
-    if (!tokens || !tokens.length)
-      return null;
+    if (!tokens || !tokens.length) return null;
     let i = 0;
     const peek = () => tokens[i]?.type;
     const fail = () => {
@@ -2366,44 +2315,37 @@ function renderCharacterSheet(ir, opts = {}) {
         i++;
         return signed3();
       }
-      if (peek() !== "-")
-        return dice2();
+      if (peek() !== "-") return dice2();
       i++;
       const value = signed3();
       return isNumber(value) ? number(-value.value) : { kind: "op", op: "-", left: number(0), right: value };
     }
     function dice2() {
       const count = peek() === "d" ? number(1) : primary();
-      if (peek() !== "d")
-        return count;
+      if (peek() !== "d") return count;
       i++;
       const sides = primary();
-      if (!isNumber(count) || !isNumber(sides))
-        fail();
+      if (!isNumber(count) || !isNumber(sides)) fail();
       const n = Math.floor(count.value);
       const s = Math.floor(sides.value);
-      if (!(n >= 0 && n <= MAX_DICE && s >= 1 && s <= 1e3))
-        fail();
+      if (!(n >= 0 && n <= MAX_DICE && s >= 1 && s <= 1e3)) fail();
       const node = { kind: "dice", count: n, sides: s };
       if (peek() === "kh" || peek() === "kl") {
         node.keep = tokens[i++].type;
         node.keepCount = expect("number").value;
-        if (!(Number.isInteger(node.keepCount) && node.keepCount >= 1 && node.keepCount <= n))
-          fail();
+        if (!(Number.isInteger(node.keepCount) && node.keepCount >= 1 && node.keepCount <= n)) fail();
       }
       return n === 0 ? number(0) : node;
     }
     function primary() {
       const token = tokens[i++] || fail();
-      if (token.type === "number")
-        return number(token.value);
+      if (token.type === "number") return number(token.value);
       if (token.type === "(") {
         const node = sum();
         expect(")");
         return node;
       }
-      if (token.type !== "function")
-        fail();
+      if (token.type !== "function") fail();
       expect("(");
       const args = [sum()];
       while (peek() === ",") {
@@ -2415,8 +2357,7 @@ function renderCharacterSheet(ir, opts = {}) {
     }
     try {
       const node = sum();
-      if (i !== tokens.length || isNumber(node) && !Number.isFinite(node.value))
-        return null;
+      if (i !== tokens.length || isNumber(node) && !Number.isFinite(node.value)) return null;
       return { node, notation: notationOf(node) };
     } catch {
       return null;
@@ -2426,42 +2367,32 @@ function renderCharacterSheet(ir, opts = {}) {
     const dice2 = [];
     let flat = 0;
     const walk = (n, sign) => {
-      if (n.kind === "number")
-        flat += sign * n.value;
-      else if (n.kind === "dice")
-        dice2.push({ sign, text: `${n.count}d${n.sides}${n.keep ? n.keep + n.keepCount : ""}` });
-      else if (n.kind === "op" && n.op === "+")
-        return walk(n.left, sign) && walk(n.right, sign);
-      else if (n.kind === "op" && n.op === "-")
-        return walk(n.left, sign) && walk(n.right, -sign);
-      else
-        return false;
+      if (n.kind === "number") flat += sign * n.value;
+      else if (n.kind === "dice") dice2.push({ sign, text: `${n.count}d${n.sides}${n.keep ? n.keep + n.keepCount : ""}` });
+      else if (n.kind === "op" && n.op === "+") return walk(n.left, sign) && walk(n.right, sign);
+      else if (n.kind === "op" && n.op === "-") return walk(n.left, sign) && walk(n.right, -sign);
+      else return false;
       return true;
     };
-    if (!walk(node, 1) || !dice2.length || !Number.isInteger(flat))
-      return null;
+    if (!walk(node, 1) || !dice2.length || !Number.isInteger(flat)) return null;
     dice2.sort((a, b) => b.sign - a.sign);
-    if (dice2[0].sign < 0)
-      return null;
+    if (dice2[0].sign < 0) return null;
     return dice2.map((d, i) => (i ? d.sign < 0 ? "-" : "+" : "") + d.text).join("") + (flat ? (flat > 0 ? "+" : "") + flat : "");
   }
   function rollHere(parsed2, random = Math.random) {
     const groups = [];
     const value = (node) => {
-      if (node.kind === "number")
-        return node.value;
+      if (node.kind === "number") return node.value;
       if (node.kind === "dice") {
         const dice2 = Array.from({ length: node.count }, () => ({ value: Math.floor(random() * node.sides) + 1, kept: true }));
         if (node.keep) {
           const order = dice2.map((d, i) => i).sort((a, b) => (dice2[b].value - dice2[a].value) * (node.keep === "kh" ? 1 : -1));
-          for (const i of order.slice(node.keepCount))
-            dice2[i].kept = false;
+          for (const i of order.slice(node.keepCount)) dice2[i].kept = false;
         }
         groups.push({ label: `${node.count}d${node.sides}`, sides: node.sides, dice: dice2 });
         return dice2.reduce((total2, d) => total2 + (d.kept ? d.value : 0), 0);
       }
-      if (node.kind === "function")
-        return FUNCTIONS3[node.name](...node.args.map(value));
+      if (node.kind === "function") return FUNCTIONS3[node.name](...node.args.map(value));
       const left = value(node.left);
       const right = value(node.right);
       return node.op === "+" ? left + right : node.op === "-" ? left - right : node.op === "*" ? left * right : left / right;
@@ -2474,13 +2405,10 @@ function renderCharacterSheet(ir, opts = {}) {
   }
   function attackBonus(attackRoll, spellAttackBonus = 0) {
     const text = String(attackRoll ?? "").trim();
-    if (!text)
-      return null;
-    if (text === "use_spell_attack_bonus")
-      return Number(spellAttackBonus) || 0;
+    if (!text) return null;
+    if (text === "use_spell_attack_bonus") return Number(spellAttackBonus) || 0;
     const parsed2 = parse(text.replace(/\b1?d20(k[hl]1)?\b/i, "0"));
-    if (parsed2 && parsed2.node.kind === "number")
-      return Math.floor(parsed2.node.value);
+    if (parsed2 && parsed2.node.kind === "number") return Math.floor(parsed2.node.value);
     return Number(text.match(/[+-]\s*\d+/)?.[0].replace(/\s/g, "")) || 0;
   }
   const signedText = (n) => `${n >= 0 ? "+" : ""}${n}`;
@@ -2501,26 +2429,22 @@ function renderCharacterSheet(ir, opts = {}) {
     const newId = (kind) => `${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
     const settle = (id, answer) => {
       const done = waiting.get(id);
-      if (!done)
-        return;
+      if (!done) return;
       waiting.delete(id);
       done(answer);
     };
     const onResult = (event) => {
       const data = event.data || {};
       const result = data.result || data;
-      if (Number.isFinite(Number(result.totalValue)))
-        settle(data.rollId ?? result.rollId, { result });
+      if (Number.isFinite(Number(result.totalValue))) settle(data.rollId ?? result.rollId, { result });
     };
     OBR.broadcast.onMessage(`${source}/roll-result`, onResult);
     OBR.broadcast.onMessage("dice-plus/roll-result", onResult);
     OBR.broadcast.onMessage(`${source}/roll-error`, (event) => {
-      if (!event.data?.warning)
-        settle(event.data?.rollId, { error: event.data?.error || "failed" });
+      if (!event.data?.warning) settle(event.data?.rollId, { error: event.data?.error || "failed" });
     });
     OBR.broadcast.onMessage("dice-plus/isReady", (event) => {
-      if (event.data?.ready === true)
-        ready = true;
+      if (event.data?.ready === true) ready = true;
     });
     async function askReady() {
       try {
@@ -2554,8 +2478,7 @@ function renderCharacterSheet(ir, opts = {}) {
       }
       const { result, error } = await answer;
       clearTimeout(timer);
-      if (result)
-        return { total: Number(result.totalValue), groups: result.groups || [], source: "dice+" };
+      if (result) return { total: Number(result.totalValue), groups: result.groups || [], source: "dice+" };
       console.warn("Dice+ did not roll this, rolling here instead:", error);
       if (error === "no answer") {
         ready = false;
@@ -2565,8 +2488,7 @@ function renderCharacterSheet(ir, opts = {}) {
     }
     async function roll(formula) {
       const parsed2 = parse(formula);
-      if (!parsed2)
-        return null;
+      if (!parsed2) return null;
       const result = ready && parsed2.notation && await withDicePlus(parsed2.notation) || rollHere(parsed2);
       return { ...result, notation: parsed2.notation || String(formula).trim() };
     }
@@ -2584,8 +2506,7 @@ function renderCharacterSheet(ir, opts = {}) {
   const signed3 = (n) => `${n >= 0 ? "+" : ""}${n}`;
   const sameName3 = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
   function usesEntry(character, action) {
-    if (action.kind === "spell")
-      return null;
+    if (action.kind === "spell") return null;
     const list = action.kind === "feature" ? character.features : character.actions;
     const entry = (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName3(x.name, action.name));
     return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry : null;
@@ -2596,8 +2517,7 @@ function renderCharacterSheet(ir, opts = {}) {
   };
   function itemCosts(character, action, items = null) {
     const core = root.CarmaCloudsCore;
-    if (character.houseRules?.[action.kind === "spell" ? "components" : "ammo"] === false)
-      return [];
+    if (character.houseRules?.[action.kind === "spell" ? "components" : "ammo"] === false) return [];
     return (action.itemsConsumed || []).map((c) => {
       const item = (character.ir?.inventory || []).find((i) => i.id === c.itemId);
       return item && c.amount > 0 && { item, amount: c.amount, left: items ? items.left(item) : core.itemLeft(character, item) };
@@ -2611,10 +2531,8 @@ function renderCharacterSheet(ir, opts = {}) {
     const core = root.CarmaCloudsCore;
     return costs.map(({ item, amount, left }) => {
       const now = Math.max(0, left - amount);
-      if (items)
-        items.set(item, now);
-      else
-        core.setItemLeft(character, item, now);
+      if (items) items.set(item, now);
+      else core.setItemLeft(character, item, now);
       return `${item.name}: ${now} left`;
     }).join(", ");
   }
@@ -2623,47 +2541,38 @@ function renderCharacterSheet(ir, opts = {}) {
     const { ir } = character;
     const usesOf = usesOfIn(character);
     const uses = core.usesNow(character, action, usesOf);
-    if (uses && uses.current <= 0)
-      return { problem: `No uses of ${action.name} left` };
+    if (uses && uses.current <= 0) return { problem: `No uses of ${action.name} left` };
     const gains = [...action.gains || [], ...choice?.gains || []];
     const missing = core.shortOf(character, ir, gains);
-    if (missing)
-      return { problem: `Not enough ${missing} for ${action.name}` };
+    if (missing) return { problem: `Not enough ${missing} for ${action.name}` };
     const spends = [];
     for (const c of choice?.consumes || action.consumes || []) {
       const pool2 = c.amount > 0 && ir.attributes.find((a) => a.variableName === c.variableName && a.active && a.total > 0);
-      if (!pool2)
-        continue;
-      if (core.currentOf(character, ir, pool2) < c.amount)
-        return { problem: `Not enough ${pool2.name} for ${action.name}` };
+      if (!pool2) continue;
+      if (core.currentOf(character, ir, pool2) < c.amount) return { problem: `Not enough ${pool2.name} for ${action.name}` };
       spends.push([pool2, c.amount]);
     }
     const things = action.kind === "spell" || !action.attack ? itemCosts(character, action, items) : [];
     const lacking = shortItem(things);
-    if (lacking)
-      return { problem: `${lacking} for ${action.name}` };
+    if (lacking) return { problem: `${lacking} for ${action.name}` };
     return {
       free: !uses && !spends.length && !things.length,
       pay() {
         const left = [];
         if (uses) {
           const entry = usesEntry(character, action);
-          if (entry)
-            entry.uses.value = uses.current - 1;
-          else
-            core.keepUses(character, action, uses.current - 1);
+          if (entry) entry.uses.value = uses.current - 1;
+          else core.keepUses(character, action, uses.current - 1);
           left.push(`${uses.current - 1}/${uses.max} uses left`);
         }
         for (const [pool2, amount] of spends) {
           left.push(`${pool2.name}: ${core.adjustPool(character, ir, pool2.id, -amount)}/${pool2.total} left`);
         }
-        if (things.length)
-          left.push(spendItems(character, things, items));
+        if (things.length) left.push(spendItems(character, things, items));
         return left.join(", ");
       },
       async give(roll, slotLevel = 0) {
-        if (!gains.length)
-          return "";
+        if (!gains.length) return "";
         const done = await core.applyGains(character, ir, gains, {
           slotLevel,
           roll: async (what, formula) => (await roll(`${action.name} ${what}`, formula, { type: "healing" }))?.total ?? null
@@ -2732,10 +2641,8 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       const { h: h2 } = core();
       const pick = (die) => {
         close();
-        if (die)
-          character.inspirationDie = die;
-        else
-          delete character.inspirationDie;
+        if (die) character.inspirationDie = die;
+        else delete character.inspirationDie;
         sheet.save();
       };
       const close = root.OwlDialogs.open("Bardic Inspiration", [
@@ -2769,34 +2676,29 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     }
     async function use(character, action) {
       const choice = action.choices ? await pickChoice(character, action) : null;
-      if (action.choices && (!choice || sheet.getCharacter() !== character))
-        return false;
+      if (action.choices && (!choice || sheet.getCharacter() !== character)) return false;
       const cost = costFor(character, action, choice);
       if (cost.problem) {
         sheet.notify(cost.problem, "ERROR");
         return false;
       }
       const left = cost.pay();
-      if (left)
-        sheet.save();
+      if (left) sheet.save();
       sheet.notify(`${character.name} uses ${action.name}${left ? ` (${left})` : ""}`);
       await sheet.say(`Uses ${action.name}${left ? ` (${left})` : ""}`, "action", action.description);
       const given = await cost.give(sheet.rollAndShow);
-      if (given)
-        await gave(character, action, given);
+      if (given) await gave(character, action, given);
       return true;
     }
     async function gave(character, action, text) {
-      if (sheet.getCharacter() !== character)
-        return;
+      if (sheet.getCharacter() !== character) return;
       sheet.save();
       sheet.notify(`${action.name}: ${text}`, "SUCCESS");
       await sheet.say(`${action.name}: ${text}`, "healing");
     }
     function act(action) {
       const character = sheet.getCharacter();
-      if (!character?.ir)
-        return;
+      if (!character?.ir) return;
       const { h: h2, saveText: saveText2, resolveDamageFormula: resolveDamageFormula2 } = core();
       const spell = action.kind === "spell" ? action.spell || { level: 0 } : null;
       const needsSlot = !!spell && spell.level > 0 && !spell.castWithoutSpellSlots;
@@ -2805,14 +2707,10 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       const damage = action.damage || [];
       const uses = core().usesNow(character, action, usesOfIn(character));
       const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0) || !action.attack && itemCosts(character, action, items).length > 0;
-      if (spell && !needsSlot && !action.attack && !damage.length)
-        return sheet.cast(action, null, costFor);
-      if (!spell && !action.attack && !damage.length)
-        return use(character, action);
-      if (!spell && !hasCost && !damage.length)
-        return attack();
-      if (!spell && !hasCost && !action.attack && damage.length === 1)
-        return hurt(damage[0], damage[0].formula);
+      if (spell && !needsSlot && !action.attack && !damage.length) return sheet.cast(action, null, costFor);
+      if (!spell && !action.attack && !damage.length) return use(character, action);
+      if (!spell && !hasCost && !damage.length) return attack();
+      if (!spell && !hasCost && !action.attack && damage.length === 1) return hurt(damage[0], damage[0].formula);
       function attack() {
         const ammo = spell ? [] : itemCosts(character, action, items);
         const lacking = shortItem(ammo);
@@ -2831,16 +2729,14 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         const heals = /heal/i.test(d.type || "");
         const what = heals ? "Healing" : d.type ? `${d.type[0].toUpperCase()}${d.type.slice(1)} Damage` : "Damage";
         const result = await sheet.rollAndShow(`${action.name} ${what}`, formula, { type: heals ? "healing" : "damage" });
-        if (!result || !d.self || !still())
-          return;
+        if (!result || !d.self || !still()) return;
         await gave(character, action, heals ? core().healSelf(character, result.total) : core().giveTempHP(character, result.total));
       }
       let level = slots[0]?.level ?? spell?.level ?? 0;
       const rolls = h2("div", { class: "cc-modal-choices" });
       const note = h2("div", { class: "cc-modal-note", role: "status" });
       const button = (kind2, text, run) => h2("button", { class: `cc-modal-choice cc-modal-${kind2}`, text, onClick: () => {
-        if (still())
-          run();
+        if (still()) run();
       } });
       const showRolls = () => rolls.replaceChildren(
         ...action.attack ? [button("attack", `Attack ${signed3(action.attack.bonus)}${action.attack.advantage > 0 ? " (Adv)" : action.attack.advantage < 0 ? " (Dis)" : ""}${action.attack.fail ? " (Fails)" : ""}`, attack)] : [],
@@ -2866,14 +2762,11 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       const main = spell ? button("use", "Cast", async () => {
         const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costFor);
         note.textContent = done || "";
-        if (picker)
-          refill();
+        if (picker) refill();
       }) : hasCost ? button("use", uses ? `Use (${uses.current}/${uses.max})` : "Use", async () => {
-        if (!await use(character, action))
-          return;
+        if (!await use(character, action)) return;
         const now = core().usesNow(character, action, usesOfIn(character));
-        if (now)
-          main.textContent = `Use (${now.current}/${now.max})`;
+        if (now) main.textContent = `Use (${now.current}/${now.max})`;
         note.textContent = "Used";
       }) : null;
       showRolls();
@@ -2913,8 +2806,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     const isOn2 = () => view === "sheet" && !!(sheet.getCharacter()?.ir || sheet.getCharacter()?.loading);
     const jumps = () => [...nav.querySelectorAll(".tab-jump")];
     const mark = (button) => {
-      for (const b of jumps())
-        b.classList.toggle("active", b === button);
+      for (const b of jumps()) b.classList.toggle("active", b === button);
       button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     };
     function makeJumps(sheetRoot) {
@@ -2926,17 +2818,14 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
           sheet.showTab("sheet");
           mark(button);
           target.querySelector(':scope > .cc-quick-toggle[aria-expanded="false"]')?.click();
-          if (target === sheetRoot)
-            window.scrollTo(0, 0);
-          else
-            target.scrollIntoView({ block: "start" });
+          if (target === sheetRoot) window.scrollTo(0, 0);
+          else target.scrollIntoView({ block: "start" });
         } });
         button.target = target;
         nav.appendChild(button);
       }
       const onSheet = document.getElementById("tab-sheet").classList.contains("active");
-      if (onSheet)
-        mark(jumps()[0]);
+      if (onSheet) mark(jumps()[0]);
     }
     function measure() {
       const top = header.offsetHeight;
@@ -2945,19 +2834,16 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     }
     let scrolling = false;
     window.addEventListener("scroll", () => {
-      if (scrolling || !document.body.classList.contains("sheet-mode"))
-        return;
+      if (scrolling || !document.body.classList.contains("sheet-mode")) return;
       scrolling = true;
       requestAnimationFrame(() => {
         scrolling = false;
-        if (!document.getElementById("tab-sheet").classList.contains("active"))
-          return;
+        if (!document.getElementById("tab-sheet").classList.contains("active")) return;
         const line = header.offsetHeight + nav.offsetHeight + 12;
         const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
         const all = jumps();
         const passed = all.filter((b, i) => i === 0 || b.target.getBoundingClientRect().top <= line);
-        if (!atEnd || !all.some((b) => b.classList.contains("active")))
-          mark(passed.at(-1));
+        if (!atEnd || !all.some((b) => b.classList.contains("active"))) mark(passed.at(-1));
       });
     }, { passive: true });
     function render() {
@@ -2968,8 +2854,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         shown = null;
         host.replaceChildren();
         jumps().forEach((b) => b.remove());
-        if (document.getElementById("tab-sheet").classList.contains("active"))
-          sheet.showTab(character ? "stats" : "settings");
+        if (document.getElementById("tab-sheet").classList.contains("active")) sheet.showTab(character ? "stats" : "settings");
         return;
       }
       const { h: h2 } = core();
@@ -2994,19 +2879,15 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       shown = { character, root: body, play };
       makeJumps(sheetRoot);
       for (const name of ["sheet", "settings"]) {
-        if (document.getElementById(`tab-${name}`).classList.contains("active"))
-          sheet.showTab(name);
+        if (document.getElementById(`tab-${name}`).classList.contains("active")) sheet.showTab(name);
       }
-      if (!document.querySelector(".tab-content.active#tab-sheet, .tab-content.active#tab-settings"))
-        sheet.showTab("sheet");
+      if (!document.querySelector(".tab-content.active#tab-sheet, .tab-content.active#tab-settings")) sheet.showTab("sheet");
       measure();
-      if (same3)
-        window.scrollTo(0, top);
+      if (same3) window.scrollTo(0, top);
     }
     function update() {
       const character = sheet.getCharacter();
-      if (!shown || shown.character !== character || !character.ir)
-        return;
+      if (!shown || shown.character !== character || !character.ir) return;
       shown.play.replaceChildren(...playBar(character));
       core().updateLiveValues(shown.root, live(character));
     }
@@ -3017,10 +2898,8 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
     }
     window.addEventListener("resize", measure);
     function shownTab(name) {
-      if (name === "sheet")
-        mark(jumps().find((b) => b.classList.contains("active")) || jumps()[0]);
-      else
-        mark(null);
+      if (name === "sheet") mark(jumps().find((b) => b.classList.contains("active")) || jumps()[0]);
+      else mark(null);
       measure();
     }
     const useAction = (action) => use(sheet.getCharacter(), action);
@@ -3029,15 +2908,13 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
   const featureNamed = (ir, pattern) => (ir.features || []).some((f) => f.active !== false && pattern.test(f.name || "")) || (ir.actions || []).some((a) => a.kind === "feature" && a.active !== false && pattern.test(a.name || ""));
   function bardDie(ir) {
     const sides = Number((ir.attributes || []).find((a) => /^bardic inspiration die$/i.test(String(a.name || "").trim()))?.total);
-    if ([6, 8, 10, 12].includes(sides))
-      return `d${sides}`;
+    if ([6, 8, 10, 12].includes(sides)) return `d${sides}`;
     const level = (ir.classes || []).filter((c) => /\bbard\b/i.test(c.name || "")).reduce((n, c) => n + (Number(c.level) || 0), 0);
     return level >= 15 ? "d12" : level >= 10 ? "d10" : level >= 5 ? "d8" : level >= 1 ? "d6" : null;
   }
   function rollTraits(character) {
     const ir = character?.ir;
-    if (!ir)
-      return {};
+    if (!ir) return {};
     return {
       halflingLuck: /halfling/i.test(character.race || "") || featureNamed(ir, /halfling luck/i),
       // The Lucky feat's points. A halfling's own "Lucky" trait has none.
@@ -3053,8 +2930,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
   const keptOf = (dice2, mode) => mode === "advantage" ? Math.max(...dice2) : mode === "disadvantage" ? Math.min(...dice2) : dice2[0];
   function offersFor(character, roll) {
     const dice2 = d20sOf(roll.groups);
-    if (!dice2.length || !character?.ir)
-      return [];
+    if (!dice2.length || !character?.ir) return [];
     const traits = rollTraits(character);
     const kept2 = keptOf(dice2, roll.mode);
     const offers = [];
@@ -3107,8 +2983,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
   }
   async function afterD20(sheet, character, roll) {
     const offers = offersFor(character, roll);
-    if (!offers.length || !root.OwlDialogs)
-      return null;
+    if (!offers.length || !root.OwlDialogs) return null;
     const { h: h2 } = root.CarmaCloudsCore;
     const dice2 = d20sOf(roll.groups);
     const picked = await new Promise((resolve) => {
@@ -3122,12 +2997,10 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         })))
       ], { cancel: "Keep it", over: true, onClose: (value) => resolve(value || null) });
     });
-    if (!picked || sheet.getCharacter?.() !== character)
-      return null;
+    if (!picked || sheet.getCharacter?.() !== character) return null;
     const rolled = await sheet.rollDie(picked.adds ? `1${picked.adds}` : "1d20");
     const die = Number(rolled?.total);
-    if (!Number.isFinite(die))
-      return null;
+    if (!Number.isFinite(die)) return null;
     if (picked.held) {
       delete character.inspirationDie;
       sheet.save();
@@ -3151,16 +3024,13 @@ d20s: ${now.join(", ")}, using ${kept2}`;
   function sorcererSpell(character, action) {
     const ir = character.ir;
     const list = (ir.spellLists || []).find((l) => l.id && l.id === action.spell?.list);
-    if (list)
-      return /sorcer/i.test(list.name || "");
+    if (list) return /sorcer/i.test(list.name || "");
     return (ir.classes || []).some((c) => /sorcer/i.test(c.name || ""));
   }
   async function afterCast(sheet, character, action, slotLevel) {
-    if (!character?.ir || !(slotLevel >= 1) || !rollTraits(character).wildMagic || !sorcererSpell(character, action))
-      return null;
+    if (!character?.ir || !(slotLevel >= 1) || !rollTraits(character).wildMagic || !sorcererSpell(character, action)) return null;
     const check = Number((await sheet.rollDie("1d20"))?.total);
-    if (!Number.isFinite(check))
-      return null;
+    if (!Number.isFinite(check)) return null;
     let text = `Wild Magic Surge check: ${check}`;
     let details = "A surge comes on a 1 under the 2014 rules, or on a 20 under the 2024 rules.";
     if (check === 1 || check === 20) {
@@ -3186,8 +3056,7 @@ var clean = (chosen) => Array.isArray(chosen) ? chosen.filter(isChosen) : [];
 var sameKey = (a, b) => a[0] === b[0] && a[1] === b[1];
 function keepChosen(chosen, choices) {
   let next = clean(chosen);
-  for (const c of clean(choices))
-    next = [...next.filter((other) => !sameKey(other, c)), c];
+  for (const c of clean(choices)) next = [...next.filter((other) => !sameKey(other, c)), c];
   return next.sort((a, b) => a[3] - b[3]).slice(-MAX_CHOSEN);
 }
 function noteChosen(chosen, op, id, on, now = Date.now()) {
@@ -3205,8 +3074,7 @@ function newerChosen(mine, theirs) {
 }
 var isSetting = (s) => Array.isArray(s) && s.length === 2 && typeof s[0] === "boolean" && Number.isFinite(s[1]);
 function latestSync(mine, theirs) {
-  if (!isSetting(theirs))
-    return isSetting(mine) ? mine : null;
+  if (!isSetting(theirs)) return isSetting(mine) ? mine : null;
   return isSetting(mine) && mine[1] >= theirs[1] ? mine : theirs;
 }
 function fromOthers(chosen, sync, others) {
@@ -3215,8 +3083,7 @@ function fromOthers(chosen, sync, others) {
   for (const { name, chosen: theirs } of setting?.[0] ? others : []) {
     for (const c of newerChosen(chosen, theirs)) {
       const key = `${c[0]} ${c[1]}`;
-      if (!(latest.get(key)?.c[3] >= c[3]))
-        latest.set(key, { c, name });
+      if (!(latest.get(key)?.c[3] >= c[3])) latest.set(key, { c, name });
     }
   }
   const found = [...latest.values()].sort((a, b) => a.c[3] - b.c[3]);
@@ -3226,16 +3093,11 @@ var setSync = (before, on, now = Date.now()) => [!!on, Math.max(now, (isSetting(
 function choicesIn(edits) {
   const found = [];
   const look = (id, fields) => {
-    if (fields && "enabled" in fields)
-      found.push(["switch", id, !!fields.enabled]);
-    if (fields && "prepared" in fields)
-      found.push(["prepare", id, !!fields.prepared]);
+    if (fields && "enabled" in fields) found.push(["switch", id, !!fields.enabled]);
+    if (fields && "prepared" in fields) found.push(["prepare", id, !!fields.prepared]);
   };
-  for (const [id, edit] of Object.entries(edits?.props || {}))
-    look(id, edit.set);
-  for (const p of edits?.added || [])
-    if (p.type === "spell" || p.type === "toggle")
-      look(p._id, p);
+  for (const [id, edit] of Object.entries(edits?.props || {})) look(id, edit.set);
+  for (const p of edits?.added || []) if (p.type === "spell" || p.type === "toggle") look(p._id, p);
   return found;
 }
 function describeChosen(choices, nameOf) {
@@ -3251,12 +3113,9 @@ var sameName2 = (a, b) => String(a || "").toLowerCase() === String(b || "").toLo
 function poolsIn(ir) {
   const seen = /* @__PURE__ */ new Set();
   return ir.attributes.filter((a) => a.active && isPool(a)).map((a) => {
-    if (a.type === "hitDice")
-      return [a.id, a, a.name, "hd"];
-    if (a.type === "spellSlot" && isPactSlot(a))
-      return ["pact", a, "Pact Magic slots"];
-    if (a.type === "spellSlot" && mainSlot(ir, a.spellSlotLevel)?.id === a.id)
-      return [`slot${a.spellSlotLevel}`, a, `Level ${a.spellSlotLevel} slots`];
+    if (a.type === "hitDice") return [a.id, a, a.name, "hd"];
+    if (a.type === "spellSlot" && isPactSlot(a)) return ["pact", a, "Pact Magic slots"];
+    if (a.type === "spellSlot" && mainSlot(ir, a.spellSlotLevel)?.id === a.id) return [`slot${a.spellSlotLevel}`, a, `Level ${a.spellSlotLevel} slots`];
     return [a.id, a, a.name];
   }).filter(([id]) => !seen.has(id) && seen.add(id));
 }
@@ -3278,8 +3137,7 @@ function playOf(sheet, ir, uses, { choices = null, synced = 0 } = {}) {
 var entryOf = (list, action) => (list || []).find((x) => x.id && x.id === action.id) || (list || []).find((x) => sameName2(x.name, action.name));
 function owlbearUses(sheet) {
   const find = (action) => {
-    if (action.kind === "spell")
-      return null;
+    if (action.kind === "spell") return null;
     const entry = entryOf(action.kind === "feature" ? sheet.features : sheet.actions, action);
     return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry.uses : null;
   };
@@ -3290,15 +3148,13 @@ function owlbearUses(sheet) {
     },
     set(action, left) {
       const uses = find(action);
-      if (uses)
-        uses.value = left;
+      if (uses) uses.value = left;
       return !!uses;
     }
   };
 }
 function choiceChanges(from, to) {
-  if (!from || !to)
-    return [];
+  if (!from || !to) return [];
   const has2 = (list, c) => list.find((other) => other[0] === c[0] && other[1] === c[1]);
   return [
     ...to.filter((c) => has2(from, c)?.[2] !== c[2]).map(([op, id, on]) => [op, id, on]),
@@ -3314,8 +3170,7 @@ function choicesToTake(mine, theirs) {
 }
 function overlayChoices(mine, theirs) {
   const [here, there] = [chosenOn(mine), chosenOn(theirs)];
-  if (!here || !there)
-    return {};
+  if (!here || !there) return {};
   const list = [...here.list.filter(([op]) => !there.ops.includes(op)), ...only(there.list, here.ops)];
   return mine.choices ? { choices: list } : { prepared: list };
 }
@@ -3347,8 +3202,7 @@ function differences(sheets) {
   const rows = [];
   const add = (label, amounts, same3, text) => {
     const there = amounts.filter((a) => a !== null);
-    if (there.some((a, i) => there.slice(i + 1).some((b) => !same3(a, b))))
-      rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
+    if (there.some((a, i) => there.slice(i + 1).some((b) => !same3(a, b)))) rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
   };
   const amount = (a) => `${a[0]}/${a[1]}`;
   const equal = (a, b) => String(a) === String(b);
@@ -3362,11 +3216,9 @@ function differences(sheets) {
     const done = [];
     for (const play of plays) {
       for (const entry of play[kind]) {
-        if (match(done, entry))
-          continue;
+        if (match(done, entry)) continue;
         done.push(entry);
-        if (entry[4] === "hd" && totalsDiffer)
-          continue;
+        if (entry[4] === "hd" && totalsDiffer) continue;
         const label = kind === "uses" ? `${entry[1]} uses` : entry[1];
         add(label, plays.map((p) => {
           const e = match(p[kind], entry);
@@ -3393,39 +3245,31 @@ function sheetsIn(state2, here, play) {
   const sheets = [{ app: here, play, at: num(state2?.[here]?.savedAt) }];
   for (const app of Object.keys(SHEETS)) {
     const record = state2?.[app];
-    if (app === here || !isPlay(record?.play))
-      continue;
+    if (app === here || !isPlay(record?.play)) continue;
     const waiting = waitingSync(state2, record.play.synced);
     sheets.push(waiting ? { app, play: overlay(record.play, waiting.play), at: Math.max(num(record.savedAt), waiting.at) } : { app, play: record.play, at: num(record.savedAt) });
   }
   return sheets;
 }
 function writePlay(sheet, ir, uses, play) {
-  if (sheet.hitPoints?.max > 0)
-    sheet.hitPoints.current = Math.max(0, Math.min(play.hp[0], sheet.hitPoints.max));
+  if (sheet.hitPoints?.max > 0) sheet.hitPoints.current = Math.max(0, Math.min(play.hp[0], sheet.hitPoints.max));
   sheet.temporaryHP = play.temp;
   sheet.deathSaves = { ...sheet.deathSaves, successes: play.death[0], failures: play.death[1] };
   let bySize = false;
   for (const [id, a, name, kind] of poolsIn(ir)) {
     const from = match(play.pools, [id, name]);
-    if (!from)
-      continue;
-    if (kind === "hd")
-      bySize = true;
+    if (!from) continue;
+    if (kind === "hd") bySize = true;
     const now = currentOf(sheet, ir, a);
     const next = fitting(from[2], from[3], a.total, isSlot(id));
-    if (next !== now)
-      adjustPool(sheet, ir, a.id, next - now, true);
+    if (next !== now) adjustPool(sheet, ir, a.id, next - now, true);
   }
-  if (!bySize && sheet.hitDice && play.hitDice[1] > 0)
-    sheet.hitDice.current = Math.min(play.hitDice[0], sheet.hitDice.max ?? play.hitDice[0]);
+  if (!bySize && sheet.hitDice && play.hitDice[1] > 0) sheet.hitDice.current = Math.min(play.hitDice[0], sheet.hitDice.max ?? play.hitDice[0]);
   for (const action of ir.actions) {
     const from = action.active && action.uses && match(play.uses, [action.id, action.name]);
-    if (!from)
-      continue;
+    if (!from) continue;
     const left = Math.max(0, Math.min(from[2], uses.of(action)?.max ?? action.uses.max));
-    if (!uses.set(action, left))
-      keepUses(sheet, action, left);
+    if (!uses.set(action, left)) keepUses(sheet, action, left);
   }
 }
 var RESOURCES = ["primary", "secondary", "tertiary"];
@@ -3471,29 +3315,23 @@ function foundryUpdates(actor, play) {
     for (const item of classesOf(actor)) {
       const here = Math.min(spent, item.system.levels);
       spent -= here;
-      if (here !== diceSpent(item))
-        items.push({ _id: item.id, [item.system.hd ? "system.hd.spent" : "system.hitDiceUsed"]: here });
+      if (here !== diceSpent(item)) items.push({ _id: item.id, [item.system.hd ? "system.hd.spent" : "system.hitDiceUsed"]: here });
     }
   }
   for (const item of featsWithUses(actor)) {
     const [, , left, max] = next.uses.find(([id]) => id === foundryUseId(item));
-    if (left === num(item.system.uses.value))
-      continue;
+    if (left === num(item.system.uses.value)) continue;
     items.push({ _id: item.id, ..."spent" in item.system.uses ? { "system.uses.spent": max - left } : { "system.uses.value": left } });
   }
   return { actor: update, items };
 }
 var SHOWN = 8;
 function ago(at) {
-  if (!at)
-    return "as DiceCloud has it";
+  if (!at) return "as DiceCloud has it";
   const minutes = Math.round((Date.now() - at) / 6e4);
-  if (minutes < 1)
-    return "changed just now";
-  if (minutes < 60)
-    return `changed ${minutes} min ago`;
-  if (minutes < 48 * 60)
-    return `changed ${Math.round(minutes / 60)} h ago`;
+  if (minutes < 1) return "changed just now";
+  if (minutes < 60) return `changed ${minutes} min ago`;
+  if (minutes < 48 * 60) return `changed ${Math.round(minutes / 60)} h ago`;
   return `changed ${Math.round(minutes / 1440)} days ago`;
 }
 function askWhich(h2, name, here, sheets, rows) {
@@ -3505,8 +3343,7 @@ function askWhich(h2, name, here, sheets, rows) {
       resolve(answer);
     };
     const onKey = (event) => {
-      if (event.key !== "Escape")
-        return;
+      if (event.key !== "Escape") return;
       event.stopPropagation();
       close(null);
     };
@@ -3516,8 +3353,7 @@ function askWhich(h2, name, here, sheets, rows) {
       toAll.textContent = `Use ${SHEETS[from]} on every sheet`;
       toHere.textContent = from === here ? "Only here: nothing to change" : `Use ${SHEETS[from]} only here, on ${SHEETS[here]}`;
       toHere.disabled = from === here;
-      for (const cell of table.querySelectorAll("[data-app]"))
-        cell.classList.toggle("cc-sync-picked", cell.dataset.app === from);
+      for (const cell of table.querySelectorAll("[data-app]")) cell.classList.toggle("cc-sync-picked", cell.dataset.app === from);
     };
     const table = h2(
       "table",
@@ -3559,8 +3395,7 @@ function askWhich(h2, name, here, sheets, rows) {
       h2("button", { type: "button", class: "cc-modal-cancel", text: "Cancel", onClick: () => close(null) })
     );
     const overlayEl = h2("div", { class: "cc-modal-overlay", onClick: (event) => {
-      if (event.target === overlayEl)
-        close(null);
+      if (event.target === overlayEl) close(null);
     } }, box);
     document.querySelector(".cc-sync")?.parentElement.remove();
     show();
@@ -3571,8 +3406,7 @@ function askWhich(h2, name, here, sheets, rows) {
 }
 var asking = false;
 async function syncSheets(sheet) {
-  if (asking)
-    return;
+  if (asking) return;
   asking = true;
   const { app: here, notify } = sheet;
   try {
@@ -3589,15 +3423,13 @@ async function syncSheets(sheet) {
       return;
     }
     const answer = await askWhich(sheet.h, sheet.name, here, sheets, rows);
-    if (!answer)
-      return;
+    if (!answer) return;
     const mine = answer.from === here;
     const play = { ...mine ? sheet.playNow() : sheets.find((s) => s.app === answer.from).play };
     delete play.synced;
     const last = sharedIn(state2)?.at || 0;
     const at = answer.all ? Math.max(Date.now(), last + 1) : last;
-    if (answer.all)
-      await sheet.share({ at, from: answer.from, play });
+    if (answer.all) await sheet.share({ at, from: answer.from, play });
     await sheet.take(mine ? null : play, at);
     notify(answer.all ? `Every sheet now follows ${SHEETS[answer.from]}. Open ones change within about ten seconds, the others when they are opened.` : `This sheet now has what ${SHEETS[answer.from]} has.`, "success");
   } catch (error) {
@@ -3678,15 +3510,13 @@ var enabled = readLocal();
 try {
   const storage = (globalThis.browser ?? globalThis.chrome)?.storage?.local;
   storage?.get(FLAG)?.then?.((saved) => {
-    if (saved?.[FLAG] === "on")
-      enabled = true;
+    if (saved?.[FLAG] === "on") enabled = true;
   }, () => {
   });
 } catch {
 }
 function debugLog(...args) {
-  if (enabled)
-    console.log(...args);
+  if (enabled) console.log(...args);
 }
 
 // src/common/safe-math.js
@@ -3704,22 +3534,17 @@ function tokenize(text) {
   let match2;
   let end = 0;
   while ((match2 = pattern.exec(text)) !== null && match2[0] !== "") {
-    if (match2[1] !== void 0)
-      tokens.push({ type: "number", value: Number(match2[1]) });
-    else if (match2[2] !== void 0)
-      tokens.push({ type: "function", value: match2[2] });
-    else
-      tokens.push({ type: match2[3] });
+    if (match2[1] !== void 0) tokens.push({ type: "number", value: Number(match2[1]) });
+    else if (match2[2] !== void 0) tokens.push({ type: "function", value: match2[2] });
+    else tokens.push({ type: match2[3] });
     end = pattern.lastIndex;
   }
   return text.slice(end).trim() === "" ? tokens : null;
 }
 function evaluateArithmetic(text) {
-  if (typeof text !== "string" || text.trim() === "")
-    return null;
+  if (typeof text !== "string" || text.trim() === "") return null;
   const tokens = tokenize(text);
-  if (!tokens)
-    return null;
+  if (!tokens) return null;
   let i = 0;
   const peek = () => tokens[i]?.type;
   const fail = () => {
@@ -3728,24 +3553,19 @@ function evaluateArithmetic(text) {
   const expect = (type) => peek() === type ? tokens[i++] : fail();
   function expression() {
     let value = term();
-    while (peek() === "+" || peek() === "-")
-      value = tokens[i++].type === "+" ? value + term() : value - term();
+    while (peek() === "+" || peek() === "-") value = tokens[i++].type === "+" ? value + term() : value - term();
     return value;
   }
   function term() {
     let value = factor();
-    while (peek() === "*" || peek() === "/")
-      value = tokens[i++].type === "*" ? value * factor() : value / factor();
+    while (peek() === "*" || peek() === "/") value = tokens[i++].type === "*" ? value * factor() : value / factor();
     return value;
   }
   function factor() {
     const token = tokens[i++] || fail();
-    if (token.type === "-")
-      return -factor();
-    if (token.type === "+")
-      return factor();
-    if (token.type === "number")
-      return token.value;
+    if (token.type === "-") return -factor();
+    if (token.type === "+") return factor();
+    if (token.type === "number") return token.value;
     if (token.type === "(") {
       const value = expression();
       expect(")");
@@ -3805,30 +3625,23 @@ var STANDARD_VARS = {
   combat: ["armorClass", "hitPoints", "speed", "initiative", "proficiencyBonus"]
 };
 function numberOf(field2) {
-  if (typeof field2 === "number")
-    return Number.isFinite(field2) ? field2 : void 0;
-  if (field2 && typeof field2 === "object")
-    return numberOf(field2.value ?? field2.total);
+  if (typeof field2 === "number") return Number.isFinite(field2) ? field2 : void 0;
+  if (field2 && typeof field2 === "object") return numberOf(field2.value ?? field2.total);
   const n = Number(field2);
   return field2 !== "" && field2 != null && Number.isFinite(n) ? n : void 0;
 }
 function attackFormula(roll) {
   const text = String(roll ?? "").trim();
-  if (!text || /d20/i.test(text) || !/^[+-]?\s*\d+$/.test(text))
-    return text;
+  if (!text || /d20/i.test(text) || !/^[+-]?\s*\d+$/.test(text)) return text;
   const bonus = parseInt(text.replace(/\s/g, ""), 10);
   return bonus >= 0 ? `1d20+${bonus}` : `1d20${bonus}`;
 }
 function spellComponents(spell) {
-  if (typeof spell.components === "string" && spell.components)
-    return spell.components;
+  if (typeof spell.components === "string" && spell.components) return spell.components;
   const parts = [];
-  if (spell.verbal)
-    parts.push("V");
-  if (spell.somatic)
-    parts.push("S");
-  if (spell.material)
-    parts.push(typeof spell.material === "string" ? `M (${spell.material})` : "M");
+  if (spell.verbal) parts.push("V");
+  if (spell.somatic) parts.push("S");
+  if (spell.material) parts.push(typeof spell.material === "string" ? `M (${spell.material})` : "M");
   return parts.join(", ");
 }
 var ACTION_TYPES = { action: "action", bonus: "bonus", reaction: "reaction", free: "free", long: "action", event: "free" };
@@ -3882,31 +3695,24 @@ function extractHitDice(properties, variables, className, level) {
 function extractOtherVariables(variables) {
   const out = {};
   for (const [name, variable] of Object.entries(variables || {})) {
-    if (name.startsWith("_"))
-      continue;
+    if (name.startsWith("_")) continue;
     const value = variable && typeof variable === "object" ? variable.value : variable;
-    if (typeof value === "number" || typeof value === "string" || typeof value === "boolean")
-      out[name] = value;
+    if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") out[name] = value;
   }
   for (const [name, variable] of Object.entries(variables || {})) {
     const spendable = ["resource", "healthBar", "hitDice", "spellSlot"].includes(variable?.attributeType);
     const total = numberOf(variable?.total);
-    if (spendable && total !== void 0 && out[`${name}Max`] === void 0)
-      out[`${name}Max`] = total;
+    if (spendable && total !== void 0 && out[`${name}Max`] === void 0) out[`${name}Max`] = total;
   }
   return out;
 }
 function extractDamageMultipliers(properties) {
   const result = { resistances: [], immunities: [], vulnerabilities: [] };
   for (const p of properties || []) {
-    if (!p || p.type !== "damageMultiplier" || !isValidProperty(p) || !Array.isArray(p.damageTypes))
-      continue;
+    if (!p || p.type !== "damageMultiplier" || !isValidProperty(p) || !Array.isArray(p.damageTypes)) continue;
     const list = p.value === 0 ? result.immunities : p.value === 0.5 ? result.resistances : p.value === 2 ? result.vulnerabilities : null;
-    if (!list)
-      continue;
-    for (const type of p.damageTypes)
-      if (type && !list.includes(type))
-        list.push(type);
+    if (!list) continue;
+    for (const type of p.damageTypes) if (type && !list.includes(type)) list.push(type);
   }
   return result;
 }
@@ -3915,12 +3721,9 @@ function extractProficiencies(properties) {
   const result = { languages: [], armor: [], weapons: [], tools: [] };
   for (const p of properties || []) {
     const key = p && p.type === "skill" && kinds[p.skillType];
-    if (!key || !p.name || !isValidProperty(p))
-      continue;
-    if ((numberOf(p.proficiency) ?? 1) <= 0)
-      continue;
-    if (!result[key].includes(p.name))
-      result[key].push(p.name);
+    if (!key || !p.name || !isValidProperty(p)) continue;
+    if ((numberOf(p.proficiency) ?? 1) <= 0) continue;
+    if (!result[key].includes(p.name)) result[key].push(p.name);
   }
   return result;
 }
@@ -3929,25 +3732,19 @@ function parentNamed(property, byId, types) {
   for (let i = ancestors.length - 1; i >= 0; i--) {
     const id = typeof ancestors[i] === "object" ? ancestors[i].id : ancestors[i];
     const parent = byId.get(id);
-    if (parent && types.includes(parent.type))
-      return parent;
+    if (parent && types.includes(parent.type)) return parent;
   }
   return null;
 }
 function isValidProperty(property) {
-  if (!property)
-    return false;
-  if (property.inactive === true || property.disabled === true)
-    return false;
-  if (property.removed === true || property.soft_removed === true)
-    return false;
-  if (!property._id && !property.id)
-    return false;
+  if (!property) return false;
+  if (property.inactive === true || property.disabled === true) return false;
+  if (property.removed === true || property.soft_removed === true) return false;
+  if (!property._id && !property.id) return false;
   return true;
 }
 function normalizeNameForDedupe(name) {
-  if (!name)
-    return "";
+  if (!name) return "";
   return name.toLowerCase().trim().replace(/\b(a|an|the)\b/g, "").replace(/ing\b/g, "").replace(/dice/g, "die").replace(/ies\b/g, "y").replace(/s\b/g, "").replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 }
 var spellKind = (s) => JSON.stringify([s.level, s.castWithoutSpellSlots, s.uses, s.damage]);
@@ -3956,8 +3753,7 @@ var actionKind = (a) => JSON.stringify([a.attackRoll, a.damage, a.moreDamage, a.
 function deduplicateByName(items, kindOf = () => "") {
   const seen = /* @__PURE__ */ new Set();
   return items.filter((item) => {
-    if (String(item.id || "").startsWith("custom-"))
-      return true;
+    if (String(item.id || "").startsWith("custom-")) return true;
     const normalized = normalizeNameForDedupe(item.name) + kindOf(item);
     if (seen.has(normalized)) {
       return false;
@@ -3973,32 +3769,26 @@ function coinDenomination(name) {
 }
 function extractCurrency(properties) {
   const currency = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
-  if (!Array.isArray(properties))
-    return currency;
+  if (!Array.isArray(properties)) return currency;
   for (const p of properties) {
-    if (!p || p.type !== "item")
-      continue;
+    if (!p || p.type !== "item") continue;
     const denom = coinDenomination(p.name);
-    if (!denom)
-      continue;
+    if (!denom) continue;
     const qty = typeof p.quantity === "number" ? p.quantity : Number(p.quantity) || 0;
     currency[denom] += qty;
   }
   return currency;
 }
 function extractBackground(properties) {
-  if (!Array.isArray(properties))
-    return "";
+  if (!Array.isArray(properties)) return "";
   const slot = properties.find((p) => p && p.type === "propertySlot" && (p.name === "Background" || Array.isArray(p.tags) && p.tags.includes("backgroundSlot")));
-  if (!slot || !slot._id)
-    return "";
+  if (!slot || !slot._id) return "";
   const fillers = properties.filter((p) => p && p.type === "folder" && p.parent && p.parent.id === slot._id);
   const filler = fillers.find((p) => Array.isArray(p.tags) && p.tags.includes("background")) || fillers[0];
   return filler && filler.name ? String(filler.name).trim() : "";
 }
 function evaluateConditionals(text, variables = {}) {
-  if (!text || typeof text !== "string")
-    return text;
+  if (!text || typeof text !== "string") return text;
   const conditionalPattern = /\[([^\[\]]+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"\]/g;
   let result = text;
   let match2;
@@ -4063,25 +3853,19 @@ function evaluateConditionals(text, variables = {}) {
   return result;
 }
 function evaluateDamageFormula(formula, variables = {}) {
-  if (!formula || typeof formula !== "string")
-    return formula;
+  if (!formula || typeof formula !== "string") return formula;
   let result = formula;
   const getVar = (name) => {
-    if (!name)
-      return void 0;
+    if (!name) return void 0;
     let v = variables[name];
-    if (v === void 0)
-      v = variables[name.toLowerCase()];
-    if (v === void 0)
-      return void 0;
-    if (v !== null && typeof v === "object")
-      return v.value ?? v.total ?? void 0;
+    if (v === void 0) v = variables[name.toLowerCase()];
+    if (v === void 0) return void 0;
+    if (v !== null && typeof v === "object") return v.value ?? v.total ?? void 0;
     return v;
   };
   const variablePattern = /\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g;
   result = result.replace(variablePattern, (match2, varName) => {
-    if (varName === "d" || varName === "D")
-      return match2;
+    if (varName === "d" || varName === "D") return match2;
     if (["floor", "ceil", "round", "abs", "min", "max"].includes(varName.toLowerCase())) {
       return match2;
     }
@@ -4117,44 +3901,31 @@ function evaluateDamageFormula(formula, variables = {}) {
   return result;
 }
 function evalArith2(expr) {
-  if (typeof expr !== "string" || !/^[\d+\-*/.\s]+$/.test(expr))
-    return null;
+  if (typeof expr !== "string" || !/^[\d+\-*/.\s]+$/.test(expr)) return null;
   const tokens = expr.replace(/\s+/g, "").match(/\d+\.?\d*|[+\-*/]/g);
-  if (!tokens || tokens.length === 0)
-    return null;
+  if (!tokens || tokens.length === 0) return null;
   const terms = [parseFloat(tokens[0])];
-  if (isNaN(terms[0]))
-    return null;
+  if (isNaN(terms[0])) return null;
   for (let i = 1; i < tokens.length; i += 2) {
     const op = tokens[i];
     const n = parseFloat(tokens[i + 1]);
-    if (isNaN(n))
-      return null;
-    if (op === "*")
-      terms[terms.length - 1] *= n;
-    else if (op === "/")
-      terms[terms.length - 1] /= n;
-    else if (op === "+")
-      terms.push(n);
-    else if (op === "-")
-      terms.push(-n);
-    else
-      return null;
+    if (isNaN(n)) return null;
+    if (op === "*") terms[terms.length - 1] *= n;
+    else if (op === "/") terms[terms.length - 1] /= n;
+    else if (op === "+") terms.push(n);
+    else if (op === "-") terms.push(-n);
+    else return null;
   }
   const sum = terms.reduce((a, b) => a + b, 0);
   return isFinite(sum) ? sum : null;
 }
 function bestFormula(obj) {
-  if (obj == null)
-    return "";
-  if (typeof obj === "string")
-    return obj;
-  if (typeof obj === "number")
-    return String(obj);
+  if (obj == null) return "";
+  if (typeof obj === "string") return obj;
+  if (typeof obj === "number") return String(obj);
   const val = obj.value;
   const calc2 = obj.calculation;
-  if (typeof val === "number")
-    return String(val);
+  if (typeof val === "number") return String(val);
   if (typeof val === "string" && val && !/[\[\]]/.test(val) && /^[0-9dD+\-*/(). ]+$/.test(val.replace(/\s/g, ""))) {
     return val;
   }
@@ -4163,24 +3934,20 @@ function bestFormula(obj) {
 function buildRollVarMap(properties) {
   const map = {};
   for (const p of properties || []) {
-    if (!p)
-      continue;
+    if (!p) continue;
     if (p.type === "roll" && p.variableName && p.roll) {
       const calc2 = bestFormula(p.roll);
-      if (calc2)
-        map[p.variableName] = calc2;
+      if (calc2) map[p.variableName] = calc2;
     }
   }
   return map;
 }
 function resolveDiceCloudScaling(formula, rollVarMap, slotLevel, depth = 0) {
-  if (!formula || typeof formula !== "string" || depth > 6)
-    return formula;
+  if (!formula || typeof formula !== "string" || depth > 6) return formula;
   let out = formula;
   out = out.replace(/\bslotLevel\b/g, String(slotLevel));
   out = out.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g, (name) => {
-    if (name === "d" || name === "D")
-      return name;
+    if (name === "d" || name === "D") return name;
     if (rollVarMap && Object.prototype.hasOwnProperty.call(rollVarMap, name)) {
       const sub = resolveDiceCloudScaling(rollVarMap[name], rollVarMap, slotLevel, depth + 1);
       return /[+\-]/.test(sub) ? `(${sub})` : sub;
@@ -4212,8 +3979,7 @@ function parseForRollCloud(rawData) {
   const uniqueClasses = /* @__PURE__ */ new Set();
   let raceFound = false;
   for (const prop of properties) {
-    if (!prop)
-      continue;
+    if (!prop) continue;
     if (!raceFound && prop.type === "folder" && prop.name) {
       const commonRaces = ["half-elf", "half-orc", "dragonborn", "tiefling", "halfling", "human", "elf", "dwarf", "gnome", "orc", "goblin", "kobold", "warforged", "tabaxi", "kenku", "aarakocra", "genasi", "aasimar", "firbolg", "goliath", "triton", "yuan-ti", "tortle", "lizardfolk", "bugbear", "hobgoblin", "changeling", "shifter", "kalashtar"];
       const nameMatchesRace = commonRaces.some((r) => new RegExp(`\\b${r}\\b`, "i").test(prop.name));
@@ -4250,8 +4016,7 @@ function parseForRollCloud(rawData) {
     }
   }
   const levelVariable = numberOf(variables.level);
-  if (levelVariable > 0)
-    level = levelVariable;
+  if (levelVariable > 0) level = levelVariable;
   if (!raceFound && (!race || race === "Unknown")) {
     const raceVars = Object.keys(variables).filter(
       (key) => key.toLowerCase().includes("race") || key.toLowerCase().includes("species")
@@ -4261,8 +4026,7 @@ function parseForRollCloud(rawData) {
         debugLog(`parseForRollCloud: Raw data for "${varName}":`, variables[varName]);
       });
       const formatRaceName = (name) => {
-        if (!name)
-          return null;
+        if (!name) return null;
         if (name.toLowerCase() === "custom" || name.toLowerCase() === "customlineage") {
           return "Custom Lineage";
         }
@@ -4358,48 +4122,38 @@ function parseForRollCloud(rawData) {
   const rollModes = {};
   [...STANDARD_VARS.abilities, ...STANDARD_VARS.saves, ...STANDARD_VARS.skills].forEach((name) => {
     const v = variables[name];
-    if (!v || typeof v !== "object")
-      return;
+    if (!v || typeof v !== "object") return;
     const advantage = Math.sign(numberOf(v.advantage) ?? 0);
     const fail = numberOf(v.fail) ?? 0;
     const notes = (Array.isArray(v.conditionalBenefits) ? v.conditionalBenefits : []).map((n) => typeof n === "string" ? n : n?.value ?? n?.text ?? "").filter((n) => typeof n === "string" && n.trim());
-    if (advantage || fail || notes.length)
-      rollModes[name] = { advantage, fail, notes };
+    if (advantage || fail || notes.length) rollModes[name] = { advantage, fail, notes };
   });
   const calculateAC = () => {
     const extractNumeric = (val) => {
-      if (val === null || val === void 0)
-        return null;
-      if (typeof val === "number" && !isNaN(val))
-        return val;
+      if (val === null || val === void 0) return null;
+      if (typeof val === "number" && !isNaN(val)) return val;
       if (typeof val === "string") {
         const parsed2 = parseFloat(val);
         return isNaN(parsed2) ? null : parsed2;
       }
       if (typeof val === "object") {
-        if (val.total !== void 0 && typeof val.total === "number")
-          return val.total;
-        if (val.value !== void 0 && typeof val.value === "number")
-          return val.value;
+        if (val.total !== void 0 && typeof val.total === "number") return val.total;
+        if (val.value !== void 0 && typeof val.value === "number") return val.value;
       }
       return null;
     };
     const statNamed = (name) => properties.some((p) => p?.type === "attribute" && p.variableName === name && isValidProperty(p) && !p.inactive && !p.overridden);
     const armor = numberOf(variables.armor);
     const armorClass = numberOf(variables.armorClass);
-    if (armorClass && statNamed("armorClass"))
-      return armorClass;
-    if (armor)
-      return armor;
-    if (armorClass)
-      return armorClass;
+    if (armorClass && statNamed("armorClass")) return armorClass;
+    if (armor) return armor;
+    if (armorClass) return armorClass;
     if (creature.denormalizedStats) {
       const tryKeys = ["armorClass", "ac", "armor"];
       for (const k of tryKeys) {
         if (creature.denormalizedStats.hasOwnProperty(k)) {
           const num4 = extractNumeric(creature.denormalizedStats[k]);
-          if (num4 !== null)
-            return num4;
+          if (num4 !== null) return num4;
         }
       }
     }
@@ -4407,24 +4161,21 @@ function parseForRollCloud(rawData) {
     for (const vn of varNamesToCheck) {
       if (variables.hasOwnProperty(vn)) {
         const candidate = extractNumeric(variables[vn]?.total ?? variables[vn]?.value ?? variables[vn]);
-        if (candidate !== null)
-          return candidate;
+        if (candidate !== null) return candidate;
       }
     }
     let baseAC = 10;
     let armorAC = null;
     const acBonuses = [];
     properties.forEach((prop) => {
-      if (prop.inactive || prop.disabled)
-        return;
+      if (prop.inactive || prop.disabled) return;
       const hasArmorStat = prop.stat === "armor" || Array.isArray(prop.stats) && prop.stats.includes("armor");
       if (hasArmorStat) {
         let amount = typeof prop.amount === "number" ? prop.amount : parseFloat(prop.amount);
         if (!isNaN(amount)) {
           const operation = prop.operation || "";
           if (operation === "base" || operation === "Base value") {
-            if (armorAC === null || amount > armorAC)
-              armorAC = amount;
+            if (armorAC === null || amount > armorAC) armorAC = amount;
           } else if (operation === "add" || operation === "Add") {
             acBonuses.push({ name: prop.name, amount });
           }
@@ -4436,8 +4187,7 @@ function parseForRollCloud(rawData) {
     return finalAC;
   };
   const extractText = (field2) => {
-    if (!field2)
-      return "";
+    if (!field2) return "";
     let text = "";
     if (typeof field2 === "string") {
       text = field2;
@@ -4449,8 +4199,7 @@ function parseForRollCloud(rawData) {
   const byId = new Map(properties.filter(Boolean).map((p) => [p._id, p]));
   const spells = properties.filter((p) => p.type === "spell" && isValidProperty(p)).map((spell) => {
     const spellChildren = properties.filter((p) => {
-      if (p.type !== "roll" && p.type !== "damage" && p.type !== "attack")
-        return false;
+      if (p.type !== "roll" && p.type !== "damage" && p.type !== "attack") return false;
       if (p.ancestors && Array.isArray(p.ancestors)) {
         return p.ancestors.some((ancestor) => {
           const ancestorId = typeof ancestor === "object" ? ancestor.id : ancestor;
@@ -4569,8 +4318,7 @@ function parseForRollCloud(rawData) {
   });
   const actions = properties.filter((p) => (p.type === "action" || p.type === "attack") && p.name && isValidProperty(p)).map((action) => {
     const actionChildren = properties.filter((p) => {
-      if (p.type !== "roll" && p.type !== "damage" && p.type !== "attack")
-        return false;
+      if (p.type !== "roll" && p.type !== "damage" && p.type !== "attack") return false;
       if (p.ancestors && Array.isArray(p.ancestors)) {
         return p.ancestors.some((ancestor) => {
           const ancestorId = typeof ancestor === "object" ? ancestor.id : ancestor;
@@ -4686,22 +4434,19 @@ function parseForRollCloud(rawData) {
   debugLog("spellSlot properties:", spellSlotProps);
   for (const prop of spellSlotProps) {
     const level2 = numberOf(prop.spellSlotLevel) || prop.level || parseInt((prop.variableName || "").replace(/\D/g, ""), 10);
-    if (prop.variableName === "pactSlot" || Array.isArray(prop.tags) && prop.tags.includes("pactSpellSlot"))
-      continue;
+    if (prop.variableName === "pactSlot" || Array.isArray(prop.tags) && prop.tags.includes("pactSpellSlot")) continue;
     if (level2 >= 1 && level2 <= 9) {
       const slots = { current: prop.value ?? prop.total ?? 0, max: prop.total ?? prop.value ?? 0 };
       const rank = [isValidProperty(prop) ? 1 : 0, /^slotLevel\d$/.test(prop.variableName || "") ? 1 : 0, slots.max];
       const other = slotRanks[level2];
       const difference = other ? rank.map((r, i) => r - other[i]).find((d) => d !== 0) : 1;
-      if (!(difference > 0))
-        continue;
+      if (!(difference > 0)) continue;
       slotRanks[level2] = rank;
       spellSlots[`level${level2}`] = slots;
     }
   }
   for (let level2 = 1; level2 <= 9; level2++) {
-    if (spellSlots[`level${level2}`])
-      continue;
+    if (spellSlots[`level${level2}`]) continue;
     const slotVar = variables[`slotLevel${level2}`] || variables[`spellSlot${level2}`];
     if (slotVar) {
       const current = slotVar.value ?? 0;
@@ -4711,12 +4456,9 @@ function parseForRollCloud(rawData) {
     }
   }
   const numOf2 = (v) => {
-    if (v == null)
-      return void 0;
-    if (typeof v === "number")
-      return v;
-    if (typeof v === "object")
-      return v.value ?? v.total ?? void 0;
+    if (v == null) return void 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "object") return v.value ?? v.total ?? void 0;
     const n = Number(v);
     return Number.isFinite(n) ? n : void 0;
   };
@@ -4854,8 +4596,7 @@ function extractCompanions(properties) {
   debugLog("Total properties to check:", properties.length);
   const propertyTypes = /* @__PURE__ */ new Set();
   properties.forEach((p) => {
-    if (p && p.type)
-      propertyTypes.add(p.type);
+    if (p && p.type) propertyTypes.add(p.type);
   });
   debugLog("Property types available:", Array.from(propertyTypes).sort());
   const companionPatterns = [
@@ -4873,8 +4614,7 @@ function extractCompanions(properties) {
   ];
   const companions = [];
   const potentialCompanions = properties.filter((p) => {
-    if (!p || !p.name || p.inactive)
-      return false;
+    if (!p || !p.name || p.inactive) return false;
     return companionPatterns.some((pattern) => pattern.test(p.name));
   });
   debugLog(`Found ${potentialCompanions.length} properties matching companion patterns`);
@@ -4905,8 +4645,7 @@ function extractCompanions(properties) {
   return companions;
 }
 function calcRollMode(calc2) {
-  if (!calc2 || typeof calc2 !== "object")
-    return null;
+  if (!calc2 || typeof calc2 !== "object") return null;
   const adv = Number(calc2.advantage) || 0;
   const dis = Number(calc2.disadvantage) || 0;
   const advantage = adv && !dis ? 1 : dis && !adv ? -1 : 0;
@@ -4918,8 +4657,7 @@ function plainLine(line) {
 }
 function parseCompanionAttack(name, text) {
   const kind = text.match(/^((?:Melee or Ranged|Melee|Ranged)\s+(?:Weapon|Spell)\s+Attack)\s*:/i);
-  if (!kind)
-    return null;
+  if (!kind) return null;
   const bonus = text.match(/([+\-\u2212])\s*(\d+)\s*to hit/i);
   const where = text.match(/\b(reach\s+\d+\s*ft\.?|range\s+[\d/]+\s*ft\.?)/i);
   const hit = text.match(/Hit:\s*(.+)$/i);
@@ -4939,8 +4677,7 @@ function parseCompanionAttack(name, text) {
 }
 function parseCompanionStatBlock(name, description) {
   let descText = typeof description === "object" ? description.value || description.text || "" : description;
-  if (!descText || descText.trim() === "")
-    return null;
+  if (!descText || descText.trim() === "") return null;
   const companion = {
     id: `dc-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     name,
@@ -4967,14 +4704,12 @@ function parseCompanionStatBlock(name, description) {
   const field2 = (label) => {
     for (const line of lines) {
       const m = line.match(new RegExp(`^(?:${label})\\s*:?\\s+(.+)$`, "i"));
-      if (m)
-        return m[1].trim();
+      if (m) return m[1].trim();
     }
     return "";
   };
   const ac = field2("AC|Armou?r Class");
-  if (ac)
-    companion.ac = parseInt(ac, 10) || 0;
+  if (ac) companion.ac = parseInt(ac, 10) || 0;
   const hp = field2("HP|Hit Points");
   if (hp) {
     companion.hp = hp;
@@ -4984,29 +4719,24 @@ function parseCompanionStatBlock(name, description) {
   companion.senses = field2("Senses");
   companion.languages = field2("Languages");
   const pb = field2("Proficiency Bonus");
-  if (pb)
-    companion.proficiencyBonus = parseInt(pb.replace(/^\+/, ""), 10) || 0;
+  if (pb) companion.proficiencyBonus = parseInt(pb.replace(/^\+/, ""), 10) || 0;
   const header = lines.findIndex((line) => /\|\s*STR\s*\|/i.test(line) && /CHA/i.test(line));
   const row = header < 0 ? null : lines.slice(header + 1).find((line) => (line.match(/\d+\s*\([^)]*\)/g) || []).length >= 6);
   if (row) {
     const cells = [...row.matchAll(/(\d+)\s*\(\s*([+\-\u2212]?)\s*(\d+)\s*\)/g)].slice(0, 6);
     ["str", "dex", "con", "int", "wis", "cha"].forEach((ability, i) => {
       const cell = cells[i];
-      if (cell)
-        companion.abilities[ability] = { score: parseInt(cell[1], 10), modifier: (cell[2] && cell[2] !== "+" ? -1 : 1) * parseInt(cell[3], 10) };
+      if (cell) companion.abilities[ability] = { score: parseInt(cell[1], 10), modifier: (cell[2] && cell[2] !== "+" ? -1 : 1) * parseInt(cell[3], 10) };
     });
   }
   for (const line of descText.split(/\r?\n/)) {
     const m = line.replace(/^[\s>*-]*(?=\*\*\*|_\*\*|\*\*_)/, "").match(/^(?:\*\*\*|\*\*_|_\*\*)\s*(.+?)\s*[.:]?\s*(?:\*\*\*|_\*\*|\*\*_)\s*[.:]?\s*(.*)$/);
-    if (!m)
-      continue;
+    if (!m) continue;
     const name2 = m[1].replace(/[.:]$/, "").trim();
     const text = plainLine(m[2]);
     const attack = parseCompanionAttack(name2, text);
-    if (attack)
-      companion.actions.push(attack);
-    else if (text)
-      companion.features.push({ name: name2, description: text });
+    if (attack) companion.actions.push(attack);
+    else if (text) companion.features.push({ name: name2, description: text });
   }
   if (companion.ac > 0 || companion.hp || Object.keys(companion.abilities).length > 0) {
     return companion;
@@ -5100,8 +4830,7 @@ function parseForFoundCloud(rawData, characterId = null) {
   return foundryData;
 }
 function extractVariable(variables, varName) {
-  if (!variables || !variables[varName])
-    return null;
+  if (!variables || !variables[varName]) return null;
   const varData = variables[varName];
   return varData.value !== void 0 ? varData.value : varData;
 }
@@ -5124,23 +4853,19 @@ function evaluate(formula, look) {
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < source.trimEnd().length) {
     const m = TOKEN.exec(source);
-    if (!m)
-      return null;
+    if (!m) return null;
     tokens.push(m[1] !== void 0 ? { n: Number(m[1]) } : m[2] !== void 0 ? { id: m[2] } : { op: m[3] });
   }
-  if (!tokens.length)
-    return null;
+  if (!tokens.length) return null;
   let at = 0;
   const is = (op) => tokens[at]?.op === op;
   const need = (op) => {
-    if (!is(op))
-      throw new Error("syntax");
+    if (!is(op)) throw new Error("syntax");
     at += 1;
   };
   function ternary() {
     const test = binary(0);
-    if (!is("?"))
-      return test;
+    if (!is("?")) return test;
     at += 1;
     const yes = ternary();
     need(":");
@@ -5148,8 +4873,7 @@ function evaluate(formula, look) {
     return test ? yes : no;
   }
   function binary(level) {
-    if (level === PRECEDENCE.length)
-      return unary();
+    if (level === PRECEDENCE.length) return unary();
     let left = binary(level + 1);
     while (PRECEDENCE[level].includes(tokens[at]?.op)) {
       const { op } = tokens[at];
@@ -5191,29 +4915,24 @@ function evaluate(formula, look) {
       return Number(!unary());
     }
     const base = primary();
-    if (!is("^"))
-      return base;
+    if (!is("^")) return base;
     at += 1;
     return base ** unary();
   }
   function primary() {
     const token = tokens[at];
     at += 1;
-    if (!token)
-      throw new Error("syntax");
-    if (token.n !== void 0)
-      return token.n;
+    if (!token) throw new Error("syntax");
+    if (token.n !== void 0) return token.n;
     if (token.op === "(") {
       const value = ternary();
       need(")");
       return value;
     }
-    if (!token.id)
-      throw new Error("syntax");
+    if (!token.id) throw new Error("syntax");
     if (is("(")) {
       const fn = Object.hasOwn(FUNCTIONS2, token.id) ? FUNCTIONS2[token.id] : null;
-      if (!fn)
-        throw new Error("unknown function");
+      if (!fn) throw new Error("unknown function");
       at += 1;
       const args = [ternary()];
       while (is(",")) {
@@ -5223,10 +4942,8 @@ function evaluate(formula, look) {
       need(")");
       return fn(...args);
     }
-    if (token.id === "true")
-      return 1;
-    if (token.id === "false")
-      return 0;
+    if (token.id === "true") return 1;
+    if (token.id === "false") return 0;
     return look(token.id);
   }
   try {
@@ -5240,8 +4957,7 @@ var ids = (p) => (p.ancestors || []).map((a) => typeof a === "object" ? a.id : a
 var isActive = (p) => !p.inactive && !p.deactivatedBySelf && !p.deactivatedByAncestor && !p.deactivatedByToggle && !p.removed;
 var num2 = (v) => {
   const n = v && typeof v === "object" ? v.value ?? v.total : v;
-  if (typeof n === "boolean")
-    return Number(n);
+  if (typeof n === "boolean") return Number(n);
   return typeof n === "number" && Number.isFinite(n) ? n : null;
 };
 var MODIFIERS = ["effect", "proficiency"];
@@ -5257,8 +4973,7 @@ var FIELDS = {
 var DEFAULT_FIELD = { action: "attackRoll", damage: "amount", savingThrow: "dc", spellList: "attackRollBonus", roll: "roll" };
 var ROLL_OPERATIONS = ["advantage", "disadvantage", "fail", "conditional"];
 function tagsOf(p) {
-  if (!p.tags)
-    return [];
+  if (!p.tags) return [];
   return [
     ...p.tags,
     p.type === "damage" && p.damageType === "healing" ? "#healing" : `#${p.type}`,
@@ -5272,39 +4987,30 @@ function tagsOf(p) {
 }
 function aimedAt(modifier, p, tags) {
   const has2 = (wanted) => wanted?.length > 0 && wanted.every((tag) => tags.includes(tag));
-  if (modifier._id === p._id)
-    return false;
+  if (modifier._id === p._id) return false;
   const extra = modifier.extraTags || [];
-  if (extra.some((e) => e.operation === "NOT" && (e.tags || []).some((tag) => tags.includes(tag))))
-    return false;
+  if (extra.some((e) => e.operation === "NOT" && (e.tags || []).some((tag) => tags.includes(tag)))) return false;
   return has2(modifier.targetTags) || extra.some((e) => e.operation === "OR" && has2(e.tags));
 }
 function modifiersByTarget(props) {
   const targets = /* @__PURE__ */ new Map();
   const add = (key, modifier) => {
     const list = targets.get(key) || [];
-    if (!list.includes(modifier))
-      list.push(modifier);
+    if (!list.includes(modifier)) list.push(modifier);
     targets.set(key, list);
   };
   let tagged = null;
   for (const m of props) {
-    if (!MODIFIERS.includes(m.type) || !isActive(m))
-      continue;
+    if (!MODIFIERS.includes(m.type) || !isActive(m)) continue;
     if (!m.targetByTags) {
-      for (const stat of m.stats || [])
-        if (stat)
-          add(stat, m);
+      for (const stat of m.stats || []) if (stat) add(stat, m);
       continue;
     }
     tagged ?? (tagged = props.map((p) => [p, tagsOf(p)]));
     for (const [p, tags] of tagged) {
-      if (!aimedAt(m, p, tags))
-        continue;
-      if (STATS.includes(p.type) && p.variableName && !m.targetField)
-        add(p.variableName, m);
-      else if (m.targetField || DEFAULT_FIELD[p.type])
-        add(`${p._id}.${m.targetField || DEFAULT_FIELD[p.type]}`, m);
+      if (!aimedAt(m, p, tags)) continue;
+      if (STATS.includes(p.type) && p.variableName && !m.targetField) add(p.variableName, m);
+      else if (m.targetField || DEFAULT_FIELD[p.type]) add(`${p._id}.${m.targetField || DEFAULT_FIELD[p.type]}`, m);
     }
   }
   return targets;
@@ -5313,8 +5019,7 @@ function version(props, variables) {
   const byId = new Map(props.map((p) => [p._id, p]));
   const defining = /* @__PURE__ */ new Map();
   for (const p of props) {
-    if (!STATS.includes(p.type) || !p.variableName || !isActive(p))
-      continue;
+    if (!STATS.includes(p.type) || !p.variableName || !isActive(p)) continue;
     const list = defining.get(p.variableName) || [];
     list.push(p);
     defining.set(p.variableName, list);
@@ -5322,8 +5027,7 @@ function version(props, variables) {
   const values = /* @__PURE__ */ new Map();
   for (const [name, v] of Object.entries(variables || {})) {
     const value = num2(v && typeof v === "object" && v.total !== void 0 ? v.total : v);
-    if (value !== null)
-      values.set(name, { value, proficiency: num2(v?.proficiency) ?? 0 });
+    if (value !== null) values.set(name, { value, proficiency: num2(v?.proficiency) ?? 0 });
   }
   return { props, byId, defining, values, targets: modifiersByTarget(props) };
 }
@@ -5333,40 +5037,29 @@ function reader(v, prop, depth = 0) {
     const [head, ...path] = name.split(".");
     if (head.startsWith("#")) {
       const owner = ids(prop).reverse().map((id) => v.byId.get(id)).find((p) => p?.type === head.slice(1));
-      if (!owner || depth > 4)
-        return 0;
-      if (STATS.includes(owner.type) && owner.variableName)
-        return reader(v, prop, depth)([owner.variableName, ...path].join("."));
-      if (path[0] === "abilityMod")
-        return modifierOf(v.values.get(owner.ability)?.value ?? 10);
+      if (!owner || depth > 4) return 0;
+      if (STATS.includes(owner.type) && owner.variableName) return reader(v, prop, depth)([owner.variableName, ...path].join("."));
+      if (path[0] === "abilityMod") return modifierOf(v.values.get(owner.ability)?.value ?? 10);
       const field2 = owner[path[0]];
-      if (field2?.calculation === void 0)
-        return num2(field2) ?? 0;
+      if (field2?.calculation === void 0) return num2(field2) ?? 0;
       return formulaValue(v, owner, path[0], depth + 1);
     }
     const stat = v.values.get(head);
-    if (!stat)
-      return 0;
-    if (path[0] === "modifier")
-      return modifierOf(stat.value);
-    if (path[0] === "proficiency")
-      return stat.proficiency;
+    if (!stat) return 0;
+    if (path[0] === "modifier") return modifierOf(stat.value);
+    if (path[0] === "proficiency") return stat.proficiency;
     return stat.value;
   };
 }
 function aggregate(base, effects, amount) {
   const of = (op) => effects.filter((e) => e.type === "effect" && e.operation === op).map(amount).filter((n) => n !== null);
   const set = of("set");
-  if (set.length)
-    return Math.max(...set);
+  if (set.length) return Math.max(...set);
   const bases = [...of("base"), ...Number.isFinite(base) ? [base] : []];
   let result = (bases.length ? Math.max(...bases) : 0) + of("add").reduce((sum, n) => sum + n, 0);
-  for (const n of of("mul"))
-    result *= n || 1;
-  for (const n of of("min"))
-    result = Math.max(result, n);
-  for (const n of of("max"))
-    result = Math.min(result, n);
+  for (const n of of("mul")) result *= n || 1;
+  for (const n of of("min")) result = Math.max(result, n);
+  for (const n of of("max")) result = Math.min(result, n);
   return result;
 }
 var proficient = (bonus, level) => level === 0.49 ? Math.floor(bonus / 2) : Math.ceil(bonus * level);
@@ -5380,10 +5073,8 @@ function formulaValue(v, prop, field2, depth = 0) {
 function amountOf(v, effect, depth = 0) {
   const now = effect.amount?.calculation === void 0 || depth > 4 ? null : evaluate(effect.amount.calculation, reader(v, effect, depth));
   const stored = num2(effect.amount);
-  if (stored === null)
-    return now;
-  if (now === null || !v.before)
-    return stored;
+  if (stored === null) return now;
+  if (now === null || !v.before) return stored;
   const was = evaluate(effect.amount.calculation, reader(v.before, effect, depth));
   return was === null ? stored : stored + now - was;
 }
@@ -5395,8 +5086,7 @@ function statValue(v, name) {
   const bases = definitions.map((p) => {
     const stored = num2(p.baseValue);
     const now = p.baseValue?.calculation === void 0 ? null : evaluate(p.baseValue.calculation, reader(v, p));
-    if (now === null || stored === null)
-      return stored ?? now;
+    if (now === null || stored === null) return stored ?? now;
     const was = v.before ? evaluate(p.baseValue.calculation, reader(v.before, p)) : now;
     return was === null ? stored : stored + now - was;
   }).filter((n) => n !== null && n !== void 0);
@@ -5439,10 +5129,8 @@ function calcRollCounts(v, prop, field2) {
   return { advantage: count("advantage"), disadvantage: count("disadvantage"), fail: count("fail") };
 }
 function shift(calc2, change) {
-  if (typeof calc2.value === "number")
-    return { ...calc2, value: calc2.value + change };
-  if (typeof calc2.value !== "string" || !calc2.value.trim())
-    return calc2;
+  if (typeof calc2.value === "number") return { ...calc2, value: calc2.value + change };
+  if (typeof calc2.value !== "string" || !calc2.value.trim()) return calc2;
   const m = /^(.*?)\s*([+-])\s*(\d+)\s*$/.exec(calc2.value);
   const body = m && m[1].trim() ? m[1] : calc2.value;
   const fixed = (m && m[1].trim() ? Number(m[2] + m[3]) : 0) + change;
@@ -5452,15 +5140,12 @@ var sources = (props) => new Set(props.filter((p) => isActive(p) && [...MODIFIER
 function withStats(before, after) {
   const was = sources(before.properties);
   const is = sources(after.properties);
-  if (before.variables === after.variables && was.size === is.size && [...is].every((id) => was.has(id)))
-    return after;
+  if (before.variables === after.variables && was.size === is.size && [...is].every((id) => was.has(id))) return after;
   const old = version(before.properties, before.variables);
   const now = version(after.properties, after.variables);
   now.before = old;
   const names = new Set([...old.targets.keys(), ...now.targets.keys()].filter((key) => !key.includes(".")));
-  for (const v of [old, now])
-    for (const name of v.defining.keys())
-      names.add(name);
+  for (const v of [old, now]) for (const name of v.defining.keys()) names.add(name);
   const start = new Map([...names].map((name) => [name, statValue(old, name)]));
   const changed = /* @__PURE__ */ new Map();
   for (let round = 0, moved = true; moved && round < 8; round += 1) {
@@ -5477,8 +5162,7 @@ function withStats(before, after) {
         proficiency: next.proficiency === first.proficiency ? dicecloud?.proficiency ?? next.proficiency : next.proficiency
       };
       const isNew = !dicecloud && now.defining.has(name) && !old.defining.has(name) && !changed.has(name);
-      if (!dicecloud && value === first.value && !isNew && !changed.has(name))
-        continue;
+      if (!dicecloud && value === first.value && !isNew && !changed.has(name)) continue;
       if (isNew || current?.value !== value || result.proficiency !== (current?.proficiency ?? 0) || result.passive && !changed.has(name)) {
         now.values.set(name, result);
         changed.set(name, result);
@@ -5492,15 +5176,13 @@ function withStats(before, after) {
     if (kind === "skill") {
       next.value = value;
       next.proficiency = proficiency;
-      if (passive)
-        next.passiveBonus = (num2(target.passiveBonus) ?? 0) + passive;
+      if (passive) next.passiveBonus = (num2(target.passiveBonus) ?? 0) + passive;
       return next;
     }
     const damage = num2(target.damage) ?? 0;
     next.total = value;
     next.value = damage ? Math.max(0, value - damage) : value;
-    if (kind === "ability")
-      next.modifier = modifierOf(value);
+    if (kind === "ability") next.modifier = modifierOf(value);
     return next;
   };
   const kindOf = (p) => p?.type === "skill" ? "skill" : p?.attributeType;
@@ -5514,8 +5196,7 @@ function withStats(before, after) {
   for (const name of names) {
     const was2 = rollState(old, name);
     const is2 = rollState(now, name);
-    if (JSON.stringify(was2) !== JSON.stringify(is2))
-      rolls.set(name, { was: was2, is: is2 });
+    if (JSON.stringify(was2) !== JSON.stringify(is2)) rolls.set(name, { was: was2, is: is2 });
   }
   const withRoll = (target, name) => {
     const { was: was2, is: is2 } = rolls.get(name);
@@ -5528,8 +5209,7 @@ function withStats(before, after) {
     return next;
   };
   for (const name of rolls.keys()) {
-    if (variables[name] && typeof variables[name] === "object")
-      variables[name] = withRoll(variables[name], name);
+    if (variables[name] && typeof variables[name] === "object") variables[name] = withRoll(variables[name], name);
   }
   if (changed.has("armor") && !changed.has("armorClass") && num2(variables.armorClass) !== null) {
     const change = changed.get("armor").value - (old.values.get("armor")?.value ?? 0);
@@ -5538,27 +5218,22 @@ function withStats(before, after) {
   }
   const properties = after.properties.map((p) => {
     if (STATS.includes(p.type)) {
-      if (!isActive(p))
-        return p;
+      if (!isActive(p)) return p;
       const next2 = changed.has(p.variableName) ? write(p, changed.get(p.variableName), kindOf(p)) : p;
       return rolls.has(p.variableName) ? withRoll(next2, p.variableName) : next2;
     }
     let next = p;
     for (const field2 of FIELDS[p.type] || []) {
-      if (!p[field2] || typeof p[field2] !== "object")
-        continue;
+      if (!p[field2] || typeof p[field2] !== "object") continue;
       const change = formulaValue(now, p, field2) - formulaValue(old, p, field2);
-      if (change)
-        next = { ...next, [field2]: shift(p[field2], change) };
+      if (change) next = { ...next, [field2]: shift(p[field2], change) };
       const is2 = calcRollCounts(now, p, field2);
       const was2 = calcRollCounts(old, p, field2);
       const counts = {};
       for (const op of ["advantage", "disadvantage", "fail"]) {
-        if (is2[op] !== was2[op])
-          counts[op] = Math.max(0, (num2(next[field2][op]) ?? 0) + is2[op] - was2[op]);
+        if (is2[op] !== was2[op]) counts[op] = Math.max(0, (num2(next[field2][op]) ?? 0) + is2[op] - was2[op]);
       }
-      if (Object.keys(counts).length)
-        next = { ...next, [field2]: { ...next[field2], ...counts } };
+      if (Object.keys(counts).length) next = { ...next, [field2]: { ...next[field2], ...counts } };
     }
     return next;
   });
@@ -5569,10 +5244,8 @@ function withStats(before, after) {
 var emptyEdits = () => ({ props: {}, added: [] });
 function authored(value) {
   if (value && typeof value === "object" && !Array.isArray(value)) {
-    if ("calculation" in value)
-      return value.calculation ?? null;
-    if ("text" in value)
-      return value.text ?? null;
+    if ("calculation" in value) return value.calculation ?? null;
+    if ("text" in value) return value.text ?? null;
   }
   return value === void 0 ? null : JSON.parse(JSON.stringify(value));
 }
@@ -5584,16 +5257,13 @@ var blocks = (p) => !!p && (p.disabled || p.deactivatedBySelf || p.deactivatedBy
 function cascade(props, byId, itemIds) {
   for (const d of props) {
     const ids2 = ancestorIds(d);
-    if (!ids2.some((id) => itemIds.has(id)))
-      continue;
+    if (!ids2.some((id) => itemIds.has(id))) continue;
     const blocked = ids2.some((id) => blocks(byId.get(id)));
     const self = !!(d.deactivatedBySelf || d.deactivatedByToggle);
     if (blocked || self) {
       d.inactive = true;
-      if (blocked)
-        d.deactivatedByAncestor = true;
-      else
-        delete d.deactivatedByAncestor;
+      if (blocked) d.deactivatedByAncestor = true;
+      else delete d.deactivatedByAncestor;
     } else {
       delete d.inactive;
       delete d.deactivatedByAncestor;
@@ -5602,11 +5272,9 @@ function cascade(props, byId, itemIds) {
 }
 var isOn = (toggle) => !toggle.disabled && (!!toggle.enabled || !!toggle.condition?.value);
 function governedBy(toggle, p, byId) {
-  if (p === toggle)
-    return false;
+  if (p === toggle) return false;
   const ids2 = ancestorIds(p);
-  if (toggle.targetByTags && [p, ...ids2.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x))))
-    return true;
+  if (toggle.targetByTags && [p, ...ids2.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x)))) return true;
   return !toggle.enabled && !toggle.disabled && ids2.includes(toggle._id);
 }
 function flipToggles(patched, byId, flipped) {
@@ -5618,19 +5286,14 @@ function flipToggles(patched, byId, flipped) {
     const variables = { ...patched.variables };
     for (const toggle of waiting) {
       const on = isOn(toggle);
-      if (on)
-        delete toggle.deactivatedBySelf;
-      else
-        toggle.deactivatedBySelf = true;
+      if (on) delete toggle.deactivatedBySelf;
+      else toggle.deactivatedBySelf = true;
       toggle.inactive = !isActive({ ...toggle, inactive: false });
-      if (toggle.variableName)
-        variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
+      if (toggle.variableName) variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
       touched.add(toggle._id);
       for (const p of props) {
-        if (p === toggle)
-          continue;
-        if (ancestorIds(p).includes(toggle._id))
-          touched.add(p._id);
+        if (p === toggle) continue;
+        if (ancestorIds(p).includes(toggle._id)) touched.add(p._id);
         if (!on && governedBy(toggle, p, byId) && !p.deactivatedByToggle) {
           Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: toggle._id, inactive: true });
           touched.add(p._id);
@@ -5638,8 +5301,7 @@ function flipToggles(patched, byId, flipped) {
           delete p.deactivatedByToggle;
           delete p.deactivatingToggleId;
           const other = props.find((t) => t.type === "toggle" && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle && governedBy(t, p, byId));
-          if (other)
-            Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
+          if (other) Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
           p.inactive = !isActive({ ...p, inactive: false });
           touched.add(p._id);
         }
@@ -5651,12 +5313,10 @@ function flipToggles(patched, byId, flipped) {
       return Number.isFinite(n) ? n : 0;
     };
     waiting = props.filter((t) => {
-      if (t.type !== "toggle" || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t))
-        return false;
+      if (t.type !== "toggle" || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t)) return false;
       const was = evaluate(t.condition.calculation, look(patched.variables));
       const is = evaluate(t.condition.calculation, look(variables));
-      if (was === null || is === null || !!was !== !!t.condition.value || !!is === !!was)
-        return false;
+      if (was === null || is === null || !!was !== !!t.condition.value || !!is === !!was) return false;
       t.condition = { ...t.condition, value: !!is };
       return true;
     });
@@ -5665,8 +5325,7 @@ function flipToggles(patched, byId, flipped) {
   return touched;
 }
 function applyEdits(raw, edits) {
-  if (!raw?.properties || !edits)
-    return { raw, edits: edits || emptyEdits(), overwritten: [] };
+  if (!raw?.properties || !edits) return { raw, edits: edits || emptyEdits(), overwritten: [] };
   const patched = { ...raw, properties: structuredClone(raw.properties) };
   const props = patched.properties;
   const byId = new Map(props.map((p) => [p._id, p]));
@@ -5690,31 +5349,23 @@ function applyEdits(raw, edits) {
     kept2.props[id] = edit;
     const before = p.type === "item" && worn(p);
     const wasOn = p.type === "toggle" && isOn(p);
-    for (const [field2, value] of Object.entries(edit.set || {}))
-      p[field2] = value;
-    if (p.type === "item" && before !== worn(p))
-      equipChanged.add(id);
-    if (wasOn !== (p.type === "toggle" && isOn(p)))
-      flipped.push(p);
+    for (const [field2, value] of Object.entries(edit.set || {})) p[field2] = value;
+    if (p.type === "item" && before !== worn(p)) equipChanged.add(id);
+    if (wasOn !== (p.type === "toggle" && isOn(p))) flipped.push(p);
     if (p.type === "spell" && "prepared" in (edit.set || {})) {
       p.preparable = true;
-      if (p.prepared || p.alwaysPrepared)
-        delete p.deactivatedBySelf;
-      else
-        p.deactivatedBySelf = true;
+      if (p.prepared || p.alwaysPrepared) delete p.deactivatedBySelf;
+      else p.deactivatedBySelf = true;
       p.inactive = !isActive({ ...p, inactive: false });
     }
-    if (edit.removed)
-      removed.add(id);
+    if (edit.removed) removed.add(id);
   }
   for (const added of kept2.added) {
     props.push(structuredClone(added));
     byId.set(added._id, props[props.length - 1]);
   }
-  if (equipChanged.size)
-    cascade(props, byId, equipChanged);
-  if (flipped.length)
-    cascade(props, byId, flipToggles(patched, byId, flipped));
+  if (equipChanged.size) cascade(props, byId, equipChanged);
+  if (flipped.length) cascade(props, byId, flipToggles(patched, byId, flipped));
   if (removed.size) {
     patched.properties = props.filter((p) => !removed.has(p._id) && !ancestorIds(p).some((id) => removed.has(id)));
   }
@@ -5732,8 +5383,7 @@ function setFields(edits, original2, fields, label) {
   edit.set = { ...edit.set, ...structuredClone(fields) };
   edit.dc = { ...edit.dc };
   for (const field2 of Object.keys(fields)) {
-    if (!(field2 in edit.dc))
-      edit.dc[field2] = authored(original2[field2]);
+    if (!(field2 in edit.dc)) edit.dc[field2] = authored(original2[field2]);
   }
   for (const field2 of Object.keys(edit.set)) {
     if (same2(authored(edit.set[field2]), edit.dc[field2])) {
@@ -5741,10 +5391,8 @@ function setFields(edits, original2, fields, label) {
       delete edit.dc[field2];
     }
   }
-  if (Object.keys(edit.set).length || edit.removed)
-    next.props[original2._id] = edit;
-  else
-    delete next.props[original2._id];
+  if (Object.keys(edit.set).length || edit.removed) next.props[original2._id] = edit;
+  else delete next.props[original2._id];
   return next;
 }
 function removeProp(edits, original2, label) {
@@ -5786,21 +5434,18 @@ function damageChild(owner, damage) {
 function toDiceCloud(fields) {
   const out = { ...fields };
   delete out.damage;
-  if ("description" in fields)
-    out.description = { text: fields.description || "", value: fields.description || "" };
+  if ("description" in fields) out.description = { text: fields.description || "", value: fields.description || "" };
   if ("attack" in fields) {
     delete out.attack;
     const n = Number(fields.attack);
     out.attackRoll = fields.attack === null || fields.attack === "" || !Number.isFinite(n) ? null : calc(n);
   }
-  if ("uses" in fields)
-    out.uses = fields.uses === null || fields.uses === "" ? null : calc(Number(fields.uses) || 0);
+  if ("uses" in fields) out.uses = fields.uses === null || fields.uses === "" ? null : calc(Number(fields.uses) || 0);
   return out;
 }
 function setDamage(edits, raw, owner, damage) {
   const existing = damageUnder(raw, edits, owner._id);
-  if (!damage?.formula)
-    return existing ? removeProp(edits, existing, `${owner.name} damage`) : edits;
+  if (!damage?.formula) return existing ? removeProp(edits, existing, `${owner.name} damage`) : edits;
   if (existing) {
     return setFields(edits, existing, { amount: calc(damage.formula), damageType: damage.type || existing.damageType || "" }, `${owner.name} damage`);
   }
@@ -5815,14 +5460,12 @@ function applyOp(edits, raw, request) {
     const prop2 = { ...structuredClone(request.prop), _id: customId(request.prop.type || "prop"), ancestors: [] };
     Object.assign(prop2, toDiceCloud(request.fields || {}));
     next.added.push(prop2);
-    if (request.fields?.damage?.formula)
-      next.added.push(damageChild(prop2, request.fields.damage));
+    if (request.fields?.damage?.formula) next.added.push(damageChild(prop2, request.fields.damage));
     return next;
   }
   if (op === "undo") {
     const under = (p) => p.type === "damage" && ancestorIds2(p).includes(request.id);
-    for (const p of (raw?.properties || []).filter(under))
-      next = undoProp(next, p._id);
+    for (const p of (raw?.properties || []).filter(under)) next = undoProp(next, p._id);
     next.added = next.added.filter((p) => !under(p));
     return undoProp(next, request.id);
   }
@@ -5830,29 +5473,23 @@ function applyOp(edits, raw, request) {
     return request.ids.filter((id) => original(raw, next, id)).reduce((all, id) => applyOp(all, raw, { op, id, on: request.on }), next);
   }
   const prop = original(raw, next, request.id);
-  if (!prop)
-    throw new Error("That is no longer on this character");
-  if (op === "remove")
-    return removeProp(next, prop, request.label);
+  if (!prop) throw new Error("That is no longer on this character");
+  if (op === "remove") return removeProp(next, prop, request.label);
   if (op === "switch") {
-    if (!!request.on === !!prop.enabled && !next.added.includes(prop))
-      return undoProp(next, prop._id);
+    if (!!request.on === !!prop.enabled && !next.added.includes(prop)) return undoProp(next, prop._id);
     return setFields(next, prop, { enabled: !!request.on, disabled: !request.on }, request.label);
   }
   if (op === "prepare") {
     const prepared = !!request.on === !!prop.prepared ? prop.prepared ?? null : !!request.on;
     next = setFields(next, prop, { prepared }, request.label);
     const edit = next.props[prop._id];
-    if (edit && Object.keys(edit.set).length === 1)
-      delete edit.label;
+    if (edit && Object.keys(edit.set).length === 1) delete edit.label;
     return next;
   }
   if (op === "set") {
     const fields = toDiceCloud(request.fields || {});
-    if (Object.keys(fields).length)
-      next = setFields(next, prop, fields, request.label);
-    if ("damage" in (request.fields || {}))
-      next = setDamage(next, raw, prop, request.fields.damage);
+    if (Object.keys(fields).length) next = setFields(next, prop, fields, request.label);
+    if ("damage" in (request.fields || {})) next = setDamage(next, raw, prop, request.fields.damage);
     return next;
   }
   throw new Error(`Unknown edit: ${op}`);
@@ -5875,8 +5512,7 @@ function diceBySize(actor, ir) {
   const sizes = /* @__PURE__ */ new Map();
   for (const pool2 of hitDicePools(ir)) {
     const size = sidesOf(pool2.hitDiceSize);
-    if (sizes.has(size))
-      return null;
+    if (sizes.has(size)) return null;
     sizes.set(size, { pool: pool2, items: classes(actor).filter((i) => classDie(i) === size) });
   }
   const agree = [...sizes.values()].every(({ pool: pool2, items }) => items.reduce((sum, i) => sum + i.system.levels, 0) === pool2.total);
@@ -5887,8 +5523,7 @@ var isPrepared = (item) => typeof item.system?.prepared === "number" ? item.syst
 var spellItems = (actor) => new Map([...actor.items || []].filter((i) => i.type === "spell" && i.flags?.[SCOPE]?.id).map((i) => [i.flags[SCOPE].id, i]));
 var worked = /* @__PURE__ */ new WeakMap();
 function preparedIR(actor, ir) {
-  if (!ir)
-    return ir;
+  if (!ir) return ir;
   const items = spellItems(actor);
   const own = parsed(actor.getFlag(SCOPE, "prepared"));
   const wanted = new Map(ir.actions.filter(isPreparable).flatMap((a) => {
@@ -5897,8 +5532,7 @@ function preparedIR(actor, ir) {
   }));
   const key = JSON.stringify([...wanted]);
   const known = worked.get(ir);
-  if (known?.key === key)
-    return known.ir;
+  if (known?.key === key) return known.ir;
   const now = withPrepared(ir, wanted);
   worked.set(ir, { key, ir: now });
   return now;
@@ -5927,8 +5561,7 @@ var switchesOf = (actor) => {
 };
 function withSwitches(row, switches) {
   const raw = row?.foundcloud_parsed_data?.raw_dicecloud_data;
-  if (!switches?.length || !Array.isArray(raw?.properties))
-    return { row, kept: [] };
+  if (!switches?.length || !Array.isArray(raw?.properties)) return { row, kept: [] };
   let edits = emptyEdits();
   for (const [id, on] of switches) {
     try {
@@ -5937,8 +5570,7 @@ function withSwitches(row, switches) {
     }
   }
   const kept2 = choicesIn(edits).filter(([op]) => op === "switch").map(([, id, on]) => [id, on]);
-  if (!kept2.length)
-    return { row, kept: kept2 };
+  if (!kept2.length) return { row, kept: kept2 };
   const parsedNow = parseForFoundCloud(applyEdits(raw, edits).raw, row.dicecloud_character_id);
   return { row: { ...row, foundcloud_parsed_data: { ...row.foundcloud_parsed_data, ...parsedNow } }, kept: kept2 };
 }
@@ -5957,8 +5589,7 @@ function sheetOf(actor, ir) {
   const spellSlots = {};
   for (let n = 1; n <= 9; n++) {
     const slot = spells[`spell${n}`];
-    if (!(num3(slot?.max) > 0))
-      continue;
+    if (!(num3(slot?.max) > 0)) continue;
     spellSlots[`level${n}SpellSlots`] = num3(slot.value);
     spellSlots[`level${n}SpellSlotsMax`] = slot.max;
   }
@@ -6003,26 +5634,22 @@ function updatesFor(actor, sheet, ir) {
       for (const item of dice2) {
         const here = Math.min(spent, item.system.levels);
         spent -= here;
-        if (here !== diceSpent(item))
-          items.push({ _id: item.id, [item.system.hd ? "system.hd.spent" : "system.hitDiceUsed"]: here });
+        if (here !== diceSpent(item)) items.push({ _id: item.id, [item.system.hd ? "system.hd.spent" : "system.hitDiceUsed"]: here });
       }
     }
   }
   const pools = JSON.stringify(sheet.sheetPools || {});
-  if (pools !== (actor.getFlag(SCOPE, "pools") || "{}"))
-    update[`flags.${SCOPE}.pools`] = pools;
+  if (pools !== (actor.getFlag(SCOPE, "pools") || "{}")) update[`flags.${SCOPE}.pools`] = pools;
   return { actor: update, items };
 }
 var actorPlay = (actor, ir, synced = 0) => {
-  if (!ir)
-    return foundryPlay(actor, synced);
+  if (!ir) return foundryPlay(actor, synced);
   const now = preparedIR(actor, ir);
   const sheet = sheetOf(actor, now);
   return { ...playOf(sheet, now, owlbearUses(sheet), { synced }), choices: [...switchChoices(actor, ir), ...preparedChoices(now)] };
 };
 function actorUpdates(actor, ir, play) {
-  if (!ir)
-    return foundryUpdates(actor, play);
+  if (!ir) return foundryUpdates(actor, play);
   const known = new Set(ir.actions.filter(isPreparable).map((a) => a.id));
   const now = preparedIR(actor, ir);
   const choices = choicesToTake({ prepared: preparedChoices(now) }, play).filter(([, id]) => known.has(id)).map(([, id, on]) => [id, on]);
@@ -6033,10 +5660,8 @@ function actorUpdates(actor, ir, play) {
   const { actor: update, items } = updatesFor(actor, sheet, next);
   for (const item of spells.items) {
     const same3 = items.find((i) => i._id === item._id);
-    if (same3)
-      Object.assign(same3, item);
-    else
-      items.push(item);
+    if (same3) Object.assign(same3, item);
+    else items.push(item);
   }
   return { actor: { ...update, ...spells.actor }, items };
 }
@@ -6050,8 +5675,7 @@ function diceCloudPlay(ir, parsedData) {
   }, ir, { of: () => null });
 }
 function keepPlayed(now, was, dice2) {
-  if (!now || !was)
-    return dice2;
+  if (!now || !was) return dice2;
   const pick = (n, w, d) => n !== void 0 && w !== void 0 && String(w) === String(d) ? n : d;
   const list = (kind) => dice2[kind].map((entry) => {
     const find = (play) => (play[kind] || []).find(([id]) => id === entry[0]);

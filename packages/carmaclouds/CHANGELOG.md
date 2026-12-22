@@ -4,6 +4,9 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+### Changed
+- Build tools updated (esbuild 0.28, plus patched minimatch and css-what), which closes the last security alerts. Nothing changes in how the extension, Owlbear or Foundry work.
+
 ## [2.8.45] - 2026-12-22
 
 ### Added

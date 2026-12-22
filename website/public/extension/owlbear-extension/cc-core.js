@@ -941,23 +941,19 @@ ${d}`;
     TOKEN.lastIndex = 0;
     while (TOKEN.lastIndex < source.trimEnd().length) {
       const m = TOKEN.exec(source);
-      if (!m)
-        return null;
+      if (!m) return null;
       tokens.push(m[1] !== void 0 ? { n: Number(m[1]) } : m[2] !== void 0 ? { id: m[2] } : { op: m[3] });
     }
-    if (!tokens.length)
-      return null;
+    if (!tokens.length) return null;
     let at = 0;
     const is = (op) => tokens[at]?.op === op;
     const need = (op) => {
-      if (!is(op))
-        throw new Error("syntax");
+      if (!is(op)) throw new Error("syntax");
       at += 1;
     };
     function ternary() {
       const test = binary(0);
-      if (!is("?"))
-        return test;
+      if (!is("?")) return test;
       at += 1;
       const yes = ternary();
       need(":");
@@ -965,8 +961,7 @@ ${d}`;
       return test ? yes : no;
     }
     function binary(level) {
-      if (level === PRECEDENCE.length)
-        return unary();
+      if (level === PRECEDENCE.length) return unary();
       let left = binary(level + 1);
       while (PRECEDENCE[level].includes(tokens[at]?.op)) {
         const { op } = tokens[at];
@@ -1008,29 +1003,24 @@ ${d}`;
         return Number(!unary());
       }
       const base = primary();
-      if (!is("^"))
-        return base;
+      if (!is("^")) return base;
       at += 1;
       return base ** unary();
     }
     function primary() {
       const token = tokens[at];
       at += 1;
-      if (!token)
-        throw new Error("syntax");
-      if (token.n !== void 0)
-        return token.n;
+      if (!token) throw new Error("syntax");
+      if (token.n !== void 0) return token.n;
       if (token.op === "(") {
         const value = ternary();
         need(")");
         return value;
       }
-      if (!token.id)
-        throw new Error("syntax");
+      if (!token.id) throw new Error("syntax");
       if (is("(")) {
         const fn = Object.hasOwn(FUNCTIONS, token.id) ? FUNCTIONS[token.id] : null;
-        if (!fn)
-          throw new Error("unknown function");
+        if (!fn) throw new Error("unknown function");
         at += 1;
         const args = [ternary()];
         while (is(",")) {
@@ -1040,10 +1030,8 @@ ${d}`;
         need(")");
         return fn(...args);
       }
-      if (token.id === "true")
-        return 1;
-      if (token.id === "false")
-        return 0;
+      if (token.id === "true") return 1;
+      if (token.id === "false") return 0;
       return look(token.id);
     }
     try {
@@ -1057,8 +1045,7 @@ ${d}`;
   var isActive = (p) => !p.inactive && !p.deactivatedBySelf && !p.deactivatedByAncestor && !p.deactivatedByToggle && !p.removed;
   var num = (v) => {
     const n = v && typeof v === "object" ? v.value ?? v.total : v;
-    if (typeof n === "boolean")
-      return Number(n);
+    if (typeof n === "boolean") return Number(n);
     return typeof n === "number" && Number.isFinite(n) ? n : null;
   };
   var MODIFIERS = ["effect", "proficiency"];
@@ -1074,8 +1061,7 @@ ${d}`;
   var DEFAULT_FIELD = { action: "attackRoll", damage: "amount", savingThrow: "dc", spellList: "attackRollBonus", roll: "roll" };
   var ROLL_OPERATIONS = ["advantage", "disadvantage", "fail", "conditional"];
   function tagsOf(p) {
-    if (!p.tags)
-      return [];
+    if (!p.tags) return [];
     return [
       ...p.tags,
       p.type === "damage" && p.damageType === "healing" ? "#healing" : `#${p.type}`,
@@ -1089,39 +1075,30 @@ ${d}`;
   }
   function aimedAt(modifier, p, tags) {
     const has2 = (wanted) => wanted?.length > 0 && wanted.every((tag) => tags.includes(tag));
-    if (modifier._id === p._id)
-      return false;
+    if (modifier._id === p._id) return false;
     const extra = modifier.extraTags || [];
-    if (extra.some((e) => e.operation === "NOT" && (e.tags || []).some((tag) => tags.includes(tag))))
-      return false;
+    if (extra.some((e) => e.operation === "NOT" && (e.tags || []).some((tag) => tags.includes(tag)))) return false;
     return has2(modifier.targetTags) || extra.some((e) => e.operation === "OR" && has2(e.tags));
   }
   function modifiersByTarget(props) {
     const targets = /* @__PURE__ */ new Map();
     const add = (key, modifier) => {
       const list = targets.get(key) || [];
-      if (!list.includes(modifier))
-        list.push(modifier);
+      if (!list.includes(modifier)) list.push(modifier);
       targets.set(key, list);
     };
     let tagged = null;
     for (const m of props) {
-      if (!MODIFIERS.includes(m.type) || !isActive(m))
-        continue;
+      if (!MODIFIERS.includes(m.type) || !isActive(m)) continue;
       if (!m.targetByTags) {
-        for (const stat of m.stats || [])
-          if (stat)
-            add(stat, m);
+        for (const stat of m.stats || []) if (stat) add(stat, m);
         continue;
       }
       tagged ?? (tagged = props.map((p) => [p, tagsOf(p)]));
       for (const [p, tags] of tagged) {
-        if (!aimedAt(m, p, tags))
-          continue;
-        if (STATS.includes(p.type) && p.variableName && !m.targetField)
-          add(p.variableName, m);
-        else if (m.targetField || DEFAULT_FIELD[p.type])
-          add(`${p._id}.${m.targetField || DEFAULT_FIELD[p.type]}`, m);
+        if (!aimedAt(m, p, tags)) continue;
+        if (STATS.includes(p.type) && p.variableName && !m.targetField) add(p.variableName, m);
+        else if (m.targetField || DEFAULT_FIELD[p.type]) add(`${p._id}.${m.targetField || DEFAULT_FIELD[p.type]}`, m);
       }
     }
     return targets;
@@ -1130,8 +1107,7 @@ ${d}`;
     const byId = new Map(props.map((p) => [p._id, p]));
     const defining = /* @__PURE__ */ new Map();
     for (const p of props) {
-      if (!STATS.includes(p.type) || !p.variableName || !isActive(p))
-        continue;
+      if (!STATS.includes(p.type) || !p.variableName || !isActive(p)) continue;
       const list = defining.get(p.variableName) || [];
       list.push(p);
       defining.set(p.variableName, list);
@@ -1139,8 +1115,7 @@ ${d}`;
     const values = /* @__PURE__ */ new Map();
     for (const [name, v] of Object.entries(variables || {})) {
       const value = num(v && typeof v === "object" && v.total !== void 0 ? v.total : v);
-      if (value !== null)
-        values.set(name, { value, proficiency: num(v?.proficiency) ?? 0 });
+      if (value !== null) values.set(name, { value, proficiency: num(v?.proficiency) ?? 0 });
     }
     return { props, byId, defining, values, targets: modifiersByTarget(props) };
   }
@@ -1150,40 +1125,29 @@ ${d}`;
       const [head, ...path] = name.split(".");
       if (head.startsWith("#")) {
         const owner = ids(prop).reverse().map((id) => v.byId.get(id)).find((p) => p?.type === head.slice(1));
-        if (!owner || depth > 4)
-          return 0;
-        if (STATS.includes(owner.type) && owner.variableName)
-          return reader(v, prop, depth)([owner.variableName, ...path].join("."));
-        if (path[0] === "abilityMod")
-          return modifierOf(v.values.get(owner.ability)?.value ?? 10);
+        if (!owner || depth > 4) return 0;
+        if (STATS.includes(owner.type) && owner.variableName) return reader(v, prop, depth)([owner.variableName, ...path].join("."));
+        if (path[0] === "abilityMod") return modifierOf(v.values.get(owner.ability)?.value ?? 10);
         const field2 = owner[path[0]];
-        if (field2?.calculation === void 0)
-          return num(field2) ?? 0;
+        if (field2?.calculation === void 0) return num(field2) ?? 0;
         return formulaValue(v, owner, path[0], depth + 1);
       }
       const stat = v.values.get(head);
-      if (!stat)
-        return 0;
-      if (path[0] === "modifier")
-        return modifierOf(stat.value);
-      if (path[0] === "proficiency")
-        return stat.proficiency;
+      if (!stat) return 0;
+      if (path[0] === "modifier") return modifierOf(stat.value);
+      if (path[0] === "proficiency") return stat.proficiency;
       return stat.value;
     };
   }
   function aggregate(base, effects, amount) {
     const of = (op) => effects.filter((e) => e.type === "effect" && e.operation === op).map(amount).filter((n) => n !== null);
     const set = of("set");
-    if (set.length)
-      return Math.max(...set);
+    if (set.length) return Math.max(...set);
     const bases = [...of("base"), ...Number.isFinite(base) ? [base] : []];
     let result = (bases.length ? Math.max(...bases) : 0) + of("add").reduce((sum, n) => sum + n, 0);
-    for (const n of of("mul"))
-      result *= n || 1;
-    for (const n of of("min"))
-      result = Math.max(result, n);
-    for (const n of of("max"))
-      result = Math.min(result, n);
+    for (const n of of("mul")) result *= n || 1;
+    for (const n of of("min")) result = Math.max(result, n);
+    for (const n of of("max")) result = Math.min(result, n);
     return result;
   }
   var proficient = (bonus, level) => level === 0.49 ? Math.floor(bonus / 2) : Math.ceil(bonus * level);
@@ -1197,10 +1161,8 @@ ${d}`;
   function amountOf(v, effect, depth = 0) {
     const now = effect.amount?.calculation === void 0 || depth > 4 ? null : evaluate(effect.amount.calculation, reader(v, effect, depth));
     const stored = num(effect.amount);
-    if (stored === null)
-      return now;
-    if (now === null || !v.before)
-      return stored;
+    if (stored === null) return now;
+    if (now === null || !v.before) return stored;
     const was = evaluate(effect.amount.calculation, reader(v.before, effect, depth));
     return was === null ? stored : stored + now - was;
   }
@@ -1212,8 +1174,7 @@ ${d}`;
     const bases = definitions.map((p) => {
       const stored = num(p.baseValue);
       const now = p.baseValue?.calculation === void 0 ? null : evaluate(p.baseValue.calculation, reader(v, p));
-      if (now === null || stored === null)
-        return stored ?? now;
+      if (now === null || stored === null) return stored ?? now;
       const was = v.before ? evaluate(p.baseValue.calculation, reader(v.before, p)) : now;
       return was === null ? stored : stored + now - was;
     }).filter((n) => n !== null && n !== void 0);
@@ -1256,10 +1217,8 @@ ${d}`;
     return { advantage: count("advantage"), disadvantage: count("disadvantage"), fail: count("fail") };
   }
   function shift(calc2, change) {
-    if (typeof calc2.value === "number")
-      return { ...calc2, value: calc2.value + change };
-    if (typeof calc2.value !== "string" || !calc2.value.trim())
-      return calc2;
+    if (typeof calc2.value === "number") return { ...calc2, value: calc2.value + change };
+    if (typeof calc2.value !== "string" || !calc2.value.trim()) return calc2;
     const m = /^(.*?)\s*([+-])\s*(\d+)\s*$/.exec(calc2.value);
     const body = m && m[1].trim() ? m[1] : calc2.value;
     const fixed = (m && m[1].trim() ? Number(m[2] + m[3]) : 0) + change;
@@ -1269,15 +1228,12 @@ ${d}`;
   function withStats(before, after) {
     const was = sources(before.properties);
     const is = sources(after.properties);
-    if (before.variables === after.variables && was.size === is.size && [...is].every((id) => was.has(id)))
-      return after;
+    if (before.variables === after.variables && was.size === is.size && [...is].every((id) => was.has(id))) return after;
     const old = version(before.properties, before.variables);
     const now = version(after.properties, after.variables);
     now.before = old;
     const names = new Set([...old.targets.keys(), ...now.targets.keys()].filter((key) => !key.includes(".")));
-    for (const v of [old, now])
-      for (const name of v.defining.keys())
-        names.add(name);
+    for (const v of [old, now]) for (const name of v.defining.keys()) names.add(name);
     const start = new Map([...names].map((name) => [name, statValue(old, name)]));
     const changed = /* @__PURE__ */ new Map();
     for (let round = 0, moved = true; moved && round < 8; round += 1) {
@@ -1294,8 +1250,7 @@ ${d}`;
           proficiency: next.proficiency === first.proficiency ? dicecloud?.proficiency ?? next.proficiency : next.proficiency
         };
         const isNew = !dicecloud && now.defining.has(name) && !old.defining.has(name) && !changed.has(name);
-        if (!dicecloud && value === first.value && !isNew && !changed.has(name))
-          continue;
+        if (!dicecloud && value === first.value && !isNew && !changed.has(name)) continue;
         if (isNew || current?.value !== value || result.proficiency !== (current?.proficiency ?? 0) || result.passive && !changed.has(name)) {
           now.values.set(name, result);
           changed.set(name, result);
@@ -1309,15 +1264,13 @@ ${d}`;
       if (kind === "skill") {
         next.value = value;
         next.proficiency = proficiency;
-        if (passive)
-          next.passiveBonus = (num(target.passiveBonus) ?? 0) + passive;
+        if (passive) next.passiveBonus = (num(target.passiveBonus) ?? 0) + passive;
         return next;
       }
       const damage = num(target.damage) ?? 0;
       next.total = value;
       next.value = damage ? Math.max(0, value - damage) : value;
-      if (kind === "ability")
-        next.modifier = modifierOf(value);
+      if (kind === "ability") next.modifier = modifierOf(value);
       return next;
     };
     const kindOf = (p) => p?.type === "skill" ? "skill" : p?.attributeType;
@@ -1331,8 +1284,7 @@ ${d}`;
     for (const name of names) {
       const was2 = rollState(old, name);
       const is2 = rollState(now, name);
-      if (JSON.stringify(was2) !== JSON.stringify(is2))
-        rolls.set(name, { was: was2, is: is2 });
+      if (JSON.stringify(was2) !== JSON.stringify(is2)) rolls.set(name, { was: was2, is: is2 });
     }
     const withRoll = (target, name) => {
       const { was: was2, is: is2 } = rolls.get(name);
@@ -1345,8 +1297,7 @@ ${d}`;
       return next;
     };
     for (const name of rolls.keys()) {
-      if (variables[name] && typeof variables[name] === "object")
-        variables[name] = withRoll(variables[name], name);
+      if (variables[name] && typeof variables[name] === "object") variables[name] = withRoll(variables[name], name);
     }
     if (changed.has("armor") && !changed.has("armorClass") && num(variables.armorClass) !== null) {
       const change = changed.get("armor").value - (old.values.get("armor")?.value ?? 0);
@@ -1355,27 +1306,22 @@ ${d}`;
     }
     const properties = after.properties.map((p) => {
       if (STATS.includes(p.type)) {
-        if (!isActive(p))
-          return p;
+        if (!isActive(p)) return p;
         const next2 = changed.has(p.variableName) ? write(p, changed.get(p.variableName), kindOf(p)) : p;
         return rolls.has(p.variableName) ? withRoll(next2, p.variableName) : next2;
       }
       let next = p;
       for (const field2 of FIELDS[p.type] || []) {
-        if (!p[field2] || typeof p[field2] !== "object")
-          continue;
+        if (!p[field2] || typeof p[field2] !== "object") continue;
         const change = formulaValue(now, p, field2) - formulaValue(old, p, field2);
-        if (change)
-          next = { ...next, [field2]: shift(p[field2], change) };
+        if (change) next = { ...next, [field2]: shift(p[field2], change) };
         const is2 = calcRollCounts(now, p, field2);
         const was2 = calcRollCounts(old, p, field2);
         const counts = {};
         for (const op of ["advantage", "disadvantage", "fail"]) {
-          if (is2[op] !== was2[op])
-            counts[op] = Math.max(0, (num(next[field2][op]) ?? 0) + is2[op] - was2[op]);
+          if (is2[op] !== was2[op]) counts[op] = Math.max(0, (num(next[field2][op]) ?? 0) + is2[op] - was2[op]);
         }
-        if (Object.keys(counts).length)
-          next = { ...next, [field2]: { ...next[field2], ...counts } };
+        if (Object.keys(counts).length) next = { ...next, [field2]: { ...next[field2], ...counts } };
       }
       return next;
     });
@@ -1386,10 +1332,8 @@ ${d}`;
   var emptyEdits = () => ({ props: {}, added: [] });
   function authored(value) {
     if (value && typeof value === "object" && !Array.isArray(value)) {
-      if ("calculation" in value)
-        return value.calculation ?? null;
-      if ("text" in value)
-        return value.text ?? null;
+      if ("calculation" in value) return value.calculation ?? null;
+      if ("text" in value) return value.text ?? null;
     }
     return value === void 0 ? null : JSON.parse(JSON.stringify(value));
   }
@@ -1401,16 +1345,13 @@ ${d}`;
   function cascade(props, byId, itemIds) {
     for (const d of props) {
       const ids2 = ancestorIds(d);
-      if (!ids2.some((id) => itemIds.has(id)))
-        continue;
+      if (!ids2.some((id) => itemIds.has(id))) continue;
       const blocked = ids2.some((id) => blocks(byId.get(id)));
       const self = !!(d.deactivatedBySelf || d.deactivatedByToggle);
       if (blocked || self) {
         d.inactive = true;
-        if (blocked)
-          d.deactivatedByAncestor = true;
-        else
-          delete d.deactivatedByAncestor;
+        if (blocked) d.deactivatedByAncestor = true;
+        else delete d.deactivatedByAncestor;
       } else {
         delete d.inactive;
         delete d.deactivatedByAncestor;
@@ -1419,11 +1360,9 @@ ${d}`;
   }
   var isOn = (toggle) => !toggle.disabled && (!!toggle.enabled || !!toggle.condition?.value);
   function governedBy(toggle, p, byId) {
-    if (p === toggle)
-      return false;
+    if (p === toggle) return false;
     const ids2 = ancestorIds(p);
-    if (toggle.targetByTags && [p, ...ids2.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x))))
-      return true;
+    if (toggle.targetByTags && [p, ...ids2.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x)))) return true;
     return !toggle.enabled && !toggle.disabled && ids2.includes(toggle._id);
   }
   function flipToggles(patched, byId, flipped) {
@@ -1435,19 +1374,14 @@ ${d}`;
       const variables = { ...patched.variables };
       for (const toggle of waiting) {
         const on = isOn(toggle);
-        if (on)
-          delete toggle.deactivatedBySelf;
-        else
-          toggle.deactivatedBySelf = true;
+        if (on) delete toggle.deactivatedBySelf;
+        else toggle.deactivatedBySelf = true;
         toggle.inactive = !isActive({ ...toggle, inactive: false });
-        if (toggle.variableName)
-          variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
+        if (toggle.variableName) variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
         touched.add(toggle._id);
         for (const p of props) {
-          if (p === toggle)
-            continue;
-          if (ancestorIds(p).includes(toggle._id))
-            touched.add(p._id);
+          if (p === toggle) continue;
+          if (ancestorIds(p).includes(toggle._id)) touched.add(p._id);
           if (!on && governedBy(toggle, p, byId) && !p.deactivatedByToggle) {
             Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: toggle._id, inactive: true });
             touched.add(p._id);
@@ -1455,8 +1389,7 @@ ${d}`;
             delete p.deactivatedByToggle;
             delete p.deactivatingToggleId;
             const other = props.find((t) => t.type === "toggle" && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle && governedBy(t, p, byId));
-            if (other)
-              Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
+            if (other) Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
             p.inactive = !isActive({ ...p, inactive: false });
             touched.add(p._id);
           }
@@ -1468,12 +1401,10 @@ ${d}`;
         return Number.isFinite(n) ? n : 0;
       };
       waiting = props.filter((t) => {
-        if (t.type !== "toggle" || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t))
-          return false;
+        if (t.type !== "toggle" || t.enabled || t.disabled || !t.condition?.calculation || flipped.includes(t)) return false;
         const was = evaluate(t.condition.calculation, look(patched.variables));
         const is = evaluate(t.condition.calculation, look(variables));
-        if (was === null || is === null || !!was !== !!t.condition.value || !!is === !!was)
-          return false;
+        if (was === null || is === null || !!was !== !!t.condition.value || !!is === !!was) return false;
         t.condition = { ...t.condition, value: !!is };
         return true;
       });
@@ -1482,8 +1413,7 @@ ${d}`;
     return touched;
   }
   function applyEdits(raw, edits) {
-    if (!raw?.properties || !edits)
-      return { raw, edits: edits || emptyEdits(), overwritten: [] };
+    if (!raw?.properties || !edits) return { raw, edits: edits || emptyEdits(), overwritten: [] };
     const patched = { ...raw, properties: structuredClone(raw.properties) };
     const props = patched.properties;
     const byId = new Map(props.map((p) => [p._id, p]));
@@ -1507,31 +1437,23 @@ ${d}`;
       kept2.props[id] = edit;
       const before = p.type === "item" && worn(p);
       const wasOn = p.type === "toggle" && isOn(p);
-      for (const [field2, value] of Object.entries(edit.set || {}))
-        p[field2] = value;
-      if (p.type === "item" && before !== worn(p))
-        equipChanged.add(id);
-      if (wasOn !== (p.type === "toggle" && isOn(p)))
-        flipped.push(p);
+      for (const [field2, value] of Object.entries(edit.set || {})) p[field2] = value;
+      if (p.type === "item" && before !== worn(p)) equipChanged.add(id);
+      if (wasOn !== (p.type === "toggle" && isOn(p))) flipped.push(p);
       if (p.type === "spell" && "prepared" in (edit.set || {})) {
         p.preparable = true;
-        if (p.prepared || p.alwaysPrepared)
-          delete p.deactivatedBySelf;
-        else
-          p.deactivatedBySelf = true;
+        if (p.prepared || p.alwaysPrepared) delete p.deactivatedBySelf;
+        else p.deactivatedBySelf = true;
         p.inactive = !isActive({ ...p, inactive: false });
       }
-      if (edit.removed)
-        removed.add(id);
+      if (edit.removed) removed.add(id);
     }
     for (const added of kept2.added) {
       props.push(structuredClone(added));
       byId.set(added._id, props[props.length - 1]);
     }
-    if (equipChanged.size)
-      cascade(props, byId, equipChanged);
-    if (flipped.length)
-      cascade(props, byId, flipToggles(patched, byId, flipped));
+    if (equipChanged.size) cascade(props, byId, equipChanged);
+    if (flipped.length) cascade(props, byId, flipToggles(patched, byId, flipped));
     if (removed.size) {
       patched.properties = props.filter((p) => !removed.has(p._id) && !ancestorIds(p).some((id) => removed.has(id)));
     }
@@ -1549,8 +1471,7 @@ ${d}`;
     edit.set = { ...edit.set, ...structuredClone(fields) };
     edit.dc = { ...edit.dc };
     for (const field2 of Object.keys(fields)) {
-      if (!(field2 in edit.dc))
-        edit.dc[field2] = authored(original2[field2]);
+      if (!(field2 in edit.dc)) edit.dc[field2] = authored(original2[field2]);
     }
     for (const field2 of Object.keys(edit.set)) {
       if (same2(authored(edit.set[field2]), edit.dc[field2])) {
@@ -1558,10 +1479,8 @@ ${d}`;
         delete edit.dc[field2];
       }
     }
-    if (Object.keys(edit.set).length || edit.removed)
-      next.props[original2._id] = edit;
-    else
-      delete next.props[original2._id];
+    if (Object.keys(edit.set).length || edit.removed) next.props[original2._id] = edit;
+    else delete next.props[original2._id];
     return next;
   }
   function removeProp(edits, original2, label) {
@@ -1603,21 +1522,18 @@ ${d}`;
   function toDiceCloud(fields) {
     const out = { ...fields };
     delete out.damage;
-    if ("description" in fields)
-      out.description = { text: fields.description || "", value: fields.description || "" };
+    if ("description" in fields) out.description = { text: fields.description || "", value: fields.description || "" };
     if ("attack" in fields) {
       delete out.attack;
       const n = Number(fields.attack);
       out.attackRoll = fields.attack === null || fields.attack === "" || !Number.isFinite(n) ? null : calc(n);
     }
-    if ("uses" in fields)
-      out.uses = fields.uses === null || fields.uses === "" ? null : calc(Number(fields.uses) || 0);
+    if ("uses" in fields) out.uses = fields.uses === null || fields.uses === "" ? null : calc(Number(fields.uses) || 0);
     return out;
   }
   function setDamage(edits, raw, owner, damage) {
     const existing = damageUnder(raw, edits, owner._id);
-    if (!damage?.formula)
-      return existing ? removeProp(edits, existing, `${owner.name} damage`) : edits;
+    if (!damage?.formula) return existing ? removeProp(edits, existing, `${owner.name} damage`) : edits;
     if (existing) {
       return setFields(edits, existing, { amount: calc(damage.formula), damageType: damage.type || existing.damageType || "" }, `${owner.name} damage`);
     }
@@ -1632,14 +1548,12 @@ ${d}`;
       const prop2 = { ...structuredClone(request.prop), _id: customId(request.prop.type || "prop"), ancestors: [] };
       Object.assign(prop2, toDiceCloud(request.fields || {}));
       next.added.push(prop2);
-      if (request.fields?.damage?.formula)
-        next.added.push(damageChild(prop2, request.fields.damage));
+      if (request.fields?.damage?.formula) next.added.push(damageChild(prop2, request.fields.damage));
       return next;
     }
     if (op === "undo") {
       const under = (p) => p.type === "damage" && ancestorIds2(p).includes(request.id);
-      for (const p of (raw?.properties || []).filter(under))
-        next = undoProp(next, p._id);
+      for (const p of (raw?.properties || []).filter(under)) next = undoProp(next, p._id);
       next.added = next.added.filter((p) => !under(p));
       return undoProp(next, request.id);
     }
@@ -1647,29 +1561,23 @@ ${d}`;
       return request.ids.filter((id) => original(raw, next, id)).reduce((all, id) => applyOp(all, raw, { op, id, on: request.on }), next);
     }
     const prop = original(raw, next, request.id);
-    if (!prop)
-      throw new Error("That is no longer on this character");
-    if (op === "remove")
-      return removeProp(next, prop, request.label);
+    if (!prop) throw new Error("That is no longer on this character");
+    if (op === "remove") return removeProp(next, prop, request.label);
     if (op === "switch") {
-      if (!!request.on === !!prop.enabled && !next.added.includes(prop))
-        return undoProp(next, prop._id);
+      if (!!request.on === !!prop.enabled && !next.added.includes(prop)) return undoProp(next, prop._id);
       return setFields(next, prop, { enabled: !!request.on, disabled: !request.on }, request.label);
     }
     if (op === "prepare") {
       const prepared = !!request.on === !!prop.prepared ? prop.prepared ?? null : !!request.on;
       next = setFields(next, prop, { prepared }, request.label);
       const edit = next.props[prop._id];
-      if (edit && Object.keys(edit.set).length === 1)
-        delete edit.label;
+      if (edit && Object.keys(edit.set).length === 1) delete edit.label;
       return next;
     }
     if (op === "set") {
       const fields = toDiceCloud(request.fields || {});
-      if (Object.keys(fields).length)
-        next = setFields(next, prop, fields, request.label);
-      if ("damage" in (request.fields || {}))
-        next = setDamage(next, raw, prop, request.fields.damage);
+      if (Object.keys(fields).length) next = setFields(next, prop, fields, request.label);
+      if ("damage" in (request.fields || {})) next = setDamage(next, raw, prop, request.fields.damage);
       return next;
     }
     throw new Error(`Unknown edit: ${op}`);
@@ -1683,8 +1591,7 @@ ${d}`;
   var sameKey = (a, b) => a[0] === b[0] && a[1] === b[1];
   function keepChosen(chosen, choices) {
     let next = clean(chosen);
-    for (const c of clean(choices))
-      next = [...next.filter((other) => !sameKey(other, c)), c];
+    for (const c of clean(choices)) next = [...next.filter((other) => !sameKey(other, c)), c];
     return next.sort((a, b) => a[3] - b[3]).slice(-MAX_CHOSEN);
   }
   function noteChosen(chosen, op, id, on, now = Date.now()) {
@@ -1702,8 +1609,7 @@ ${d}`;
   }
   var isSetting = (s) => Array.isArray(s) && s.length === 2 && typeof s[0] === "boolean" && Number.isFinite(s[1]);
   function latestSync(mine, theirs) {
-    if (!isSetting(theirs))
-      return isSetting(mine) ? mine : null;
+    if (!isSetting(theirs)) return isSetting(mine) ? mine : null;
     return isSetting(mine) && mine[1] >= theirs[1] ? mine : theirs;
   }
   function fromOthers(chosen, sync, others) {
@@ -1712,8 +1618,7 @@ ${d}`;
     for (const { name, chosen: theirs } of setting?.[0] ? others : []) {
       for (const c of newerChosen(chosen, theirs)) {
         const key = `${c[0]} ${c[1]}`;
-        if (!(latest.get(key)?.c[3] >= c[3]))
-          latest.set(key, { c, name });
+        if (!(latest.get(key)?.c[3] >= c[3])) latest.set(key, { c, name });
       }
     }
     const found = [...latest.values()].sort((a, b) => a.c[3] - b.c[3]);
@@ -1723,16 +1628,11 @@ ${d}`;
   function choicesIn(edits) {
     const found = [];
     const look = (id, fields) => {
-      if (fields && "enabled" in fields)
-        found.push(["switch", id, !!fields.enabled]);
-      if (fields && "prepared" in fields)
-        found.push(["prepare", id, !!fields.prepared]);
+      if (fields && "enabled" in fields) found.push(["switch", id, !!fields.enabled]);
+      if (fields && "prepared" in fields) found.push(["prepare", id, !!fields.prepared]);
     };
-    for (const [id, edit] of Object.entries(edits?.props || {}))
-      look(id, edit.set);
-    for (const p of edits?.added || [])
-      if (p.type === "spell" || p.type === "toggle")
-        look(p._id, p);
+    for (const [id, edit] of Object.entries(edits?.props || {})) look(id, edit.set);
+    for (const p of edits?.added || []) if (p.type === "spell" || p.type === "toggle") look(p._id, p);
     return found;
   }
   function describeChosen(choices, nameOf) {
@@ -2751,12 +2651,9 @@ ${d}`;
   function poolsIn(ir) {
     const seen = /* @__PURE__ */ new Set();
     return ir.attributes.filter((a) => a.active && isPool(a)).map((a) => {
-      if (a.type === "hitDice")
-        return [a.id, a, a.name, "hd"];
-      if (a.type === "spellSlot" && isPactSlot(a))
-        return ["pact", a, "Pact Magic slots"];
-      if (a.type === "spellSlot" && mainSlot(ir, a.spellSlotLevel)?.id === a.id)
-        return [`slot${a.spellSlotLevel}`, a, `Level ${a.spellSlotLevel} slots`];
+      if (a.type === "hitDice") return [a.id, a, a.name, "hd"];
+      if (a.type === "spellSlot" && isPactSlot(a)) return ["pact", a, "Pact Magic slots"];
+      if (a.type === "spellSlot" && mainSlot(ir, a.spellSlotLevel)?.id === a.id) return [`slot${a.spellSlotLevel}`, a, `Level ${a.spellSlotLevel} slots`];
       return [a.id, a, a.name];
     }).filter(([id]) => !seen.has(id) && seen.add(id));
   }
@@ -2789,19 +2686,16 @@ ${d}`;
       },
       set(action, left) {
         const [entry, max] = find(action) || [];
-        if (!entry)
-          return false;
+        if (!entry) return false;
         entry.usesUsed = max - left;
-        if (entry.usesLeft !== void 0)
-          entry.usesLeft = left;
+        if (entry.usesLeft !== void 0) entry.usesLeft = left;
         return true;
       }
     };
   }
   function owlbearUses(sheet) {
     const find = (action) => {
-      if (action.kind === "spell")
-        return null;
+      if (action.kind === "spell") return null;
       const entry = entryOf(action.kind === "feature" ? sheet.features : sheet.actions, action);
       return entry?.uses?.max > 0 && Number.isFinite(entry.uses.value) ? entry.uses : null;
     };
@@ -2812,16 +2706,14 @@ ${d}`;
       },
       set(action, left) {
         const uses = find(action);
-        if (uses)
-          uses.value = left;
+        if (uses) uses.value = left;
         return !!uses;
       }
     };
   }
   function choicesOf(raw, edits, own = []) {
     const found = /* @__PURE__ */ new Map();
-    for (const [op, id, on] of [...choicesIn(edits), ...own])
-      found.set(`${op} ${id}`, [op, id, on]);
+    for (const [op, id, on] of [...choicesIn(edits), ...own]) found.set(`${op} ${id}`, [op, id, on]);
     const props = new Map([...raw?.properties || [], ...edits?.added || []].map((p) => [p._id, p]));
     return [...found.values()].flatMap(([op, id, on]) => {
       const p = props.get(id);
@@ -2829,8 +2721,7 @@ ${d}`;
     });
   }
   function choiceChanges(from, to) {
-    if (!from || !to)
-      return [];
+    if (!from || !to) return [];
     const has2 = (list, c) => list.find((other) => other[0] === c[0] && other[1] === c[1]);
     return [
       ...to.filter((c) => has2(from, c)?.[2] !== c[2]).map(([op, id, on]) => [op, id, on]),
@@ -2846,8 +2737,7 @@ ${d}`;
   }
   function overlayChoices(mine, theirs) {
     const [here, there] = [chosenOn(mine), chosenOn(theirs)];
-    if (!here || !there)
-      return {};
+    if (!here || !there) return {};
     const list = [...here.list.filter(([op]) => !there.ops.includes(op)), ...only(there.list, here.ops)];
     return mine.choices ? { choices: list } : { prepared: list };
   }
@@ -2879,8 +2769,7 @@ ${d}`;
     const rows = [];
     const add = (label, amounts, same3, text) => {
       const there = amounts.filter((a) => a !== null);
-      if (there.some((a, i) => there.slice(i + 1).some((b) => !same3(a, b))))
-        rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
+      if (there.some((a, i) => there.slice(i + 1).some((b) => !same3(a, b)))) rows.push({ label, values: amounts.map((a) => a === null ? null : text(a)) });
     };
     const amount = (a) => `${a[0]}/${a[1]}`;
     const equal = (a, b) => String(a) === String(b);
@@ -2894,11 +2783,9 @@ ${d}`;
       const done = [];
       for (const play of plays) {
         for (const entry of play[kind]) {
-          if (match(done, entry))
-            continue;
+          if (match(done, entry)) continue;
           done.push(entry);
-          if (entry[4] === "hd" && totalsDiffer)
-            continue;
+          if (entry[4] === "hd" && totalsDiffer) continue;
           const label = kind === "uses" ? `${entry[1]} uses` : entry[1];
           add(label, plays.map((p) => {
             const e = match(p[kind], entry);
@@ -2925,52 +2812,40 @@ ${d}`;
     const sheets = [{ app: here, play, at: num2(state?.[here]?.savedAt) }];
     for (const app of Object.keys(SHEETS)) {
       const record = state?.[app];
-      if (app === here || !isPlay(record?.play))
-        continue;
+      if (app === here || !isPlay(record?.play)) continue;
       const waiting = waitingSync(state, record.play.synced);
       sheets.push(waiting ? { app, play: overlay(record.play, waiting.play), at: Math.max(num2(record.savedAt), waiting.at) } : { app, play: record.play, at: num2(record.savedAt) });
     }
     return sheets;
   }
   function writePlay(sheet, ir, uses, play) {
-    if (sheet.hitPoints?.max > 0)
-      sheet.hitPoints.current = Math.max(0, Math.min(play.hp[0], sheet.hitPoints.max));
+    if (sheet.hitPoints?.max > 0) sheet.hitPoints.current = Math.max(0, Math.min(play.hp[0], sheet.hitPoints.max));
     sheet.temporaryHP = play.temp;
     sheet.deathSaves = { ...sheet.deathSaves, successes: play.death[0], failures: play.death[1] };
     let bySize = false;
     for (const [id, a, name, kind] of poolsIn(ir)) {
       const from = match(play.pools, [id, name]);
-      if (!from)
-        continue;
-      if (kind === "hd")
-        bySize = true;
+      if (!from) continue;
+      if (kind === "hd") bySize = true;
       const now = currentOf(sheet, ir, a);
       const next = fitting(from[2], from[3], a.total, isSlot(id));
-      if (next !== now)
-        adjustPool(sheet, ir, a.id, next - now, true);
+      if (next !== now) adjustPool(sheet, ir, a.id, next - now, true);
     }
-    if (!bySize && sheet.hitDice && play.hitDice[1] > 0)
-      sheet.hitDice.current = Math.min(play.hitDice[0], sheet.hitDice.max ?? play.hitDice[0]);
+    if (!bySize && sheet.hitDice && play.hitDice[1] > 0) sheet.hitDice.current = Math.min(play.hitDice[0], sheet.hitDice.max ?? play.hitDice[0]);
     for (const action of ir.actions) {
       const from = action.active && action.uses && match(play.uses, [action.id, action.name]);
-      if (!from)
-        continue;
+      if (!from) continue;
       const left = Math.max(0, Math.min(from[2], uses.of(action)?.max ?? action.uses.max));
-      if (!uses.set(action, left))
-        keepUses(sheet, action, left);
+      if (!uses.set(action, left)) keepUses(sheet, action, left);
     }
   }
   var SHOWN = 8;
   function ago(at) {
-    if (!at)
-      return "as DiceCloud has it";
+    if (!at) return "as DiceCloud has it";
     const minutes = Math.round((Date.now() - at) / 6e4);
-    if (minutes < 1)
-      return "changed just now";
-    if (minutes < 60)
-      return `changed ${minutes} min ago`;
-    if (minutes < 48 * 60)
-      return `changed ${Math.round(minutes / 60)} h ago`;
+    if (minutes < 1) return "changed just now";
+    if (minutes < 60) return `changed ${minutes} min ago`;
+    if (minutes < 48 * 60) return `changed ${Math.round(minutes / 60)} h ago`;
     return `changed ${Math.round(minutes / 1440)} days ago`;
   }
   function askWhich(h2, name, here, sheets, rows) {
@@ -2982,8 +2857,7 @@ ${d}`;
         resolve(answer);
       };
       const onKey = (event) => {
-        if (event.key !== "Escape")
-          return;
+        if (event.key !== "Escape") return;
         event.stopPropagation();
         close(null);
       };
@@ -2993,8 +2867,7 @@ ${d}`;
         toAll.textContent = `Use ${SHEETS[from]} on every sheet`;
         toHere.textContent = from === here ? "Only here: nothing to change" : `Use ${SHEETS[from]} only here, on ${SHEETS[here]}`;
         toHere.disabled = from === here;
-        for (const cell of table.querySelectorAll("[data-app]"))
-          cell.classList.toggle("cc-sync-picked", cell.dataset.app === from);
+        for (const cell of table.querySelectorAll("[data-app]")) cell.classList.toggle("cc-sync-picked", cell.dataset.app === from);
       };
       const table = h2(
         "table",
@@ -3036,8 +2909,7 @@ ${d}`;
         h2("button", { type: "button", class: "cc-modal-cancel", text: "Cancel", onClick: () => close(null) })
       );
       const overlayEl = h2("div", { class: "cc-modal-overlay", onClick: (event) => {
-        if (event.target === overlayEl)
-          close(null);
+        if (event.target === overlayEl) close(null);
       } }, box);
       document.querySelector(".cc-sync")?.parentElement.remove();
       show();
@@ -3048,8 +2920,7 @@ ${d}`;
   }
   var asking = false;
   async function syncSheets(sheet) {
-    if (asking)
-      return;
+    if (asking) return;
     asking = true;
     const { app: here, notify } = sheet;
     try {
@@ -3066,15 +2937,13 @@ ${d}`;
         return;
       }
       const answer = await askWhich(sheet.h, sheet.name, here, sheets, rows);
-      if (!answer)
-        return;
+      if (!answer) return;
       const mine = answer.from === here;
       const play = { ...mine ? sheet.playNow() : sheets.find((s) => s.app === answer.from).play };
       delete play.synced;
       const last = sharedIn(state)?.at || 0;
       const at = answer.all ? Math.max(Date.now(), last + 1) : last;
-      if (answer.all)
-        await sheet.share({ at, from: answer.from, play });
+      if (answer.all) await sheet.share({ at, from: answer.from, play });
       await sheet.take(mine ? null : play, at);
       notify(answer.all ? `Every sheet now follows ${SHEETS[answer.from]}. Open ones change within about ten seconds, the others when they are opened.` : `This sheet now has what ${SHEETS[answer.from]} has.`, "success");
     } catch (error) {
