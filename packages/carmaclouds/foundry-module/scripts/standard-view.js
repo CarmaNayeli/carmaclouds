@@ -42,7 +42,20 @@ export class StandardView {
       syncSheets: () => game.foundcloud?.playSync?.sync(this.actor),
       shortRest: () => this.rest('short'),
       longRest: () => this.rest('long'),
+      items: {
+        left: (item) => this.itemHere(item)?.system.quantity ?? window.CarmaCloudsCore.itemLeft(this.character, item),
+        set: (item, left) => {
+          const here = this.itemHere(item);
+          if (here) here.update({ 'system.quantity': left }).catch((error) => console.warn('FoundCloud: could not change', item.name, error));
+          else window.CarmaCloudsCore.setItemLeft(this.character, item, left);
+        },
+      },
     });
+  }
+
+  /** The Foundry item made from one of DiceCloud's, if items were imported. */
+  itemHere(item) {
+    return [...this.actor.items].find((i) => i.flags?.foundcloud?.id === item.id) || null;
   }
 
   // ---- what the rules need from Foundry ----
@@ -228,7 +241,9 @@ export class StandardView {
     const items = new Map([...this.actor.items].filter((i) => i.flags?.foundcloud?.id).map((i) => [i.flags.foundcloud.id, i.system]));
     return this.character.ir.inventory.map((item) => {
       const here = items.get(item.id);
-      return here ? { ...item, quantity: here.quantity ?? item.quantity, equipped: !!here.equipped } : item;
+      // Without Foundry items, what the sheet has spent (arrows) is kept with the play state.
+      return here ? { ...item, quantity: here.quantity ?? item.quantity, equipped: !!here.equipped }
+        : { ...item, quantity: window.CarmaCloudsCore.itemLeft(this.character, item) };
     });
   }
 

@@ -6,7 +6,7 @@ export { h, setChildren } from './h';
 export type { HChild, HProps } from './h';
 export { offerPrepare, renderCharacterSheet, saveText, updateLiveValues } from './character';
 export type { RenderOpts, RollCard, RollMode } from './character';
-export { adjustPool, applyGains, comesBack, currentOf, giveTempHP, healSelf, hitDicePools, isPool, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues } from './live';
+export { adjustPool, applyGains, comesBack, currentOf, giveTempHP, healSelf, hitDicePools, isPool, itemLeft, keepUses, mainSlot, restPools, setItemLeft, shortOf, usesNow, withLiveValues } from './live';
 export { isPactSlot } from '../ir/pools';
 export type { LiveSheet, SheetPool, UsesOf } from './live';
 export { fetchCharacterIR, mountCharacterIR, mountIRToggle } from './mount';

@@ -4,6 +4,15 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.45] - 2026-12-22
+
+### Added
+- **Ammunition on Owlbear Rodeo and Foundry**: an attack that uses up arrows, bolts or other items in DiceCloud takes one lot with each attack roll, says how many are left, and won't roll when there are none. Actions without an attack and spells (a diamond for Revivify) use theirs up when used or cast. It is the item you picked for the action in DiceCloud; without one, nothing is counted, as in DiceCloud. In Foundry the count is the item's own, so its sheet shows the same. The "Track ammunition" and "Use up costly spell components" house rules switch it off.
+- On Roll20, equipped weapons that aren't on the legacy sheet use up their ammunition too.
+
+### Changed
+- The website runs on Next.js 16 and React 19, which close its security alerts. It looks and works as before.
+
 ## [2.8.44] - 2026-12-22
 
 ### Fixed

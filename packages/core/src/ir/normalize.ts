@@ -17,6 +17,7 @@ import type {
   IRFeature,
   IRGain,
   IRItem,
+  IRItemCost,
   IRNote,
   IRSkill,
   IRSpellList,
@@ -26,7 +27,7 @@ import type {
 import { isPool } from './pools';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 7;
+export const NORMALIZE_VERSION = 8;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -693,6 +694,15 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     .filter((p) => !haveAction.has((p.name ?? '').toLowerCase()))
     .map((p) => normalizeAction({ ...p, type: 'action' }, damageByOwner, attackByParent, vars, rolls));
   actions.push(...weaponActions);
+
+  // Ammunition and components: the item the player picked in DiceCloud, if it is still there.
+  for (const a of actions) {
+    const costs = (propById[a.id]?.resources?.itemsConsumed ?? [])
+      .map((c: any) => ({ c, item: c?.itemId ? propById[c.itemId] : undefined }))
+      .filter(({ c, item }: any) => item?.type === 'item' && numOf(c.quantity) > 0)
+      .map(({ c, item }: any): IRItemCost => ({ itemId: item._id, name: item.name || c.itemName || 'item', amount: numOf(c.quantity) }));
+    if (costs.length) a.itemsConsumed = costs;
+  }
 
   // The save each one calls for: its savingThrow property, wherever it's nested.
   const actionById = new Map(actions.map((a) => [a.id, a]));

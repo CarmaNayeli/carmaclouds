@@ -23,7 +23,7 @@ function comesBack(kind, reset, name = "") {
 }
 
 // ../core/dist/ir/normalize.js
-var NORMALIZE_VERSION = 7;
+var NORMALIZE_VERSION = 8;
 var DND_ABILITIES = [
   "strength",
   "dexterity",
@@ -625,6 +625,11 @@ function normalize(raw) {
   const haveAction = new Set(actions.filter((a) => a.active).map((a) => a.name.toLowerCase()));
   const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars, rolls));
   actions.push(...weaponActions);
+  for (const a of actions) {
+    const costs = (propById[a.id]?.resources?.itemsConsumed ?? []).map((c) => ({ c, item: c?.itemId ? propById[c.itemId] : void 0 })).filter(({ c, item }) => item?.type === "item" && numOf(c.quantity) > 0).map(({ c, item }) => ({ itemId: item._id, name: item.name || c.itemName || "item", amount: numOf(c.quantity) }));
+    if (costs.length)
+      a.itemsConsumed = costs;
+  }
   const actionById = new Map(actions.map((a) => [a.id, a]));
   for (const p of props) {
     if (p.type !== "savingThrow" || !(numOf(p.dc) > 0))
@@ -1128,6 +1133,14 @@ function keepUses(data, action, left) {
   if (action.uses)
     keep(data, action.id, action.uses.current, Math.max(0, Math.min(action.uses.max, left)));
 }
+function itemLeft(data, item) {
+  return kept(data, `item:${item.id}`, item.quantity);
+}
+function setItemLeft(data, item, left) {
+  const next = Math.max(0, left);
+  keep(data, `item:${item.id}`, item.quantity, next);
+  return next;
+}
 function withLiveValues(ir, data, usesOf) {
   return {
     ...ir,
@@ -1140,6 +1153,10 @@ function withLiveValues(ir, data, usesOf) {
     actions: ir.actions.map((action) => {
       const uses = usesNow(data, action, usesOf);
       return uses ? { ...action, uses: { ...action.uses, ...uses } } : action;
+    }),
+    inventory: ir.inventory.map((item) => {
+      const quantity = itemLeft(data, item);
+      return quantity === item.quantity ? item : { ...item, quantity };
     })
   };
 }
@@ -2577,7 +2594,31 @@ function renderCharacterSheet(ir, opts = {}) {
     const entry = usesEntry(character, action);
     return entry ? { current: entry.uses.value, max: entry.uses.max } : null;
   };
-  function costOf(character, action, choice = null) {
+  function itemCosts(character, action, items = null) {
+    const core = root.CarmaCloudsCore;
+    if (character.houseRules?.[action.kind === "spell" ? "components" : "ammo"] === false)
+      return [];
+    return (action.itemsConsumed || []).map((c) => {
+      const item = (character.ir?.inventory || []).find((i) => i.id === c.itemId);
+      return item && c.amount > 0 && { item, amount: c.amount, left: items ? items.left(item) : core.itemLeft(character, item) };
+    }).filter(Boolean);
+  }
+  const shortItem = (costs) => {
+    const short = costs.find((c) => c.left < c.amount);
+    return short && (short.left <= 0 ? `No ${short.item.name} left` : `Not enough ${short.item.name}: need ${short.amount}, have ${short.left}`);
+  };
+  function spendItems(character, costs, items = null) {
+    const core = root.CarmaCloudsCore;
+    return costs.map(({ item, amount, left }) => {
+      const now = Math.max(0, left - amount);
+      if (items)
+        items.set(item, now);
+      else
+        core.setItemLeft(character, item, now);
+      return `${item.name}: ${now} left`;
+    }).join(", ");
+  }
+  function costOf(character, action, choice = null, items = null) {
     const core = root.CarmaCloudsCore;
     const { ir } = character;
     const usesOf = usesOfIn(character);
@@ -2597,8 +2638,12 @@ function renderCharacterSheet(ir, opts = {}) {
         return { problem: `Not enough ${pool2.name} for ${action.name}` };
       spends.push([pool2, c.amount]);
     }
+    const things = action.kind === "spell" || !action.attack ? itemCosts(character, action, items) : [];
+    const lacking = shortItem(things);
+    if (lacking)
+      return { problem: `${lacking} for ${action.name}` };
     return {
-      free: !uses && !spends.length,
+      free: !uses && !spends.length && !things.length,
       pay() {
         const left = [];
         if (uses) {
@@ -2612,6 +2657,8 @@ function renderCharacterSheet(ir, opts = {}) {
         for (const [pool2, amount] of spends) {
           left.push(`${pool2.name}: ${core.adjustPool(character, ir, pool2.id, -amount)}/${pool2.total} left`);
         }
+        if (things.length)
+          left.push(spendItems(character, things, items));
         return left.join(", ");
       },
       async give(roll, slotLevel = 0) {
@@ -2627,6 +2674,8 @@ function renderCharacterSheet(ir, opts = {}) {
   }
   function createPlay(sheet) {
     const core = () => root.CarmaCloudsCore;
+    const items = sheet.items || null;
+    const costFor = (character, action, choice = null) => costOf(character, action, choice, items);
     const live = (character) => core().withLiveValues(character.ir, character, usesOfIn(character));
     function initiativeMode(ir) {
       const skill = ir.skills.find((s) => s.variableName === "initiative" && s.active);
@@ -2722,7 +2771,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       const choice = action.choices ? await pickChoice(character, action) : null;
       if (action.choices && (!choice || sheet.getCharacter() !== character))
         return false;
-      const cost = costOf(character, action, choice);
+      const cost = costFor(character, action, choice);
       if (cost.problem) {
         sheet.notify(cost.problem, "ERROR");
         return false;
@@ -2755,9 +2804,9 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       const still = () => sheet.getCharacter() === character;
       const damage = action.damage || [];
       const uses = core().usesNow(character, action, usesOfIn(character));
-      const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0);
+      const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0) || !action.attack && itemCosts(character, action, items).length > 0;
       if (spell && !needsSlot && !action.attack && !damage.length)
-        return sheet.cast(action, null, costOf);
+        return sheet.cast(action, null, costFor);
       if (!spell && !action.attack && !damage.length)
         return use(character, action);
       if (!spell && !hasCost && !damage.length)
@@ -2765,6 +2814,17 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
       if (!spell && !hasCost && !action.attack && damage.length === 1)
         return hurt(damage[0], damage[0].formula);
       function attack() {
+        const ammo = spell ? [] : itemCosts(character, action, items);
+        const lacking = shortItem(ammo);
+        if (lacking) {
+          sheet.notify(lacking, "ERROR");
+          return null;
+        }
+        if (ammo.length) {
+          const left = spendItems(character, ammo, items);
+          sheet.save();
+          sheet.notify(`${action.name}: ${left}`);
+        }
         return sheet.rollD20(`${action.name} Attack`, action.attack.bonus, { own: action.attack.advantage, fail: action.attack.fail, type: "action" });
       }
       async function hurt(d, formula) {
@@ -2804,7 +2864,7 @@ ${allLists}`, () => sheet.rollD20("Spell Attack", list.attack, { type: "action" 
         picker.options[i].textContent = `${slot.pact ? "Pact Magic, level" : "Level"} ${slot.level} slot (${character.spellSlots[slot.key]} left)`;
       });
       const main = spell ? button("use", "Cast", async () => {
-        const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costOf);
+        const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costFor);
         note.textContent = done || "";
         if (picker)
           refill();
@@ -3115,7 +3175,7 @@ d100: ${table}`;
     await sheet.say(text, "roll", details);
     return check;
   }
-  root.OwlSheetView = { create, createPlay, usesOfIn, costOf, rollTraits, offersFor, afterD20, afterCast };
+  root.OwlSheetView = { create, createPlay, usesOfIn, costOf, itemCosts, rollTraits, offersFor, afterD20, afterCast };
 })(typeof window !== "undefined" ? window : globalThis);
 
 // src/common/choice-sync.js
@@ -6026,9 +6086,11 @@ window.CarmaCloudsCore = {
   giveTempHP,
   healSelf,
   hitDicePools,
+  itemLeft,
   keepUses,
   mainSlot,
   restPools,
+  setItemLeft,
   shortOf,
   usesNow,
   withLiveValues

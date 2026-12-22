@@ -107,6 +107,13 @@ export interface IRConsumes {
   amount: number;
 }
 
+/** An inventory item an action uses up (arrows, a diamond), as chosen in DiceCloud. */
+export interface IRItemCost {
+  itemId: string;
+  name: string;
+  amount: number;
+}
+
 export interface IRDamage {
   formula: string;
   type?: string;
@@ -178,6 +185,8 @@ export interface IRAction {
   uses?: IRUses;
   /** Resources spent on use, by DiceCloud variableName / property id. */
   consumes: IRConsumes[];
+  /** Items spent on use: only those the player picked in DiceCloud, which spends nothing without one either. */
+  itemsConsumed?: IRItemCost[];
   /** advantage: 1 or -1 from effects aimed at the attack (by tag); fail when one says it fails. */
   attack?: { bonus: number; advantage?: number; fail?: boolean };
   damage: IRDamage[];

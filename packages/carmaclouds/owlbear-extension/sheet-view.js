@@ -35,12 +35,42 @@
   };
 
   /**
+   * The items an action uses up (arrows, a diamond) that the table counts, with how
+   * many are left: [{ item, amount, left }]. `items` is the host's own count of them,
+   * { left(item), set(item, n) }, when it keeps one (Foundry's items); else the sheet keeps it.
+   */
+  function itemCosts(character, action, items = null) {
+    const core = root.CarmaCloudsCore;
+    if (character.houseRules?.[action.kind === 'spell' ? 'components' : 'ammo'] === false) return [];
+    return (action.itemsConsumed || []).map((c) => {
+      const item = (character.ir?.inventory || []).find((i) => i.id === c.itemId);
+      return item && c.amount > 0 && { item, amount: c.amount, left: items ? items.left(item) : core.itemLeft(character, item) };
+    }).filter(Boolean);
+  }
+
+  const shortItem = (costs) => {
+    const short = costs.find((c) => c.left < c.amount);
+    return short && (short.left <= 0 ? `No ${short.item.name} left` : `Not enough ${short.item.name}: need ${short.amount}, have ${short.left}`);
+  };
+
+  /** Take them; says what is left. */
+  function spendItems(character, costs, items = null) {
+    const core = root.CarmaCloudsCore;
+    return costs.map(({ item, amount, left }) => {
+      const now = Math.max(0, left - amount);
+      if (items) items.set(item, now);
+      else core.setItemLeft(character, item, now);
+      return `${item.name}: ${now} left`;
+    }).join(', ');
+  }
+
+  /**
    * What using an action takes: one of its uses and the resources it names. Gives
    * { problem } when something has run out, else { pay } which takes it and says
    * what is left, and give(roll, slotLevel) which puts what it gives the character
    * on the sheet and says what that was. `choice` is one of the action's choices.
    */
-  function costOf(character, action, choice = null) {
+  function costOf(character, action, choice = null, items = null) {
     const core = root.CarmaCloudsCore;
     const { ir } = character;
     const usesOf = usesOfIn(character);
@@ -56,8 +86,12 @@
       if (core.currentOf(character, ir, pool) < c.amount) return { problem: `Not enough ${pool.name} for ${action.name}` };
       spends.push([pool, c.amount]);
     }
+    // An attack's ammunition goes with the attack roll; a spell's components with the casting.
+    const things = action.kind === 'spell' || !action.attack ? itemCosts(character, action, items) : [];
+    const lacking = shortItem(things);
+    if (lacking) return { problem: `${lacking} for ${action.name}` };
     return {
-      free: !uses && !spends.length,
+      free: !uses && !spends.length && !things.length,
       pay() {
         const left = [];
         if (uses) {
@@ -69,6 +103,7 @@
         for (const [pool, amount] of spends) {
           left.push(`${pool.name}: ${core.adjustPool(character, ir, pool.id, -amount)}/${pool.total} left`);
         }
+        if (things.length) left.push(spendItems(character, things, items));
         return left.join(', ');
       },
       async give(roll, slotLevel = 0) {
@@ -92,6 +127,9 @@
    */
   function createPlay(sheet) {
     const core = () => root.CarmaCloudsCore;
+    // Foundry counts items on its own items; Owlbear keeps them with the play state.
+    const items = sheet.items || null;
+    const costFor = (character, action, choice = null) => costOf(character, action, choice, items);
     const live = (character) => core().withLiveValues(character.ir, character, usesOfIn(character));
 
     // ---- the bar on top ----
@@ -182,7 +220,7 @@
     async function use(character, action) {
       const choice = action.choices ? await pickChoice(character, action) : null;
       if (action.choices && (!choice || sheet.getCharacter() !== character)) return false;
-      const cost = costOf(character, action, choice);
+      const cost = costFor(character, action, choice);
       if (cost.problem) { sheet.notify(cost.problem, 'ERROR'); return false; }
       const left = cost.pay();
       if (left) sheet.save();
@@ -212,15 +250,25 @@
       const still = () => sheet.getCharacter() === character;
       const damage = action.damage || [];
       const uses = core().usesNow(character, action, usesOfIn(character));
-      const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0);
+      const hasCost = !!uses || !!action.gains || !!action.choices || (action.consumes || []).some((c) => c.amount > 0)
+        || (!action.attack && itemCosts(character, action, items).length > 0);
 
       // One thing to do: do it.
-      if (spell && !needsSlot && !action.attack && !damage.length) return sheet.cast(action, null, costOf);
+      if (spell && !needsSlot && !action.attack && !damage.length) return sheet.cast(action, null, costFor);
       if (!spell && !action.attack && !damage.length) return use(character, action);
       if (!spell && !hasCost && !damage.length) return attack();
       if (!spell && !hasCost && !action.attack && damage.length === 1) return hurt(damage[0], damage[0].formula);
 
       function attack() {
+        // Each attack shoots one lot of ammunition.
+        const ammo = spell ? [] : itemCosts(character, action, items);
+        const lacking = shortItem(ammo);
+        if (lacking) { sheet.notify(lacking, 'ERROR'); return null; }
+        if (ammo.length) {
+          const left = spendItems(character, ammo, items);
+          sheet.save();
+          sheet.notify(`${action.name}: ${left}`);
+        }
         return sheet.rollD20(`${action.name} Attack`, action.attack.bonus, { own: action.attack.advantage, fail: action.attack.fail, type: 'action' });
       }
       async function hurt(d, formula) {
@@ -256,7 +304,7 @@
 
       const main = spell
         ? button('use', 'Cast', async () => {
-          const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costOf);
+          const done = await sheet.cast(action, picker?.value ? slots[picker.value] : null, costFor);
           note.textContent = done || '';
           if (picker) refill();
         })
@@ -592,5 +640,5 @@
     return check;
   }
 
-  root.OwlSheetView = { create, createPlay, usesOfIn, costOf, rollTraits, offersFor, afterD20, afterCast };
+  root.OwlSheetView = { create, createPlay, usesOfIn, costOf, itemCosts, rollTraits, offersFor, afterD20, afterCast };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,7 +24,7 @@
   }
 
   // ../core/dist/ir/normalize.js
-  var NORMALIZE_VERSION = 7;
+  var NORMALIZE_VERSION = 8;
   var DND_ABILITIES = [
     "strength",
     "dexterity",
@@ -626,6 +626,11 @@ ${d}`;
     const haveAction = new Set(actions.filter((a) => a.active).map((a) => a.name.toLowerCase()));
     const weaponActions = props.filter((p) => p.type === "item" && p.equipped && ((attackByParent[p._id]?.length ?? 0) > 0 || (damageByOwner[p._id]?.length ?? 0) > 0)).filter((p) => !haveAction.has((p.name ?? "").toLowerCase())).map((p) => normalizeAction({ ...p, type: "action" }, damageByOwner, attackByParent, vars, rolls));
     actions.push(...weaponActions);
+    for (const a of actions) {
+      const costs = (propById[a.id]?.resources?.itemsConsumed ?? []).map((c) => ({ c, item: c?.itemId ? propById[c.itemId] : void 0 })).filter(({ c, item }) => item?.type === "item" && numOf(c.quantity) > 0).map(({ c, item }) => ({ itemId: item._id, name: item.name || c.itemName || "item", amount: numOf(c.quantity) }));
+      if (costs.length)
+        a.itemsConsumed = costs;
+    }
     const actionById = new Map(actions.map((a) => [a.id, a]));
     for (const p of props) {
       if (p.type !== "savingThrow" || !(numOf(p.dc) > 0))
@@ -1923,6 +1928,14 @@ ${d}`;
     if (action.uses)
       keep(data, action.id, action.uses.current, Math.max(0, Math.min(action.uses.max, left)));
   }
+  function itemLeft(data, item) {
+    return kept(data, `item:${item.id}`, item.quantity);
+  }
+  function setItemLeft(data, item, left) {
+    const next = Math.max(0, left);
+    keep(data, `item:${item.id}`, item.quantity, next);
+    return next;
+  }
   function withLiveValues(ir, data, usesOf) {
     return {
       ...ir,
@@ -1935,6 +1948,10 @@ ${d}`;
       actions: ir.actions.map((action) => {
         const uses = usesNow(data, action, usesOf);
         return uses ? { ...action, uses: { ...action.uses, ...uses } } : action;
+      }),
+      inventory: ir.inventory.map((item) => {
+        const quantity = itemLeft(data, item);
+        return quantity === item.quantity ? item : { ...item, quantity };
       })
     };
   }
@@ -3108,9 +3125,11 @@ ${d}`;
     giveTempHP,
     healSelf,
     hitDicePools,
+    itemLeft,
     keepUses,
     mainSlot,
     restPools,
+    setItemLeft,
     shortOf,
     usesNow,
     withLiveValues

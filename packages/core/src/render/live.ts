@@ -4,7 +4,7 @@
  * sheets: they keep most values in their own fields, and what has no field there
  * (Lay on Hands, a feat's extra spell slot, a spell's uses) in `sheetPools`.
  */
-import type { IRAction, IRAttribute, IRCharacter, IRGain } from '../ir/types';
+import type { IRAction, IRAttribute, IRCharacter, IRGain, IRItem } from '../ir/types';
 import { resolveDamageFormula } from '../ir/normalize';
 import { comesBack, isPactSlot, isPool } from '../ir/pools';
 
@@ -196,6 +196,20 @@ export function keepUses(data: LiveSheet, action: IRAction, left: number): void 
   if (action.uses) keep(data, action.id, action.uses.current, Math.max(0, Math.min(action.uses.max, left)));
 }
 
+/**
+ * How many of an item are left in play (arrows shot). Kept beside DiceCloud's count
+ * and dropped when that changes, as with pools: DiceCloud's own count then counts.
+ */
+export function itemLeft(data: LiveSheet, item: IRItem): number {
+  return kept(data, `item:${item.id}`, item.quantity);
+}
+
+export function setItemLeft(data: LiveSheet, item: IRItem, left: number): number {
+  const next = Math.max(0, left);
+  keep(data, `item:${item.id}`, item.quantity, next);
+  return next;
+}
+
 /** The IR with the sheet's current values in it. */
 export function withLiveValues(ir: IRCharacter, data: LiveSheet, usesOf: UsesOf): IRCharacter {
   return {
@@ -208,6 +222,10 @@ export function withLiveValues(ir: IRCharacter, data: LiveSheet, usesOf: UsesOf)
     actions: ir.actions.map((action) => {
       const uses = usesNow(data, action, usesOf);
       return uses ? { ...action, uses: { ...action.uses!, ...uses } } : action;
+    }),
+    inventory: ir.inventory.map((item) => {
+      const quantity = itemLeft(data, item);
+      return quantity === item.quantity ? item : { ...item, quantity };
     }),
   };
 }

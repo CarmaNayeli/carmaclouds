@@ -123,7 +123,11 @@
       if (buttons.length === 1) return buttons[0].click();
       if (buttons.length > 1) return chooseButton(action, buttons);
     }
-    // Not on the legacy sheet (an equipped weapon, say): roll it from the IR.
+    // Not on the legacy sheet (an equipped weapon, say): roll it from the IR,
+    // using up its ammunition the way the legacy sheet's buttons do.
+    const ammo = (action.itemsConsumed || []).map((c) => ({ itemId: c.itemId, quantity: c.amount }));
+    if (ammo.length && typeof window.decrementActionResources === 'function'
+      && !window.decrementActionResources({ id: action.id, name: action.name, resources: { itemsConsumed: ammo } })) return;
     if (action.attack) rollModifier(`${action.name} attack`, action.attack.bonus, action.attack.advantage || action.attack.fail ? { advantage: action.attack.advantage || 0, fail: !!action.attack.fail } : null, { onHit: action.damage.map((d) => (d.type ? `${d.formula} ${d.type}` : d.formula)).join(' + ') });
     for (const d of action.damage) if (typeof roll === 'function') roll(`${action.name} damage`, d.formula, null, null, { damageType: d.type });
     if (!action.attack && action.damage.length === 0 && typeof showNotification === 'function') {

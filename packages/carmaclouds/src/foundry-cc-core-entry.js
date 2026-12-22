@@ -11,7 +11,7 @@
 import { normalize, resolveDamageFormula, deriveDnd, comesBack } from '@carmaclouds/core/ir';
 import {
   offerPrepare, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
-  adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues,
+  adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, itemLeft, keepUses, mainSlot, restPools, setItemLeft, shortOf, usesNow, withLiveValues,
 } from '@carmaclouds/core/render';
 import '../owlbear-extension/live-state.js';
 import '../owlbear-extension/dialogs.js';
@@ -20,7 +20,7 @@ import '../owlbear-extension/sheet-view.js';
 
 window.CarmaCloudsCore = {
   normalize, resolveDamageFormula, deriveDnd, renderCharacterSheet, saveText, updateLiveValues, h, setChildren,
-  adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, keepUses, mainSlot, restPools, shortOf, usesNow, withLiveValues,
+  adjustPool, applyGains, currentOf, giveTempHP, healSelf, hitDicePools, itemLeft, keepUses, mainSlot, restPools, setItemLeft, shortOf, usesNow, withLiveValues,
 };
 
 export const { OwlSheetView: rules, OwlLiveState: state, OwlDialogs: dialogs, OwlDice: dice } = window;
