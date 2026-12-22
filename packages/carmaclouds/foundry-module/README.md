@@ -2,7 +2,7 @@
 
 Brings your DiceCloud V2 characters into Foundry VTT, through the CarmaClouds browser extension.
 
-**Version:** 2.8.43
+**Version:** 2.8.44
 **Foundry VTT:** 11 to 14 (12, 13 and 14 are tested for every release)
 **Game system:** D&D 5e, versions 3.3 to 6.1 tested
 

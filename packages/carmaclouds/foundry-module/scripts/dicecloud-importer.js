@@ -736,7 +736,9 @@ export class DiceCloudImporter {
     const list = [];
     if (features) {
       const texts = new Map((ir.features || []).filter((f) => f.active).map((f) => [f.name.toLowerCase(), f]));
-      for (const a of ir.actions.filter((x) => x.active && x.kind !== 'spell' && x.name)) {
+      // DiceCloud events (a rest, a level up) that roll or spend nothing: Foundry has its own.
+      const idle = (x) => x.actionType === 'event' && !x.attack && !x.save && !x.damage?.length && !x.uses && !x.consumes?.length;
+      for (const a of ir.actions.filter((x) => x.active && x.kind !== 'spell' && x.name && !idle(x))) {
         // The feature an action belongs to often has the text.
         const feature = texts.get(a.name.toLowerCase());
         texts.delete(a.name.toLowerCase());

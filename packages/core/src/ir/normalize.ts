@@ -26,7 +26,7 @@ import type {
 import { isPool } from './pools';
 
 /** Goes up when normalize() reads something better, so a stored IR can be told apart. */
-export const NORMALIZE_VERSION = 6;
+export const NORMALIZE_VERSION = 7;
 
 const DND_ABILITIES = [
   'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma',
@@ -612,12 +612,14 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
   const allProps = raw?.creatureProperties ?? raw?.properties ?? [];
   const props = allProps.filter((p) => !isRemoved(p));
 
+  // Where several define one variable, DiceCloud keeps the number on the one that
+  // defines it and marks the others overridden: those would show a wrong number.
   const attributes = props
-    .filter((p) => p.type === 'attribute')
+    .filter((p) => p.type === 'attribute' && !p.overridden)
     .map(normalizeAttribute);
 
   const skills = props
-    .filter((p) => p.type === 'skill')
+    .filter((p) => p.type === 'skill' && !p.overridden)
     .map(normalizeSkill);
 
   // Attack-roll props sit directly under their owning action/item (parent.id).
@@ -643,13 +645,18 @@ export function normalize(raw: RawDiceCloud): IRCharacter {
     if (p.type !== 'damage') continue;
     const anc = p.ancestors ?? [];
     let excluded = false;
+    let switchedOff = false;
     let ownerId: string | undefined;
     for (let i = anc.length - 1; i >= 0; i--) {  // nearest-first up the chain
       const node = propById[anc[i].id];
       if (!node) continue;
       if (node.type === 'branch' && DAMAGE_EXCLUDING_BRANCHES.has(node.branchType)) excluded = true;
+      // A toggle inside the action that is off (by hand, or its condition is false).
+      // Everything under an action is inactive anyway, so its own state tells.
+      if (node.type === 'toggle' && (node.disabled || node.deactivatedBySelf)) switchedOff = true;
       if (isDamageOwner(node)) { ownerId = node._id; break; }
     }
+    if (switchedOff) continue;
     if (!ownerId && p.parent?.id) ownerId = p.parent.id;  // fall back to direct parent
     // Damage a toggle has switched off, under an action that is still on.
     if (p.deactivatedByToggle && ownerId && !propById[ownerId]?.deactivatedByToggle) continue;

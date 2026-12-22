@@ -4,6 +4,20 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.44] - 2026-12-22
+
+### Fixed
+Checked against DiceCloud's own engine on every saved character, field by field and switch by switch:
+- **Switches** now mark what they turn off the way DiceCloud does, so turning one off and back on leaves the character exactly as DiceCloud has it. A switch that aims at things by tag also turns off what is inside them (the armor class of armor it hides, say).
+- **Damage under a switch inside an attack or spell** (Divine Smite on a weapon, for example) is only added while that switch is on.
+- **Numbers with halves** (standing jumps) stay as DiceCloud shows them, and a stat whose base is below zero is no longer raised to zero when a switch changes something.
+- **Tools, languages and stats defined twice**: the sheet shows the one DiceCloud uses, not the copy it overrides.
+- **Armor class** comes from armorClass only when DiceCloud has it switched on; otherwise from armor, as DiceCloud shows it.
+- A passive bonus given to an ability (Wisdom, say) counts for its skills' passive scores, and disadvantage no longer takes 5 off a passive score after a switch flip, matching DiceCloud's own numbers.
+
+### Changed
+- **Events** (rests, level ups and other buttons DiceCloud keeps on its Stats tab) are in their own closed group under Features instead of among the actions, and never in Quick Actions. Foundry leaves out the ones that roll and spend nothing, since it has its own rests.
+
 ## [2.8.43] - 2026-12-22
 
 ### Changed

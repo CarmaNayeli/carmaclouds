@@ -1194,13 +1194,14 @@ export function parseForRollCloud(rawData) {
 
     // `armor` is DiceCloud's armor class. A variable called armorClass is only
     // that when the sheet keeps it as a stat; some libraries use it for a bonus.
-    const statNamed = (name) => properties.some((p) => p?.type === 'attribute' && p.variableName === name && isValidProperty(p));
+    // Only an active one: a library may switch its armorClass off and keep AC in armor.
+    const statNamed = (name) => properties.some((p) => p?.type === 'attribute' && p.variableName === name && isValidProperty(p)
+      && !p.inactive && !p.overridden);
     const armor = numberOf(variables.armor);
-    if (armor && !statNamed('armorClass')) return armor;
-
-    if (variables.armorClass?.total || variables.armorClass?.value) {
-      return variables.armorClass.total || variables.armorClass.value;
-    }
+    const armorClass = numberOf(variables.armorClass);
+    if (armorClass && statNamed('armorClass')) return armorClass;
+    if (armor) return armor;
+    if (armorClass) return armorClass;
 
     if (creature.denormalizedStats) {
       const tryKeys = ['armorClass', 'ac', 'armor'];

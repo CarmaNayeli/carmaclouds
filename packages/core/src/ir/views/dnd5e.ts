@@ -45,6 +45,15 @@ export interface Dnd5eView {
 
 const valOf = (a?: IRAttribute): number => a?.value ?? 0;
 
+/**
+ * DiceCloud's armor class is `armor`. A sheet may keep it as `armorClass` instead,
+ * but only an active one counts: some libraries switch theirs off or use it for a bonus.
+ */
+export function armorClassOf(byVar: Record<string, IRAttribute>): IRAttribute | undefined {
+  const ac = byVar['armorClass'];
+  return (ac?.active ? ac : undefined) ?? byVar['armor'] ?? byVar['ac'];
+}
+
 /** Current/max for a damageable attribute (HP, slots): current = total - damage. */
 function pool(a?: IRAttribute): PoolView {
   if (!a) return { current: 0, max: 0 };
@@ -91,7 +100,7 @@ export function deriveDnd(ir: IRCharacter): Dnd5eView {
     hitDice,
     spellSlots,
     proficiencyBonus: valOf(byVar['proficiencyBonus']),
-    armorClass: valOf(byVar['armorClass'] || byVar['armor']),
+    armorClass: valOf(armorClassOf(byVar)),
     speed: valOf(byVar['speed']),
     // DiceCloud keeps initiative as a check, among the skills.
     initiative: byVar['initiative']?.value ?? ir.skills.find((s) => s.variableName === 'initiative' && s.active)?.value ?? 0,

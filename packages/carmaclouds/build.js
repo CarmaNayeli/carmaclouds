@@ -3,7 +3,7 @@
  * Builds both Chrome (MV3) and Firefox (MV2) versions
  */
 
-import { buildExtension } from '../../build-tools/esbuild-extension.js';
+import { buildExtension, coreAlias } from '../../build-tools/esbuild-extension.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -137,7 +137,7 @@ const esbuild = (await import('esbuild')).default;
 for (const out of ['dist', 'dist-chrome']) {
   await esbuild.build({
     entryPoints: ['src/owlbear-cc-core-entry.js'],
-    bundle: true, format: 'iife', platform: 'browser', target: 'es2020',
+    bundle: true, alias: coreAlias, format: 'iife', platform: 'browser', target: 'es2020',
     outfile: path.join(out, 'cc-core.js'),
     logLevel: 'silent',
   });
@@ -152,7 +152,7 @@ console.log('Bundled cc-core.js and cc-sheet.css');
 // FoundCloud sheet), and provide cc-sheet.css as a module style.
 await esbuild.build({
   entryPoints: ['src/foundry-cc-core-entry.js'],
-  bundle: true, format: 'esm', platform: 'browser', target: 'es2020',
+  bundle: true, alias: coreAlias, format: 'esm', platform: 'browser', target: 'es2020',
   outfile: path.join('foundry-module', 'scripts', 'cc-core.js'),
   logLevel: 'silent',
 });

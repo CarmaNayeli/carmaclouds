@@ -6,6 +6,18 @@
 import esbuild from 'esbuild';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+/**
+ * @carmaclouds/core from this checkout's packages/core, not from wherever
+ * node_modules points (in a second working copy, that is the first one's).
+ */
+const core = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'core');
+export const coreAlias = {
+  '@carmaclouds/core/ir': path.join(core, 'dist', 'ir', 'index.js'),
+  '@carmaclouds/core/render': path.join(core, 'dist', 'render', 'index.js'),
+  '@carmaclouds/core/supabase/config.js': path.join(core, 'src', 'supabase', 'config.js'),
+};
 
 /**
  * Copy files/directories recursively
@@ -70,6 +82,7 @@ export async function buildExtension(config) {
   const buildConfig = {
     entryPoints,
     bundle: true,
+    alias: coreAlias,
     outdir: outPath,
     platform: 'browser',
     target: ['chrome100', 'firefox100'],

@@ -1,6 +1,6 @@
 {
   "name": "@carmaclouds/website",
-  "version": "2.8.43",
+  "version": "2.8.44",
   "description": "CarmaClouds unified landing page and downloads",
   "private": true,
   "scripts": {

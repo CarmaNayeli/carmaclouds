@@ -33,7 +33,7 @@ const itemOf = (ir: IRCharacter, action: IRAction) =>
 
 /** Attacks and the like, which belong with the quick actions; the rest are features. */
 export function isQuick(ir: IRCharacter, action: IRAction): boolean {
-  if (action.kind === 'spell') return false;
+  if (action.kind === 'spell' || action.actionType === 'event') return false;
   return !!action.attack || COMMON.test(action.name.trim()) || (action.damage.length > 0 && !!itemOf(ir, action));
 }
 

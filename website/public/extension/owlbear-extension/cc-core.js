@@ -1,5 +1,5 @@
 (() => {
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/pools.js
+  // ../core/dist/ir/pools.js
   var isPactSlot = (a) => a.variableName === "pactSlot" || (a.tags || []).includes("pactSpellSlot");
   var HIT_POINTS = /^(hitPoints|hp|tempHP|temporaryHitPoints)$/i;
   function isPool(a) {
@@ -23,8 +23,8 @@
     return SHORT_BY_NAME.test(name) || kind === "long" && LONG_BY_NAME.test(name);
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/normalize.js
-  var NORMALIZE_VERSION = 6;
+  // ../core/dist/ir/normalize.js
+  var NORMALIZE_VERSION = 7;
   var DND_ABILITIES = [
     "strength",
     "dexterity",
@@ -564,8 +564,8 @@ ${d}`;
     const creature = raw?.creatures?.[0] ?? raw?.creature ?? {};
     const allProps = raw?.creatureProperties ?? raw?.properties ?? [];
     const props = allProps.filter((p) => !isRemoved(p));
-    const attributes = props.filter((p) => p.type === "attribute").map(normalizeAttribute);
-    const skills = props.filter((p) => p.type === "skill").map(normalizeSkill);
+    const attributes = props.filter((p) => p.type === "attribute" && !p.overridden).map(normalizeAttribute);
+    const skills = props.filter((p) => p.type === "skill" && !p.overridden).map(normalizeSkill);
     const attackByParent = {};
     for (const p of props) {
       const pid = p.parent?.id;
@@ -583,6 +583,7 @@ ${d}`;
         continue;
       const anc = p.ancestors ?? [];
       let excluded = false;
+      let switchedOff = false;
       let ownerId;
       for (let i = anc.length - 1; i >= 0; i--) {
         const node = propById[anc[i].id];
@@ -590,11 +591,15 @@ ${d}`;
           continue;
         if (node.type === "branch" && DAMAGE_EXCLUDING_BRANCHES.has(node.branchType))
           excluded = true;
+        if (node.type === "toggle" && (node.disabled || node.deactivatedBySelf))
+          switchedOff = true;
         if (isDamageOwner(node)) {
           ownerId = node._id;
           break;
         }
       }
+      if (switchedOff)
+        continue;
       if (!ownerId && p.parent?.id)
         ownerId = p.parent.id;
       if (p.deactivatedByToggle && ownerId && !propById[ownerId]?.deactivatedByToggle)
@@ -780,11 +785,11 @@ ${d}`;
     };
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/prepare.js
+  // ../core/dist/ir/prepare.js
   var isPreparable = (action) => action.kind === "spell" && typeof action.spell?.prepared === "boolean";
   var canPrepare = (ir) => ir.actions.some((a) => isPreparable(a) && a.spell.level > 0);
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/views/dnd5e.js
+  // ../core/dist/ir/views/dnd5e.js
   var DND_ABILITIES2 = [
     "strength",
     "dexterity",
@@ -794,6 +799,10 @@ ${d}`;
     "charisma"
   ];
   var valOf = (a) => a?.value ?? 0;
+  function armorClassOf(byVar) {
+    const ac = byVar["armorClass"];
+    return (ac?.active ? ac : void 0) ?? byVar["armor"] ?? byVar["ac"];
+  }
   function pool(a) {
     if (!a)
       return { current: 0, max: 0 };
@@ -833,20 +842,20 @@ ${d}`;
       hitDice,
       spellSlots,
       proficiencyBonus: valOf(byVar["proficiencyBonus"]),
-      armorClass: valOf(byVar["armorClass"] || byVar["armor"]),
+      armorClass: valOf(armorClassOf(byVar)),
       speed: valOf(byVar["speed"]),
       // DiceCloud keeps initiative as a check, among the skills.
       initiative: byVar["initiative"]?.value ?? ir.skills.find((s) => s.variableName === "initiative" && s.active)?.value ?? 0
     };
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/ir/quick.js
+  // ../core/dist/ir/quick.js
   var COMMON = /^(unarmed (strike|attack)|improvised (weapon|attack)|grapple|shove)\b/i;
   var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
   var signed = (n) => `${n >= 0 ? "+" : "-"}${Math.abs(n)}`;
   var itemOf = (ir, action) => ir.inventory.find((i) => i.id === action.id) || ir.inventory.find((i) => i.equipped && same(i.name, action.name));
   function isQuick(ir, action) {
-    if (action.kind === "spell")
+    if (action.kind === "spell" || action.actionType === "event")
       return false;
     return !!action.attack || COMMON.test(action.name.trim()) || action.damage.length > 0 && !!itemOf(ir, action);
   }
@@ -1162,7 +1171,8 @@ ${d}`;
     const set = of("set");
     if (set.length)
       return Math.max(...set);
-    let result = Math.max(base, ...of("base")) + of("add").reduce((sum, n) => sum + n, 0);
+    const bases = [...of("base"), ...Number.isFinite(base) ? [base] : []];
+    let result = (bases.length ? Math.max(...bases) : 0) + of("add").reduce((sum, n) => sum + n, 0);
     for (const n of of("mul"))
       result *= n || 1;
     for (const n of of("min"))
@@ -1192,16 +1202,17 @@ ${d}`;
   function statValue(v, name) {
     const definitions = v.defining.get(name) || [];
     const aimed = v.targets.get(name) || [];
-    const skill = definitions.find((p) => p.type === "skill");
+    const defining = definitions.filter((p) => !p.overridden).at(-1) || definitions.at(-1);
+    const skill = defining?.type === "skill" ? defining : definitions.find((p) => p.type === "skill");
     const bases = definitions.map((p) => {
       const stored = num(p.baseValue);
       const now = p.baseValue?.calculation === void 0 ? null : evaluate(p.baseValue.calculation, reader(v, p));
       if (now === null || stored === null)
-        return stored ?? now ?? 0;
+        return stored ?? now;
       const was = v.before ? evaluate(p.baseValue.calculation, reader(v.before, p)) : now;
       return was === null ? stored : stored + now - was;
-    });
-    const base = Math.max(0, ...bases);
+    }).filter((n) => n !== null && n !== void 0);
+    const base = bases.length ? Math.max(...bases) : void 0;
     let proficiency = 0;
     let extra = 0;
     if (skill) {
@@ -1216,8 +1227,10 @@ ${d}`;
     }
     const effects = extra ? [...aimed, { type: "effect", operation: "add", amount: { value: extra } }] : aimed;
     const result = aggregate(base, effects, (e) => amountOf(v, e));
-    const passive = aimed.filter((e) => e.operation === "passiveAdd").reduce((sum, e) => sum + (amountOf(v, e) ?? 0), 0);
-    return { value: definitions.some((p) => p.decimal) ? result : Math.floor(result), proficiency, passive };
+    const passiveFrom = skill && skill.skillType !== "save" ? [.../* @__PURE__ */ new Set([...aimed, ...v.targets.get(skill.ability) || []])] : aimed;
+    const passive = passiveFrom.filter((e) => e.type === "effect" && e.operation === "passiveAdd").reduce((sum, e) => sum + (amountOf(v, e) ?? 0), 0);
+    const whole = aimed.some((e) => e.type === "effect") && (!!skill || !defining?.decimal);
+    return { value: whole ? Math.floor(result) : result, proficiency, passive };
   }
   function rollState(v, name) {
     const skill = v.defining.get(name)?.find((p) => p.type === "skill");
@@ -1319,7 +1332,7 @@ ${d}`;
     const withRoll = (target, name) => {
       const { was: was2, is: is2 } = rolls.get(name);
       const next = { ...target, advantage: is2.advantage, fail: is2.fail, conditionalBenefits: is2.notes };
-      const passive = (is2.advantage - was2.advantage) * 5;
+      const passive = ((is2.advantage > 0) - (was2.advantage > 0)) * 5;
       const skill = target.type === "skill" || now.defining.get(name)?.some((p) => p.type === "skill");
       if (passive && skill) {
         next.passiveBonus = (num(target.passiveBonus) ?? 0) + passive;
@@ -1400,6 +1413,14 @@ ${d}`;
     }
   }
   var isOn = (toggle) => !toggle.disabled && (!!toggle.enabled || !!toggle.condition?.value);
+  function governedBy(toggle, p, byId) {
+    if (p === toggle)
+      return false;
+    const ids2 = ancestorIds(p);
+    if (toggle.targetByTags && [p, ...ids2.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x))))
+      return true;
+    return !toggle.enabled && !toggle.disabled && ids2.includes(toggle._id);
+  }
   function flipToggles(patched, byId, flipped) {
     const { properties: props } = patched;
     const touched = /* @__PURE__ */ new Set();
@@ -1417,17 +1438,18 @@ ${d}`;
         if (toggle.variableName)
           variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
         touched.add(toggle._id);
-        const governs = (p) => toggle.targetByTags ? aimedAt(toggle, p, tagsOf(p)) : ancestorIds(p).includes(toggle._id);
         for (const p of props) {
           if (p === toggle)
             continue;
-          if (!on && governs(p) && !p.deactivatedByToggle) {
+          if (ancestorIds(p).includes(toggle._id))
+            touched.add(p._id);
+          if (!on && governedBy(toggle, p, byId) && !p.deactivatedByToggle) {
             Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: toggle._id, inactive: true });
             touched.add(p._id);
           } else if (on && p.deactivatingToggleId === toggle._id) {
             delete p.deactivatedByToggle;
             delete p.deactivatingToggleId;
-            const other = props.find((t) => t.type === "toggle" && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle && (t.targetByTags ? aimedAt(t, p, tagsOf(p)) : ancestorIds(p).includes(t._id)));
+            const other = props.find((t) => t.type === "toggle" && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle && governedBy(t, p, byId));
             if (other)
               Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
             p.inactive = !isActive({ ...p, inactive: false });
@@ -1714,7 +1736,7 @@ ${d}`;
     return said.slice(0, 4).join(", ") + (said.length > 4 ? ` and ${said.length - 4} more` : "");
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/h.js
+  // ../core/dist/render/h.js
   function append(el, child) {
     if (child == null || child === false || child === true)
       return;
@@ -1760,7 +1782,7 @@ ${d}`;
     return el;
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/live.js
+  // ../core/dist/render/live.js
   function mainSlot(ir, level) {
     return ir.attributes.filter((a) => a.type === "spellSlot" && a.active && a.spellSlotLevel === level && !isPactSlot(a)).sort((a, b) => Number(/^slotLevel\d$/.test(b.variableName)) - Number(/^slotLevel\d$/.test(a.variableName)) || b.total - a.total)[0];
   }
@@ -1937,7 +1959,7 @@ ${d}`;
     return [...new Set(filled)];
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/character.js
+  // ../core/dist/render/character.js
   var onHitText = (action) => action.damage.map((d) => d.type ? `${d.formula} ${d.type}` : d.formula).join(" + ");
   function actionChoices(action, opts) {
     const choices = [];
@@ -2024,7 +2046,7 @@ ${d}`;
     const hp = pick("hitPoints", "hp");
     if (hp)
       items.push(["HP", `${hp.total - hp.damage}/${hp.total}`]);
-    const ac = pick("armorClass", "armor", "ac");
+    const ac = armorClassOf(byVar);
     if (ac && ac.value)
       items.push(["AC", String(ac.value)]);
     const speed = pick("speed", "walkingSpeed");
@@ -2193,6 +2215,7 @@ ${d}`;
   }
   var sameName = (name) => name.trim().toLowerCase();
   var playable = (ir) => ir.actions.filter((a) => a.kind !== "spell" && a.active);
+  var isEvent = (a) => a.actionType === "event";
   function actionEl(action, opts, features = []) {
     const meta = [];
     if (action.kind === "spell" && action.spell) {
@@ -2316,6 +2339,9 @@ ${d}`;
     const key = `${ir.id}:quick`;
     const plain = { ...opts, onEdit: void 0 };
     const body = h("div", { class: "cc-action-list cc-quick-list" }, ...actions.map((a) => own.has(a.id) ? actionEl(a, plain) : withFeatures(ir, a, opts)), ...checks.map((c) => checkEl(c, opts)));
+    return bigFold(key, "Quick Actions", names, body);
+  }
+  function bigFold(key, label, names, body) {
     const state = h("span", { class: "cc-quick-state" });
     const show = () => {
       const open = opened.has(key);
@@ -2330,7 +2356,7 @@ ${d}`;
           opened.add(key);
         show();
       }
-    }, h("span", { class: "cc-quick-text" }, h("span", { class: "cc-quick-label", text: "Quick Actions" }), h("span", { class: "cc-quick-hint", text: names.join(", ") })), state);
+    }, h("span", { class: "cc-quick-text" }, h("span", { class: "cc-quick-label", text: label }), h("span", { class: "cc-quick-hint", text: names.join(", ") })), state);
     show();
     return h("div", { class: "cc-quick" }, button, body);
   }
@@ -2566,17 +2592,19 @@ ${d}`;
     const acts = playable(ir);
     const quick = new Set(quickActions(ir).actions.map((a) => a.id));
     const named = new Set(acts.map((a) => sameName(a.name)));
-    const toUse = acts.filter((a) => !quick.has(a.id));
+    const toUse = acts.filter((a) => !quick.has(a.id) && !isEvent(a));
+    const events = acts.filter((a) => !quick.has(a.id) && isEvent(a));
     const toRead = (ir.features || []).filter((f) => f.active && !named.has(sameName(f.name)));
     const adding = opts.onAdd ? h("div", { class: "cc-form-buttons" }, addButton("feature", opts), addButton("action", opts)) : null;
+    const eventFold = events.length ? bigFold(`${ir.id}:events`, "Events", events.map((a) => a.name), h("div", { class: "cc-action-list cc-quick-list" }, ...events.map((a) => withFeatures(ir, a, opts)))) : null;
     if (toUse.length + toRead.length === 0)
-      return adding && h("div", {}, sectionHeader("Features"), adding);
+      return (adding || eventFold) && h("div", {}, sectionHeader("Features"), eventFold, adding);
     const list = h("div", { class: "cc-action-list" }, ...toUse.map((a) => withFeatures(ir, a, opts)), ...toRead.map((f) => {
       const desc = h("div", { class: "cc-action-desc", style: "display:none;" }, h("div", { class: "cc-detail-desc", text: (f.description || "").trim() || "No description." }));
       return h("div", { class: "cc-action cc-action-feature", dataset: { name: f.name.toLowerCase(), id: f.id } }, h("div", { class: "cc-action-row" }, h("span", { class: "cc-action-name", text: f.name }), h("div", { class: "cc-action-controls" }, detailsButton(desc), editButton("feature", f.id, f.name, opts))), desc);
     }));
     const timings = [["Action", "action"], ["Bonus", "bonus"], ["Reaction", "reaction"], ["Free", "free"]].map(([label, val]) => ({ label, val })).filter(({ val }) => toUse.some((a) => a.actionType === val));
-    return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features...", timings.length ? [{ key: "timing", chips: timings }] : []), list, adding);
+    return h("div", {}, sectionHeader("Features"), filterControls(list, "Search features...", timings.length ? [{ key: "timing", chips: timings }] : []), list, eventFold, adding);
   }
   function proficienciesSection(ir) {
     const named = (type) => [...new Set(ir.skills.filter((s) => s.skillType === type && s.active && s.proficiency > 0 && s.name).map((s) => s.name))];
@@ -2653,7 +2681,7 @@ ${d}`;
     return h("div", { class: "cc-sheet", dataset: { system: ir.systemHint } }, show.header ? header : null, show.combat ? combatStats(ir) : null, quickSection(ir, opts), abilityGrid(ir, opts), skillsSection(ir, opts), show.conditions ? conditionsSection(ir) : null, switchesSection(ir, opts), resourcesSection(ir, opts), attributesSection(ir), featuresSection(ir, opts), spellsSection(ir, opts), show.proficiencies ? proficienciesSection(ir) : null, show.inventory ? inventorySection(ir) : null, notesSection(ir));
   }
 
-  // ../../../../../../../../../../carmaclouds/packages/core/dist/render/mount.js
+  // ../core/dist/render/mount.js
   async function fetchCharacterIR(charId, target, auth = {}) {
     if (auth.shareToken) {
       const res2 = await fetch(`${target.url}/rest/v1/rpc/get_character_ir`, {

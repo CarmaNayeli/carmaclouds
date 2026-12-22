@@ -71,6 +71,19 @@ function cascade(props, byId, itemIds) {
 const isOn = (toggle) => !toggle.disabled && (!!toggle.enabled || !!toggle.condition?.value);
 
 /**
+ * What a toggle switches off by itself, as DiceCloud marks it (deactivatedByToggle):
+ * what it aims at by tag and everything under those, and, when it goes by its
+ * condition, everything under it. Under a toggle switched on or off by hand, things
+ * are off because of their ancestor instead (see cascade).
+ */
+function governedBy(toggle, p, byId) {
+  if (p === toggle) return false;
+  const ids = ancestorIds(p);
+  if (toggle.targetByTags && [p, ...ids.map((id) => byId.get(id))].some((x) => x && aimedAt(toggle, x, tagsOf(x)))) return true;
+  return !toggle.enabled && !toggle.disabled && ids.includes(toggle._id);
+}
+
+/**
  * Put flipped toggles through: to what is under each one, or what it aims at by
  * tag, then to toggles whose condition reads it. DiceCloud notes on each property
  * which toggle switched it off. Returns the ids whose surroundings need a look.
@@ -89,10 +102,10 @@ function flipToggles(patched, byId, flipped) {
       toggle.inactive = !isActive({ ...toggle, inactive: false });
       if (toggle.variableName) variables[toggle.variableName] = on ? { ...before[toggle.variableName], value: true } : {};
       touched.add(toggle._id);
-      const governs = (p) => (toggle.targetByTags ? aimedAt(toggle, p, tagsOf(p)) : ancestorIds(p).includes(toggle._id));
       for (const p of props) {
         if (p === toggle) continue;
-        if (!on && governs(p) && !p.deactivatedByToggle) {
+        if (ancestorIds(p).includes(toggle._id)) touched.add(p._id);
+        if (!on && governedBy(toggle, p, byId) && !p.deactivatedByToggle) {
           Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: toggle._id, inactive: true });
           touched.add(p._id);
         } else if (on && p.deactivatingToggleId === toggle._id) {
@@ -100,7 +113,7 @@ function flipToggles(patched, byId, flipped) {
           delete p.deactivatingToggleId;
           // Another one may still keep it off.
           const other = props.find((t) => t.type === 'toggle' && t !== toggle && t.deactivatedBySelf && !t.deactivatedByAncestor && !t.deactivatedByToggle
-            && (t.targetByTags ? aimedAt(t, p, tagsOf(p)) : ancestorIds(p).includes(t._id)));
+            && governedBy(t, p, byId));
           if (other) Object.assign(p, { deactivatedByToggle: true, deactivatingToggleId: other._id });
           p.inactive = !isActive({ ...p, inactive: false });
           touched.add(p._id);

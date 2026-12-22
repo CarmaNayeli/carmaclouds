@@ -10,7 +10,7 @@
 import type { IRAction, IRAttribute, IRCharacter, IRCondition, IRFeature, IRSpellMeta } from '../ir/types';
 import { canPrepare, isPreparable } from '../ir/prepare';
 import { quickActions, type QuickCheck } from '../ir/quick';
-import { deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
+import { armorClassOf, deriveDnd, DND_ABILITIES } from '../ir/views/dnd5e';
 import { h } from './h';
 import { isPool } from './live';
 
@@ -172,7 +172,7 @@ function combatStats(ir: IRCharacter): HTMLElement | null {
 
   const hp = pick('hitPoints', 'hp');
   if (hp) items.push(['HP', `${hp.total - hp.damage}/${hp.total}`]);
-  const ac = pick('armorClass', 'armor', 'ac');
+  const ac = armorClassOf(byVar);
   if (ac && ac.value) items.push(['AC', String(ac.value)]);
   const speed = pick('speed', 'walkingSpeed');
   if (speed && speed.value) items.push(['Speed', String(speed.value)]);
@@ -393,6 +393,8 @@ function detailsButton(panel: HTMLElement): HTMLElement {
 /** DiceCloud often has a feature and, inside it, an action with the same name. */
 const sameName = (name: string) => name.trim().toLowerCase();
 const playable = (ir: IRCharacter) => ir.actions.filter((a) => a.kind !== 'spell' && a.active);
+/** DiceCloud keeps events (a rest, a level up, a custom button) apart from its actions, on the Stats tab. */
+const isEvent = (a: IRAction) => a.actionType === 'event';
 
 function actionEl(action: IRAction, opts: RenderOpts, features: IRFeature[] = []): HTMLElement {
   const meta: HTMLElement[] = [];
@@ -555,6 +557,11 @@ function quickSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
   const body = h('div', { class: 'cc-action-list cc-quick-list' },
     ...actions.map((a) => (own.has(a.id) ? actionEl(a, plain) : withFeatures(ir, a, opts))),
     ...checks.map((c) => checkEl(c, opts)));
+  return bigFold(key, 'Quick Actions', names, body);
+}
+
+/** A group that starts closed behind a big button naming what is in it, and stays as the player left it. */
+function bigFold(key: string, label: string, names: string[], body: HTMLElement): HTMLElement {
   const state = h('span', { class: 'cc-quick-state' });
   const show = () => {
     const open = opened.has(key);
@@ -570,7 +577,7 @@ function quickSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null {
     },
   },
     h('span', { class: 'cc-quick-text' },
-      h('span', { class: 'cc-quick-label', text: 'Quick Actions' }),
+      h('span', { class: 'cc-quick-label', text: label }),
       h('span', { class: 'cc-quick-hint', text: names.join(', ') })),
     state);
   show();
@@ -845,10 +852,13 @@ function featuresSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null 
   const acts = playable(ir);
   const quick = new Set(quickActions(ir).actions.map((a) => a.id));
   const named = new Set(acts.map((a) => sameName(a.name)));
-  const toUse = acts.filter((a) => !quick.has(a.id));
+  const toUse = acts.filter((a) => !quick.has(a.id) && !isEvent(a));
+  const events = acts.filter((a) => !quick.has(a.id) && isEvent(a));
   const toRead = (ir.features || []).filter((f) => f.active && !named.has(sameName(f.name)));
   const adding = opts.onAdd ? h('div', { class: 'cc-form-buttons' }, addButton('feature', opts), addButton('action', opts)) : null;
-  if (toUse.length + toRead.length === 0) return adding && h('div', {}, sectionHeader('Features'), adding);
+  const eventFold = events.length ? bigFold(`${ir.id}:events`, 'Events', events.map((a) => a.name),
+    h('div', { class: 'cc-action-list cc-quick-list' }, ...events.map((a) => withFeatures(ir, a, opts)))) : null;
+  if (toUse.length + toRead.length === 0) return (adding || eventFold) && h('div', {}, sectionHeader('Features'), eventFold, adding);
   const list = h('div', { class: 'cc-action-list' },
     ...toUse.map((a) => withFeatures(ir, a, opts)),
     ...toRead.map((f) => {
@@ -861,7 +871,7 @@ function featuresSection(ir: IRCharacter, opts: RenderOpts): HTMLElement | null 
     }));
   const timings = [['Action', 'action'], ['Bonus', 'bonus'], ['Reaction', 'reaction'], ['Free', 'free']]
     .map(([label, val]) => ({ label, val })).filter(({ val }) => toUse.some((a) => a.actionType === val));
-  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...', timings.length ? [{ key: 'timing', chips: timings }] : []), list, adding);
+  return h('div', {}, sectionHeader('Features'), filterControls(list, 'Search features...', timings.length ? [{ key: 'timing', chips: timings }] : []), list, eventFold, adding);
 }
 
 /** Languages, tool, armour and weapon proficiencies, and damage resistances. */

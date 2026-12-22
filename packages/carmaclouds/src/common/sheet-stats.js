@@ -209,11 +209,16 @@ function reader(v, prop, depth = 0) {
   };
 }
 
+/**
+ * DiceCloud's rule: the larger of the stat's own base and any base effect, plus what
+ * is added, times multipliers, then min, max and set. A base can be below zero.
+ */
 function aggregate(base, effects, amount) {
   const of = (op) => effects.filter((e) => e.type === 'effect' && e.operation === op).map(amount).filter((n) => n !== null);
   const set = of('set');
   if (set.length) return Math.max(...set);
-  let result = Math.max(base, ...of('base')) + of('add').reduce((sum, n) => sum + n, 0);
+  const bases = [...of('base'), ...(Number.isFinite(base) ? [base] : [])];
+  let result = (bases.length ? Math.max(...bases) : 0) + of('add').reduce((sum, n) => sum + n, 0);
   for (const n of of('mul')) result *= n || 1;
   for (const n of of('min')) result = Math.max(result, n);
   for (const n of of('max')) result = Math.min(result, n);
@@ -246,15 +251,18 @@ function amountOf(v, effect, depth = 0) {
 function statValue(v, name) {
   const definitions = v.defining.get(name) || [];
   const aimed = v.targets.get(name) || [];
-  const skill = definitions.find((p) => p.type === 'skill');
+  // DiceCloud: the last one defines the stat and overrides the others, but the
+  // base is the highest of them all.
+  const defining = definitions.filter((p) => !p.overridden).at(-1) || definitions.at(-1);
+  const skill = defining?.type === 'skill' ? defining : definitions.find((p) => p.type === 'skill');
   const bases = definitions.map((p) => {
     const stored = num(p.baseValue);
     const now = p.baseValue?.calculation === undefined ? null : evaluate(p.baseValue.calculation, reader(v, p));
-    if (now === null || stored === null) return stored ?? now ?? 0;
+    if (now === null || stored === null) return stored ?? now;
     const was = v.before ? evaluate(p.baseValue.calculation, reader(v.before, p)) : now;
     return was === null ? stored : stored + now - was;
-  });
-  const base = Math.max(0, ...bases);
+  }).filter((n) => n !== null && n !== undefined);
+  const base = bases.length ? Math.max(...bases) : undefined;
   let proficiency = 0;
   let extra = 0;
   if (skill) {
@@ -266,8 +274,13 @@ function statValue(v, name) {
   }
   const effects = extra ? [...aimed, { type: 'effect', operation: 'add', amount: { value: extra } }] : aimed;
   const result = aggregate(base, effects, (e) => amountOf(v, e));
-  const passive = aimed.filter((e) => e.operation === 'passiveAdd').reduce((sum, e) => sum + (amountOf(v, e) ?? 0), 0);
-  return { value: definitions.some((p) => p.decimal) ? result : Math.floor(result), proficiency, passive };
+  // A passive bonus on the ability counts for its skills too, as in DiceCloud.
+  const passiveFrom = skill && skill.skillType !== 'save' ? [...new Set([...aimed, ...(v.targets.get(skill.ability) || [])])] : aimed;
+  const passive = passiveFrom.filter((e) => e.type === 'effect' && e.operation === 'passiveAdd').reduce((sum, e) => sum + (amountOf(v, e) ?? 0), 0);
+  // DiceCloud rounds down only when an effect is aimed at the stat, and not for a
+  // decimal attribute: a stat with only its own formula keeps 3.5.
+  const whole = aimed.some((e) => e.type === 'effect') && (!!skill || !defining?.decimal);
+  return { value: whole ? Math.floor(result) : result, proficiency, passive };
 }
 
 /**
@@ -386,8 +399,9 @@ export function withStats(before, after) {
   const withRoll = (target, name) => {
     const { was, is } = rolls.get(name);
     const next = { ...target, advantage: is.advantage, fail: is.fail, conditionalBenefits: is.notes };
-    // Advantage is worth 5 on a passive check, disadvantage -5.
-    const passive = (is.advantage - was.advantage) * 5;
+    // Advantage is worth 5 on a passive check. DiceCloud means to take 5 off for
+    // disadvantage but never does, so its numbers, and ours, leave it out.
+    const passive = ((is.advantage > 0) - (was.advantage > 0)) * 5;
     const skill = target.type === 'skill' || now.defining.get(name)?.some((p) => p.type === 'skill');
     if (passive && skill) {
       next.passiveBonus = (num(target.passiveBonus) ?? 0) + passive;
