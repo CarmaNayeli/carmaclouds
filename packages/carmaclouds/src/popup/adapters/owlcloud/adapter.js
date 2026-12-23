@@ -112,7 +112,7 @@ export async function init(containerEl) {
               card.innerHTML = `
                 <button
                   class="delete-char-btn cc-danger-hover"
-                  data-char-id="${char.dicecloud_character_id}"
+                  data-char-id="${escapeHtml(char.dicecloud_character_id)}"
                   style="position: absolute; top: 8px; right: 8px; background: rgba(239, 68, 68, 0.2); border: 1px solid #EF4444; color: #EF4444; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; transition: all 0.2s;"
                   title="Delete character from the cloud">
                   ×
@@ -404,7 +404,7 @@ export async function init(containerEl) {
     containerEl.innerHTML = `
       <div class="error">
         <strong>Failed to load OwlCloud</strong>
-        <p>${error.message}</p>
+        <p>${escapeHtml(error.message)}</p>
       </div>
     `;
   }

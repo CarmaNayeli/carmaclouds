@@ -116,8 +116,8 @@ async function switchTab(tabName) {
         console.error(`Failed to load ${tabName} adapter:`, error);
         contentEl.innerHTML = `
           <div class="error">
-            <strong>Failed to load ${tabName}</strong>
-            <p>${error.message}</p>
+            <strong>Failed to load ${escapeText(tabName)}</strong>
+            <p>${escapeText(error.message)}</p>
           </div>
         `;
       }
@@ -719,7 +719,7 @@ async function manualLogin(username, password) {
 
   } catch (error) {
     console.error('Manual login error:', error);
-    errorDiv.innerHTML = `<div style="color: #ff6b6b;">${error.message}</div>`;
+    errorDiv.innerHTML = `<div style="color: #ff6b6b;">${escapeText(error.message)}</div>`;
     errorDiv.classList.remove('hidden');
   } finally {
     btn.disabled = false;

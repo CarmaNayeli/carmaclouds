@@ -453,7 +453,7 @@ function showOptionalEffectPopup(effects, rollName, formula, onApply) {
   // Build effects list
   const effectsList = effects.map(effect => `
     <div class="cc-lift" style="margin: 12px 0; padding: 12px; background: ${effect.color}20; border: 2px solid ${effect.color}; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
-         data-effect="${effect.name}" data-type="${effect.type}">
+         data-effect="${escapeHTML(effect.name)}" data-type="${escapeHTML(effect.type)}">
       <div style="display: flex; align-items: center; gap: 8px;">
         <div style="flex: 1; text-align: left;">
           <div style="font-weight: bold; color: var(--text-primary);">${escapeHTML(effect.name)}</div>
@@ -694,7 +694,6 @@ function executeRoll(name, formula, effectNotes, prerolledResult = null, mode = 
     }
   }
 
-  // TODO: Add Owlbear Rodeo integration for dice rolls
   showNotification(`Rolling ${name}...`);
   debug.log('Roll executed');
 }

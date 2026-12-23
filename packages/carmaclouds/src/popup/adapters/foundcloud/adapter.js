@@ -7,6 +7,8 @@
 import { debugLog } from '../../../common/log.js';
 import initFoundCloudPopup from './foundcloud-popup.js';
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 // Detect browser API (Firefox uses 'browser', Chrome uses 'chrome')
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
 
@@ -62,7 +64,7 @@ export async function init(containerEl) {
     containerEl.innerHTML = `
       <div class="error" style="padding: 40px 20px; text-align: center; color: #dc3545;">
         <strong>Failed to load FoundCloud</strong>
-        <p>${error.message}</p>
+        <p>${escapeHtml(error.message)}</p>
       </div>
     `;
   }

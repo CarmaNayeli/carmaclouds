@@ -54,7 +54,7 @@
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run build",
     "release": "node scripts/publish.mjs",
-    "lint": "eslint src --ext .ts"
+    "lint": "tsc --noEmit"
   },
   "keywords": [
     "carmaclouds",

@@ -480,8 +480,6 @@
     }
     debug.log(`Effect added: ${effectName} (${type})`);
 
-    // TODO: Add Owlbear Rodeo integration for effect announcements
-
     // Save to character data
     if (!characterData.activeEffects) {
       characterData.activeEffects = { buffs: [], debuffs: [] };
@@ -520,8 +518,6 @@
       showNotification(`${effectName} removed`);
     }
     debug.log(`Effect removed: ${effectName} (${type})`);
-
-    // TODO: Add Owlbear Rodeo integration for effect removal announcements
 
     // Save to character data
     if (!characterData.activeEffects) {

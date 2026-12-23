@@ -17,8 +17,6 @@
    * @param {Object} action - Action object with name, actionType, description, etc.
    */
   function announceAction(action) {
-    // TODO: Add Owlbear Rodeo integration for action announcements
-
     const actionTypeText = action.actionType ? ` (${action.actionType})` : '';
 
     let message = `&{template:default} {{name=${characterData.name}}} {{Action=${action.name}}} {{Type=${action.actionType || 'action'}}}`;
@@ -59,8 +57,6 @@
 
     sendToRoll20(messageData);
     debug.log('Action announcement sent to Roll20');
-
-    // TODO: Add Owlbear Rodeo integration here to send action announcements to VTT
   }
 
   /**

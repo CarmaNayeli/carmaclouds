@@ -4,6 +4,17 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.48] - 2026-12-23
+
+### Fixed
+- Names, classes and error messages in the extension popup are always shown as plain text, never read as page code.
+- Firefox's install screen now says what data the extension sends (account sign-in, your DiceCloud username and the characters you sync), as Firefox will soon require. The privacy policy already covers all of it.
+
+### Changed
+- Code tidy-up: old notes about Owlbear Rodeo work that is already done are gone, and an old unused code checker was removed. Nothing changes in how the extension, Owlbear or Foundry work.
+
+## [2.8.47] - 2026-12-22
+
 ### Added
 - **Foundry's own attack buttons use up ammunition too**: an imported attack or spell takes the arrows, bolts or components picked for it in DiceCloud from the matching Foundry item, on every supported version of the D&D system. The "Track ammunition" and "Use up costly spell components" house rules switch it off there as well.
 - **A "Pick ammo" note on attacks with nothing picked**: when an attack in DiceCloud only names a kind of ammunition ("arrow") and no item is picked, DiceCloud won't let it be used and nothing can be counted. The card says so, and its details say where to pick one in DiceCloud (Items consumed).
@@ -14,6 +25,8 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ### Removed
 - The old separate extensions (RollCloud, OwlCloud, FoundCloud, CoyoteCloud) and the Pip bot are gone from the code. They are still in the project's history.
+
+## [2.8.46] - 2026-12-22
 
 ### Changed
 - Build tools updated (esbuild 0.28, plus patched minimatch and css-what), which closes the last security alerts. Nothing changes in how the extension, Owlbear or Foundry work.

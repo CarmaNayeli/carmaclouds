@@ -92,12 +92,12 @@ function renderCharacterList() {
             ${escapeHtml(char.name)}
           </div>
           <div style="color: #888; font-size: 13px;">
-            Level ${level} ${charClass} • ${race}
+            Level ${escapeHtml(level)} ${escapeHtml(charClass)} • ${escapeHtml(race)}
           </div>
         </div>
         <button 
           class="sync-btn" 
-          data-char-id="${char.id}"
+          data-char-id="${escapeHtml(char.id)}"
           style="width: 100%; padding: 10px; background: #16a75a; color: #000; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;"
         >
           Sync to Cloud
@@ -378,7 +378,5 @@ function getRelativeTime(timestamp) {
  * Escape HTML
  */
 function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }

@@ -176,7 +176,6 @@
 
     debug.log('Reroll data:', rerollData);
 
-    // TODO: Add Owlbear Rodeo integration for Halfling Luck rerolls
     showNotification('Halfling Luck reroll initiated!', 'success');
   }
 
@@ -327,7 +326,6 @@
       characterName: characterData.name
     };
 
-    // TODO: Add Owlbear Rodeo integration for Lucky rerolls
     showNotification('Lucky reroll initiated!', 'success');
   }
 
@@ -614,8 +612,6 @@
       }
     });
 
-    // TODO: Add Owlbear Rodeo integration for Wild Magic Surge announcements
-
     debug.log('Wild Magic Surge popup displayed');
   }
 
@@ -788,8 +784,6 @@
     // Show notification
     showNotification(`Bardic Inspiration: +${inspirationRoll}!`, 'success');
 
-    // TODO: Add Owlbear Rodeo integration for Bardic Inspiration rolls
-
     debug.log('Bardic Inspiration roll complete');
   }
 
@@ -923,8 +917,6 @@
     };
 
     debug.log('Third die roll:', thirdRoll);
-
-    // TODO: Add Owlbear Rodeo integration for Elven Accuracy rerolls
 
     showNotification(`Elven Accuracy! Third die: ${thirdRoll}`, 'success');
   }

@@ -216,8 +216,6 @@
         showNotification(`Inspiration gained!`);
       }
 
-      // TODO: Add Owlbear Rodeo integration for inspiration announcements
-
       if (typeof saveCharacterData !== 'undefined') saveCharacterData();
       if (typeof buildSheet !== 'undefined') buildSheet(characterData);
       modal.remove();
@@ -292,8 +290,6 @@
         showNotification(`Inspiration used! Gain advantage on your next roll.`);
       }
 
-      // TODO: Add Owlbear Rodeo integration for inspiration usage announcements
-
       if (typeof saveCharacterData !== 'undefined') saveCharacterData();
       if (typeof buildSheet !== 'undefined') buildSheet(characterData);
       modal.remove();
@@ -308,8 +304,6 @@
         if (typeof showNotification !== 'undefined') {
           showNotification(`Inspiration used! Rerolling ${characterData.lastRoll.name}...`);
         }
-
-        // TODO: Add Owlbear Rodeo integration for inspiration reroll announcements
 
         // Trigger reroll
         if (typeof roll !== 'undefined' && characterData.lastRoll) {
@@ -988,8 +982,6 @@
     // Roll a d20
     const luckyRoll = Math.floor(Math.random() * 20) + 1;
 
-    // TODO: Add Owlbear Rodeo integration for Lucky rolls
-
     if (type === 'offensive') {
       if (typeof showNotification !== 'undefined') {
         showNotification(`Lucky roll: ${luckyRoll}! Use this instead of your next d20 roll.`, 'success');
@@ -1140,8 +1132,6 @@
 
       // Create roll description
       const effectText = type === 'heal' ? 'Healing' : `${damageType} Damage`;
-
-      // TODO: Add Owlbear Rodeo integration for Divine Spark rolls
 
       // Show notification
       if (typeof showNotification !== 'undefined') {
