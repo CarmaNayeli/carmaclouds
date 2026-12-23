@@ -38,7 +38,7 @@ This needs Node 24 and, for the zips, 7-Zip on the PATH. It writes:
 | `npm test` | Unit tests, and that every file has the same version |
 | `npm run test:browser -w @carmaclouds/carmaclouds` | The built extension, OwlCloud and FoundCloud in a real Chrome, with stand-ins for the cloud and the tabletops. Build first |
 | `npm run test:foundry -w @carmaclouds/carmaclouds` | FoundCloud in real Foundry. Needs an installed and activated Foundry; other versions in `~/FoundryVTT-versions` are tested too |
-| `npm run lint:firefox -w @carmaclouds/carmaclouds` | Mozilla's checks |
+| `npm run lint:firefox -w @carmaclouds/carmaclouds` | Mozilla's checks. Mozilla warns about every HTML insertion; the ones already checked are listed in `packages/carmaclouds/scripts/firefox-lint-checked.json` and hidden, so it fails only on an error or a new one. After making sure a new one escapes its values, add it with `npm run lint:firefox -w @carmaclouds/carmaclouds -- --update` |
 | `npx tsc --noEmit` in `packages/core` | Types |
 
 The edge functions' tests run with Deno; the command is at the top of `supabase/tests/functions.test.ts`. GitHub runs everything except real Foundry, Mozilla's checks and the type check on every push.

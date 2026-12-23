@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "dev": "node build.js --watch",
-    "lint:firefox": "web-ext lint --source-dir=dist --self-hosted",
+    "lint:firefox": "node scripts/lint-firefox.mjs",
     "sign:firefox": "web-ext sign --source-dir=dist --artifacts-dir=../../releases --channel=unlisted",
     "test": "node --test",
     "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.browser.mjs\"",
@@ -21,7 +21,7 @@
     "vtt",
     "browser-extension"
   ],
-  "author": "Dice Cat",
+  "author": "Carmabella",
   "license": "MIT",
   "devDependencies": {
     "archiver": "^7.0.1",
