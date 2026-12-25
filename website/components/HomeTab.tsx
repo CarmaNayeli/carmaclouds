@@ -9,8 +9,8 @@ const Bold = ({ children }: { children: React.ReactNode }) => (
   <strong className="text-gray-200">{children}</strong>
 )
 
-function InstallCard({ title, href, download, button, steps, note }: {
-  title: string; href: string; download: boolean; button: string; steps: React.ReactNode[]; note: React.ReactNode
+function InstallCard({ title, href, download, external, button, steps, note }: {
+  title: string; href: string; download: boolean; external?: boolean; button: string; steps: React.ReactNode[]; note: React.ReactNode
 }) {
   return (
     <div className="bg-gray-900 border border-gray-700 rounded-lg p-5">
@@ -18,6 +18,7 @@ function InstallCard({ title, href, download, button, steps, note }: {
       <a
         href={href}
         download={download || undefined}
+        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         className="inline-block bg-[#16a75a] hover:bg-[#1bc76a] text-black font-medium px-6 py-3 rounded-lg transition-colors mb-4"
       >
         {button}
@@ -31,6 +32,8 @@ function InstallCard({ title, href, download, button, steps, note }: {
     </div>
   )
 }
+
+const CHROME_STORE = 'https://chromewebstore.google.com/detail/carmaclouds-dicecloud-+-v/epjigoeafgchjihjemlkgckhomablfgb'
 
 const CLOUDS: { tab: Tab; name: string; text: string; color: string; hover: string }[] = [
   { tab: 'rollcloud', name: 'RollCloud', text: 'Roll20: your sheet in its own window. Nothing else to install.', color: 'text-[#e91e8c]', hover: 'hover:border-[#e91e8c]' },
@@ -60,22 +63,22 @@ export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => 
       <section className="bg-black border border-[#16a75a] rounded-lg p-6">
         <h3 className="text-2xl font-semibold mb-2 text-[#16a75a]">1. Install the browser extension</h3>
         <p className="text-gray-400 mb-6">
-          It isn&rsquo;t in the browser stores yet, so you install it from here. You need a computer: it doesn&rsquo;t
+          Chrome and Edge get it from the Chrome Web Store, Firefox from here. You need a computer: it doesn&rsquo;t
           work in phone browsers.
         </p>
         <div className="grid md:grid-cols-2 gap-6">
           <InstallCard
             title="Chrome and Edge"
-            href="/carmaclouds-chrome.zip"
-            download
-            button="Download for Chrome/Edge"
+            href={CHROME_STORE}
+            download={false}
+            external
+            button="Get it from the Chrome Web Store"
             steps={[
-              <><Bold>Unzip</Bold> the file into a folder you will keep. The browser runs the extension from there</>,
-              <>Go to <Code>chrome://extensions</Code>, or <Code>edge://extensions</Code> in Edge</>,
-              <>Turn on <Bold>Developer mode</Bold></>,
-              <>Click <Bold>Load unpacked</Bold> and choose the unzipped folder</>,
+              <>Click the button above to open CarmaClouds in the Chrome Web Store</>,
+              <>In Edge, first click <Bold>Allow extensions from other stores</Bold> at the top of the page</>,
+              <>Click <Bold>Add to Chrome</Bold>, then <Bold>Add extension</Bold></>,
             ]}
-            note={<>To update, download it again, replace the files in the folder, and click the extension&rsquo;s reload button on the same page.</>}
+            note={<>Updates by itself. Can&rsquo;t use the store? <a href="/carmaclouds-chrome.zip" download className="text-[#16a75a] hover:text-[#1ec96e]">Download the zip</a>, unzip it into a folder you will keep, turn on Developer mode at <Code>chrome://extensions</Code> and click Load unpacked. That copy doesn&rsquo;t update by itself.</>}
           />
           <InstallCard
             title="Firefox"

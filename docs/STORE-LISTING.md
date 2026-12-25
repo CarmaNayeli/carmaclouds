@@ -4,6 +4,7 @@ Everything to paste when listing the browser extension.
 
 - **Package:** `website/public/carmaclouds-chrome.zip` (made by `npm run build`, also at https://carmaclouds.com/carmaclouds-chrome.zip)
 - **Chrome:** https://chrome.google.com/webstore/devconsole (Google charges a one-time registration fee)
+- **Listing:** https://chromewebstore.google.com/detail/carmaclouds-dicecloud-+-v/epjigoeafgchjihjemlkgckhomablfgb (live since 2026-12-25, first with 2.8.41)
 - **Pictures:** `docs/store/`: five 1280x800 screenshots, numbered in the order to upload them (`node tests/browser/store-shots.mjs` in packages/carmaclouds makes them again after a build), and `promo-tile.png`, the 440x280 small promo tile (`node tests/browser/store-tile.mjs`)
 - **Logo:** `packages/carmaclouds/icons/icon128.png`
 
@@ -92,4 +93,4 @@ Leave the rest unticked: health, financial, personal communications, location, w
 ## After it is listed
 
 - Every release needs the new zip uploaded in the Chrome developer console; installed copies then update by themselves.
-- Add the store links to the website's install steps.
+- The website's install steps and the README link to the listing; the zip stays on the website for people who can't use the store.

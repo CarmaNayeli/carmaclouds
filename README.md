@@ -17,7 +17,7 @@ Play your [DiceCloud V2](https://dicecloud.com) characters on Roll20, Owlbear Ro
 ## Install
 
 1. **The browser extension**
-   - Chrome or Edge: download [carmaclouds-chrome.zip](https://carmaclouds.com/carmaclouds-chrome.zip) and unzip it. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the folder.
+   - Chrome or Edge: install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/carmaclouds-dicecloud-+-v/epjigoeafgchjihjemlkgckhomablfgb). It updates by itself. (Without the store: unzip [carmaclouds-chrome.zip](https://carmaclouds.com/carmaclouds-chrome.zip), open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the folder.)
    - Firefox: open [carmaclouds-firefox.xpi](https://carmaclouds.com/carmaclouds-firefox.xpi). It updates by itself.
 2. **Owlbear Rodeo only:** add an extension with this address: `https://carmaclouds.com/extension/owlbear-extension/manifest.json`
 3. **Foundry VTT only:** install a module with this manifest URL: `https://carmaclouds.com/foundry-module/module.json`
