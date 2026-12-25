@@ -102,5 +102,7 @@ Leave the rest unticked: health, financial, personal communications, location, w
 
 ## After it is listed
 
-- Every release needs the new zip uploaded in the Chrome developer console ("Package", then "Upload new package"); installed copies then update by themselves once Google has reviewed it. The store refuses a zip whose version isn't higher than the published one. 2.8.48 was uploaded on 2026-12-25.
+- Releases go up by themselves: `.github/workflows/chrome-store.yml` runs `scripts/chrome-store.mjs` after the tests pass on master and once a day. It uploads `website/public/carmaclouds-chrome.zip` and sends it for review when its version is higher than the published one and nothing else is waiting for review. Installed copies update by themselves once Google approves it. `node scripts/chrome-store.mjs --dry-run --key <key file>` shows what it would do.
+- It signs in as the service account `carmacloudsapi@carmaclouds.iam.gserviceaccount.com` (Google Cloud project `carmaclouds`), whose key is the GitHub secret `CWS_SERVICE_ACCOUNT_KEY`. The account is added on the developer console's Account page under service accounts, not as a member (a member invitation stays Pending). Publisher ID: `ecce7f80-8d62-4554-8263-1e5f7cca6aeb`.
+- By hand, if ever needed: "Package", then "Upload new package" in the developer console. The store refuses a zip whose version isn't higher than the published one.
 - The website's install steps and the README link to the listing; the zip stays on the website for people who can't use the store.

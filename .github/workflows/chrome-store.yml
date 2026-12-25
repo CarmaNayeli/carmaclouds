@@ -1,0 +1,35 @@
+name: Chrome Web Store
+
+# Sends a new version to the Chrome Web Store once the tests have passed on master, and checks once a
+# day so a version held back by an earlier review goes up when that review is done. It does nothing
+# when the store already has the version (scripts/chrome-store.mjs).
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [master]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-store
+  cancel-in-progress: false
+
+jobs:
+  store:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/chrome-store.mjs
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
