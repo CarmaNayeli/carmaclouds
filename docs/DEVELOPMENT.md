@@ -50,6 +50,7 @@ The edge functions' tests run with Deno; the command is at the top of `supabase/
 3. `npm run build`, run the tests, commit and push.
 4. Sign the Firefox add-on: `./sign-firefox.ps1 -EnvFile ../../.env -Bump none -SkipBuild` in `packages/carmaclouds`. It needs Mozilla's `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in `.env`.
 5. Commit and push the new `.xpi` and `firefox-updates.json`.
+6. Add `- [ ] Chrome Web Store: upload X.Y.Z` to `TODO.md` for Carma: the zip from https://carmaclouds.com/carmaclouds-chrome.zip goes up in the Chrome developer console (only Carma can sign in there). Remove the item once Carma says it's uploaded.
 
 After step 5, GitHub publishes the website and makes a [GitHub release](https://github.com/CarmaNayeli/carmaclouds/releases) with the changelog entry and the three downloads.
 
