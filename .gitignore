@@ -44,3 +44,4 @@ Thumbs.db
 
 # Personal Claude Code settings
 .claude/settings.local.json
+.amo-upload-uuid

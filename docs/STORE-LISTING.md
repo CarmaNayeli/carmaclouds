@@ -1,4 +1,14 @@
-# Store listing: Chrome Web Store
+# Store listings: Chrome Web Store and Firefox Add-ons
+
+## Firefox Add-ons
+
+- **Listing:** https://addons.mozilla.org/en-US/firefox/addon/carmaclouds/ (listed from 2.8.49; earlier versions were signed unlisted for carmaclouds.com only)
+- **Developer Hub:** https://addons.mozilla.org/developers/addon/carmaclouds/
+- **Texts, category, homepage and license** are in `packages/carmaclouds/amo-metadata.json` and go up with every signed version, so change them there.
+- **Privacy policy, icon and screenshots:** `node scripts/amo-listing.mjs` (add `--shots` to replace the screenshots).
+- **Releases** go up by themselves in step 4 of the release steps (`docs/DEVELOPMENT.md`).
+
+# Chrome Web Store
 
 Everything to paste when listing the browser extension.
 

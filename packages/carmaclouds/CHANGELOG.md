@@ -4,6 +4,11 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+## [2.8.49] - 2026-12-25
+
+### Changed
+- **CarmaClouds is on Firefox Add-ons** (addons.mozilla.org). From this version on, Firefox gets updates from there, including copies installed from carmaclouds.com; nothing needs reinstalling. The website still offers the same signed download.
+
 ## [2.8.48] - 2026-12-23
 
 ### Fixed

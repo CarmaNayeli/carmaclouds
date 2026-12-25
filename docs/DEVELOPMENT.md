@@ -48,8 +48,8 @@ The edge functions' tests run with Deno; the command is at the top of `supabase/
 1. Describe the version in `packages/carmaclouds/CHANGELOG.md`.
 2. `npm run sync-versions -- patch` (or `minor`, `major`, or a version number).
 3. `npm run build`, run the tests, commit and push.
-4. Sign the Firefox add-on: `./sign-firefox.ps1 -EnvFile ../../.env -Bump none -SkipBuild` in `packages/carmaclouds`. It needs Mozilla's `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in `.env`.
-5. Commit and push the new `.xpi` and `firefox-updates.json`.
+4. Sign the Firefox add-on: `./sign-firefox.ps1 -EnvFile ../../.env -Bump none -SkipBuild` in `packages/carmaclouds`. It needs Mozilla's `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in `.env`. Since 2.8.49 it submits to addons.mozilla.org (listed), with `amo-metadata.json` and the source code (`git archive HEAD`, so step 3 has to be committed; `docs/FIREFOX-SOURCE.md` tells reviewers how to build it). It waits up to 20 minutes for Mozilla's review. If the review takes longer, it says so; run `node scripts/firefox-fetch-signed.mjs` once the version is approved.
+5. Commit and push the new `.xpi` and `firefox-updates.json`. The website keeps offering the signed file, and copies installed from it before 2.8.49 find the update through `firefox-updates.json`.
 6. Add `- [ ] Chrome Web Store: upload X.Y.Z` to `TODO.md` for Carma: the zip from https://carmaclouds.com/carmaclouds-chrome.zip goes up in the Chrome developer console (only Carma can sign in there). Remove the item once Carma says it's uploaded.
 
 After step 5, GitHub publishes the website and makes a [GitHub release](https://github.com/CarmaNayeli/carmaclouds/releases) with the changelog entry and the three downloads.

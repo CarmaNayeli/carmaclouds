@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Runs Mozilla's checks (web-ext lint) on dist/ and hides the warnings that have already been checked.
+ * Runs Mozilla's checks (web-ext lint) on dist/, as for an add-on listed on addons.mozilla.org, and hides
+ * the warnings that have already been checked.
  *
  * Mozilla's checker warns about every place that puts HTML into a page (innerHTML and the like), safe or
  * not, and can't be told to skip one. Each of those places was checked by hand: the values in it are
@@ -24,7 +25,7 @@ const update = process.argv.includes('--update');
 const EXPECTED = new Set(['KEY_FIREFOX_UNSUPPORTED_BY_MIN_VERSION', 'KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION']);
 const expected = (w) => EXPECTED.has(w.code) && /data_collection_permissions/.test(w.description || '');
 
-const run = spawnSync('npx', ['web-ext', 'lint', '--source-dir=dist', '--self-hosted', '--output=json'], {
+const run = spawnSync('npx', ['web-ext', 'lint', '--source-dir=dist', '--output=json'], {
   cwd: root, shell: process.platform === 'win32', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
 });
 const start = run.stdout.indexOf('{');

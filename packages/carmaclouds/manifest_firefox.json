@@ -1,13 +1,12 @@
 {
   "manifest_version": 2,
   "name": "CarmaClouds: DiceCloud + VTT Integration",
-  "version": "2.8.48",
+  "version": "2.8.49",
   "description": "Sync DiceCloud V2 characters to Roll20, Owlbear Rodeo, and Foundry VTT with cloud storage",
   "browser_specific_settings": {
     "gecko": {
       "id": "carmaclouds@carmabella.com",
       "strict_min_version": "109.0",
-      "update_url": "https://carmaclouds.com/firefox-updates.json",
       "data_collection_permissions": {
         "required": ["authenticationInfo", "personallyIdentifyingInfo", "websiteContent"]
       }

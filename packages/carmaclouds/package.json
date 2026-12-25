@@ -1,13 +1,12 @@
 {
   "name": "@carmaclouds/carmaclouds",
-  "version": "2.8.48",
+  "version": "2.8.49",
   "description": "CarmaClouds: Unified DiceCloud integration for Roll20, Owlbear Rodeo, and Foundry VTT",
   "type": "module",
   "scripts": {
     "build": "node build.js",
     "dev": "node build.js --watch",
     "lint:firefox": "node scripts/lint-firefox.mjs",
-    "sign:firefox": "web-ext sign --source-dir=dist --artifacts-dir=../../releases --channel=unlisted",
     "test": "node --test",
     "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.browser.mjs\"",
     "test:foundry": "node --test tests/foundry-real/foundry-real.mjs"
