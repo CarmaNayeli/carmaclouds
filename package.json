@@ -36,13 +36,8 @@
     "cheerio-select": {
       "css-what": "^8.1.0"
     },
-    "archiver-utils": {
-      "glob": {
-        "minimatch": "^11.0.21"
-      }
-    },
     "multimatch": {
-      "minimatch": "^11.0.21"
+      "minimatch": "^11.0.25"
     }
   }
 }
