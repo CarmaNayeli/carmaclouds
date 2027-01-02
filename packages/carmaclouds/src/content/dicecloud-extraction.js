@@ -923,6 +923,10 @@ export function parseCharacterData(apiData, characterId) {
     }
   }
 
+  // DiceCloud's own total level, when it has one, as the sheet uses it.
+  const levelVariable = numberOf(variables.level);
+  if (levelVariable > 0) characterLevel = levelVariable;
+
   debugLog('CarmaClouds: Character preview:', characterName, characterLevel, characterRace, characterClass);
 
   // Store just raw data + metadata - parsing happens per-VTT when tabs load

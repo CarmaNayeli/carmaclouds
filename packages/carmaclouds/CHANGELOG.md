@@ -4,6 +4,9 @@ All notable changes to the CarmaClouds extension suite will be documented in thi
 
 ## [Unreleased]
 
+### Fixed
+- **The popup's "Ready to Sync" card shows the same level as the sheet.** It now uses DiceCloud's total level, and counts class levels only when a character has none, so a character without class levels no longer shows "Lvl ?".
+
 ## [2.8.49] - 2026-12-25
 
 ### Changed
