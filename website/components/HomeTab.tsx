@@ -91,7 +91,7 @@ export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => 
               <>Click the button above in Firefox to open CarmaClouds on Firefox Add-ons</>,
               <>Click <Bold>Add to Firefox</Bold>, then <Bold>Add</Bold></>,
             ]}
-            note={<>Updates by itself. You can also <a href="/carmaclouds-firefox.xpi" className="text-[#16a75a] hover:text-[#1ec96e]">install it straight from this site</a>: it&rsquo;s the same add-on, signed by Mozilla, and it updates from Firefox Add-ons too. If Firefox saves the file instead, go to <Code>about:addons</Code>, click the gear icon and choose &ldquo;Install Add-on From File&rdquo;.</>}
+            note={<>Updates by itself.</>}
           />
         </div>
       </section>
