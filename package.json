@@ -38,6 +38,9 @@
     },
     "multimatch": {
       "minimatch": "^11.0.25"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.25"
     }
   }
 }
