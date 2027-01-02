@@ -34,6 +34,7 @@ function InstallCard({ title, href, download, external, button, steps, note }: {
 }
 
 const CHROME_STORE = 'https://chromewebstore.google.com/detail/carmaclouds-dicecloud-+-v/epjigoeafgchjihjemlkgckhomablfgb'
+const FIREFOX_STORE = 'https://addons.mozilla.org/en-US/firefox/addon/carmaclouds/'
 
 const CLOUDS: { tab: Tab; name: string; text: string; color: string; hover: string }[] = [
   { tab: 'rollcloud', name: 'RollCloud', text: 'Roll20: your sheet in its own window. Nothing else to install.', color: 'text-[#e91e8c]', hover: 'hover:border-[#e91e8c]' },
@@ -63,7 +64,7 @@ export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => 
       <section className="bg-black border border-[#16a75a] rounded-lg p-6">
         <h3 className="text-2xl font-semibold mb-2 text-[#16a75a]">1. Install the browser extension</h3>
         <p className="text-gray-400 mb-6">
-          Chrome and Edge get it from the Chrome Web Store, Firefox from here. You need a computer: it doesn&rsquo;t
+          Chrome and Edge get it from the Chrome Web Store, Firefox from Firefox Add-ons. You need a computer: it doesn&rsquo;t
           work in phone browsers.
         </p>
         <div className="grid md:grid-cols-2 gap-6">
@@ -82,14 +83,15 @@ export default function HomeTab({ setActiveTab }: { setActiveTab: (tab: Tab) => 
           />
           <InstallCard
             title="Firefox"
-            href="/carmaclouds-firefox.xpi"
+            href={FIREFOX_STORE}
             download={false}
-            button="Install for Firefox"
+            external
+            button="Get it from Firefox Add-ons"
             steps={[
-              <>Click the button above in Firefox</>,
-              <>When Firefox asks, allow the installation and click <Bold>Add</Bold></>,
+              <>Click the button above in Firefox to open CarmaClouds on Firefox Add-ons</>,
+              <>Click <Bold>Add to Firefox</Bold>, then <Bold>Add</Bold></>,
             ]}
-            note={<>Signed by Mozilla, and updates by itself. If Firefox saves the file instead, go to <Code>about:addons</Code>, click the gear icon and choose &ldquo;Install Add-on From File&rdquo;.</>}
+            note={<>Updates by itself. You can also <a href="/carmaclouds-firefox.xpi" className="text-[#16a75a] hover:text-[#1ec96e]">install it straight from this site</a>: it&rsquo;s the same add-on, signed by Mozilla, and it updates from Firefox Add-ons too. If Firefox saves the file instead, go to <Code>about:addons</Code>, click the gear icon and choose &ldquo;Install Add-on From File&rdquo;.</>}
           />
         </div>
       </section>
