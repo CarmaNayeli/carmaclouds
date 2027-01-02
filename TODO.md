@@ -2,7 +2,6 @@
 
 Open items, most important first. Only `- [ ]` lines go out in the daily email, except those under Benched.
 
-- [ ] Release 2.8.50: the popup's "Ready to Sync" card level fix is committed but not released (packages/carmaclouds/CHANGELOG.md, Unreleased)
 - [ ] Replace the "4-sync" picture on the Chrome Web Store and Firefox Add-ons listings with the new docs/store/4-sync.png (the old one shows "Lvl ?")
 
 ## Benched
